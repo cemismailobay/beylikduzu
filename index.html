@@ -114,7 +114,7 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
 #bizp .bcard .ic{font-size:34px}#bizp .bcard span{font-size:13px;opacity:.8;line-height:1.4}#bizp .bcard em{font-style:normal;font-weight:900;color:#ffd54f;font-size:18px}
 #bizp input{padding:9px;border-radius:8px;border:0;font-size:14px;user-select:text;-webkit-user-select:text}
 #bizp .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#bizp .stats div{background:#ffffff0d;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:3px}#bizp .stats b{font-size:16px;color:#ffd54f}#bizp .stats span{font-size:11.5px;opacity:.75}
-#bizp .list{display:flex;flex-direction:column;gap:6px}#bizp .row{display:flex;align-items:center;gap:8px;background:#ffffff0d;border-radius:10px;padding:8px 10px}#bizp .row>div{flex:1;display:flex;flex-direction:column;gap:2px}#bizp .row span{font-size:12px;opacity:.75}#bizp .row i{font-style:normal;color:#81c784;font-weight:700;font-size:13px}#bizp .row .btn{margin:0}#bizp .row small{color:#ffd54f;font-weight:600;margin-left:6px}
+#bizp .list{display:flex;flex-direction:column;gap:6px}#bizp .row{display:flex;align-items:center;gap:8px;background:#ffffff0d;border-radius:10px;padding:8px 10px}#bizp .row>div{flex:1;display:flex;flex-direction:column;gap:2px}#bizp .row span{font-size:12px;opacity:.75}#bizp .row i{font-style:normal;color:#81c784;font-weight:700;font-size:13px}#bizp .row .btn{margin:0}#bizp .row.mv{background:#1565c033;margin-top:8px}#bizp .row small{color:#ffd54f;font-weight:600;margin-left:6px}
 #buildbar{position:fixed;left:0;right:0;bottom:0;z-index:12;background:#101820e8;border-top:1px solid #ffffff22;padding:8px 10px calc(8px + env(safe-area-inset-bottom));pointer-events:auto}
 #bbInfo{font-size:13px;margin-bottom:6px;opacity:.9}#bbItems{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 #bbItems button{flex:0 0 auto;width:96px;background:#ffffff12;border:2px solid transparent;border-radius:10px;color:#fff;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}#bbItems button.on{border-color:#ffb636;background:#ffb63633}
@@ -133,7 +133,8 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
   <div class="box">
     <h1>BEYLİKDÜZÜ <span>AÇIK DÜNYA</span></h1>
     <p class="sub">Gerçek haritada gez, arabaya bin, kankalarınla dolaş</p>
-    <input id="name" maxlength="14" placeholder="Adın">
+    <input id="name" maxlength="14" placeholder="Nick (hesap adın)" autocomplete="username">
+    <input id="pass" type="password" maxlength="32" placeholder="Şifre (yeni nick ise hesap açılır)" autocomplete="current-password">
     <button id="bSolo">Tek başına gez</button>
     <button id="bHost" class="alt">Oda kur (4 kişiye kadar)</button>
     <div class="row"><input id="code" maxlength="6" placeholder="Oda kodu"><button id="bJoin" class="ghost">Katıl</button></div>

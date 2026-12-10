@@ -104,7 +104,8 @@ function rayDist(x, z, dx, dz, maxD) {
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUAL !== 'dusuk', powerPreference: 'high-performance' });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const nq = QUAL === 'yuksek' ? 'orta' : 'dusuk'; store.set('bdz_q', nq); showErr('Ekran kartı bu ayarı kaldıramadı, grafik "' + nq + '" yapıldı. Sayfa yenileniyor…'); setTimeout(() => location.reload(), 2500); });
-renderer.setPixelRatio(Math.min(devicePixelRatio, QUAL === 'yuksek' ? 1.5 : QUAL === 'orta' ? 1.25 : 1));
+// bilgisayarda yüksek ayar: 4x MSAA zaten keskin, Windows ölçeklemesi (%125-150) yüzünden 1.5-2 kat fazla piksel çizmeyelim
+renderer.setPixelRatio(Math.min(devicePixelRatio, QUAL === 'yuksek' ? (IS_TOUCH ? 1.5 : 1) : QUAL === 'orta' ? 1.25 : 1));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
 if (SHADOWS) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
@@ -129,7 +130,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(VIEW + 200, 32, 16), skyMat(
 if (PBR) { const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat())); scene.environment = pm.fromScene(es, 0.02).texture; pm.dispose(); }
 const hemi = new THREE.HemisphereLight(0xd8ebff, 0x8a7a60, PBR ? 0.85 : 1.4); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, PBR ? 2.4 : 1.8); sun.position.copy(SUN_DIR).multiplyScalar(200); scene.add(sun, sun.target);
-if (SHADOWS) { sun.castShadow = true; const SM = IS_TOUCH ? 2048 : 4096; sun.shadow.mapSize.set(SM, SM); const sc = sun.shadow.camera; sc.left = sc.bottom = IS_TOUCH ? -75 : -110; sc.right = sc.top = IS_TOUCH ? 75 : 110; sc.near = 10; sc.far = 450; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06; }
+if (SHADOWS) { sun.castShadow = true; const SM = 2048; sun.shadow.mapSize.set(SM, SM); const sc = sun.shadow.camera; sc.left = sc.bottom = IS_TOUCH ? -70 : -85; sc.right = sc.top = IS_TOUCH ? 70 : 85; renderer.shadowMap.autoUpdate = false; sc.near = 10; sc.far = 450; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06; }
 function updateSun(x, z) { const st = 0.06; x = Math.round(x / st) * st; z = Math.round(z / st) * st; sun.target.position.set(x, 0, z); sun.position.set(x + SUN_DIR.x * 220, SUN_DIR.y * 220, z + SUN_DIR.z * 220); sky.position.copy(camera.position); }
 // gerçek gökyüzü (Poly Haven HDRI, CC0): arka plan + ortam ışığı
 new THREE.TextureLoader().load(ASSET('sky.jpg'), t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; scene.background = t; sky.visible = false; scene.fog.color.set(0xb9bcc7); });
@@ -137,13 +138,15 @@ const hdrURL = async () => { if (window.__ASSETS?.['sky_1k.hdr']) return window.
 if (PBR) hdrURL().then(url => new RGBELoader().load(url, t => { t.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer); const old = scene.environment; scene.environment = pm.fromEquirectangular(t).texture; old?.dispose?.(); t.dispose(); pm.dispose(); hemi.intensity = 0.45; })).catch(e => console.warn('hdr', e));
 // son işlem: ortam gölgesi (GTAO), parlama, renk tonu, vinyet
 const POST = QUAL === 'yuksek' || (!IS_TOUCH && QUAL === 'orta');
-let composer = null, gtao = null;
+let composer = null, gtao = null; const aoCam = new THREE.PerspectiveCamera(70, 1, 0.1, 170);
+function syncAoCam() { aoCam.position.copy(camera.position); aoCam.quaternion.copy(camera.quaternion); if (aoCam.fov !== camera.fov || aoCam.aspect !== camera.aspect || aoCam.near !== camera.near) { aoCam.fov = camera.fov; aoCam.aspect = camera.aspect; aoCam.near = camera.near; aoCam.far = 170; aoCam.updateProjectionMatrix(); } aoCam.updateMatrixWorld(); }
 if (POST) {
   const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: QUAL === 'yuksek' ? 4 : 0 });
   composer = new EffectComposer(renderer, rt); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
-  if (QUAL === 'yuksek') { gtao = new GTAOPass(scene, camera, innerWidth, innerHeight); gtao.blendIntensity = 0.85; gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 2, scale: 1, samples: 12 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); composer.addPass(gtao); }
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.22, 0.55, 0.92));
+  // ortam gölgesi: yarım çözünürlük, sadece 170 m içi (uzaktaki binalar ikinci kez çizilmesin)
+  if (QUAL === 'yuksek') { gtao = new GTAOPass(scene, aoCam, innerWidth / 2, innerHeight / 2); gtao.blendIntensity = 0.85; gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 2, scale: 1, samples: 8 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 }); composer.addPass(gtao); }
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 4, innerHeight / 4), 0.22, 0.55, 0.92));
   composer.addPass(new OutputPass());
   composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
@@ -173,7 +176,7 @@ function worldDetail(mat, { ground = 0.0, grime = 0.0, tag = '' } = {}) {
         float gd = mix(d3, d1 * 0.6 + d2 * 0.4, up);
         diffuseColor.rgb *= mix(1.0, 0.72 + gd * 0.56, ${ground.toFixed(2)});
         diffuseColor.rgb *= mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 3.0, vWP.y)) * (0.9 + d3 * 0.2), ${grime.toFixed(2)} * (1.0 - up)); }`); };
-  mat.customProgramCacheKey = () => 'wd' + ground + '_' + grime + tag; return mat; }function fitView() { renderer.setSize(innerWidth, innerHeight); if (composer) { composer.setSize(innerWidth, innerHeight); gtao?.setSize(innerWidth, innerHeight); } camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 82 : SET.fov; camera.updateProjectionMatrix(); const mmS = innerWidth < innerHeight ? 110 : 150; const mmc = $('minimap'); if (mmc.width !== mmS) { mmc.width = mmc.height = mmS; } }
+  mat.customProgramCacheKey = () => 'wd' + ground + '_' + grime + tag; return mat; }function fitView() { renderer.setSize(innerWidth, innerHeight); if (composer) { composer.setSize(innerWidth, innerHeight); gtao?.setSize(innerWidth * renderer.getPixelRatio() / 2, innerHeight * renderer.getPixelRatio() / 2); } camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 82 : SET.fov; camera.updateProjectionMatrix(); const mmS = innerWidth < innerHeight ? 110 : 150; const mmc = $('minimap'); if (mmc.width !== mmS) { mmc.width = mmc.height = mmS; } }
 addEventListener('resize', fitView); addEventListener('orientationchange', () => setTimeout(fitView, 300));
 
 // pencere dokuları (128px, cam kısmı parlak → pürüzlülük haritası otomatik)
@@ -1217,8 +1220,15 @@ function makeChar(shirt, skin = SKIN[0], opts = {}) {
     limbs['a' + k] = sh; limbs['e' + k] = el; limbs['l' + k] = hp; limbs['k' + k] = kn;
   }
   g.userData.limbs = limbs; g.userData.body = body; g.userData.chest = chest; g.userData.head = head; g.userData.t = Math.random() * 10;
+  // performans: her eklemdeki parçaları tek ağa birleştir (karakter başına ~35 yerine 11 çizim)
+  for (const [k, pv] of [['b', body], ['c', chest], ['h', head], ...Object.entries(limbs)]) mergePivot(pv, k);
   animChar(g, 0, 0); return g;
 }
+const CHM = MAT({ vertexColors: true, rough: 0.72 }), CHG = new Map();
+function mergePivot(pv, key) { const ms = pv.children.filter(c => c.isMesh); if (!ms.length) return;
+  for (const m of ms) m.updateMatrix(); const k = key + '|' + ms.map(m => m.geometry.uuid + m.material.color.getHexString() + m.matrix.elements.map(v => v.toFixed(3)).join(',')).join(';');
+  let geo = CHG.get(k); if (!geo) { geo = mergeColored(ms.map(m => [m.geometry, '#' + m.material.color.getHexString(), m.matrix])); CHG.set(k, geo); }
+  for (const m of ms) pv.remove(m); const mm = new THREE.Mesh(geo, CHM); mm.castShadow = SHADOWS; pv.add(mm); }
 // rastgele ama tekrarlanabilir görünüş (NPC / diğer oyuncular)
 function charLook(seedv) { const h = k => hash(seedv | 0, k * 7919); const female = h(1) < 0.45;
   return { pants: PANTS[Math.floor(h(2) * PANTS.length)], hair: HAIR[Math.floor(h(3) * HAIR.length)], hairStyle: female ? 1 : (h(4) < 0.1 ? 2 : 0), female, height: female ? 0.94 + h(5) * 0.06 : 0.98 + h(5) * 0.08 }; }
@@ -1387,6 +1397,7 @@ function packTraffic(px, pz) { const o = []; for (const c of traffic) { if (!c.v
     o.push([CAR_TYPES.indexOf(c.ty), c.cs, Math.round(c.x * 10), Math.round(c.z * 10), Math.round(c.yaw * 1000), Math.round(c.v * 10), (c.gb || 0) | (c.drvDead ? 16 : 0) | (c.npc ? 32 : 0), c.si || 0]); } return o; }
 function applyTraffic(a) { const now = performance.now();
   for (let i = 0; i < a.length; i++) { const e = a[i]; let c = traffic[i]; if (!e) { if (c) c.vis = false; continue; }
+    while (traffic.length < i) { const g = newTrafSlot(traffic.length); g.vis = false; traffic.push(g); }
     const ty = CAR_TYPES[e[0]] || 'sedan'; if (!c || c.ty !== ty || c.cs !== e[1]) traffic[i] = c = newTrafSlot(i, ty, e[1]);
     if (c.hideT > now) { c.vis = false; continue; }
     const x = e[2] / 10, z = e[3] / 10, yaw = e[4] / 1000; if (!c.vis || (c.x - x) ** 2 + (c.z - z) ** 2 > 400) { c.x = x; c.z = z; c.yaw = yaw; c.mesh.position.set(x, 0, z); c.mesh.rotation.y = yaw; }
@@ -1485,7 +1496,7 @@ function setPause(on) { paused = on; $('pause').classList.toggle('hidden', !on);
     $('pCopy').classList.toggle('hidden', net.mode === 'solo'); }
   else if (!IS_TOUCH) canvas.requestPointerLock?.(); }
 function leaveGame() { const b = $('pLeave'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = net.mode === 'solo' ? 'Emin misin? (konumun kaydedildi)' : 'Emin misin? Odadan çıkacaksın'; return; }
-  store.set('bdz_pos', JSON.stringify([me.x, me.z])); saveEco(); try { for (const c of net.conns) c.close(); net.host?.close(); net.peer?.destroy(); } catch (e) {}
+  saveEco(); try { for (const c of net.conns) c.close(); net.host?.close(); net.peer?.destroy(); } catch (e) {}
   const u = new URL(location.href); u.searchParams.delete('oda'); location.href = u.toString(); }
 function setupPause() {
   const on = (id, f) => { const e = $(id); e.addEventListener('click', ev => { ev.stopPropagation(); f(); }); };
@@ -2071,10 +2082,26 @@ addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || !started)
 // ================= İŞLETMELER: para, sanayi arsaları, restoran ve fabrika =================
 // Para ve işletmeler oyuncunun kendi tarayıcısında saklanır (bdz_eco). Online'da arsa sahipliğini host yönetir.
 const fmtTL = n => '₺' + Math.round(n).toLocaleString('tr-TR');
-const ECO = (() => { let e = null; try { e = JSON.parse(store.get('bdz_eco') || 'null'); } catch (x) {} return e && typeof e.money === 'number' ? e : { money: 30000, biz: {}, t: Date.now(), earned: 0 }; })();
-if (!ECO.biz) ECO.biz = {};
+const ECO = { money: 30000, biz: {}, t: Date.now(), earned: 0 };
+// ---------- hesaplar: nick + şifre, her hesabın kendi kaydı (para, işletmeler, konum) ----------
+let ACC = null; // { key, name }
+const accKey = n => 'bdz_acc_' + n.trim().toLocaleLowerCase('tr-TR');
+// şifre düz saklanmaz: her yerde aynı sonucu veren basit karma (bu cihazdaki hesapları ayırmak için)
+async function pwHash(name, pw) { const txt = 'bdz|' + name.trim().toLocaleLowerCase('tr-TR') + '|' + pw; let h1 = 0x811c9dc5, h2 = 0x1234567;
+  for (let r = 0; r < 400; r++) for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i) + r; h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519) ^ (h2 >>> 13) ^ h1; }
+  return 'h' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0'); }
+// giriş: hesap yoksa oluşturur. Eski (hesapsız) kayıt varsa ilk açılan hesaba aktarılır.
+async function login(name, pw) { const guest = !name; if (!guest && pw.length < 3) return 'Şifre yaz (en az 3 karakter). Yeni nick ise bu şifreyle hesap açılır.';
+  const key = guest ? 'bdz_guest' : accKey(name); if (guest) pw = ''; let a = null; try { a = JSON.parse(store.get(key) || 'null'); } catch (e) {}
+  let isNew = false;
+  if (a && !guest) { if (a.ph !== await pwHash(name, pw)) return 'Şifre yanlış: ' + name + ' hesabı bu cihazda başka şifreyle açılmış'; }
+  else if (!a) { isNew = true; a = { name, ph: guest ? '' : await pwHash(name, pw), created: Date.now() }; const old = store.get('bdz_eco'); if (old && !guest && !store.get('bdz_eco_moved')) { try { a.eco = JSON.parse(old); a.pos = JSON.parse(store.get('bdz_pos') || 'null'); store.set('bdz_eco_moved', key); } catch (e) {} } }
+  const e = a.eco && typeof a.eco.money === 'number' ? a.eco : { money: 30000, biz: {}, t: Date.now(), earned: 0 }; for (const k of Object.keys(ECO)) delete ECO[k]; Object.assign(ECO, e); if (!ECO.biz) ECO.biz = {};
+  ACC = { key, name, a }; store.set(key, JSON.stringify(a)); return isNew ? 'new' : 'ok'; }
+function saveAcc() { if (!ACC) return; const a = ACC.a; a.eco = ECO; a.pos = [me.x, me.z]; a.last = Date.now(); store.set(ACC.key, JSON.stringify(a)); }
 let ecoDirty = false, ecoSaveT = 0;
-function saveEco(now) { ECO.t = Date.now(); store.set('bdz_eco', JSON.stringify(ECO)); ecoDirty = false; }
+function saveEco(now) { ECO.t = Date.now(); saveAcc(); ecoDirty = false; }
+addEventListener('pagehide', () => { if (ACC) saveEco(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && ACC) saveEco(); });
 function addMoney(v, x, z, label) { ECO.money = Math.max(0, ECO.money + v); if (v > 0) ECO.earned = (ECO.earned || 0) + v; ecoDirty = true; updateMoney(v); if (x !== undefined) moneyPop(v, x, z, label); }
 function spend(v) { if (ECO.money < v) { toast('Paran yetmiyor: ' + fmtTL(v) + ' lazım', 2200); return false; } ECO.money -= v; ecoDirty = true; updateMoney(-v); return true; }
 function updateMoney(d) { const e = $('moneyV'); if (!e) return; e.textContent = fmtTL(ECO.money); if (d) { const m = $('money'); m.classList.remove('up', 'down'); void m.offsetWidth; m.classList.add(d > 0 ? 'up' : 'down'); } }
@@ -2405,7 +2432,7 @@ let BUILD = null, BIZUI = null;
 const uiBlock = () => !!(BUILD || BIZUI);
 function myPlotHere() { const p = plotAt(me.x, me.z); return p && isMine(p.id) ? p : null; }
 function bizTarget() { if (me.car || me.dead) return null; const p = plotAt(me.x, me.z, 2); if (!p) return null; const o = plotOwner(p.id); const [u, v] = w2p(p, me.x, me.z);
-  if (!o) return { p, k: 'buy', t: (IS_TOUCH ? 'İŞLET tuşu' : 'E') + ': Satılık arsa ' + fmtTL(p.price) + ' (incele)' };
+  if (!o) return { p, k: 'buy', t: (IS_TOUCH ? 'İŞLET tuşu' : 'E') + (movable().length ? ': İşletmeni buraya taşı / arsayı incele' : ': Satılık arsa ' + fmtTL(p.price) + ' (incele)') };
   if (o !== 'me') return null; const b = ECO.biz[p.id], v_ = PV[p.id], sim = v_ && v_.sim; if (!sim) return null;
   if (b.k === 'fab') { const S = BSPEC.fab; if (Math.hypot(u - (PW / 2 - 6), v - (S.cv + S.D / 2 + 4)) < 5 && !(b.up.sales > 0)) return { p, k: 'truck', t: sim.truckAway > 0 ? 'Kamyon yolda (' + Math.ceil(sim.truckAway) + ' sn)' : (b.stock > 0 ? 'E: Kamyonu gönder (' + b.stock + ' ürün)' : 'Depoda ürün yok') };
     for (const x of v_.items) { const M = BIZI.fab[x.it[0]].m; if (!M || Math.hypot(u - x.cx, v - x.cz) > 2.6) continue; if (x.run) return { p, k: 'none', t: M.pr + ' üretiliyor… %' + Math.round(x.prog / M.t * 100) }; if (x.staffed) return null; return { p, k: 'make', x, t: 'E: ' + M.pr + ' üret (malzeme ' + fmtTL(M.raw) + ', değer ' + fmtTL(M.val) + ')' }; }
@@ -2436,8 +2463,14 @@ function openBuy(p) { const rest = p.price + BSPEC.rest.price, fab = p.price + B
   openUI(`<p class="bi">Sanayi bölgesi · ${PW}×${PD} m · Konum ${stars(p.loc)}<br><span class="mut">Konum restoranına gelen müşteri sayısını etkiler (bu arsada dakikada ~${ab.toFixed(1)} müşteri).</span></p>
     <div class="bcards"><div class="bcard"><div class="ic">🍽️</div><b>Restoran kur</b><span>Masalar koy, müşteri gelsin, yemek pişir. Garson ve aşçı tutunca kendi kendine para kazanır.</span><em>${fmtTL(rest)}</em><input id="nmR" maxlength="18" placeholder="Restoran adı" value="${(me.name + ' Lokantası').slice(0, 18)}"><button class="btn" data-k="rest">Satın al ve kur</button></div>
     <div class="bcard"><div class="ic">🏭</div><b>Fabrika kur</b><span>Makine koy, ürün üret, kamyonla sat. İşçi ve satış müdürü tutunca otomatik çalışır.</span><em>${fmtTL(fab)}</em><input id="nmF" maxlength="18" placeholder="Fabrika adı" value="${(me.name + ' Sanayi').slice(0, 18)}"><button class="btn" data-k="fab">Satın al ve kur</button></div></div>
-    <p class="mut">Paran: ${fmtTL(ECO.money)} · Arsa ${fmtTL(p.price)} + bina</p>`, '🏗️ Arsa #' + p.id + ' · ' + fmtTL(p.price));
-  onClicks({ '.bcard button': d => { const nm = ($(d.k === 'rest' ? 'nmR' : 'nmF').value.trim() || (d.k === 'rest' ? 'Lokanta' : 'Fabrika')).slice(0, 18); buyPlot(p, d.k, nm); } }); }
+    <p class="mut">Paran: ${fmtTL(ECO.money)} · Arsa ${fmtTL(p.price)} + bina</p>${movable().map(id => { const b = ECO.biz[id]; return `<div class="row mv"><div><b>🔒 ${b.k === 'rest' ? '🍽️' : '🏭'} ${b.nm}</b><span>Kayıtlı arsan bu odada başka oyuncuda. İşletmeni tüm eşyaları, personeli ve parasıyla buraya taşı.</span></div><button class="btn alt" data-mv="${id}">Ücretsiz buraya taşı</button></div>`; }).join('')}`, '🏗️ Arsa #' + p.id + ' · ' + fmtTL(p.price));
+  onClicks({ '[data-mv]': d => moveBiz(+d.mv, p), '.bcard button': d => { const nm = ($(d.k === 'rest' ? 'nmR' : 'nmF').value.trim() || (d.k === 'rest' ? 'Lokanta' : 'Fabrika')).slice(0, 18); buyPlot(p, d.k, nm); } }); }
+// online: kayıtlı arsası odada dolu olan işletmeler boş bir arsaya taşınabilir
+function movable() { return Object.keys(ECO.biz).map(Number).filter(id => REJ.has(id)); }
+function moveBiz(oldId, p) { const b = ECO.biz[oldId]; if (!b || plotOwner(p.id)) return;
+  const done = () => { delete ECO.biz[oldId]; b.id = p.id; ECO.biz[p.id] = b; REJ.delete(oldId); REJ.delete(p.id); saveEco(); refreshPlot(oldId); refreshPlot(p.id); closeUI(); toast('🚚 ' + b.nm + ' buraya taşındı!', 3500); netPlotUpdate(p.id); };
+  if (net.mode === 'client') { net.buyCb = ok => ok ? done() : toast('Bu arsayı az önce başkası aldı'); net.host.send({ t: 'buy', id: p.id, k: b.k, nm: b.nm, n: me.name }); }
+  else if (PNET[p.id] && PNET[p.id].o !== net.myId) toast('Bu arsa başkasının'); else done(); }
 function buyPlot(p, k, nm) { const cost = p.price + BSPEC[k].price; if (ECO.money < cost) { toast('Paran yetmiyor: ' + fmtTL(cost) + ' lazım'); return; }
   const done = () => { if (!spend(cost)) return; ECO.biz[p.id] = newBizData(p, k, nm); REJ.delete(p.id); saveEco(); refreshPlot(p.id); closeUI(); toast('🎉 ' + nm + ' senin! İçeri gir ve B ile işletme menüsünü aç', 4500); netPlotUpdate(p.id); };
   if (net.mode === 'client') { net.buyCb = ok => ok ? done() : toast('Bu arsayı az önce başkası aldı'); net.host.send({ t: 'buy', id: p.id, k, nm, n: me.name }); }
@@ -2461,9 +2494,9 @@ function openBizMenu(tab) { const p = myPlotHere(); if (!p) return openMyList();
     '[data-dish]': d => { if (spend(DISH[d.dish].c)) { b.menu = [...new Set([...(b.menu || []), d.dish])]; saveEco(); toast('Menüye eklendi: ' + DISH[d.dish].n); } openBizMenu('menu'); },
     '[data-up]': d => { const u = UPG[b.k].find(x => x.k === d.up), l = u.temp ? 0 : (b.up[u.k] || 0); if (l >= u.max) return; if (!spend(u.cost(l))) return; if (u.temp) b.adT = Math.max(Date.now(), b.adT || 0) + 5 * 60000; else b.up[u.k] = l + 1; saveEco(); if (u.k === 'moto') refreshPlot(p.id); openBizMenu('pers'); },
     '[data-fire]': d => { b.up[d.fire] = Math.max(0, (b.up[d.fire] || 0) - 1); saveEco(); openBizMenu('pers'); } }); }
-function openMyList() { const ids = Object.keys(ECO.biz).filter(id => isMine(+id)); let h = '';
-  if (!ids.length) h = `<p class="bi">Henüz işletmen yok. Haritada sanayi bölgesindeki <b style="color:#66bb6a">yeşil</b> kareler satılık arsalar.</p><button class="btn" data-near="1">📍 En yakın satılık arsaya git</button>`;
-  else h = '<div class="list">' + ids.map(id => { const b = ECO.biz[id]; b.id = +id; return `<div class="row"><div><b>${b.k === 'rest' ? '🍽️' : '🏭'} ${b.nm}</b><span>Toplam ${fmtTL(b.earned || 0)} · otomatik ${fmtTL(Math.max(0, autoRatePerMin(b)))}/dk${bizState(b).open ? '' : ' · ' + bizState(b).why}</span></div><button class="btn" data-tp="${id}">Git</button></div>`; }).join('') + '</div><button class="btn ghost" data-near="1">📍 En yakın satılık arsa</button>';
+function openMyList() { const ids = Object.keys(ECO.biz).filter(id => isMine(+id)); let h = movable().map(id => { const b = ECO.biz[id]; return `<div class="row mv"><div><b>🔒 ${b.nm}</b><span>Bu odada arsası başka oyuncuda. Boş bir arsaya git, E ile "buraya taşı" de.</span></div><button class="btn alt" data-near="1">Boş arsaya git</button></div>`; }).join('');
+  if (!ids.length) h += `<p class="bi">Henüz işletmen yok. Haritada sanayi bölgesindeki <b style="color:#66bb6a">yeşil</b> kareler satılık arsalar.</p><button class="btn" data-near="1">📍 En yakın satılık arsaya git</button>`;
+  else h += '<div class="list">' + ids.map(id => { const b = ECO.biz[id]; b.id = +id; return `<div class="row"><div><b>${b.k === 'rest' ? '🍽️' : '🏭'} ${b.nm}</b><span>Toplam ${fmtTL(b.earned || 0)} · otomatik ${fmtTL(Math.max(0, autoRatePerMin(b)))}/dk${bizState(b).open ? '' : ' · ' + bizState(b).why}</span></div><button class="btn" data-tp="${id}">Git</button></div>`; }).join('') + '</div><button class="btn ghost" data-near="1">📍 En yakın satılık arsa</button>';
   h += `<p class="mut">Toplam kazancın: ${fmtTL(ECO.earned || 0)}${REJ.size ? ' · Bu odada ' + REJ.size + ' arsan başkasında olduğu için kilitli' : ''}</p>`;
   openUI(h, '💼 İşletmelerim · ' + fmtTL(ECO.money)); onClicks({ '[data-tp]': d => { closeUI(); goPlot(PLOTS[d.tp - 1]); }, '[data-near]': () => { const f = PLOTS.filter(p => !plotOwner(p.id)).sort((a, b) => ((a.x - me.x) ** 2 + (a.z - me.z) ** 2) - ((b.x - me.x) ** 2 + (b.z - me.z) ** 2))[0]; closeUI(); if (f) goPlot(f); else toast('Boş arsa kalmadı'); } }); }
 function goPlot(p) { const [x, z] = p2w(p, 0, PD / 2 - 2); if (me.car) toggleCar(); me.x = x; me.z = z; me.y = 0; me.yaw = p.yaw; $('bigmap').classList.add('hidden'); updateBizVis(me.x, me.z); }
@@ -2516,7 +2549,7 @@ function netPlotHost(pid, m, conn) { // sadece host
   else if (m.t === 'buy') { const ok = PLOTS[m.id - 1] && (!PNET[m.id] || PNET[m.id].o === pid) && !(isMine(m.id)); if (ok) PNET[m.id] = { o: pid, n: m.n, k: m.k, nm: m.nm, it: [] }; conn?.send({ t: 'buyr', id: m.id, ok }); if (ok) plotBroadcast(); } }
 function plotBroadcast() { net.broadcast({ t: 'pls', s: PNET }); for (const p of PLOTS) if (PV[p.id]) buildPV(p); }
 function netPlotClient(m) { if (m.t === 'pls') { PNET = m.s || {}; for (const p of PLOTS) if (PV[p.id]) buildPV(p); }
-  else if (m.t === 'plx') { for (const id of m.ids) REJ.add(id); toast('⚠️ ' + m.ids.length + ' arsan bu odada başka oyuncuda, burada kilitli', 4500); for (const id of m.ids) refreshPlot(id); }
+  else if (m.t === 'plx') { for (const id of m.ids) REJ.add(id); toast('⚠️ Kayıtlı arsan bu odada başka oyuncuda. Boş bir arsaya git, E ile işletmeni oraya taşı (B: işletmelerim)', 7000); for (const id of m.ids) refreshPlot(id); }
   else if (m.t === 'buyr') { const cb = net.buyCb; net.buyCb = null; cb && cb(m.ok); } }
 function netPlotLeave(pid) { let ch = false; for (const id in PNET) if (PNET[id].o === pid) { delete PNET[id]; ch = true; } if (ch) plotBroadcast(); }
 
@@ -2525,7 +2558,7 @@ function drawPlotMarks(g, tx, tz, scale, big) { for (const p of PLOTS) { const o
 setupBiz();
 
 // ---------- ana döngü ----------
-let started = false, last = performance.now(), netT = 0, visT = 0, saveT = 0, fpsC = 0, fpsT = 0, fpsV = 0;
+let shadowF = 0; let started = false, last = performance.now(), netT = 0, visT = 0, saveT = 0, fpsC = 0, fpsT = 0, fpsV = 0;
 function loop(now) { if (window.__top) return;
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!started) return;
@@ -2537,12 +2570,12 @@ function loop(now) { if (window.__top) return;
     const a = areaName(); if (a && a !== lastArea) { lastArea = a; $('area').textContent = a; $('area').style.opacity = 1; areaT = 3; } }
   areaT -= dt; if (areaT < 0) $('area').style.opacity = 0;
   netT -= dt; if (netT <= 0) { netT = 0.08; net.tick(); }
-  saveT -= dt; if (saveT <= 0) { saveT = 5; store.set('bdz_pos', JSON.stringify([me.x, me.z])); }
+  saveT -= dt; if (saveT <= 0) { saveT = 5; saveAcc(); }
   // ipucu
   const hint = $('hint'); const bt = !uiBlock() && bizTarget(); if (bt) { hint.textContent = IS_TOUCH ? bt.t.replace(/^E: /, 'BİN tuşu: ') : bt.t; hint.classList.remove('hidden'); } else if (!me.car && nearestCar(4.5)) { const nc = nearestCar(4.5); hint.textContent = nc.traffic ? (IS_TOUCH ? 'BİN tuşu: şoförü at, arabayı al' : 'E: şoförü at, arabayı al') : (IS_TOUCH ? 'BİN tuşu: arabaya bin' : 'E: arabaya bin') + ' (' + CAR_SPECS[nc.ty].ad + ')'; hint.classList.remove('hidden'); } else hint.classList.add('hidden');
   drawMinimap();
   fpsC++; fpsT += (now - (window.__lastNow || now)) / 1000; window.__lastNow = now; if (fpsT > 1) { fpsV = Math.round(fpsC / fpsT); fpsC = 0; fpsT = 0; updateTopL(); autoQual(); }
-  drawCars(); updateSun(me.x, me.z); if (composer) composer.render(dt); else renderer.render(scene, camera);
+  drawCars(); updateSun(me.x, me.z); if (SHADOWS) { shadowF = (shadowF + 1) % 2; renderer.shadowMap.needsUpdate = shadowF === 0 || !!BUILD; } if (gtao?.enabled) syncAoCam(); if (composer) composer.render(dt); else renderer.render(scene, camera);
 }
 // FPS çok düşükse ağır efektleri canlı kapat, bir dahaki açılış için kaliteyi düşür
 let slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || autoDone > 1) return; slowN = fpsV < 22 ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
@@ -2559,7 +2592,8 @@ function updateTopL() {
 let starting = false;
 async function start(mode, code) {
   if (starting || started) return; starting = true;
-  me.name = ($('name').value.trim() || 'Oyuncu' + Math.floor(Math.random() * 100)).slice(0, 14); store.set('bdz_name', me.name);
+  const nm0 = $('name').value.trim().slice(0, 14), lr = await login(nm0, $('pass').value); const nm = nm0 || 'Misafir' + Math.floor(Math.random() * 100); if (lr !== 'ok' && lr !== 'new') { alertBox(lr); starting = false; return; }
+  me.name = nm; store.set('bdz_name', me.name);
   me.color = '#' + new THREE.Color().setHSL(Math.random(), 0.7, 0.5).getHexString();
   if (IS_TOUCH) goFull(true);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden');
@@ -2570,13 +2604,13 @@ async function start(mode, code) {
   } catch (e) { console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); net.mode = 'solo'; starting = false; return; }
   if (mesh) scene.remove(mesh);
   { const sv = [...me.name].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) | 0; mesh = makeChar(me.color, SKIN[Math.abs(sv) % 5], charLook(sv)); } scene.add(mesh);
-  const sp = JSON.parse(store.get('bdz_pos') || 'null'); const [px, pz] = LM.perla;
+  const sp = ACC.a.pos; const [px, pz] = LM.perla;
   if (sp && !blocked(sp[0], sp[1])) { me.x = sp[0]; me.z = sp[1]; } else { me.x = px; me.z = pz + 40; }
   teleport(me.x, me.z);
   $('loading').classList.add('hidden'); $('hud').classList.remove('hidden'); if (IS_TOUCH) setupTouch(); fitView(); updateHp(); audio();
   started = true; updateChunks(me.x, me.z); updateCarVis(me.x, me.z); updateTopL(); $('money').classList.remove('hidden'); offlineEarnings(); updateMoney(); updateBizVis(me.x, me.z);
   if (mode === 'host') { const link = location.origin + location.pathname + '?oda=' + net.code; navigator.clipboard?.writeText(link).catch(() => {}); toast('Oda kodu: ' + net.code + ' — link kopyalandı, kankalarına at!', 6000); }
-  else toast(IS_TOUCH ? 'Sol: yürü · Sağ: bak' : 'Ekrana tıkla, fareyle bak', 3500);
+  else toast(!nm0 ? '👤 Misafir olarak oynuyorsun. İlerlemen için nick + şifre ile gir' : lr === 'new' ? '👤 Yeni hesap açıldı: ' + me.name + ' (şifreni unutma!)' : '👋 Tekrar hoş geldin ' + me.name + ' · ' + fmtTL(ECO.money), 4000);
 }
 function alertBox(t) { const s = document.querySelector('#menu small'); s.innerHTML = '<b style="color:#ff8a80">' + t + '</b>'; }
 $('name').value = store.get('bdz_name') || '';
@@ -2589,4 +2623,4 @@ $('bJoin').onclick = () => { if (NO_RTC) return alertBox(rtcMsg); const c = $('c
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { saveEco, renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
