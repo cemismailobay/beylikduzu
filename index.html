@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏙️</text></svg>">
+<title>BEYLİKDÜZÜ: Açık Dünya</title>
+<meta name="claude:search" content="Gerçek Beylikdüzü haritasında geçen, tarayıcıda oynanan düşük poligonlu 3D açık dünya oyunu. Yürüyüp koşabilir, park etmiş arabalara binip sürebilir, FPS ve üçüncü şahıs kamera arasında geçebilirsin. Mini harita ve ışınlanma menüsüyle önemli mekanlara gidilir; arkadaşlarla 4 kişilik oda kurulabilir.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#0d2a44,#1b4d3e 60%,#d9822b);z-index:20;padding:16px}
+#menu .box{background:rgba(0,0,0,.55);border-radius:18px;padding:22px;max-width:420px;width:100%;text-align:center;backdrop-filter:blur(6px)}
+#menu h1{font-size:30px;letter-spacing:1px;margin-bottom:2px}
+#menu h1 span{color:#ffb636}
+#menu p.sub{opacity:.8;font-size:13px;margin-bottom:16px}
+#menu input{width:100%;padding:12px;border-radius:10px;border:0;font-size:16px;margin-bottom:10px;text-align:center;background:#fff;color:#111;user-select:text;-webkit-user-select:text}
+#menu button,.btn{width:100%;padding:13px;border-radius:10px;border:0;font-size:16px;font-weight:700;margin-top:8px;cursor:pointer;background:#ffb636;color:#111}
+#menu button.alt{background:#2e7dd1;color:#fff}
+#menu button.ghost{background:rgba(255,255,255,.15);color:#fff}
+#menu .row{display:flex;gap:8px}
+#menu .row input{margin:8px 0 0}
+#menu .row button{width:auto;padding:13px 18px}
+#menu small{display:block;margin-top:12px;opacity:.65;font-size:12px;line-height:1.5}
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0d2a44;z-index:30;font-size:18px;gap:12px}
+#loading .bar{width:240px;height:8px;background:#ffffff22;border-radius:4px;overflow:hidden}
+#loading .bar i{display:block;height:100%;width:0;background:#ffb636;transition:width .2s}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#topl{position:absolute;left:10px;top:10px;font-size:13px;text-shadow:0 1px 3px #000;line-height:1.5}
+#topl b{color:#ffb636}
+#area{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:18px;font-weight:800;text-shadow:0 2px 6px #000;letter-spacing:.5px;transition:opacity .5s;text-align:center}
+#speed{position:absolute;right:20px;bottom:180px;font-size:34px;font-weight:900;text-shadow:0 2px 6px #000}
+#speed small{font-size:14px}
+#minimap{position:absolute;right:12px;top:12px;width:150px;height:150px;border-radius:50%;border:3px solid #fff8;box-shadow:0 2px 10px #0008;background:#c4bfae}
+#hint{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:#000a;padding:8px 14px;border-radius:10px;font-size:15px;font-weight:700}
+#cross{position:absolute;left:50%;top:50%;width:0;height:0;--g:6px;pointer-events:none}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000a}
+#cross .c{width:2px;height:2px;left:-1px;top:-1px;border-radius:50%}
+#cross .t,#cross .b{width:2px;height:9px;left:-1px}#cross .t{bottom:var(--g)}#cross .b{top:var(--g)}
+#cross .l,#cross .r{height:2px;width:9px;top:-1px}#cross .l{right:var(--g)}#cross .r{left:var(--g)}
+#cross.ads .t,#cross.ads .b,#cross.ads .l,#cross.ads .r{display:none}
+#help{position:absolute;left:10px;bottom:10px;font-size:12px;opacity:.85;text-shadow:0 1px 3px #000;line-height:1.5}
+#players{position:absolute;left:10px;top:70px;font-size:13px;text-shadow:0 1px 3px #000;line-height:1.6}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-size:14px;transition:opacity .4s;opacity:0}
+#bigmap{position:fixed;inset:0;background:#000d;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#bigmap canvas{max-width:96vw;max-height:88vh;border-radius:10px;cursor:crosshair;touch-action:none}
+#bigmap .close{position:absolute;top:10px;right:10px;width:auto;padding:10px 16px}
+#bigmap .tip{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:13px;opacity:.85;text-align:center}
+#bigmap .tp{position:absolute;left:10px;top:10px;bottom:10px;width:190px;overflow:auto;display:flex;flex-direction:column;gap:5px}
+#bigmap .tp button{width:100%;padding:7px;font-size:12px;margin:0;text-align:left;border-radius:8px;background:#ffffff1c;color:#fff;border:0;cursor:pointer}
+#bigmap .tp button:hover{background:#ffb63655}
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#stick{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff44;pointer-events:auto}
+#stick i{position:absolute;left:43px;top:43px;width:54px;height:54px;border-radius:50%;background:#ffffff66}
+#tbtns{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);gap:10px;pointer-events:auto}
+#carBtns{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
+#carBtns button{width:84px;height:84px;border-radius:18px;border:2px solid #fff8;color:#fff;font-size:15px;font-weight:900}
+#tGas{background:#2e7d32cc}#tBrake{background:#c62828cc}#carBtns button.on{filter:brightness(1.5)}
+#tbtns button,#ttop button{width:64px;height:64px;border-radius:50%;border:2px solid #fff6;background:#0006;color:#fff;font-size:12px;font-weight:800}
+#tbtns button.on{background:#ffb636aa}
+#ttop{position:absolute;right:calc(172px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}
+#ttop button{width:50px;height:50px;font-size:11px}
+#pause{position:fixed;inset:0;z-index:18;background:radial-gradient(ellipse at center,#000a,#000d);display:flex;align-items:center;justify-content:center;pointer-events:auto;padding:12px}
+#pause .pbox{width:340px;max-width:94vw;max-height:94vh;overflow:auto;background:linear-gradient(180deg,#151a20f2,#0d1014f2);border:1px solid #ffffff22;border-radius:16px;padding:18px 18px 14px;box-shadow:0 20px 60px #000a}
+#pause h2{font-size:24px;letter-spacing:3px;text-align:center;margin-bottom:2px}#pause h2 span{color:#ffb636}
+#pause .info{text-align:center;font-size:12px;opacity:.8;margin-bottom:12px}
+#pause button{width:100%;padding:12px;border-radius:10px;border:0;font-size:15px;font-weight:700;margin-top:7px;cursor:pointer;background:#ffffff14;color:#fff;text-align:left;transition:background .12s}
+#pause button:hover{background:#ffffff26}#pause button.pri{background:#ffb636;color:#111;text-align:center}#pause button.pri:hover{background:#ffc45c}
+#pause button.danger{background:#c62828;text-align:center}#pause button.danger:hover{background:#e53935}
+#pause label{display:flex;justify-content:space-between;font-size:13px;margin:12px 0 4px;opacity:.9}#pause input[type=range]{width:100%;accent-color:#ffb636}
+#pause select{width:100%;padding:8px;border-radius:8px;border:0;font-size:14px}#pause .note{font-size:11px;opacity:.7;margin-top:4px;min-height:14px}
+#pause .keys{font-size:13px;opacity:.95}#pause .keys div{display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px solid #ffffff12}#pause .keys b{color:#ffb636;font-weight:700}
+#ttop #tPause{font-size:20px}
+#lookzone{position:absolute;inset:0;pointer-events:auto}
+@media (max-height:520px){#menu{align-items:flex-start;overflow:auto}#menu .box{padding:12px 16px}#menu h1{font-size:21px}#menu p.sub{margin-bottom:8px}#menu input{padding:9px;margin-bottom:4px}#menu button,.btn{padding:9px;margin-top:5px}#menu small{margin-top:6px;font-size:11px}}
+#rotate{position:fixed;inset:0;background:#111;z-index:40;display:none;align-items:center;justify-content:center;font-size:20px;text-align:center;padding:30px}
+@media (orientation:portrait){html.touch:not(.rotok) #rotate{display:flex}}
+@media (orientation:portrait){#minimap{width:110px;height:110px}#ttop{right:auto;left:calc(10px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));flex-direction:column}
+ #tbtns{grid-template-columns:repeat(2,64px)}#carBtns{bottom:calc(240px + env(safe-area-inset-bottom))}#area{top:auto;bottom:190px;font-size:15px}#speed{bottom:340px;font-size:28px}#players{top:auto;bottom:200px}#hint{bottom:180px}}
+#topl{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}#minimap{right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+#ammo{position:absolute;right:20px;bottom:24px;font-size:30px;font-weight:900;text-shadow:0 2px 6px #000;text-align:right;line-height:1.05}
+#ammo small{font-size:13px;font-weight:700;opacity:.85}#ammo b{font-size:40px}
+#hp{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:220px;height:16px;background:#0008;border:2px solid #fff6;border-radius:9px;overflow:hidden}
+#hpbar{height:100%;width:100%;background:#4caf50;transition:width .2s}#hpv{position:absolute;inset:0;text-align:center;font-size:12px;font-weight:800;line-height:13px;text-shadow:0 1px 2px #000}
+#hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;pointer-events:none}
+#hitm:before,#hitm:after{content:'';position:absolute;left:12px;top:0;width:2px;height:26px;background:#fff;transform:rotate(45deg);box-shadow:0 0 2px #000}#hitm:after{transform:rotate(-45deg)}
+#hitm.hs:before,#hitm.hs:after{background:#ff3b3b}
+#kills{position:absolute;right:12px;top:175px;font-size:13px;text-align:right;line-height:1.7;text-shadow:0 1px 3px #000}#kills div{background:#0007;padding:2px 8px;border-radius:6px;margin-bottom:3px}
+#dead{position:fixed;inset:0;background:radial-gradient(#0000,#600c);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:42px;font-weight:900;text-shadow:0 3px 10px #000;z-index:7;pointer-events:none}
+#dead small{font-size:18px;font-weight:600}
+#dmg{position:fixed;inset:0;box-shadow:inset 0 0 120px 40px #d00;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6}
+#scope{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at center,transparent 0,transparent 34vmin,#000 34.3vmin)}
+#scope:before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#000}#scope:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;background:#000}
+#fireb{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:row-reverse;gap:8px;pointer-events:auto}
+#tFire{position:absolute;right:calc(240px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:auto}
+html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px;bottom:auto;text-align:left;font-size:18px}html.touch #ammo b{font-size:26px}html.touch #hp{width:150px;left:calc(50% - 70px);bottom:8px}html.touch #kills{top:120px}
+#tFire{width:86px;height:86px;border-radius:50%;background:#d32f2fcc;border:3px solid #fff8;color:#fff;font-weight:900;font-size:15px}
+#tWep,#tScope,#tReload{padding:8px 10px;border-radius:10px;background:#000a;border:2px solid #fff6;color:#fff;font-weight:800;font-size:12px}
+#tFire.on{background:#ff5252}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="menu">
+  <div class="box">
+    <h1>BEYLİKDÜZÜ <span>AÇIK DÜNYA</span></h1>
+    <p class="sub">Gerçek haritada gez, arabaya bin, kankalarınla dolaş</p>
+    <input id="name" maxlength="14" placeholder="Adın">
+    <button id="bSolo">Tek başına gez</button>
+    <button id="bHost" class="alt">Oda kur (4 kişiye kadar)</button>
+    <div class="row"><input id="code" maxlength="6" placeholder="Oda kodu"><button id="bJoin" class="ghost">Katıl</button></div>
+    <div class="row" style="align-items:center;gap:8px;margin:6px 0"><span style="opacity:.85;font-size:14px">Grafik</span><select id="qual" style="flex:1;padding:8px;border-radius:8px;border:0;font-size:15px;background:#ffffffdd"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select></div>
+    <small>Bilgisayar: WASD yürü · Fare bak · Shift koş · Space zıpla · E arabaya bin/in · V kamera (FPS/TPS) · M harita<br>Harita verisi © OpenStreetMap katkıcıları</small>
+  </div>
+</div>
+
+<div id="loading" class="hidden"><div id="ltext">Harita yükleniyor…</div><div class="bar"><i id="lbar"></i></div></div>
+
+<div id="hud" class="hidden">
+  <div id="topl"></div>
+  <div id="players"></div>
+  <div id="area"></div>
+  <canvas id="minimap" width="150" height="150"></canvas>
+  <div id="speed" class="hidden"></div>
+  <div id="cross" class="hidden"><i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
+  <div id="hint" class="hidden"></div>
+  <div id="toast"></div>
+  <div id="help">E: araba · V: kamera · M: harita · Shift: koş · 1 AK · 2 AWP · 3 Deagle · 4 el · R şarjör · ESC menü</div>
+  <div id="ammo" class="hidden"></div>
+  <div id="hp"><div id="hpbar"></div><div id="hpv">100</div></div>
+  <div id="hitm" class="hidden"></div>
+  <div id="kills"></div>
+</div>
+
+<div id="bigmap" class="hidden">
+  <div class="tp" id="tplist"></div>
+  <canvas id="bigc"></canvas>
+  <button class="btn close" id="bmClose">Kapat</button>
+  <div class="tip">Haritada bir yere dokun, oraya ışınlan</div>
+</div>
+
+<div id="pause" class="hidden"><div class="pbox">
+  <h2>DURAK<span>LATILDI</span></h2><div class="info" id="pInfo"></div>
+  <div id="pMain"><button class="pri" id="pResume">▶ Devam et</button><button id="pSetB">⚙ Ayarlar</button><button id="pKeysB">⌨ Kontroller</button><button id="pCopy" class="hidden">🔗 Oda linkini kopyala</button><button class="danger" id="pLeave">Ana menüye dön</button></div>
+  <div id="pSet" class="hidden">
+    <label>Fare / dokunma hassasiyeti <span id="sSensV"></span></label><input type="range" id="sSens" min="0.3" max="3" step="0.05">
+    <label>Ses <span id="sVolV"></span></label><input type="range" id="sVol" min="0" max="100" step="1">
+    <label>Görüş alanı (FOV) <span id="sFovV"></span></label><input type="range" id="sFov" min="60" max="100" step="1">
+    <label>Grafik kalitesi</label><select id="sQual"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select><div class="note" id="sQualN"></div>
+    <button class="pri" id="pSetBack">Geri</button></div>
+  <div id="pKeys" class="hidden"><div class="keys"><div><b>W A S D</b><span>Yürü</span></div><div><b>Shift</b><span>Koş</span></div><div><b>Space</b><span>Zıpla</span></div><div><b>Fare</b><span>Etrafa bak</span></div><div><b>E</b><span>Arabaya bin / şoförü at</span></div><div><b>V</b><span>1. / 3. şahıs</span></div><div><b>M</b><span>Harita</span></div><div><b>1 · 2 · 3</b><span>AK · AWP · Deagle</span></div><div><b>4 / Q</b><span>Silahı indir</span></div><div><b>Sol tık</b><span>Ateş</span></div><div><b>Sağ tık</b><span>Nişan al / dürbün</span></div><div><b>R</b><span>Şarjör</span></div><div><b>ESC</b><span>Bu menü</span></div></div><button class="pri" id="pKeysBack">Geri</button></div>
+</div></div>
+<div id="rotate"><div><div style="font-size:54px">📱↻</div><b>Telefonu yan çevir</b><br><span style="opacity:.75;font-size:15px">Oyun yatay ekranda oynanıyor</span><br><button id="rotOk" style="margin-top:18px;font-size:14px;padding:8px 14px;background:#333;color:#fff;border:1px solid #666;border-radius:8px">Yine de dikey devam et</button></div></div>
+<div id="scope" class="hidden"></div><div id="dmg"></div><div id="dead" class="hidden">ÖLDÜN<small id="deadby"></small><small>4 saniye sonra yeniden doğacaksın</small></div>
+<div id="touch" class="hidden">
+  <div id="lookzone"></div>
+  <div id="stick"><i></i></div>
+  <div id="ttop"><button id="tPause">☰</button><button id="tMap">HARİTA</button><button id="tCam">KAMERA</button><button id="tFull">TAM<br>EKRAN</button></div>
+  <div id="carBtns" class="hidden"><button id="tBrake">FREN</button><button id="tGas">GAZ</button></div>
+  <div id="fireb"><button id="tWep">SİLAH</button><button id="tScope" class="hidden">DÜRBÜN</button><button id="tReload" class="hidden">ŞARJÖR</button></div><button id="tFire" class="hidden">ATEŞ</button>
+  <div id="tbtns">
+    <button id="tRun">KOŞ</button><button id="tCar">BİN</button><button id="tJump">ZIPLA</button>
+  </div>
+</div>
+
+<script src="lib/peerjs.min.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
