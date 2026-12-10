@@ -100,6 +100,30 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
 #tFire{width:86px;height:86px;border-radius:50%;background:#d32f2fcc;border:3px solid #fff8;color:#fff;font-weight:900;font-size:15px}
 #tWep,#tScope,#tReload{padding:8px 10px;border-radius:10px;background:#000a;border:2px solid #fff6;color:#fff;font-weight:800;font-size:12px}
 #tFire.on{background:#ff5252}
+
+#money{position:absolute;right:172px;top:14px;background:#000a;border:2px solid #ffb63688;padding:6px 12px;border-radius:20px;font-size:16px;font-weight:800;color:#ffd54f;text-shadow:0 1px 2px #000;transition:transform .15s}
+#money.up{animation:mup .5s}#money.down{animation:mdown .5s}@keyframes mup{40%{transform:scale(1.15);color:#a5d6a7}}@keyframes mdown{40%{transform:scale(1.08);color:#ef9a9a}}
+.mpop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:17px;color:#69f0ae;text-shadow:0 2px 4px #000,0 0 2px #000;white-space:nowrap;pointer-events:none}.mpop.neg{color:#ff8a80}
+#bizp{position:fixed;inset:0;z-index:16;display:flex;align-items:center;justify-content:center;background:#0007;pointer-events:auto}
+#bizp .bbox{background:#17202a;border:1px solid #ffffff22;border-radius:16px;width:min(720px,94vw);max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px #000a}
+#bizp .bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:19px}#bizp .bh button{background:#ffffff1a;border:0;color:#fff;font-size:18px;border-radius:8px;width:36px;height:36px;cursor:pointer}
+#bizp .btn{width:auto;margin:6px 6px 0 0;padding:9px 14px;font-size:14px}#bizp .btn.alt{background:#2e7dd1;color:#fff}#bizp .btn.ghost{background:#ffffff1a;color:#fff}
+#bizp .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}#bizp .tabs button{background:#ffffff14;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}#bizp .tabs button.on{background:#ffb636;color:#111}
+#bizp .bi{line-height:1.5;margin-bottom:10px}#bizp .mut{opacity:.7;font-size:12.5px;line-height:1.5;margin-top:10px}
+#bizp .bcards{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bizp .bcard{background:#ffffff0d;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+#bizp .bcard .ic{font-size:34px}#bizp .bcard span{font-size:13px;opacity:.8;line-height:1.4}#bizp .bcard em{font-style:normal;font-weight:900;color:#ffd54f;font-size:18px}
+#bizp input{padding:9px;border-radius:8px;border:0;font-size:14px;user-select:text;-webkit-user-select:text}
+#bizp .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#bizp .stats div{background:#ffffff0d;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:3px}#bizp .stats b{font-size:16px;color:#ffd54f}#bizp .stats span{font-size:11.5px;opacity:.75}
+#bizp .list{display:flex;flex-direction:column;gap:6px}#bizp .row{display:flex;align-items:center;gap:8px;background:#ffffff0d;border-radius:10px;padding:8px 10px}#bizp .row>div{flex:1;display:flex;flex-direction:column;gap:2px}#bizp .row span{font-size:12px;opacity:.75}#bizp .row i{font-style:normal;color:#81c784;font-weight:700;font-size:13px}#bizp .row .btn{margin:0}#bizp .row small{color:#ffd54f;font-weight:600;margin-left:6px}
+#buildbar{position:fixed;left:0;right:0;bottom:0;z-index:12;background:#101820e8;border-top:1px solid #ffffff22;padding:8px 10px calc(8px + env(safe-area-inset-bottom));pointer-events:auto}
+#bbInfo{font-size:13px;margin-bottom:6px;opacity:.9}#bbItems{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+#bbItems button{flex:0 0 auto;width:96px;background:#ffffff12;border:2px solid transparent;border-radius:10px;color:#fff;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}#bbItems button.on{border-color:#ffb636;background:#ffb63633}
+#bbItems span{font-size:24px}#bbItems b{font-size:11px;line-height:1.15;text-align:center}#bbItems em{font-size:11px;font-style:normal;color:#ffd54f}
+.bbBtns{position:absolute;right:10px;top:-46px;display:flex;gap:6px}.bbBtns button{background:#101820e8;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}.bbBtns button.on{background:#c62828}.bbBtns #bbDone{background:#2e7d32}
+#hud.building #help,#hud.building #minimap,#hud.building #hp,#hud.building #ammo,#hud.building #cross,#hud.building #hint{display:none}
+#touch.bhide{display:none}
+@media (max-width:700px),(max-height:500px){#bizp .stats{grid-template-columns:repeat(2,1fr)}#money{right:auto;left:10px;top:32px;font-size:14px;padding:4px 10px}#bizp .bbox{padding:10px 12px;max-height:96vh}#bizp .bcard .ic{display:none}#bizp .bcard span{font-size:12px}}
+@media (max-width:560px){#bizp .bcards{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -129,13 +153,16 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
   <div id="cross" class="hidden"><i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
   <div id="hint" class="hidden"></div>
   <div id="toast"></div>
-  <div id="help">E: araba · V: kamera · M: harita · Shift: koş · 1 AK · 2 AWP · 3 Deagle · 4 el · R şarjör · ESC menü</div>
+  <div id="money" class="hidden">💰 <b id="moneyV">₺0</b></div>
+  <div id="help">E: araba · V: kamera · M: harita · Shift: koş · 1 AK · 2 AWP · 3 Deagle · 4 el · R şarjör · B işletme · ESC menü</div>
   <div id="ammo" class="hidden"></div>
   <div id="hp"><div id="hpbar"></div><div id="hpv">100</div></div>
   <div id="hitm" class="hidden"></div>
   <div id="kills"></div>
 </div>
 
+<div id="bizp" class="hidden"><div class="bbox"><div class="bh"><b id="bizT"></b><button id="bizX">✕</button></div><div id="bizC"></div></div></div>
+<div id="buildbar" class="hidden"><div class="bbBtns"><button id="bbRot">⟳ Döndür (R)</button><button id="bbDel">🗑 Sat</button><button id="bbMenu">📋 Menü</button><button id="bbDone">✓ Bitti</button></div><div id="bbInfo"></div><div id="bbItems"></div></div>
 <div id="bigmap" class="hidden">
   <div class="tp" id="tplist"></div>
   <canvas id="bigc"></canvas>
@@ -152,14 +179,14 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
     <label>Görüş alanı (FOV) <span id="sFovV"></span></label><input type="range" id="sFov" min="60" max="100" step="1">
     <label>Grafik kalitesi</label><select id="sQual"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select><div class="note" id="sQualN"></div>
     <button class="pri" id="pSetBack">Geri</button></div>
-  <div id="pKeys" class="hidden"><div class="keys"><div><b>W A S D</b><span>Yürü</span></div><div><b>Shift</b><span>Koş</span></div><div><b>Space</b><span>Zıpla</span></div><div><b>Fare</b><span>Etrafa bak</span></div><div><b>E</b><span>Arabaya bin / şoförü at</span></div><div><b>V</b><span>1. / 3. şahıs</span></div><div><b>M</b><span>Harita</span></div><div><b>1 · 2 · 3</b><span>AK · AWP · Deagle</span></div><div><b>4 / Q</b><span>Silahı indir</span></div><div><b>Sol tık</b><span>Ateş</span></div><div><b>Sağ tık</b><span>Nişan al / dürbün</span></div><div><b>R</b><span>Şarjör</span></div><div><b>ESC</b><span>Bu menü</span></div></div><button class="pri" id="pKeysBack">Geri</button></div>
+  <div id="pKeys" class="hidden"><div class="keys"><div><b>W A S D</b><span>Yürü</span></div><div><b>Shift</b><span>Koş</span></div><div><b>Space</b><span>Zıpla</span></div><div><b>Fare</b><span>Etrafa bak</span></div><div><b>E</b><span>Arabaya bin / şoförü at / işletmede iş yap</span></div><div><b>B</b><span>İşletme menüsü / arsa al</span></div><div><b>V</b><span>1. / 3. şahıs</span></div><div><b>M</b><span>Harita</span></div><div><b>1 · 2 · 3</b><span>AK · AWP · Deagle</span></div><div><b>4 / Q</b><span>Silahı indir</span></div><div><b>Sol tık</b><span>Ateş</span></div><div><b>Sağ tık</b><span>Nişan al / dürbün</span></div><div><b>R</b><span>Şarjör</span></div><div><b>ESC</b><span>Bu menü</span></div></div><button class="pri" id="pKeysBack">Geri</button></div>
 </div></div>
 <div id="rotate"><div><div style="font-size:54px">📱↻</div><b>Telefonu yan çevir</b><br><span style="opacity:.75;font-size:15px">Oyun yatay ekranda oynanıyor</span><br><button id="rotOk" style="margin-top:18px;font-size:14px;padding:8px 14px;background:#333;color:#fff;border:1px solid #666;border-radius:8px">Yine de dikey devam et</button></div></div>
 <div id="scope" class="hidden"></div><div id="dmg"></div><div id="dead" class="hidden">ÖLDÜN<small id="deadby"></small><small>4 saniye sonra yeniden doğacaksın</small></div>
 <div id="touch" class="hidden">
   <div id="lookzone"></div>
   <div id="stick"><i></i></div>
-  <div id="ttop"><button id="tPause">☰</button><button id="tMap">HARİTA</button><button id="tCam">KAMERA</button><button id="tFull">TAM<br>EKRAN</button></div>
+  <div id="ttop"><button id="tPause">☰</button><button id="tMap">HARİTA</button><button id="tCam">KAMERA</button><button id="tBiz">İŞLET</button><button id="tFull">TAM<br>EKRAN</button></div>
   <div id="carBtns" class="hidden"><button id="tBrake">FREN</button><button id="tGas">GAZ</button></div>
   <div id="fireb"><button id="tWep">SİLAH</button><button id="tScope" class="hidden">DÜRBÜN</button><button id="tReload" class="hidden">ŞARJÖR</button></div><button id="tFire" class="hidden">ATEŞ</button>
   <div id="tbtns">
