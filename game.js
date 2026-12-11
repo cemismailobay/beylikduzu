@@ -1405,7 +1405,10 @@ const RIG_UPPER = new Set(['chest', 'head', 'aL', 'eL', 'aR', 'eR']);
 const RIG_CLIPS = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Sprint_Loop', jump: 'Jump_Loop' };
 const _rq = new THREE.Quaternion(), _rq2 = new THREE.Quaternion(), _rv = new THREE.Vector3(), _rv2 = new THREE.Vector3();
 async function loadRig() { if (!RIG.on) return; try {
-    const L = new GLTFLoader(), ld = n => new Promise((ok, no) => L.load(ASSET('chars/' + n + '.glb'), ok, undefined, no));
+    const L = new GLTFLoader(), u = n => ASSET('chars/' + n + '.glb');
+    // Claude önizlemesi .glb sunmaz: orada aynı dosyanın base64 .txt kopyası okunur
+    const b64 = async n => { const t = (await (await fetch(u(n) + '.b64.txt')).text()).trim(), bin = atob(t), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([a])); };
+    const ld = n => new Promise((ok, no) => L.load(u(n), ok, undefined, () => b64(n).then(x => L.load(x, ok, undefined, no), no)));
     const [m, f, a1, a2, ...hs] = await Promise.all(['male', 'female', 'anim_ual1', 'anim_ual2', 'hair_simpleparted', 'hair_long', 'hair_buzzed', 'hair_buns', 'hair_buzzedfemale', 'hair_beard'].map(ld));
     const clips = {}; for (const c of [...a1.animations, ...a2.animations]) clips[c.name] = c; RIG.clips = clips;
     RIG.hair = { parted: hs[0], long: hs[1], buzz: hs[2], buns: hs[3], buzzF: hs[4], beard: hs[5] };
