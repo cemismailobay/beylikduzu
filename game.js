@@ -107,6 +107,28 @@ function rayDist(x, z, dx, dz, maxD) {
 
 // ---------- renderer / sahne ----------
 const canvas = $('c');
+// ---------- ARAZİ: gerçek yükseklik (AWS Terrain Tiles / SRTM, 16 m ızgara, yumuşatılmış). Oyun mantığı (fizik, çarpışma, ağ) düz dünyada kalır;
+// çizimde her köşe ekran kartında altındaki arazi kadar yükselir (kameraya göre: kameranın altındaki yükseklik çıkarılır, kamera düz kalır) ----------
+const TERR = { on: !/[?&]duz=1/.test(location.search), x0: -6196, z0: -4996, c: 16, w: 690, h: 666, H: null, tex: null, P: new Float32Array(4), G: new Float32Array(4) };
+function terrH(x, z) { const H = TERR.H; if (!H) return 0; const W = TERR.w; let fx = (x - TERR.x0) / TERR.c, fz = (z - TERR.z0) / TERR.c; fx = fx < 0 ? 0 : fx > W - 1.001 ? W - 1.001 : fx; fz = fz < 0 ? 0 : fz > TERR.h - 1.001 ? TERR.h - 1.001 : fz;
+  const i = fx | 0, j = fz | 0, ax = fx - i, az = fz - j, k = j * W + i; return (H[k] * (1 - ax) + H[k + 1] * ax) * (1 - az) + (H[k + W] * (1 - ax) + H[k + W + 1] * ax) * az; }
+// arazi eğimi (x ve z yönünde metre/metre)
+function terrGrad(x, z) { return [(terrH(x + 2, z) - terrH(x - 2, z)) / 4, (terrH(x, z + 2) - terrH(x, z - 2)) / 4]; }
+{ const SC = THREE.ShaderChunk, ok = TERR.on;
+  if (ok) {
+    SC.logdepthbuf_pars_vertex += '\n#define TERR_DECL\nuniform sampler2D uTerr;\nuniform vec4 uTerrG;\nuniform vec4 uTerrP;\nfloat terrDv = 0.0;\nfloat terrH(vec2 xz) { return texture2D(uTerr, (xz - uTerrG.xy) * uTerrG.zw + uTerrP.yz).r; }\n#ifdef TERR_BASE\nattribute vec3 tb;\n#endif\n';
+    SC.project_vertex = SC.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;', '#if defined( TERR_DECL ) && ! defined( NOTERR )\n{ vec4 tw = modelMatrix * mvPosition; vec2 tq = tw.xz;\n#ifdef TERR_BASE\nif ( tb.z > 0.5 && tw.y > 0.3 ) tq = tb.xy;\n#endif\nif ( uTerrP.x > 0.5 && tw.y < 300.0 ) terrDv = terrH( tq ) - uTerrP.w; }\n#endif\nmvPosition = modelViewMatrix * mvPosition;\n#if defined( TERR_DECL ) && ! defined( NOTERR )\nmvPosition.xyz += ( viewMatrix * vec4( 0.0, terrDv, 0.0, 0.0 ) ).xyz;\n#endif');
+    SC.worldpos_vertex = SC.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition;\n#if defined( TERR_DECL ) && ! defined( NOTERR )\nworldPosition.y += terrDv;\n#endif');
+    const SL = THREE.ShaderLib.sprite; SL.vertexShader = SL.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n#ifdef TERR_DECL\n{ vec4 tw = modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); if ( uTerrP.x > 0.5 && tw.y < 300.0 ) mvPosition.xyz += ( viewMatrix * vec4( 0.0, terrH( tw.xz ) - uTerrP.w, 0.0, 0.0 ) ).xyz; }\n#endif');
+  } }
+async function loadTerrain() { if (!TERR.on) return; try {
+    const img = new Image(); img.crossOrigin = 'anonymous'; img.src = ASSET('elev.png'); await img.decode(); const W = img.width, H = img.height; if (W !== TERR.w || H !== TERR.h) throw new Error('elev boyutu ' + W + 'x' + H);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, W, H).data;
+    const A = new Float32Array(W * H), hf = new Uint16Array(W * H); for (let i = 0; i < W * H; i++) { A[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 10; hf[i] = THREE.DataUtils.toHalfFloat(A[i]); }
+    const tex = new THREE.DataTexture(hf, W, H, THREE.RedFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
+    TERR.H = A; TERR.tex = tex; TERR.G.set([TERR.x0, TERR.z0, 1 / (TERR.c * W), 1 / (TERR.c * H)]); TERR.P.set([1, 0.5 / W, 0.5 / H, 0]);
+    for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (!u) continue; u.uTerr = { value: tex }; u.uTerrG = { value: TERR.G }; u.uTerrP = { value: TERR.P }; }
+  } catch (e) { console.warn('arazi yüklenemedi', e); TERR.H = null; } }
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUAL !== 'dusuk', powerPreference: 'high-performance' });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const nq = QUAL === 'yuksek' ? 'orta' : 'dusuk'; store.set('bdz_q', nq); showErr('Ekran kartı bu ayarı kaldıramadı, grafik "' + nq + '" yapıldı. Sayfa yenileniyor…'); setTimeout(() => location.reload(), 2500); });
 // bilgisayarda yüksek ayar: 4x MSAA zaten keskin, Windows ölçeklemesi (%125-150) yüzünden 1.5-2 kat fazla piksel çizmeyelim
@@ -206,6 +228,7 @@ const WINP3 = texPair(g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
   g.fillStyle = '#f4f4f4'; g.fillRect(4, 38, 56, 3); g.fillRect(4, 52, 56, 4); for (let x = 6; x < 60; x += 6) g.fillRect(x, 40, 2, 13); });
 const wallMat = P => worldDetail(MAT({ map: P[0], roughnessMap: PBR ? P[1] : null, vertexColors: true, rough: 1, metal: 0.05 }), { grime: 1, tag: 'w' });
 const matWall = wallMat(WINP), matWall1 = wallMat(WINP2), matWall2 = wallMat(WINP3);
+for (const m of [matWall, matWall1, matWall2]) m.defines = Object.assign(m.defines || {}, { TERR_BASE: '' });
 // zemin dokuları (ambientCG, CC0): asfalt, parke taşı, meydan, çim, toprak, beton → 2B doku dizisi
 let SURF = 0; const S_ASF = 1, S_PAV = 2, S_PLZ = 3, S_GRS = 4, S_GND = 5, S_CON = 6;
 const GL_ = ['asphalt', 'paving', 'plaza', 'grass', 'ground', 'concrete'], GSC = [0.22, 1.25, 0.42, 0.3, 0.16, 0.22];
@@ -235,7 +258,7 @@ function groundTex(mat) { if (!PBR) return mat; const prev = mat.onBeforeCompile
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (gSid >= 0.0) roughnessFactor = clamp(0.66 + gR * 0.38, 0.66, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (gSid >= 0.0 && vWN.y > 0.6) { vec3 wn = normalize(vec3(gN.x, gN.z, -gN.y)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }'); };
   mat.customProgramCacheKey = () => 'groundTex'; return mat; }
-const matFlat = groundTex(worldDetail(MAT({ vertexColors: true, rough: 0.92 }), { ground: 1, grime: 0.5, tag: 'f' }));
+const matFlat = groundTex(worldDetail(MAT({ vertexColors: true, rough: 0.92 }), { ground: 1, grime: 0.5, tag: 'f' })); matFlat.defines = Object.assign(matFlat.defines || {}, { TERR_BASE: '' });
 const matWater = PBR ? new THREE.MeshStandardMaterial({ color: 0x1f5f8a, roughness: 0.08, metalness: 0.35 }) : new THREE.MeshPhongMaterial({ color: 0x2f7fb5, shininess: 30, specular: 0x335566 });
 
 // ---------- parça (chunk) geometri birikimi ----------
@@ -246,6 +269,10 @@ function chunk(x, z) {
   return c;
 }
 function triUp(A, ax, az, bx, bz, cx, cz, y, r, g, b) {
+  if (TERR.H && A.c && y < 0.3) { const l1 = (bx - ax) ** 2 + (bz - az) ** 2, l2 = (cx - bx) ** 2 + (cz - bz) ** 2, l3 = (ax - cx) ** 2 + (az - cz) ** 2, m = Math.max(l1, l2, l3); // araziye otursun diye büyük üçgenleri böl
+    if (m > 400) { if (m === l1) { const mx = (ax + bx) / 2, mz = (az + bz) / 2; triUp(A, ax, az, mx, mz, cx, cz, y, r, g, b); triUp(A, mx, mz, bx, bz, cx, cz, y, r, g, b); }
+      else if (m === l2) { const mx = (bx + cx) / 2, mz = (bz + cz) / 2; triUp(A, ax, az, bx, bz, mx, mz, y, r, g, b); triUp(A, ax, az, mx, mz, cx, cz, y, r, g, b); }
+      else { const mx = (cx + ax) / 2, mz = (cz + az) / 2; triUp(A, ax, az, bx, bz, mx, mz, y, r, g, b); triUp(A, mx, mz, bx, bz, cx, cz, y, r, g, b); } return; } }
   const cr = (bz - az) * (cx - ax) - (bx - ax) * (cz - az); // >0 → yukarı
   if (cr > 0) { A.p.push(ax, y, az, bx, y, bz, cx, y, cz); } else { A.p.push(ax, y, az, cx, y, cz, bx, y, bz); }
   if (A.s) A.s.push(SURF, SURF, SURF);
@@ -268,7 +295,7 @@ function building(R, h, wallCol, roofCol, y0 = 0, plain = false, variant = 0, ro
   if (sarea(R) > 0) R = R.slice().reverse();
   let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } cx /= R.length; cz /= R.length;
   const C = chunk(cx, cz), W = variant === 1 ? C.w1 : variant === 2 ? C.w2 : C.w; let u = 0;
-  const vr = h / 3.2; if (!plain) regDetail(R, h, y0, wallCol, variant, cx, cz);
+  const vr = h / 3.2; if (!plain) regDetail(R, h, y0, wallCol, variant, cx, cz); const tw0 = W.p.length, tf0 = C.f.p.length;
   for (let i = 0; i < R.length; i++) {
     const a = R[i], b = R[(i + 1) % R.length]; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.05) continue;
     const nx = -dz / L, nz = dx / L; const u1 = u + Math.max(1, Math.round(L / 3.6));
@@ -285,13 +312,20 @@ function building(R, h, wallCol, roofCol, y0 = 0, plain = false, variant = 0, ro
     if (h > 5) { const pc = new THREE.Color(wallCol).multiplyScalar(0.86); for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length]; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.05) continue; const nx = -dz / L, nz = dx / L;
       W.p.push(a[0], h, a[1], b[0], h, b[1], b[0], h + 0.7, b[1], a[0], h, a[1], b[0], h + 0.7, b[1], a[0], h + 0.7, a[1]); for (let k = 0; k < 6; k++) { W.n.push(nx, 0, nz); W.c.push(pc.r, pc.g, pc.b); W.u.push(.05, .05); } } }
     if (roofStyle === 2) { const n = 1 + Math.floor(hash(cx | 0, h | 0) * 3); for (let k = 0; k < n; k++) addGeo('cyl', cx + (k - 1) * 1.6, h + 0.65, cz + 0.8, 0.6, 1.3, 0.6, 0, k % 2 ? '#cfd8dc' : '#eceff1'); } }
+  tbMark(W, tw0, cx, cz); tbMark(C.f, tf0, cx, cz);
   addBuildingPoly(R);
 }
+// arazi: bina köşeleri yerel zemine, üst kısımlar bina merkezinin yüksekliğine otursun (yokuşta binalar eğilmesin)
+function tbMark(T, from, cx, cz) { if (!TERR.H || T.p.length === from) return; (T.tb || (T.tb = [])).push(from / 3, T.p.length / 3, cx, cz); }
+function tbAttr(geo, T) { if (!T.tb) return; const P = T.p, n = P.length / 3, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = P[i * 3]; a[i * 3 + 1] = P[i * 3 + 2]; }
+  for (let k = 0; k < T.tb.length; k += 4) for (let i = T.tb[k]; i < T.tb[k + 1]; i++) { a[i * 3] = T.tb[k + 2]; a[i * 3 + 1] = T.tb[k + 3]; a[i * 3 + 2] = 1; }
+  geo.setAttribute('tb', new THREE.BufferAttribute(a, 3)); }
 // ---------- yakın bina detayı (3B): çıkıntılı pencere çerçeveleri, mermer denizlik, panjur kutusu, balkonlar, klimalar, çanak antenler ----------
 // Duvar dokusundaki pencerelerle birebir hizalı; sadece oyuncuya yakın hücrelerde üretilir, uzaklaşınca silinir.
 const DG = 64, dGrid = new Map(), dCells = new Map(); const DET_R = QUAL === 'dusuk' ? 0 : IS_TOUCH ? 95 : 150;
 function regDetail(R, h, y0, wc, v, cx, cz) { if (!DET_R || h < 3) return; const k = Math.floor(cx / DG) * 100000 + Math.floor(cz / DG); let l = dGrid.get(k); if (!l) dGrid.set(k, l = []); l.push({ R: R.slice(), h, y0, wc: wc.clone(), v, cx, cz }); }
 const detM = MAT({ vertexColors: true, rough: 0.62, metal: 0.05 }), detGlassM = PBR ? new THREE.MeshStandardMaterial({ color: 0x1d2a36, roughness: 0.04, metalness: 0.2, envMapIntensity: 1.2, transparent: true, opacity: 0.55, depthWrite: false }) : new THREE.MeshPhongMaterial({ color: 0x2a3b4a, transparent: true, opacity: 0.55, depthWrite: false });
+for (const m of [detM, detGlassM]) m.defines = Object.assign(m.defines || {}, { TERR_BASE: '' });
 const FRAME_COLS = ['#efefea', '#efefea', '#efefea', '#3b3d40', '#6b4a32', '#d9d6cf'];
 function buildDetailCell(list) {
   const A = { p: [], n: [], c: [] }, Gl = { p: [], n: [], c: [] }, tmp = new THREE.Color();
@@ -306,7 +340,8 @@ function buildDetailCell(list) {
     quad(T, P(s0, y0, o0), P(s0, y0, o1), P(s0, y1, o1), P(s0, y1, o0), [-ux, 0, -uz], cc); // yan
     quad(T, P(s1, y0, o1), P(s1, y0, o0), P(s1, y1, o0), P(s1, y1, o1), [ux, 0, uz], cc);
     if (back) quad(T, P(s1, y0, o0), P(s0, y0, o0), P(s0, y1, o0), P(s1, y1, o0), [-nx, 0, -nz], cc); };
-  for (const b of list) { const H = hash(b.cx | 0, b.cz | 0), H2 = hash(b.cz | 0, 17 + (b.cx | 0));
+  for (const b of list) { const ta0 = A.p.length, tg0 = Gl.p.length; try {
+    const H = hash(b.cx | 0, b.cz | 0), H2 = hash(b.cz | 0, 17 + (b.cx | 0));
     const fc = col(b.v === 1 ? '#2f3236' : FRAME_COLS[Math.floor(H * FRAME_COLS.length)]), sill = col('#d8d3ca'), shut = col(H2 < 0.5 ? '#e6e6e2' : '#8a8f94');
     const balc = b.v === 2 ? 2 : b.v === 0 ? (H2 < 0.3 ? 0 : H2 < 0.55 ? 1 : H2 < 0.8 ? 3 : 4) : 0; // 0 yok, 1 beton korkuluk, 2 demir parmaklık, 3 cam korkuluk, 4 kapalı (camlı) balkon
     const slabC = b.wc.clone().multiplyScalar(0.92), rail = col(H < 0.5 ? '#2e2f31' : '#d0d0d0'), acC = col('#e9e9e6');
@@ -344,9 +379,9 @@ function buildDetailCell(list) {
       // zemin kat kaidesi + çatı harpuştası
       box(A, L / 2, b.y0 + 0.25, 0.04, L, 0.5, 0.08, tmp.copy(b.wc).multiplyScalar(0.7));
       if (b.v !== 1) box(A, L / 2, b.h + 0.72, 0.03, L + 0.06, 0.08, 0.16, sill); }
-  }
+  } finally { tbMark(A, ta0, b.cx, b.cz); tbMark(Gl, tg0, b.cx, b.cz); } }
   const g = new THREE.Group();
-  for (const [T, M] of [[A, detM], [Gl, detGlassM]]) if (T.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(T.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(T.n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(T.c, 3)); geo.computeBoundingSphere();
+  for (const [T, M] of [[A, detM], [Gl, detGlassM]]) if (T.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(T.p, 3)); tbAttr(geo, T); geo.setAttribute('normal', new THREE.Float32BufferAttribute(T.n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(T.c, 3)); geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, M); m.castShadow = SHADOWS && M === detM; m.receiveShadow = SHADOWS; if (M === detGlassM) m.renderOrder = 1; g.add(m); }
   return g; }
 let detBusy = 0;
@@ -375,13 +410,13 @@ function finishChunks() {
     for (const [W, M] of [[c.w, matWall], [c.w1, matWall1], [c.w2, matWall2]]) if (W.p.length) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(W.n, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(W.u, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(W.c, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(W.u, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(W.c, 3)); tbAttr(geo, W);
       geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, M); ms.castShadow = ms.receiveShadow = SHADOWS; g.add(ms);
     }
     if (c.f.p.length) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(c.f.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(c.f.n, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(c.f.c, 3)); geo.setAttribute('surf', new THREE.Float32BufferAttribute(c.f.s, 1)); geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, matFlat); ms.castShadow = ms.receiveShadow = SHADOWS; g.add(ms);
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(c.f.c, 3)); geo.setAttribute('surf', new THREE.Float32BufferAttribute(c.f.s, 1)); tbAttr(geo, c.f); geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, matFlat); ms.castShadow = ms.receiveShadow = SHADOWS; g.add(ms);
     }
     if (c.wa.p.length) {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(c.wa.p, 3));
@@ -487,10 +522,10 @@ async function buildWorld() {
   for (const l of LANDMARKS) { LM[l.id] = ll2xz(l.lon, l.lat); }
   // zemin
   const bx0 = MK.x0, bz0 = MK.z0, bw = MK.w * MK.c, bh = MK.h * MK.c;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(bw + 1500, bh + 1500), PBR ? matFlat : worldDetail(MAT({ color: 0x9a958a }), { ground: 1, tag: 'g' })); ground.receiveShadow = true;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(bw + 1500, bh + 1500, TERR.H ? Math.ceil((bw + 1500) / 24) : 1, TERR.H ? Math.ceil((bh + 1500) / 24) : 1), PBR ? matFlat : worldDetail(MAT({ color: 0x9a958a }), { ground: 1, tag: 'g' })); ground.receiveShadow = true;
   if (PBR) { const gg = ground.geometry, nv = gg.attributes.position.count; gg.setAttribute('color', new THREE.Float32BufferAttribute(new Array(nv * 3).fill(0.92), 3)); gg.setAttribute('surf', new THREE.Float32BufferAttribute(new Array(nv).fill(S_GND), 1)); }
   ground.rotation.x = -Math.PI / 2; ground.position.set(bx0 + (bw + 1500) / 2, 0, bz0 + bh / 2 - 750); scene.add(ground);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), PBR ? new THREE.MeshStandardMaterial({ color: 0x1f5f8a, roughness: 0.08, metalness: 0.35, depthWrite: false }) : new THREE.MeshLambertMaterial({ color: 0x2f7fb5, depthWrite: false })); sea.rotation.x = -Math.PI / 2; sea.position.set(-12000, -0.3, 6000); sea.renderOrder = -10; scene.add(sea);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000), PBR ? new THREE.MeshStandardMaterial({ color: 0x1f5f8a, roughness: 0.08, metalness: 0.35, depthWrite: false }) : new THREE.MeshLambertMaterial({ color: 0x2f7fb5, depthWrite: false })); sea.material.defines = { NOTERR: '' }; sea.rotation.x = -Math.PI / 2; sea.position.set(-12000, -0.3, 6000); sea.renderOrder = -10; scene.add(sea);
   ground.renderOrder = -9;
   setLoad('Alanlar…', 0.2); await sleep(0);
   // alanlar
@@ -2167,6 +2202,7 @@ function stepCar(dt) {
   if (thr > 0) { if (v < -0.3) v += brk * thr * dt; else { const r = Math.max(0, v) / vmax; v += SP.acc * EF[3] * hpk * (nos ? 1.7 : 1) * thr * Math.max(0, 1 - r * r * r) * dt; } }
   else if (thr < 0) { if (v > 0.3) v = Math.max(0, v + brk * thr * dt); else v = Math.max(-9, v + 7 * thr * dt); }
   else { const d = (0.6 + 0.0025 * v * v) * dt; v = Math.abs(v) <= d ? 0 : v - Math.sign(v) * d; } // yuvarlanma + hava direnci
+  if (TERR.H && !INT) { const [gx, gz] = terrGrad(c.x, c.z), sl = gx * Math.sin(c.yaw) + gz * Math.cos(c.yaw); v -= 9.8 * 0.85 * sl * dt; } // yokuş: yukarı yavaşlar, aşağı hızlanır
   if (v > vmax) v = Math.max(vmax, v - 4 * dt);
   if (hb) { const d = (Math.abs(v) < 4 ? 9 : 4.5) * dt; v = Math.abs(v) <= d ? 0 : v - Math.sign(v) * d; }
   // direksiyon: hız arttıkça azalır, ağır araç daha yavaş döner
@@ -3038,7 +3074,10 @@ function shoot() {
   camera.updateMatrixWorld(); camera.getWorldPosition(_o); camera.getWorldDirection(_d);
   let sp = curSpread();
   _d.x += (Math.random() - 0.5) * 2 * sp; _d.y += (Math.random() - 0.5) * 2 * sp; _d.z += (Math.random() - 0.5) * 2 * sp; _d.normalize();
-  let h = traceShot(_o, _d, W.range); muzzlePos(_mz);
+  let h = traceShot(_o, _d, W.range);
+  // arazi: ekranda gördüğün hedef, düz dünyada yükseklik farkı kadar aşağıda/yukarıda; nişan ışınını ona göre düzelt
+  if (TERR.H && !INT) for (let k = 0; k < 2; k++) { const t1 = Math.min(h.t, W.range), dT = terrH(_o.x + _d.x * t1, _o.z + _d.z * t1) - terrH(_o.x, _o.z); if (Math.abs(dT) < 0.03) break; _d.multiplyScalar(t1); _d.y -= dT; _d.normalize(); h = traceShot(_o, _d, W.range); }
+  muzzlePos(_mz);
   for (let k = 0; k < 4 && h.broke; k++) { for (const b of h.broke) if (b[0] <= h.t + 1e-4) breakGlass(b.car || h.car || null, b[2], _o.clone().addScaledVector(_d, b[0])); if (!h.pass) break; const t0 = h.t + 0.01; const o2 = _o.clone().addScaledVector(_d, t0); const h2 = traceShot(o2, _d, W.range - t0); h2.t += t0; h = h2; }
   if (h.kind === 'npc') { const dmg = W.dmg * (h.hs ? W.hs : 1); if (net.mode === 'client') { net.send({ t: 'ph', id: h.ped.id, d: Math.round(dmg), dx: +_d.x.toFixed(2), dz: +_d.z.toFixed(2), hs: h.hs ? 1 : 0 }); h.ped.flinch = 0.25; } else hurtPed(h.ped, dmg, _d.x, _d.z, h.hs); hitMarker(h.hs); }
   else if (h.kind === 'driver') { const c = h.car; if (c.npc || (!c.driver)) { c.npc = false; c.drvDead = true; hitMarker(h.hs); panicPeds(c.x, c.z, 40); if (net.mode !== 'solo') net.send({ t: 'dk', tr: c.traffic ? 1 : 0, i: c.traffic ? c.sl : c.id }); } }
@@ -3760,7 +3799,7 @@ function loop(now) { if (window.__top) return;
   const hint = $('hint'); const bt = !uiBlock() && bizTarget(); if (bt) { hint.textContent = IS_TOUCH ? bt.t.replace(/^E: /, 'BİN tuşu: ') : bt.t; hint.classList.remove('hidden'); } else if (!me.car && !me.ride && rideHint()) { hint.textContent = rideHint(); hint.classList.remove('hidden'); } else if (!me.car && !me.ride && nearestCar(4.5)) { const nc = nearestCar(4.5); hint.textContent = Math.abs(nc.fr || 0) > 0.6 ? (IS_TOUCH ? 'BİN tuşu' : 'E') + ': arabayı çevir' : nc.traffic ? (IS_TOUCH ? 'BİN tuşu: şoförü at, arabayı al' : 'E: şoförü at, arabayı al') : (IS_TOUCH ? 'BİN tuşu: arabaya bin' : 'E: arabaya bin') + ' (' + CAR_SPECS[nc.ty].ad + ')'; hint.classList.remove('hidden'); } else hint.classList.add('hidden');
   drawMinimap();
   fpsC++; fpsT += (now - (window.__lastNow || now)) / 1000; window.__lastNow = now; if (fpsT > 1) { fpsV = Math.round(fpsC / fpsT); fpsC = 0; fpsT = 0; updateTopL(); autoQual(); }
-  drawCars(); stepTod(dt); updateSun(me.x, me.z); if (SHADOWS) { shadowF = (shadowF + 1) % 2; renderer.shadowMap.needsUpdate = shadowF === 0 || !!BUILD; } if (RIG.ready) { RIG.f++; const t0r = performance.now(); stepRigs(dt); RIG.ms = (RIG.ms || 0) * 0.9 + (performance.now() - t0r) * 0.1; } if (gtao?.enabled) syncAoCam(); if (SHOW) renderShowFrame(dt); else if (composer) composer.render(dt); else renderer.render(scene, camera);
+  drawCars(); stepTod(dt); updateSun(me.x, me.z); if (SHADOWS) { shadowF = (shadowF + 1) % 2; renderer.shadowMap.needsUpdate = shadowF === 0 || !!BUILD; } if (RIG.ready) { RIG.f++; const t0r = performance.now(); stepRigs(dt); RIG.ms = (RIG.ms || 0) * 0.9 + (performance.now() - t0r) * 0.1; } if (gtao?.enabled) syncAoCam(); if (SHOW) { TERR.P[0] = 0; renderShowFrame(dt); } else { TERR.P[0] = TERR.H ? 1 : 0; TERR.P[3] = INT ? 0 : terrH(camera.position.x, camera.position.z); if (composer) composer.render(dt); else renderer.render(scene, camera); }
 }
 // FPS çok düşükse ağır efektleri canlı kapat, bir dahaki açılış için kaliteyi düşür
 let slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || autoDone > 1) return; slowN = fpsV < 22 ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
@@ -3968,7 +4007,7 @@ async function start(mode, code) {
   if (IS_TOUCH) goFull(true);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden');
   try {
-    if (!MAP) { setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); MAP = await (await fetch('map.json')).json(); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
+    if (!MAP) { setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); [MAP] = await Promise.all([fetch('map.json').then(r => r.json()), loadTerrain()]); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
     if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; history.replaceState(null, '', '?oda=' + code); unplaceAll(); }
     if (mode === 'join') { setLoad('Odaya bağlanılıyor…', 0.95); await net.startClient(code); net.code = code; unplaceAll(); }
   } catch (e) { console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); net.mode = 'solo'; starting = false; return; }
@@ -3995,4 +4034,4 @@ $('bJoin').onclick = () => { if (NO_RTC) return alertBox(rtcMsg); const c = $('c
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { JOB: () => JOB, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { JOB: () => JOB, TERR, terrH, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
