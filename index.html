@@ -38,6 +38,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bbpanel{position:absolute;left:50%;top:44px;transform:translateX(-50%);background:#000b;border:2px solid #ff6d00;color:#fff;padding:6px 14px;border-radius:10px;font:600 14px/1.45 system-ui,sans-serif;text-align:center;display:none;pointer-events:none;white-space:nowrap}
 #bbpow{position:absolute;left:calc(50% + 46px);top:50%;transform:translateY(-50%);width:14px;height:120px;border:2px solid #fff;border-radius:8px;background:#0008;overflow:hidden;pointer-events:none}
 #bbpow i{position:absolute;left:0;right:0;bottom:0;height:0}#bbpow b{position:absolute;left:-2px;right:-2px;bottom:68%;height:14%;border:2px solid #00e676;border-left:0;border-right:0}
+#jobp{position:absolute;left:10px;top:120px;background:#000b;border:2px solid #ffd600;color:#fff;padding:8px 12px;border-radius:10px;font:600 14px/1.5 system-ui,sans-serif;max-width:300px;pointer-events:none}#jobp .st{color:#ffd600}#jobp small{opacity:.85}
+#jobarr{position:absolute;left:50%;top:78px;transform:translateX(-50%);font-size:34px;color:#ffd600;text-shadow:0 0 6px #000,0 0 2px #000;pointer-events:none}
+@media (max-width:700px),(max-height:500px){#jobp{top:auto;bottom:150px;font-size:12px;max-width:240px}}
 #hint{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:#000a;padding:8px 14px;border-radius:10px;font-size:15px;font-weight:700}
 #cross{position:absolute;left:50%;top:50%;width:0;height:0;--g:6px;pointer-events:none}
 #cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000a}
@@ -225,6 +228,6 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261211c"></script>
+<script type="module" src="game.js?v=20261211d"></script>
 </body>
 </html>
