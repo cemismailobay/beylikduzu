@@ -133,14 +133,14 @@ function skyMat() { return new THREE.ShaderMaterial({ side: THREE.BackSide, dept
 const sky = new THREE.Mesh(new THREE.SphereGeometry(VIEW + 200, 32, 16), skyMat()); sky.frustumCulled = false; sky.renderOrder = -20; scene.add(sky);
 // ortam yansıması (cam, araba boyası, su gökyüzünü yansıtsın)
 if (PBR) { const pm = new THREE.PMREMGenerator(renderer); const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat())); scene.environment = pm.fromScene(es, 0.02).texture; pm.dispose(); }
-const hemi = new THREE.HemisphereLight(0xd8ebff, 0x8a7a60, PBR ? 0.85 : 1.4); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xd8ebff, 0x8a7a60, PBR ? 0.85 : 1.4); scene.add(hemi); let HEMI0 = hemi.intensity;
 const sun = new THREE.DirectionalLight(0xfff0d8, PBR ? 2.4 : 1.8); sun.position.copy(SUN_DIR).multiplyScalar(200); scene.add(sun, sun.target);
 if (SHADOWS) { sun.castShadow = true; const SM = 2048; sun.shadow.mapSize.set(SM, SM); const sc = sun.shadow.camera; sc.left = sc.bottom = IS_TOUCH ? -70 : -85; sc.right = sc.top = IS_TOUCH ? 70 : 85; renderer.shadowMap.autoUpdate = false; sc.near = 10; sc.far = 450; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06; }
 function updateSun(x, z) { const st = 0.06; x = Math.round(x / st) * st; z = Math.round(z / st) * st; sun.target.position.set(x, 0, z); sun.position.set(x + SUN_DIR.x * 220, SUN_DIR.y * 220, z + SUN_DIR.z * 220); sky.position.copy(camera.position); }
 // gerçek gökyüzü (Poly Haven HDRI, CC0): arka plan + ortam ışığı
 new THREE.TextureLoader().load(ASSET('sky.jpg'), t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; scene.background = t; sky.visible = false; scene.fog.color.set(0xb9bcc7); });
 const hdrURL = async () => { if (window.__ASSETS?.['sky_1k.hdr']) return window.__ASSETS['sky_1k.hdr']; const b64 = (await (await fetch('assets/sky_1k_hdr.txt')).text()).trim(); const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u])); };
-if (PBR) hdrURL().then(url => new RGBELoader().load(url, t => { t.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer); const old = scene.environment; scene.environment = pm.fromEquirectangular(t).texture; old?.dispose?.(); t.dispose(); pm.dispose(); hemi.intensity = 0.45; })).catch(e => console.warn('hdr', e));
+if (PBR) hdrURL().then(url => new RGBELoader().load(url, t => { t.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer); const old = scene.environment; scene.environment = pm.fromEquirectangular(t).texture; old?.dispose?.(); t.dispose(); pm.dispose(); HEMI0 = hemi.intensity = 0.45; TOD.ek = -1; })).catch(e => console.warn('hdr', e));
 // son işlem: ortam gölgesi (GTAO), parlama, renk tonu, vinyet
 const POST = QUAL === 'yuksek' || (!IS_TOUCH && QUAL === 'orta');
 let composer = null, gtao = null; const aoCam = new THREE.PerspectiveCamera(70, 1, 0.1, 170);
@@ -587,7 +587,7 @@ function updateTreeVis(px, pz) { const lim = (VIEW * (LOW ? 0.6 : 0.75) + 280) *
 function onCarriage(x, z, m = 0.3) { const l = roadGrid.get(Math.floor(x / RG) * 100000 + Math.floor(z / RG)); if (!l) return false;
   for (const s of l) { const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1; let t = ((x - s[0]) * dx + (z - s[1]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) < s[5] + m) return true; } return false; }
 // cadde ağaçları ve sokak lambaları
-const lamps = [];
+const lamps = [], LAMPI = {};
 function streetFurniture() {
   const maxT = LOW ? 6500 : 14000;
   for (const [cls, step, lampStep] of [['trunk', 16, 34], ['primary', 13, 30], ['secondary', 14, 32], ['tertiary', 17, 0]]) {
@@ -605,6 +605,11 @@ function streetFurniture() {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
   lamps.forEach(([x, z, r], i) => { q.setFromAxisAngle(Y, r); m.compose(p.set(x, 0, z), q, one); im.setMatrixAt(i, m); addSeg(x - 0.15, z, x + 0.15, z); });
   scene.add(im);
+  // gece: lamba ampulü parlar + yerde ışık halkası (gerçek ışık yerine ucuz sahte ışık)
+  const bg = new THREE.BoxGeometry(0.28, 0.04, 0.47); bg.translate(0, 7.77, 1.5); const pg = new THREE.PlaneGeometry(13, 13); pg.rotateX(-Math.PI / 2); pg.translate(0, 0, 2.6);
+  const bulb = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ color: 0x8a8a84, fog: false }), lamps.length), pool = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: radTex('rgba(255,214,150,0.55)', 'rgba(255,190,120,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 }), lamps.length);
+  lamps.forEach(([x, z, r], i) => { q.setFromAxisAngle(Y, r); m.compose(p.set(x, 0, z), q, one); bulb.setMatrixAt(i, m); m.compose(p.set(x, groundH(x, z) + 0.07, z), q, one); pool.setMatrixAt(i, m); });
+  pool.visible = false; pool.renderOrder = 1; bulb.frustumCulled = pool.frustumCulled = false; scene.add(bulb, pool); LAMPI.bulb = bulb; LAMPI.pool = pool;
 }
 
 // ---------- tabela / etiket dokuları ----------
@@ -1715,7 +1720,7 @@ function drawCars() {
   RIDERS.clear(); if (me.ride && !(fps || gun.scoped)) addRider(me.ride, me.seat, me.color); for (const o of Object.values(net.others)) { const t = o.target; if (t.rd != null) addRider(cars[t.rd], t.st, o.color || '#4caf50'); }
   const one = c => { if (!c.vis) return; const g = c.mesh, I = CARI[g.userData.ty]; if (I.n >= I.N) return; const n = I.n++;
     if (c.gx !== c.x || c.gz !== c.z) { c.gy = groundH(c.x, c.z); c.gx = c.x; c.gz = c.z; }
-    g.position.y = c.gy; if (CAR_SPECS[g.userData.ty].moto) { g.rotation.order = 'YXZ'; const tl = -(c.steer || 0) * Math.min(1, Math.abs(c.v || 0) / 14) * 0.9; g.rotation.z += (tl - g.rotation.z) * 0.25; if (!c.driver && c !== me.car && !c.traffic) g.rotation.z = 0.18; } g.updateMatrix(); I.paint.setMatrixAt(n, g.matrix); I.detail.setMatrixAt(n, g.matrix); I.inside.setMatrixAt(n, g.matrix); for (let q = 0; q < 4; q++) if (!((c.gb || 0) & (1 << q))) I.glass[q].setMatrixAt(I.gn[q]++, g.matrix); I.paint.setColorAt(n, g.userData.col);
+    g.position.y = c.gy; if (CAR_SPECS[g.userData.ty].moto) { g.rotation.order = 'YXZ'; const tl = -(c.steer || 0) * Math.min(1, Math.abs(c.v || 0) / 14) * 0.9; g.rotation.z += (tl - g.rotation.z) * 0.25; if (!c.driver && c !== me.car && !c.traffic) g.rotation.z = 0.18; } else if (c.roll || c.pitch || g.rotation.z) { g.rotation.order = 'YXZ'; g.rotation.x = c.pitch || 0; g.rotation.z = c.roll || 0; } g.updateMatrix(); I.paint.setMatrixAt(n, g.matrix); I.detail.setMatrixAt(n, g.matrix); I.inside.setMatrixAt(n, g.matrix); for (let q = 0; q < 4; q++) if (!((c.gb || 0) & (1 << q))) I.glass[q].setMatrixAt(I.gn[q]++, g.matrix); I.paint.setColorAt(n, g.userData.col);
     const ws = g.userData.wheels, ty = g.userData.ty, cr = c.rim && c.rim !== CAR_SPECS[ty].rim ? crimFor(ty, c.rim) : null; for (let k = 0; k < 4; k++) { ws[k].updateMatrix(); _cm.multiplyMatrices(g.matrix, ws[k].matrix); if (cr && cr.n < cr.N) { cr.im.setMatrixAt(cr.n++, _cm); I.wheel.setMatrixAt(n * 4 + k, _cm.makeScale(0, 0, 0)); } else I.wheel.setMatrixAt(n * 4 + k, _cm); }
     // şoför: trafik NPC'si, ya da arabayı süren oyuncu (kendi FPS kameramız hariç)
     const drv = c.traffic ? (c.npc || c.drvDead) : (c.drvDead || (c.driver && !(c === me.car && (fps || gun.scoped))));
@@ -1826,7 +1831,7 @@ function updateCarVis(px, pz) { const lim = (LOW ? 170 : 280) ** 2; for (const c
 const me = { id: 'me', name: 'Oyuncu', x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: -0.15, car: null, run: false, phase: 0, moving: 0, color: '#ffb636' };
 let fps = false, mesh;
 const keys = {};
-const input = { mx: 0, mz: 0, jump: false, gas: 0, brake: 0 };
+const input = { mx: 0, mz: 0, jump: false, gas: 0, brake: 0, hb: 0, nos: 0 };
 function lockLand() { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (e) {} }
 function goFull(enterOnly) { const d = document.documentElement; const quiet = enterOnly === true; try { if (document.fullscreenElement || document.webkitFullscreenElement) { if (!quiet) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else lockLand(); } else { const f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) { if (!quiet) toast('Tam ekran bu tarayıcıda yok (iPhone ise: Paylaş → Ana Ekrana Ekle)'); return; } const r = f.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(lockLand, () => { if (!quiet) toast('Tam ekran açılamadı'); }); else lockLand(); } } catch (e) { if (!quiet) toast('Tam ekran açılamadı'); } }
 if (IS_TOUCH) { document.documentElement.classList.add('touch'); document.getElementById('rotOk')?.addEventListener('click', () => document.documentElement.classList.add('rotok')); }
@@ -1839,7 +1844,7 @@ addEventListener('keydown', e => {
   if (SHOW) { keys[e.code] = false; if (e.code === 'ArrowLeft' || e.code === 'KeyA') showNav(-1); if (e.code === 'ArrowRight' || e.code === 'KeyD') showNav(1); if (e.code === 'Enter') { if (SHOW.kind === 'galeri') showBuy(); else showApply(); } return; }
   if (uiBlock()) { keys[e.code] = false; if (e.code === 'KeyB') bizKey(); if (BUILD && e.code === 'KeyR') { BUILD.r = (BUILD.r + 1) % 4; updGhost(); } return; }
   if (e.code === 'KeyT' || e.code === 'Enter' || e.code === 'NumpadEnter') { keys[e.code] = false; e.preventDefault(); chatOpen(); return; }
-  if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage();
+  if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyH') toggleLights(); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage();
   if (e.code === 'Space') input.jump = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1848,7 +1853,7 @@ canvas.addEventListener('click', () => { if (!IS_TOUCH && started && !paused && 
 let paused = false;
 let unlockT = 0; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) unlockT = performance.now(); if (!document.pointerLockElement && started && !paused && !uiBlock() && !CHAT.open && $('bigmap').classList.contains('hidden') && !me.dead) setPause(true); });
 function togglePause() { setPause(!paused); }
-function setPause(on) { paused = on; $('pause').classList.toggle('hidden', !on); gun.fire = false; for (const k in keys) keys[k] = false; input.mx = input.mz = input.gas = input.brake = 0;
+function setPause(on) { paused = on; $('pause').classList.toggle('hidden', !on); gun.fire = false; for (const k in keys) keys[k] = false; input.mx = input.mz = input.gas = input.brake = input.hb = input.nos = 0;
   if (on) { document.exitPointerLock?.(); $('pSet').classList.add('hidden'); $('pKeys').classList.add('hidden'); $('pMain').classList.remove('hidden'); $('pLeave').textContent = 'Ana menüye dön'; $('pLeave').dataset.sure = '';
     $('pInfo').innerHTML = net.mode === 'solo' ? 'Tek başına · oyun durdu' : `Oda <b>${net.code}</b> · ${1 + Object.keys(net.others).length}/4 oyuncu · <span style="opacity:.75">online'da oyun durmaz</span>`;
     $('pCopy').classList.toggle('hidden', net.mode === 'solo'); }
@@ -1864,6 +1869,7 @@ function setupPause() {
   on('pCopy', () => { const l = location.href.split('?')[0] + '?oda=' + net.code; (navigator.clipboard?.writeText(l) || Promise.reject()).then(() => toast('Link kopyalandı', 1500), () => prompt('Oda linki:', l)); });
   const sl = (id, key, fmt, apply) => { const e = $(id), v = $(id + 'V'); e.value = SET[key]; v.textContent = fmt(SET[key]); e.oninput = () => { SET[key] = +e.value; v.textContent = fmt(SET[key]); store.set('bdz_' + key, e.value); apply && apply(); }; };
   sl('sSens', 'sens', x => x.toFixed(2) + 'x'); sl('sVol', 'vol', x => x + '%', () => { if (MG) MG.gain.value = SET.vol / 100; click(1200, 0.04, 0.2); }); sl('sFov', 'fov', x => x + '°', () => { if (!gun.scoped) { camera.fov = baseFov(); camera.updateProjectionMatrix(); } });
+  $('sTod').value = SET.tod; $('sTod').onchange = e => { SET.tod = e.target.value; store.set('bdz_tod', SET.tod); TOD.ek = -1; };
   $('sQual').value = QUAL; $('sQual').onchange = e => { store.set('bdz_q', e.target.value); $('sQualN').textContent = net.mode === 'solo' ? 'Kaydedildi, ana menüye dönünce uygulanır' : 'Kaydedildi, odadan çıkıp girince uygulanır'; };
 }
 setupPause();
@@ -1875,7 +1881,7 @@ let stickId = null, stickC = null, lookId = null, lookP = null;
 function setupTouch() {
   $('touch').classList.remove('hidden'); $('help').classList.add('hidden');
   const hold = (id, k) => { const el = $(id); const on = e => { e.preventDefault(); input[k] = 1; el.classList.add('on'); }, off = e => { input[k] = 0; el.classList.remove('on'); }; el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
-  hold('tGas', 'gas'); hold('tBrake', 'brake');
+  hold('tGas', 'gas'); hold('tBrake', 'brake'); hold('tHb', 'hb'); hold('tNos', 'nos'); $('tLight').addEventListener('pointerdown', e => { e.preventDefault(); toggleLights(); });
   const st = $('stick'), knob = st.querySelector('i');
   st.addEventListener('pointerdown', e => { stickId = e.pointerId; const r = st.getBoundingClientRect(); stickC = [r.left + r.width / 2, r.top + r.height / 2]; st.setPointerCapture(e.pointerId); moveStick(e); });
   const moveStick = e => { if (e.pointerId !== stickId) return; let dx = e.clientX - stickC[0], dy = e.clientY - stickC[1]; const d = Math.hypot(dx, dy), mx = 55; if (d > mx) { dx *= mx / d; dy *= mx / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; input.mx = dx / mx; input.mz = dy / mx; };
@@ -1898,7 +1904,8 @@ function setupTouch() {
 function nearestCar(r = 5) { let best = null, bd = r * r; for (const c of cars.concat(traffic)) { if (!c || !c.vis || (c.driver && c.driver !== me.id)) continue; const d = (c.x - me.x) ** 2 + (c.z - me.z) ** 2; if (d < bd) { bd = d; best = c; } } return best; }
 function toggleCar() {
   if (me.ride) { leaveRide(); return; }
-  if (me.car) { const c = me.car; c.v = 0; c.driver = null; net.send({ t: 'exit', car: c.id, x: c.x, z: c.z, yaw: c.yaw });
+  if (me.car) { const c = me.car, vx = Math.sin(c.yaw) * c.v + (c.kx || 0), vz = Math.cos(c.yaw) * c.v + (c.kz || 0); c.v = 0; c.kx = c.kz = 0; c.driver = null; screech(0); net.send({ t: 'exit', car: c.id, x: c.x, z: c.z, yaw: c.yaw });
+    if (vx * vx + vz * vz > 1) { c.coast = 1; pushCar(c, vx, vz, (c.kw || 0)); sendPush(c, vx, vz, c.kw || 0); } c.kw = 0;
     const p = { x: c.x + Math.cos(c.yaw) * 2.2, z: c.z - Math.sin(c.yaw) * 2.2 }; collide(p, 0.4); if (!blocked(p.x, p.z)) { me.x = p.x; me.z = p.z; } else { me.x = c.x; me.z = c.z; }
     me.car = null; mesh.visible = !fps; $('speed').classList.add('hidden'); $('carBtns').classList.add('hidden'); $('tCar') && ($('tCar').textContent = 'BİN'); return; }
   const c = nearestCar(), r = nearestRide(), d2 = q => q ? (q.x - me.x) ** 2 + (q.z - me.z) ** 2 : 1e12;
@@ -1918,7 +1925,7 @@ function leaveRide() { const c = me.ride; if (!c) return; const s = CARG[c.ty]?.
   me.y = groundH(me.x, me.z); me.vy = 0; mesh.visible = !fps; $('tCar') && ($('tCar').textContent = 'BİN'); }
 function stepRide(dt) { const c = me.ride; if (!c) return; if (c.ph || cars[c.id] !== c) { leaveRide(); return; } me.x = c.x; me.z = c.z; me.y = c.gy ?? groundH(c.x, c.z); me.vy = 0; me.moving = 0;
   if (!lookId && document.pointerLockElement !== canvas) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); } }
-function enterCar(c) { c.driver = me.id; me.car = c; c.kx = c.kz = c.kw = 0; mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); $('tCar') && ($('tCar').textContent = 'İN'); me.yaw = c.yaw + Math.PI; }
+function enterCar(c) { c.driver = me.id; me.car = c; if (TOD.night > 0.5 && !c.hl) setTimeout(() => me.car === c && !c.hl && toast('🌙 Hava karanlık · ' + (IS_TOUCH ? 'FAR' : 'H') + ': farları aç', 2200), 600); $('tLight')?.classList.toggle('on', !!c.hl); c.kx = c.kz = c.kw = 0; if (c.pvx || c.pvz) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.v = c.pvx * fx + c.pvz * fz; c.kx = c.pvx - fx * c.v; c.kz = c.pvz - fz * c.v; c.pvx = c.pvz = c.pw = 0; c.coast = 0; } mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); $('tCar') && ($('tCar').textContent = 'İN'); me.yaw = c.yaw + Math.PI; }
 // ---------- GTA usulü: trafikteki arabanın şoförünü dışarı at, arabayı al ----------
 // ---------- yayalar: kaldırımda yürüyenler, arabadan atılanlar; vurulunca ya da ezilince ölürler ----------
 const peds = []; const SHOUTS = ['Abi ne yapıyorsun!', 'Polis çağırıyorum!', 'Arabam gitti yaa!', 'Hırsız var!', 'Kardeşim dur!', 'Bu ne ya!']; const PED_N = LOW ? 4 : IS_TOUCH ? 6 : 10;
@@ -2025,32 +2032,106 @@ function stepWalk(dt) {
   if (sp > 0.1 && !fps && !gun.w) { const target = Math.atan2(vx, vz); let d = target - mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); mesh.rotation.y += d * Math.min(1, dt * 12); }
   if (fps || gun.w) mesh.rotation.y = me.yaw + Math.PI;
 }
+// ---------- araba fiziği (Most Wanted tarzı): ağırlık, yanal tutuş + aerodinamik baskı, el freniyle drift, gövde yatması, nitro ----------
+const NOS = { v: 1 };
 function stepCar(dt) {
   const c = me.car; let thr = 0, st = 0;
   if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1; if (keys.KeyA || keys.ArrowLeft) st += 1; if (keys.KeyD || keys.ArrowRight) st -= 1;
   thr += -input.mz + input.gas - input.brake; st += -input.mx; thr = Math.max(-1, Math.min(1, thr)); st = Math.max(-1, Math.min(1, st));
-  const brake = keys.Space || (input.brake && c.v > 0.5);
-  const SP = CAR_SPECS[c.ty] || CAR_SPECS.sedan, EF = ENG[c.eng || 0] || ENG[0]; if (thr > 0) c.v += (c.v < 0 ? 22 : SP.acc * EF[3]) * thr * dt; else if (thr < 0) c.v += (c.v > 0 ? 22 : 7) * thr * dt; else c.v *= (1 - 0.6 * dt);
-  if (brake) c.v *= (1 - 4 * dt);
-  c.v = Math.max(-9, Math.min(SP.vmax * EF[2], c.v));
-  c.steer += (st * 0.55 / (1 + Math.abs(c.v) * 0.04) - c.steer) * Math.min(1, dt * 8);
-  c.yaw += c.v / 2.7 * Math.tan(c.steer) * dt;
-  // çarpışmadan gelen yana kayma (kx, kz) ve dönme (kw): sürtünmeyle söner
-  const p = { x: c.x + Math.sin(c.yaw) * c.v * dt + (c.kx || 0) * dt, z: c.z + Math.cos(c.yaw) * c.v * dt + (c.kz || 0) * dt };
-  if (c.kx || c.kz) { const ks = Math.hypot(c.kx, c.kz), dec = Math.max(0, ks - 8 * dt) / (ks || 1); c.kx *= dec; c.kz *= dec; if (ks < 0.05) c.kx = c.kz = 0; }
+  const SP = CAR_SPECS[c.ty] || CAR_SPECS.sedan, EF = ENG[c.eng || 0] || ENG[0], moto = !!SP.moto, m = CAR_MASS[c.ty] || 1;
+  const hb = !!(keys.Space || input.hb);
+  const nos = !!((keys.ShiftLeft || keys.ShiftRight || input.nos) && thr > 0 && NOS.v > 0.01 && c.v > 3);
+  NOS.v = nos ? Math.max(0, NOS.v - dt / 4.5) : Math.min(1, NOS.v + dt / 25);
+  const vmax = SP.vmax * EF[2] * (nos ? 1.18 : 1), brk = 26 / Math.pow(m, 0.3);
+  let v = c.v, kx = c.kx || 0, kz = c.kz || 0; const v0 = v;
+  // boyuna: motor gücü son hıza yaklaştıkça düşer; ağır araç daha geç durur
+  if (thr > 0) { if (v < -0.3) v += brk * thr * dt; else { const r = Math.max(0, v) / vmax; v += SP.acc * EF[3] * (nos ? 1.7 : 1) * thr * Math.max(0, 1 - r * r * r) * dt; } }
+  else if (thr < 0) { if (v > 0.3) v = Math.max(0, v + brk * thr * dt); else v = Math.max(-9, v + 7 * thr * dt); }
+  else { const d = (0.6 + 0.0025 * v * v) * dt; v = Math.abs(v) <= d ? 0 : v - Math.sign(v) * d; } // yuvarlanma + hava direnci
+  if (v > vmax) v = Math.max(vmax, v - 4 * dt);
+  if (hb) { const d = (Math.abs(v) < 4 ? 9 : 4.5) * dt; v = Math.abs(v) <= d ? 0 : v - Math.sign(v) * d; }
+  // direksiyon: hız arttıkça azalır, ağır araç daha yavaş döner
+  const sp = Math.abs(v); c.steer += (st * 0.55 / (1 + sp * 0.045) - c.steer) * Math.min(1, dt * 8 / Math.pow(m, 0.25));
+  const WB = Math.max(1.4, (SP.wf - SP.wr) * 0.92), wkin = v / WB * Math.tan(c.steer);
+  let grip = (moto ? 17 : 14.5) * (1 + 0.6 * (sp / SP.vmax) ** 2) / Math.pow(m, 0.12); // yüksek hızda aerodinamik baskı tutuşu artırır
+  const slide0 = Math.hypot(kx, kz); let w;
+  if (hb && sp > 6 && !moto) { w = wkin * 1.55; grip *= 0.3; }
+  else { const wg = grip * (slide0 > 2.5 ? 1.7 : 1.12) / Math.max(sp, 1); w = Math.max(-wg, Math.min(wg, wkin)); if (slide0 > 2.5 && thr > 0 && !moto) grip *= 0.72; }
+  // hız vektörünü eski yönden al, yeni yöne göre ileri + yan diye ayır (yan kısım = kayma)
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), Vx = fx * v + kx, Vz = fz * v + kz; c.yaw += w * dt;
+  const nfx = Math.sin(c.yaw), nfz = Math.cos(c.yaw); v = Vx * nfx + Vz * nfz; kx = Vx - nfx * v; kz = Vz - nfz * v;
+  let ks = Math.hypot(kx, kz);
+  if (ks > 0) { const rem = Math.min(ks, grip * dt + ks * (1 - Math.exp(-(hb ? 0.5 : 2.5) * dt))), q = (ks - rem) / ks; kx *= q; kz *= q; ks -= rem; if (v > 2 && slide0 > 2) v = Math.min(vmax * 1.02, v + rem * 0.3); }
+  if (v > 1) v = Math.max(0, v - Math.abs(w) * v * 0.03 * dt); // virajda lastik sürtünmesi hızı biraz düşürür
+  c.v = v; c.kx = ks < 0.03 ? 0 : kx; c.kz = ks < 0.03 ? 0 : kz;
   if (c.kw) { c.yaw += c.kw * dt; c.kw *= Math.max(0, 1 - 3 * dt); if (Math.abs(c.kw) < 0.02) c.kw = 0; }
+  const p = { x: c.x + (nfx * c.v + c.kx) * dt, z: c.z + (nfz * c.v + c.kz) * dt };
   const hit = collide(p, 1.8);
   if (blocked(p.x, p.z)) { c.v *= -0.2; c.kx = c.kz = 0; toast(blocked(p.x, p.z) & 2 ? 'Deniz! 🌊' : 'Harita sınırı', 800); }
   else { c.x = p.x; c.z = p.z; }
-  if (hit && Math.abs(c.v) > 6) c.v *= 0.5; if (hit) { c.kx = (c.kx || 0) * 0.3; c.kz = (c.kz || 0) * 0.3; }
+  if (hit && Math.abs(c.v) > 6) c.v *= 0.5; if (hit) { c.kx *= 0.3; c.kz *= 0.3; }
   for (const o of cars.concat(traffic)) { if (!o || o === c || o.vis === false) continue; const dx = o.x - c.x, dz = o.z - c.z; if (dx * dx + dz * dz < 49) carBump(c, o); }
   if (net.mode !== 'solo') hitPlayers(c);
+  // gövde yatması (virajda dışa yatar) ve öne/arkaya eğilme (gaz/fren); yaylı
+  if (!moto) { const rk = (SP.h || 1.45) / 1.45 / Math.pow(m, 0.1), aL = (c.v - v0) / Math.max(dt, 1e-3);
+    const tr = Math.max(-0.085, Math.min(0.085, w * c.v * 0.0042 * rk)), tp = Math.max(-0.05, Math.min(0.05, -aL * 0.0035 * rk));
+    c.rv = (c.rv || 0) + ((tr - (c.roll || 0)) * 60 - (c.rv || 0) * 9) * dt; c.roll = (c.roll || 0) + c.rv * dt;
+    c.pv = (c.pv || 0) + ((tp - (c.pitch || 0)) * 70 - (c.pv || 0) * 10) * dt; c.pitch = (c.pitch || 0) + c.pv * dt; }
+  // lastik dumanı + cızlama sesi, nitro alevi
+  const slip = ks + (hb && sp > 4 ? sp * 0.25 : 0); screech(moto ? 0 : (slip - 3) / 9);
+  c.smT = (c.smT || 0) - dt; const lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
+  if (c.smT <= 0 && !moto && slip > 3.5) { c.smT = 0.06; const rx = c.x + nfx * SP.wr, rz = c.z + nfz * SP.wr, hw = SP.W * 0.42; for (const s of [-1, 1]) puff(rx + lx * hw * s, (c.gy || 0) + 0.3, rz + lz * hw * s, FX.dust, 1, 1.1, 0.9, 1.1); }
+  c.nsT = (c.nsT || 0) - dt; if (nos && c.nsT <= 0) { c.nsT = 0.05; puff(c.x + nfx * (SP.r - 0.1), (c.gy || 0) + 0.38, c.z + nfz * (SP.r - 0.1), FX.nos, 2, 0.45, 0.6, 0.18, true); }
   c.moved = true; spinWheels(c, c.v * dt); c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw;
   me.x = c.x; me.z = c.z; me.y = c.gy || 0;
   // kamera yavaşça arkaya dönsün
   if (!lookId && document.pointerLockElement !== canvas && Math.abs(c.v) > 2) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); }
-  $('speed').innerHTML = Math.round(Math.abs(c.v) * 3.6) + ' <small>km/sa</small>';
+  $('speed').innerHTML = Math.round(Math.hypot(c.v, ks) * 3.6) + ' <small>km/sa</small><div class="nos' + (nos ? ' on' : '') + '"><i style="width:' + Math.round(NOS.v * 100) + '%"></i></div>';
 }
+// ---------- gündüz / gece: 20 dakikada bir tam gün; saat gerçek saatten hesaplanır, böylece odadaki herkes aynı saati görür ----------
+const DAY_SEC = 1200; SET.tod = store.get('bdz_tod') || 'dongu';
+const TOD = { h: 12, day: 1, night: 0, ek: -1, envT: 0, clk: '' }, SUN0 = SUN_DIR.clone();
+const _fogDay = new THREE.Color(0xb9bcc7), _fogDusk = new THREE.Color(0xc4917a), _fogNight = new THREE.Color(0x0b1120), _sunDay = new THREE.Color(0xfff0d8), _sunDusk = new THREE.Color(0xff9a50), _moon = new THREE.Color(0x8fa6ff), _hemiDay = new THREE.Color(0xd8ebff), _hemiNight = new THREE.Color(0x2a3a66);
+function todHour() { if (window.__todH != null) return window.__todH; if (SET.tod === 'gunduz') return 13; if (SET.tod === 'gece') return 23; return (Date.now() / 1000 / DAY_SEC * 24 + 9) % 24; }
+let STARS = null, HL = null;
+function setEnvI(k) { scene.traverse(o => { const ms = o.material; if (!ms) return; for (const m of Array.isArray(ms) ? ms : [ms]) if (m.envMapIntensity !== undefined) { if (m.userData.ei0 === undefined) m.userData.ei0 = m.envMapIntensity; m.envMapIntensity = m.userData.ei0 * k; } }); }
+function stepTod(dt) { const h = todHour(), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); TOD.h = h;
+  const day = sm(Math.min((h - 5.3) / 2.2, (20.7 - h) / 2.2)), dusk = Math.sin(Math.PI * day); TOD.day = day; TOD.night = 1 - day;
+  // güneş: sabah doğudan alçak, öğlen tepede, akşam batıda alçak; gece ay ışığı
+  if (day > 0.03) { const t = Math.max(0, Math.min(1, (h - 5.6) / 14.8)), el = Math.max(0.07, Math.sin(Math.PI * t)) * Math.asin(SUN0.y), az = Math.atan2(SUN0.x, SUN0.z) + (h - 13) * 0.13; SUN_DIR.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); }
+  else SUN_DIR.set(-0.38, 0.78, -0.5).normalize();
+  sun.color.copy(_moon).lerp(_sunDay, day).lerp(_sunDusk, dusk * 0.7); sun.intensity = (PBR ? 2.4 : 1.8) * day ** 1.4 + 0.28 * (1 - day);
+  hemi.intensity = HEMI0 * (0.16 + 0.84 * day); hemi.color.copy(_hemiNight).lerp(_hemiDay, day);
+  scene.fog.color.copy(_fogNight).lerp(_fogDay, day).lerp(_fogDusk, dusk * 0.45); scene.backgroundIntensity = 0.03 + 0.97 * day ** 1.6;
+  if (PBR) { const ek = 0.08 + 0.92 * day; TOD.envT -= dt; if (Math.abs(ek - TOD.ek) > 0.04 || TOD.envT <= 0 && ek < 0.98) { TOD.ek = ek; TOD.envT = 15; setEnvI(ek); } }
+  // yıldızlar
+  if (!STARS && day < 0.7) { const N = 1400, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const u = Math.random() * 2 - 1, th = Math.random() * 6.283, y = Math.abs(u) * 0.95 + 0.05, r = Math.sqrt(1 - y * y); a.set([Math.cos(th) * r * 800, y * 800, Math.sin(th) * r * 800], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); STARS = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false })); STARS.frustumCulled = false; STARS.renderOrder = -19; scene.add(STARS); }
+  if (STARS) { STARS.visible = day < 0.7; STARS.material.opacity = Math.min(1, (0.7 - day) * 2); STARS.position.copy(camera.position); }
+  // sokak lambaları akşam yanar
+  const on = day < 0.55; if (LAMPI.bulb && LAMPI.on !== on) { LAMPI.on = on; LAMPI.bulb.material.color.set(on ? 0xffe2a8 : 0x8a8a84).multiplyScalar(on ? 3.2 : 1); LAMPI.pool.visible = on; }
+  stepLights(); const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 5) * 5, clk = (day < 0.5 ? '🌙 ' : '☀️ ') + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  if (clk !== TOD.clk) { TOD.clk = clk; $('clock').textContent = clk; } }
+// farlar: H (dokunmatikte FAR). Kendi arabamızda gerçek spot ışık; diğer arabalarda (arkadaşlar + gece trafik) parlayan far ve stop lambaları
+function toggleLights() { const c = me.car; if (!c) return; c.hl = !c.hl; click(c.hl ? 900 : 600, 0.03, 0.15); toast(c.hl ? '💡 Farlar açık' : 'Farlar kapalı', 900); $('tLight')?.classList.toggle('on', !!c.hl); }
+function stepLights() { if (!HL) { const N = 4 * (TRAF_MAX + 60), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.95, map: radTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts);
+    const sp = LOW ? null : new THREE.SpotLight(0xfff4e0, 0, 75, 0.5, 0.55, 1.3); if (sp) { scene.add(sp, sp.target); } HL = { pts, sp, N }; }
+  const P = HL.pts.geometry.attributes.position.array, C = HL.pts.geometry.attributes.color.array, night = TOD.night; let n = 0;
+  const remoteHl = new Set(); for (const o of Object.values(net.others)) if (o.target.car != null && o.target.hl) remoteHl.add(o.target.car);
+  const add = (c, k) => { const S = CAR_SPECS[c.ty]; if (!S || n + 4 > HL.N) return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw), y0 = (c.gy || 0), moto = S.moto;
+    const pts = moto ? [[0, S.hood + 0.05, S.f, 1, 0.95, 0.85], [0, S.tail - 0.05, S.r, 0.9, 0.05, 0.03]] : [[S.W * 0.36, S.hood - 0.12, S.f - 0.08, 1, 0.95, 0.85], [-S.W * 0.36, S.hood - 0.12, S.f - 0.08, 1, 0.95, 0.85], [S.W * 0.38, S.tail - 0.1, S.r + 0.05, 0.9, 0.05, 0.03], [-S.W * 0.38, S.tail - 0.1, S.r + 0.05, 0.9, 0.05, 0.03]];
+    for (const [x, y, z, r, g, b] of pts) { P[n * 3] = c.x + lx * x + fx * z; P[n * 3 + 1] = y0 + y; P[n * 3 + 2] = c.z + lz * x + fz * z; C[n * 3] = r * k; C[n * 3 + 1] = g * k; C[n * 3 + 2] = b * k; n++; } };
+  const kk = 0.35 + 0.65 * night;
+  for (const c of cars) if (c && c.vis !== false && (c === me.car ? c.hl : remoteHl.has(c.id))) add(c, kk);
+  if (night > 0.4) for (const c of traffic) if (c.vis && c.npc && !c.drvDead && !c.knocked && (c.x - me.x) ** 2 + (c.z - me.z) ** 2 < 260 * 260) add(c, kk);
+  HL.pts.geometry.setDrawRange(0, n); HL.pts.geometry.attributes.position.needsUpdate = HL.pts.geometry.attributes.color.needsUpdate = true; HL.pts.visible = n > 0;
+  const c = me.car, sp = HL.sp; if (sp) { if (c && c.hl) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), S = CAR_SPECS[c.ty]; sp.position.set(c.x + fx * S.f, (c.gy || 0) + S.hood, c.z + fz * S.f); sp.target.position.set(c.x + fx * (S.f + 25), (c.gy || 0) - 1.2, c.z + fz * (S.f + 25)); sp.intensity = 40 + 260 * night; } else sp.intensity = 0; } }
+// lastik cızlaması: döngüde çalan filtreli gürültü, sesi kaymaya göre
+let SCR = null;
+function screech(k) { k = Math.max(0, Math.min(1, k)); if (!SCR) { if (k <= 0) return; const ac = audio(); if (!ac) return; const n = ac.createBufferSource(); n.buffer = noiseBuf(); n.loop = true;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 6; const g = ac.createGain(); g.gain.value = 0; n.connect(f).connect(g).connect(masterOut()); n.start(); SCR = { g, f, ac }; }
+  const t = SCR.ac.currentTime; SCR.g.gain.setTargetAtTime(k * 0.22, t, 0.06); SCR.f.frequency.setTargetAtTime(1600 + k * 700, t, 0.1); }
 // ---------- çarpışma fiziği: arabalar hasar almaz ama itilir/döner, insanlar hıza göre fırlar ----------
 const CAR_MASS = { moto: 0.35, kurye: 0.38, minibus: 2.3, pickup: 1.7, xc90: 1.8, proace: 1.4, suv: 1.35 };
 function carCircles(c, out) { const S = CAR_SPECS[c.ty], fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = S.L / 2 - S.W / 2 + 0.05; out.length = 0; for (const o of [-hl, 0, hl]) out.push([c.x + fx * o, c.z + fz * o]); return S.W / 2 + 0.05; }
@@ -2072,14 +2153,14 @@ function carBump(c, o) { const ra = carCircles(c, _ca), rb = carCircles(o, _cb);
   if (remote) return; const ix = j / m2 * nx, iz = j / m2 * nz, spin = ((best.px - o.x) * iz - (best.pz - o.z) * ix) * -0.35;
   pushCar(o, ix, iz, spin); if (vn > 2) sendPush(o, ix, iz, spin); }
 function pushCar(o, ix, iz, spin) { o.pvx = (o.pvx || 0) + ix; o.pvz = (o.pvz || 0) + iz; o.pw = (o.pw || 0) + spin; o.moved = true; if (o.traffic) { o.knocked = true; o.v = 0; } if (!PUSHED.includes(o)) PUSHED.push(o); }
-function sendPush(o, ix, iz, spin) { if (net.mode === 'solo') return; const m = { t: 'cp', tr: o.traffic ? 1 : 0, id: o.traffic ? o.sl : o.id, ix: +ix.toFixed(2), iz: +iz.toFixed(2), w: +spin.toFixed(2) }; if (net.mode === 'client') net.host?.send(m); else net.broadcast(m); }
-function recvPush(m) { const o = m.tr ? traffic[m.id] : cars[m.id]; if (!o || o === me.car) return; pushCar(o, m.ix, m.iz, m.w); }
+function sendPush(o, ix, iz, spin) { if (net.mode === 'solo') return; const m = { t: 'cp', tr: o.traffic ? 1 : 0, id: o.traffic ? o.sl : o.id, ix: +ix.toFixed(2), iz: +iz.toFixed(2), w: +spin.toFixed(2) }; if (o.coast) m.co = 1; if (net.mode === 'client') net.host?.send(m); else net.broadcast(m); }
+function recvPush(m) { const o = m.tr ? traffic[m.id] : cars[m.id]; if (!o || o === me.car) return; if (m.co) o.coast = 1; pushCar(o, m.ix, m.iz, m.w); }
 const PUSHED = [];
 function stepPushed(dt) { for (let i = PUSHED.length - 1; i >= 0; i--) { const o = PUSHED[i]; if (o === me.car) { PUSHED.splice(i, 1); o.pvx = o.pvz = o.pw = 0; continue; }
-    const sp = Math.hypot(o.pvx, o.pvz); if (sp < 0.15 && Math.abs(o.pw) < 0.05) { o.pvx = o.pvz = o.pw = 0; PUSHED.splice(i, 1); continue; }
-    const dec = Math.max(0, sp - 7 * dt) / (sp || 1); o.pvx *= dec; o.pvz *= dec; o.pw *= Math.max(0, 1 - 2.5 * dt);
-    const p = { x: o.x + o.pvx * dt, z: o.z + o.pvz * dt }; if (collide(p, 1.6)) { o.pvx *= -0.3; o.pvz *= -0.3; } if (!blocked(p.x, p.z)) { o.x = p.x; o.z = p.z; } o.yaw += o.pw * dt;
-    if (o.tx !== undefined) { o.tx = o.x; o.tz = o.z; o.tyaw = o.yaw; } spinWheels(o, sp * dt * 0.3); o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.y = o.yaw;
+    const sp = Math.hypot(o.pvx, o.pvz); if (sp < 0.15 && Math.abs(o.pw) < 0.05) { o.pvx = o.pvz = o.pw = 0; o.coast = 0; PUSHED.splice(i, 1); continue; }
+    const dec = Math.max(0, sp - (o.coast ? 1.2 + 0.002 * sp * sp : 7) * dt) / (sp || 1); o.pvx *= dec; o.pvz *= dec; o.pw *= Math.max(0, 1 - 2.5 * dt);
+    const p = { x: o.x + o.pvx * dt, z: o.z + o.pvz * dt }; if (collide(p, 1.6)) { o.pvx *= -0.3; o.pvz *= -0.3; o.coast = 0; } if (!blocked(p.x, p.z)) { o.x = p.x; o.z = p.z; } o.yaw += o.pw * dt;
+    if (o.tx !== undefined) { o.tx = o.x; o.tz = o.z; o.tyaw = o.yaw; } spinWheels(o, sp * dt * (o.coast ? 1 : 0.3)); o.mesh.position.set(o.x, 0, o.z); o.mesh.rotation.y = o.yaw;
     // itilen araba da başkasına çarpsın (zincirleme)
     if (sp > 3) for (const q of cars.concat(traffic)) { if (!q || q === o || q.vis === false || q === me.car) continue; const dx = q.x - o.x, dz = q.z - o.z; if (dx * dx + dz * dz < 25) { const ra = carCircles(o, _ca), rb = carCircles(q, _cb); for (const a of _ca) for (const b of _cb) { const ex = b[0] - a[0], ez = b[1] - a[1], d = Math.hypot(ex, ez); if (d < ra + rb && d > 0.01) { const nx = ex / d, nz = ez / d, vn = o.pvx * nx + o.pvz * nz; if (vn > 0) { o.pvx -= vn * nx * 0.6; o.pvz -= vn * nz * 0.6; pushCar(q, vn * nx * 0.55, vn * nz * 0.55, 0); } } } } } } }
 // oyuncuya çarpma: hızla orantılı fırlatma + hasar (host dağıtır)
@@ -2278,7 +2359,7 @@ const net = {
     else if (m.t === 'req') { const c = cars[m.car]; const ok = c && (!c.driver || c.driver === pid) && !(me.car === c); if (ok) c.driver = pid; conn?.send({ t: 'reqr', car: m.car, ok }); }
     else if (m.t === 'steal') { const tr = m.own ? null : traffic[m.tid]; const c = addCar(m.ty, m.col, m.x, m.z, m.yaw); c.driver = pid; c.gb = m.gb || 0; if (m.rim) c.rim = m.rim; if (!m.own) ejectNPC(m.x, m.z, m.yaw, tr?.shirt, tr?.drvDead); if (tr) { tr.vis = false; tr.drvDead = false; } this.broadcast({ t: 'nc', id: c.id, ty: m.ty, col: m.col, rim: m.rim, x: m.x, z: m.z, yaw: m.yaw, d: pid, ej: m.own ? 0 : 1 }); }
     else if (m.t === 'cc') { const c = cars[m.id]; if (c) setCarLook(c, m.col, m.rim); this.broadcast(m); }
-    else if (m.t === 'exit') { const c = cars[m.car]; if (c && (c.driver === pid || pid === this.myId)) { c.driver = null; c.x = m.x; c.z = m.z; c.yaw = m.yaw; c.tx = undefined; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; } this.broadcast({ t: 'exit', car: m.car, x: m.x, z: m.z, yaw: m.yaw }); }
+    else if (m.t === 'exit') { const c = cars[m.car]; if (c && (c.driver === pid || pid === this.myId || m.gone && !c.driver)) { c.driver = null; c.x = m.x; c.z = m.z; c.yaw = m.yaw; c.tx = undefined; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; } this.broadcast({ t: 'exit', car: m.car, x: m.x, z: m.z, yaw: m.yaw }); }
   },
   onClient(m) {
     if (m.t === 'snap') {
@@ -2308,7 +2389,7 @@ const net = {
     else if (m.t === 'exit') { const c = cars[m.car]; if (c && c !== me.car) { c.driver = null; c.x = m.x; c.z = m.z; c.yaw = m.yaw; c.tx = undefined; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; } }
   },
   myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (ACC?.a?.look ? packLook(ACC.a.look) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : 1) : 0, j: me.y > groundH(me.x, me.z) + 0.08 ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, p: +me.pitch.toFixed(2), d: me.dead ? 1 : 0, lk: full && ACC?.a?.look ? (this.lastLk = packLook(ACC.a.look)) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z) + 0.05 ? 2 : 1) : 0 };
-    if (me.car) { s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && k !== 'r') delete s[k]; return s; },
+    if (me.car) { s.hl = me.car.hl ? 1 : 0; s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && k !== 'r') delete s[k]; return s; },
   tick() {
     if (this.mode === 'client' && this.host?.open) this.host.send(this.myState());
     else if (this.mode === 'host') {
@@ -2323,7 +2404,7 @@ const net = {
   }
 };
 // ağ: sıfır/boş alanlar gönderilmez (trafik azalsın); gelmeyenler varsayılan değerine döner
-function stDefaults(m) { for (const k of ['m', 'j', 'w', 'p', 'd', 'rg']) if (m[k] === undefined) m[k] = 0; for (const k of ['car', 'rd', 'st']) if (m[k] === undefined) m[k] = null; }
+function stDefaults(m) { for (const k of ['m', 'j', 'w', 'p', 'd', 'rg', 'hl']) if (m[k] === undefined) m[k] = 0; for (const k of ['car', 'rd', 'st']) if (m[k] === undefined) m[k] = null; }
 // ---------- karakter görünümü (hesapta saklanır, online herkese gider) ----------
 const SHIRTC = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#f5f5f5', '#212121', '#795548', '#00897b', '#ec407a', '#546e7a'];
 const PANTC = ['#283548', '#1f2a3a', '#3b3b3b', '#4b5d73', '#5c4a3a', '#2e3b2e', '#20232a', '#c8b48a', '#7d8a99'];
@@ -2507,7 +2588,7 @@ function updateOthers(dt) {
     let d = (t.r || 0) - o.mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.mesh.rotation.y += d * k;
     o.mesh.visible = t.car == null && t.rd == null && ((t.y > 300) === !!INT); o.phase += dt * (t.m === 2 ? 11.3 : t.m ? 9 : 0); animChar(o.mesh, o.phase, t.m === 2 ? 0.95 : t.m ? 0.6 : 0, dt, !!t.j); showGun(o.mesh, t.w || 0); aimPose(o.mesh, t.w || 0, t.p || 0); if (t.d) fallPose(o.mesh, true); else if (t.rg) { const B = o.mesh.userData.body; if (t.rg === 2) { B.rotation.x += dt * 9; B.position.y = 0.6; } else { B.rotation.x = -1.45; B.position.y = 0.25; } } else { o.mesh.userData.body.rotation.x = 0; o.mesh.userData.body.position.y = 0.93; } }
   for (const c of cars) { if (!c || c === me.car || c.tx === undefined) continue; const ox = c.x, oz = c.z; c.x += (c.tx - c.x) * k; c.z += (c.tz - c.z) * k;
-    if (dt > 0) { const a = Math.min(1, dt * 6); c.rvx = (c.rvx || 0) + ((c.x - ox) / dt - (c.rvx || 0)) * a; c.rvz = (c.rvz || 0) + ((c.z - oz) / dt - (c.rvz || 0)) * a; } let d = c.tyaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += d * k; if (dt > 0) { const sp = Math.hypot(c.rvx || 0, c.rvz || 0), fw = (c.rvx || 0) * Math.sin(c.yaw) + (c.rvz || 0) * Math.cos(c.yaw), want = sp > 1 ? Math.max(-0.55, Math.min(0.55, Math.atan(d * k / dt * 2.7 / (fw || sp)))) : c.steer || 0; c.steer = (c.steer || 0) + (want - (c.steer || 0)) * Math.min(1, dt * 5); } spinWheels(c, Math.hypot(c.x - c.mesh.position.x, c.z - c.mesh.position.z)); c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; }
+    if (dt > 0) { const a = Math.min(1, dt * 6); c.rvx = (c.rvx || 0) + ((c.x - ox) / dt - (c.rvx || 0)) * a; c.rvz = (c.rvz || 0) + ((c.z - oz) / dt - (c.rvz || 0)) * a; } let d = c.tyaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += d * k; if (dt > 0) { const sp = Math.hypot(c.rvx || 0, c.rvz || 0), fw = (c.rvx || 0) * Math.sin(c.yaw) + (c.rvz || 0) * Math.cos(c.yaw), want = sp > 1 ? Math.max(-0.55, Math.min(0.55, Math.atan(d * k / dt * 2.7 / (fw || sp)))) : c.steer || 0; c.steer = (c.steer || 0) + (want - (c.steer || 0)) * Math.min(1, dt * 5); if (!CAR_SPECS[c.ty]?.moto) { const tr = Math.max(-0.085, Math.min(0.085, d * k / dt * fw * 0.0042)); c.roll = (c.roll || 0) + (tr - (c.roll || 0)) * Math.min(1, dt * 6); } } spinWheels(c, Math.hypot(c.x - c.mesh.position.x, c.z - c.mesh.position.z)); c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; }
 }
 
 // ---------- SOHBET: T / Enter ile yaz; mesaj sol alttaki sohbet kutusunda ve yazanın kafasının üstünde balonda görünür ----------
@@ -2629,7 +2710,7 @@ function poseView(w, u) { const g = VM[w], A = g.userData.arms, m = g.userData.g
 // efektler: namlu alevi, iz mermisi, toz/kıvılcım/kan, kurşun deliği
 function radTex(inner, outer) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 const FX = { flash: new THREE.SpriteMaterial({ map: radTex('rgba(255,240,180,1)', 'rgba(255,140,20,0)'), blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
-  dust: radTex('rgba(200,190,170,0.9)', 'rgba(200,190,170,0)'), blood: radTex('rgba(170,10,10,0.95)', 'rgba(120,0,0,0)'), spark: radTex('rgba(255,220,120,1)', 'rgba(255,120,0,0)'), glass: radTex('rgba(230,245,255,1)', 'rgba(170,210,240,0)'), hole: radTex('rgba(20,20,20,0.95)', 'rgba(40,40,40,0)') };
+  dust: radTex('rgba(200,190,170,0.9)', 'rgba(200,190,170,0)'), blood: radTex('rgba(170,10,10,0.95)', 'rgba(120,0,0,0)'), spark: radTex('rgba(255,220,120,1)', 'rgba(255,120,0,0)'), glass: radTex('rgba(230,245,255,1)', 'rgba(170,210,240,0)'), nos: radTex('rgba(140,200,255,1)', 'rgba(40,90,255,0)'), hole: radTex('rgba(20,20,20,0.95)', 'rgba(40,40,40,0)') };
 const parts = []; const tracers = []; const holes = [];
 function puff(x, y, z, tex, n = 5, size = 0.35, spd = 1.5, life = 0.5, add = false) { for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }));
   s.position.set(x, y, z); s.scale.setScalar(size * (0.6 + Math.random() * 0.6)); scene.add(s); parts.push({ s, v: new THREE.Vector3((Math.random() - 0.5) * spd, Math.random() * spd, (Math.random() - 0.5) * spd), life, t: life, size: s.scale.x }); } }
@@ -3426,6 +3507,7 @@ function loop(now) { if (window.__top) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!started) return;
   const frozen = paused && net.mode === 'solo';
   if ($('bigmap').classList.contains('hidden') && !me.dead && !paused && !uiBlock()) { if (me.car) stepCar(dt); else if (!me.ride) stepWalk(dt); }
+  if (SCR && (!me.car || paused || me.dead)) screech(0);
   mesh.position.set(me.x, me.y, me.z); animChar(mesh, me.phase, me.moving ? (me.moving > 5 ? 0.95 : 0.6) : 0, dt, me.y > groundH(me.x, me.z) + 0.08); if (me.dead) fallPose(mesh, true);
   updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); stepChat(dt); stepBasket(dt); stepJob(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
   visT -= dt; if (visT <= 0) { visT = 0.5; updateChunks(me.x, me.z); updateDetail(me.x, me.z); updateTreeVis(me.x, me.z); updateCarVis(me.x, me.z); updatePeds(me.x, me.z); updateLandmarkVis(me.x, me.z); updateSigns(me.x, me.z); updateBizVis(me.x, me.z); for (const s of labels) { const d2 = (s.position.x - me.x) ** 2 + (s.position.z - me.z) ** 2; s.visible = d2 < 320 * 320 && d2 > 45 * 45; }
@@ -3437,7 +3519,7 @@ function loop(now) { if (window.__top) return;
   const hint = $('hint'); const bt = !uiBlock() && bizTarget(); if (bt) { hint.textContent = IS_TOUCH ? bt.t.replace(/^E: /, 'BİN tuşu: ') : bt.t; hint.classList.remove('hidden'); } else if (!me.car && !me.ride && rideHint()) { hint.textContent = rideHint(); hint.classList.remove('hidden'); } else if (!me.car && !me.ride && nearestCar(4.5)) { const nc = nearestCar(4.5); hint.textContent = nc.traffic ? (IS_TOUCH ? 'BİN tuşu: şoförü at, arabayı al' : 'E: şoförü at, arabayı al') : (IS_TOUCH ? 'BİN tuşu: arabaya bin' : 'E: arabaya bin') + ' (' + CAR_SPECS[nc.ty].ad + ')'; hint.classList.remove('hidden'); } else hint.classList.add('hidden');
   drawMinimap();
   fpsC++; fpsT += (now - (window.__lastNow || now)) / 1000; window.__lastNow = now; if (fpsT > 1) { fpsV = Math.round(fpsC / fpsT); fpsC = 0; fpsT = 0; updateTopL(); autoQual(); }
-  drawCars(); updateSun(me.x, me.z); if (SHADOWS) { shadowF = (shadowF + 1) % 2; renderer.shadowMap.needsUpdate = shadowF === 0 || !!BUILD; } if (gtao?.enabled) syncAoCam(); if (SHOW) renderShowFrame(dt); else if (composer) composer.render(dt); else renderer.render(scene, camera);
+  drawCars(); stepTod(dt); updateSun(me.x, me.z); if (SHADOWS) { shadowF = (shadowF + 1) % 2; renderer.shadowMap.needsUpdate = shadowF === 0 || !!BUILD; } if (gtao?.enabled) syncAoCam(); if (SHOW) renderShowFrame(dt); else if (composer) composer.render(dt); else renderer.render(scene, camera);
 }
 // FPS çok düşükse ağır efektleri canlı kapat, bir dahaki açılış için kaliteyi düşür
 let slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || autoDone > 1) return; slowN = fpsV < 22 ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
@@ -3580,9 +3662,9 @@ const lvMul = kind => 1 + 0.06 * kurLv(kind).lv;
 function jobVehicleOk(kind) { const c = me.car; if (!c) return false; return JOBK[kind].veh === 'moto' ? !!CAR_SPECS[c.ty].moto : !CAR_SPECS[c.ty].moto; }
 function openJobs(kind) { const J = JOBK[kind], L = kurLv(kind), in_ = jobVehicleOk(kind); let h = `<p class="bi">${kind === 'kargo' ? 'Araçla şehirdeki dükkanlara kargo dağıt. Uzak adres daha çok para eder, zamanında teslimde ikramiye, üst üste zamanında teslimde seri bonusu var. 🥚 işaretli paketler kırılabilir, kaza yapma!' : 'Getir motoruyla siparişleri kapılara yetiştir. Süre kısa, hızlı gidersen bahşiş alırsın. 🍦 dondurma eriyor, acele et!'}</p>
   <div class="stats"><div><b>Seviye ${L.lv}</b><span>kurye seviyen</span></div><div><b>${L.n}</b><span>teslimat</span></div><div><b>+%${Math.round(L.lv * 6)}</b><span>seviye bonusu</span></div><div><b>${fmtTL(L.earned)}</b><span>toplam kazanç</span></div></div>`;
-  if (JOB) h += `<div class="row"><div><b>${JOBK[JOB.kind].ic} Devam eden iş: ${JOB.i}/${JOB.list.length}</b><span>Bu turda ${fmtTL(JOB.earned)} kazandın</span></div><button class="btn alt" data-jq="1">İşi bırak</button></div>`;
+  if (JOB) h += `<div class="row"><div><b>${JOBK[JOB.kind].ic} Devam eden iş: ${Math.min(JOB.i, JOB.list.length - 1)}/${JOB.list.length - 1}</b><span>Kasada ${fmtTL(JOB.earned)} birikti. Para tur bitip ${JOB.rent ? 'araç şubeye teslim edilince' : 'şubeye dönünce'} hesabına yatar (+%10 bonus). Yarıda bırakırsan bonus yok${JOB.rent ? ', araç şubede değilse çekici ücreti ₺500' : ''}.</span></div><button class="btn alt" data-jq="1">İşi bırak</button></div>`;
   else { h += `<div class="list">` + J.sizes.map(([n, ad, lv], i) => `<div class="row"><div><b>${J.ic} ${ad}</b><span>${n} ${kind === 'kargo' ? 'paket' : 'sipariş'}${lv > L.lv ? ' · seviye ' + lv + ' gerekli' : ''}</span></div><button class="btn" data-js="${i}"${lv > L.lv ? ' disabled' : ''}>${in_ ? 'Başla' : 'Şirket ' + (J.veh === 'moto' ? 'motoruyla' : 'aracıyla') + ' başla'}</button></div>`).join('') + `</div>`;
-    h += `<p class="mut">${in_ ? 'Kendi aracınla çalışacaksın.' : (J.veh === 'moto' ? 'Getir sana mor bir motor verir.' : 'Merkez sana sarı bir kargo minibüsü verir.')} Her ${8} teslimatta seviye atlarsın.</p>`; }
+    h += `<p class="mut">${in_ ? 'Kendi aracınla çalışacaksın.' : (J.veh === 'moto' ? 'Getir sana mor bir motor verir.' : 'Merkez sana sarı bir kargo minibüsü verir.')} Her ${8} teslimatta seviye atlarsın. Kazanç kasada birikir, tur bitince ${in_ ? 'şubeye dönünce' : 'aracı şubeye geri getirince'} hepsi +%10 bonusla hesabına yatar.</p>`; }
   openUI(h, J.ic + ' ' + (kind === 'kargo' ? 'Beylikdüzü Kargo Merkezi' : 'Getir · Moto Kurye Şubesi'));
   onClicks({ '[data-jq]': () => { jobEnd(false); closeUI(); }, '[data-js]': d => { const n = J.sizes[+d.js][0]; closeUI(); jobStart(kind, n); } }); }
 function jobDests(kind, x0, z0, n) { const J = JOBK[kind], out = []; let px = x0, pz = z0; const pool = SIGNS.filter(s => s.y === 4.15 && s.text && s.text.length > 1);
@@ -3592,28 +3674,45 @@ function jobDests(kind, x0, z0, n) { const J = JOBK[kind], out = []; let px = x0
     out.push({ ...best, fr, items, tl: Math.round((kind === 'kargo' ? 30 : 22) + best.d / J.sp), pay: Math.round((J.base + best.d * J.perM) * lvMul(kind)) }); px = best.x; pz = best.z; }
   return out; }
 function jobStart(kind, n) { const J = JOBK[kind], S = JOB_SPOT[kind] || { x: me.x, z: me.z, yaw: me.yaw };
-  if (!jobVehicleOk(kind)) { spawnOwned({ u: 'job_' + kind, ty: J.ty, col: J.col, rim: CAR_SPECS[J.ty].rim, eng: 0 }, S.x, S.z, S.yaw); }
   const list = jobDests(kind, me.x, me.z, n); if (!list.length) { toast('Şu an adres bulunamadı, tekrar dene'); return; }
-  JOB = { kind, list, i: 0, earned: 0, streak: 0, t: 0 }; jobNext(); toast(J.ic + ' İş başladı! Haritadaki sarı işarete git. ' + (kind === 'getir' ? 'Siparişler motorda.' : 'Paketler araçta.'), 4000); }
+  const rent = !jobVehicleOk(kind); if (rent) { spawnOwned({ u: 'job_' + kind, ty: J.ty, col: J.col, rim: CAR_SPECS[J.ty].rim, eng: 0 }, S.x, S.z, S.yaw); }
+  // son durak: şubeye dönüş (kiralık aracı bırak, kasadaki parayı al)
+  list.push({ ret: true, name: (kind === 'kargo' ? 'Kargo Merkezi' : 'Getir şubesi') + (rent ? ' · aracı teslim et' : ' · parayı al'), x: S.x, z: S.z, tl: 1e5, pay: 0 });
+  JOB = { kind, list, i: 0, earned: 0, streak: 0, t: 0, rent }; jobNext(); toast(J.ic + ' İş başladı! Haritadaki sarı işarete git. ' + (kind === 'getir' ? 'Siparişler motorda.' : 'Paketler araçta.'), 4000); }
 function jobNext() { const P = JOB.list[JOB.i]; if (!P) return; P.t0 = JOB.t; P.dmg = false;
   if (!jobBeacon) { const g = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: 0xffd600, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 70, 20, 1, true), m); c.position.y = 35; g.add(c);
     const r = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.2, 32), new THREE.MeshBasicMaterial({ color: 0xffd600, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.25; g.add(r); g.userData.r = r; scene.add(g); jobBeacon = g; }
   jobBeacon.visible = true; jobBeacon.position.set(P.x, groundH(P.x, P.z), P.z); jobHud(); }
-function jobEnd(done) { if (!JOB) return; if (done) { const b = Math.round(JOB.earned * 0.1); if (b > 0) addMoney(b); toast('🏁 Tur bitti! ' + fmtTL(JOB.earned + b) + ' kazandın (tur bonusu ' + fmtTL(b) + ')', 5000); } else toast('İş bırakıldı', 1500);
+function jobEnd(done) { if (!JOB) return; const J = JOBK[JOB.kind];
+  if (done) { const b = Math.round(JOB.earned * 0.1); if (JOB.earned + b > 0) addMoney(JOB.earned + b, me.x, me.z, J.ic); toast('🏁 ' + (JOB.rent ? 'Araç teslim edildi! ' : 'Tur bitti! ') + fmtTL(JOB.earned + b) + ' hesabına yattı (tur bonusu ' + fmtTL(b) + ')', 5000); }
+  else { // işi yarıda bırakma: kasadaki para bonussuz verilir; kiralık araç şubede değilse çekici ücreti kesilir
+    const c = JOB.rent ? jobCar() : null, S = JOB_SPOT[JOB.kind] || { x: me.x, z: me.z }, far = c && (c.x - S.x) ** 2 + (c.z - S.z) ** 2 > 60 * 60 && me.car !== c, fee = far ? 500 : 0, net_ = Math.max(0, JOB.earned - fee);
+    if (c) jobReturnCar(c); if (net_ > 0) addMoney(net_, me.x, me.z, J.ic); if (JOB.earned < fee) addMoney(JOB.earned - fee);
+    toast('İş bırakıldı' + (net_ > 0 ? ' · ' + fmtTL(net_) + ' hesabına yattı' : '') + (fee ? ' · araç şubede değildi, çekici ücreti −' + fmtTL(fee) : ''), 3500); }
   JOB = null; if (jobBeacon) jobBeacon.visible = false; $('jobp')?.classList.add('hidden'); $('jobarr')?.classList.add('hidden'); saveEco(); }
 function jobCrash(v) { if (!JOB || v < 4) return; const P = JOB.list[JOB.i]; if (P?.fr && !P.dmg) { P.dmg = true; toast('💥 Kırılacak paket hasar gördü! Ödeme yarıya düşer', 2500); } }
 function jobDeliver() { const P = JOB.list[JOB.i], J = JOBK[JOB.kind], L = kurLv(JOB.kind), used = JOB.t - P.t0, onT = used <= P.tl;
   let pay = P.pay, notes = []; if (onT) { JOB.streak++; const sb = Math.min(0.3, (JOB.streak - 1) * 0.05); pay *= 1.2 + sb; notes.push('zamanında +%' + Math.round((0.2 + sb) * 100)); } else { JOB.streak = 0; pay *= 0.7; notes.push('geç kaldın −%30'); }
   if (P.dmg) { pay *= 0.5; notes.push('hasarlı −%50'); } let tip = 0; if (JOB.kind === 'getir' && used < P.tl * 0.6) { tip = 15 + Math.floor(Math.random() * 46); notes.push('bahşiş ' + fmtTL(tip)); }
-  pay = Math.round(pay) + tip; addMoney(pay, P.x, P.z, J.ic); JOB.earned += pay; L.n++; L.earned += pay; if (L.n % 8 === 0 && L.lv < 10) { L.lv++; setTimeout(() => toast('⭐ Kurye seviyesi ' + L.lv + '! Artık her teslimat %' + L.lv * 6 + ' fazla öder', 3500), 1600); }
-  toast(J.ic + ' Teslim edildi: ' + P.name + ' · +' + fmtTL(pay) + ' (' + notes.join(', ') + ')' + (JOB.streak > 1 ? ' · seri x' + JOB.streak : ''), 3000); crashSound && beep();
-  JOB.i++; if (JOB.i >= JOB.list.length) jobEnd(true); else jobNext(); saveEco(); }
+  pay = Math.round(pay) + tip; JOB.earned += pay; L.n++; L.earned += pay; if (L.n % 8 === 0 && L.lv < 10) { L.lv++; setTimeout(() => toast('⭐ Kurye seviyesi ' + L.lv + '! Artık her teslimat %' + L.lv * 6 + ' fazla öder', 3500), 1600); }
+  JOB.i++; const last = JOB.list[JOB.i]?.ret;
+  toast(J.ic + ' Teslim edildi: ' + P.name + ' · kasaya +' + fmtTL(pay) + ' (' + notes.join(', ') + ')' + (JOB.streak > 1 ? ' · seri x' + JOB.streak : '') + (last ? ' · 🏁 Hepsi bitti! ' + (JOB.rent ? 'Aracı şubeye geri götür, ' : 'Şubeye dön, ') + fmtTL(JOB.earned) + ' + tur bonusu orada hesabına yatacak' : ''), last ? 5500 : 3000); crashSound && beep();
+  if (JOB.i >= JOB.list.length) jobEnd(true); else jobNext(); saveEco(); }
+function jobCar() { return JOB ? cars.find(c => c && c.own === 'job_' + JOB.kind && !c.ph) : null; }
+// kiralık aracı şubeye teslim: araç kaybolur (online: herkesten kalkar)
+function jobReturnCar(c) { if (!c) return; if (me.car === c) { c.v = 0; c.kx = c.kz = c.kw = 0; toggleCar(); } c.pvx = c.pvz = c.pw = 0; c.coast = 0; const i = PUSHED.indexOf(c); if (i >= 0) PUSHED.splice(i, 1);
+  c.x = c.z = 1e6; c.vis = false; c.ph = true; c.mesh.position.set(c.x, 0, c.z); net.send({ t: 'exit', car: c.id, x: 1e6, z: 1e6, yaw: 0, gone: 1 }); }
+function jobArrive() { const c = jobCar(), S = JOB_SPOT[JOB.kind] || { x: me.x, z: me.z };
+  if (JOB.rent && c && me.car !== c && (c.x - S.x) ** 2 + (c.z - S.z) ** 2 > 20 * 20) { if (!(JOB.nagT > JOB.t)) { JOB.nagT = JOB.t + 6; toast('🚐 Şirket aracını da getirmen lazım! Para araç teslim edilince yatar', 3000); } return; }
+  if (JOB.rent) jobReturnCar(c); JOB.i = JOB.list.length; jobEnd(true); }
 function jobHud() { let p = $('jobp'); if (!p) { p = document.createElement('div'); p.id = 'jobp'; $('hud').appendChild(p); const a = document.createElement('div'); a.id = 'jobarr'; a.textContent = '⬆'; $('hud').appendChild(a); }
   if (!JOB) return; const P = JOB.list[JOB.i], J = JOBK[JOB.kind], d = Math.hypot(P.x - me.x, P.z - me.z), left = P.tl - (JOB.t - P.t0);
   p.classList.remove('hidden'); $('jobarr').classList.remove('hidden');
-  p.innerHTML = `<b>${J.ic} ${J.ad} ${JOB.i + 1}/${JOB.list.length}</b>${JOB.streak > 1 ? ' <span class="st">seri x' + JOB.streak + '</span>' : ''}<br>📍 ${P.name}${P.fr ? ' 🥚' : ''}${P.dmg ? ' 💥' : ''}<br>${P.items ? '<small>' + P.items.join(' · ') + '</small><br>' : ''}${d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m'} · <span style="color:${left < 0 ? '#ff5252' : left < 15 ? '#ffd54f' : '#b9f6ca'}">⏱ ${left < 0 ? '−' : ''}${Math.floor(Math.abs(left) / 60)}:${String(Math.floor(Math.abs(left) % 60)).padStart(2, '0')}</span> · ${fmtTL(P.pay)}`; }
+  if (P.ret) { p.innerHTML = `<b>${J.ic} ${J.ad} · 🏁 Şubeye dön</b><br>📍 ${P.name}<br>${d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m'} · kasada <b>${fmtTL(JOB.earned)}</b> + %10 bonus`; return; }
+  p.innerHTML = `<b>${J.ic} ${J.ad} ${JOB.i + 1}/${JOB.list.length - 1}</b>${JOB.streak > 1 ? ' <span class="st">seri x' + JOB.streak + '</span>' : ''}<br>📍 ${P.name}${P.fr ? ' 🥚' : ''}${P.dmg ? ' 💥' : ''}<br>${P.items ? '<small>' + P.items.join(' · ') + '</small><br>' : ''}${d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m'} · <span style="color:${left < 0 ? '#ff5252' : left < 15 ? '#ffd54f' : '#b9f6ca'}">⏱ ${left < 0 ? '−' : ''}${Math.floor(Math.abs(left) / 60)}:${String(Math.floor(Math.abs(left) % 60)).padStart(2, '0')}</span> · ${fmtTL(P.pay)}`; }
 function stepJob(dt) { if (!JOB) return; JOB.t += dt; const P = JOB.list[JOB.i]; if (!P) return; const dx = P.x - me.x, dz = P.z - me.z, d = Math.hypot(dx, dz);
-  const ok = me.car ? d < 9 && Math.abs(me.car.v) < 5 && jobVehicleOk(JOB.kind) : d < 4 && !INT; if (ok) { jobDeliver(); return; }
+  if (P.ret) { if (me.car ? d < 12 && Math.abs(me.car.v) < 5 : d < 6 && !INT) { jobArrive(); if (!JOB) return; } }
+  else { const ok = me.car ? d < 9 && Math.abs(me.car.v) < 5 && jobVehicleOk(JOB.kind) : d < 4 && !INT; if (ok) { jobDeliver(); return; } }
   if (jobBeacon) { jobBeacon.userData.r.scale.setScalar(1 + Math.sin(JOB.t * 4) * 0.08); jobBeacon.visible = d > 3; }
   stepJob.h = (stepJob.h || 0) - dt; if (stepJob.h <= 0) { stepJob.h = 0.25; jobHud(); }
   const rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw), fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); $('jobarr').style.transform = `translateX(-50%) rotate(${Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz)}rad)`; }
@@ -3655,4 +3754,4 @@ $('bJoin').onclick = () => { if (NO_RTC) return alertBox(rtcMsg); const c = $('c
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { JOB: () => JOB, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { JOB: () => JOB, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };

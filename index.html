@@ -64,7 +64,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #tbtns{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);gap:10px;pointer-events:auto}
 #carBtns{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:auto}
 #carBtns button{width:84px;height:84px;border-radius:18px;border:2px solid #fff8;color:#fff;font-size:15px;font-weight:900}
-#tGas{background:#2e7d32cc}#tBrake{background:#c62828cc}#carBtns button.on{filter:brightness(1.5)}
+#tGas{background:#2e7d32cc}#tBrake{background:#c62828cc}#carBtns .cbcol{display:flex;flex-direction:column;gap:8px;justify-content:flex-end}#carBtns .cbcol button{width:64px;height:38px;border-radius:12px;font-size:12px}#tNos{background:#1565c0cc}#tLight{background:#f9a825cc}#clock{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(170px + env(safe-area-inset-top));width:156px;text-align:center;font-weight:800;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none}#tHb{background:#6d4c41cc}
+#speed .nos{width:110px;height:6px;margin-top:4px;margin-left:auto;background:#0008;border-radius:3px;overflow:hidden}#speed .nos i{display:block;height:100%;background:linear-gradient(90deg,#4fc3f7,#2962ff)}#speed .nos.on i{background:linear-gradient(90deg,#fff,#4fc3f7)}#carBtns button.on{filter:brightness(1.5)}
 #tbtns button,#ttop button{width:64px;height:64px;border-radius:50%;border:2px solid #fff6;background:#0006;color:#fff;font-size:12px;font-weight:800}
 #tbtns button.on{background:#ffb636aa}
 #ttop{position:absolute;right:calc(172px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}
@@ -178,7 +179,7 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
   <div id="topl"></div>
   <div id="players"></div>
   <div id="area"></div>
-  <canvas id="minimap" width="150" height="150"></canvas>
+  <canvas id="minimap" width="150" height="150"></canvas><div id="clock"></div>
   <div id="speed" class="hidden"></div>
   <div id="cross" class="hidden"><i class="c"></i><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
   <div id="hint" class="hidden"></div>
@@ -210,9 +211,10 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
     <label>Fare / dokunma hassasiyeti <span id="sSensV"></span></label><input type="range" id="sSens" min="0.3" max="3" step="0.05">
     <label>Ses <span id="sVolV"></span></label><input type="range" id="sVol" min="0" max="100" step="1">
     <label>Görüş alanı (FOV) <span id="sFovV"></span></label><input type="range" id="sFov" min="60" max="100" step="1">
+    <label>Zaman</label><select id="sTod"><option value="dongu">Gündüz/gece döngüsü (20 dk = 1 gün)</option><option value="gunduz">Hep gündüz</option><option value="gece">Hep gece</option></select>
     <label>Grafik kalitesi</label><select id="sQual"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select><div class="note" id="sQualN"></div>
     <button class="pri" id="pSetBack">Geri</button></div>
-  <div id="pKeys" class="hidden"><div class="keys"><div><b>W A S D</b><span>Yürü</span></div><div><b>Shift</b><span>Koş</span></div><div><b>Space</b><span>Zıpla</span></div><div><b>Fare</b><span>Etrafa bak</span></div><div><b>E</b><span>Arabaya bin / şoförü at / işletmede iş yap</span></div><div><b>B</b><span>İşletme menüsü / arsa al · ortaklar</span></div><div><b>T / Enter</b><span>Sohbet: mesaj yaz (kafanın üstünde balon çıkar)</span></div><div><b>V</b><span>1. / 3. şahıs</span></div><div><b>M</b><span>Harita</span></div><div><b>1 · 2 · 3</b><span>AK · AWP · Deagle</span></div><div><b>4 / Q</b><span>Silahı indir</span></div><div><b>Sol tık</b><span>Ateş</span></div><div><b>Sağ tık</b><span>Nişan al / dürbün</span></div><div><b>R</b><span>Şarjör</span></div><div><b>ESC</b><span>Bu menü</span></div></div><button class="pri" id="pKeysBack">Geri</button></div>
+  <div id="pKeys" class="hidden"><div class="keys"><div><b>W A S D</b><span>Yürü</span></div><div><b>Shift</b><span>Koş</span></div><div><b>Space</b><span>Zıpla</span></div><div><b>Fare</b><span>Etrafa bak</span></div><div><b>E</b><span>Arabaya bin / şoförü at / işletmede iş yap</span></div><div><b>B</b><span>İşletme menüsü / arsa al · ortaklar</span></div><div><b>T / Enter</b><span>Sohbet: mesaj yaz (kafanın üstünde balon çıkar)</span></div><div><b>V</b><span>1. / 3. şahıs</span></div><div><b>M</b><span>Harita</span></div><div><b>Arabada Space</b><span>El freni / drift</span></div><div><b>Arabada Shift</b><span>Nitro (NOS)</span></div><div><b>H</b><span>Farları aç / kapa</span></div><div><b>1 · 2 · 3</b><span>AK · AWP · Deagle</span></div><div><b>4 / Q</b><span>Silahı indir</span></div><div><b>Sol tık</b><span>Ateş</span></div><div><b>Sağ tık</b><span>Nişan al / dürbün</span></div><div><b>R</b><span>Şarjör</span></div><div><b>ESC</b><span>Bu menü</span></div></div><button class="pri" id="pKeysBack">Geri</button></div>
 </div></div>
 <div id="rotate"><div><div style="font-size:54px">📱↻</div><b>Telefonu yan çevir</b><br><span style="opacity:.75;font-size:15px">Oyun yatay ekranda oynanıyor</span><br><button id="rotOk" style="margin-top:18px;font-size:14px;padding:8px 14px;background:#333;color:#fff;border:1px solid #666;border-radius:8px">Yine de dikey devam et</button></div></div>
 <div id="scope" class="hidden"></div><div id="dmg"></div><div id="dead" class="hidden">ÖLDÜN<small id="deadby"></small><small>4 saniye sonra yeniden doğacaksın</small></div>
@@ -220,7 +222,7 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
   <div id="lookzone"></div>
   <div id="stick"><i></i></div>
   <div id="ttop"><button id="tPause">☰</button><button id="tMap">HARİTA</button><button id="tCam">KAMERA</button><button id="tBiz">İŞLET</button><button id="tChat">💬</button><button id="tFull">TAM<br>EKRAN</button></div>
-  <div id="carBtns" class="hidden"><button id="tBrake">FREN</button><button id="tGas">GAZ</button></div>
+  <div id="carBtns" class="hidden"><div class="cbcol"><button id="tLight">FAR</button><button id="tNos">NOS</button><button id="tHb">DRIFT</button></div><button id="tBrake">FREN</button><button id="tGas">GAZ</button></div>
   <div id="fireb"><button id="tWep">SİLAH</button><button id="tScope" class="hidden">DÜRBÜN</button><button id="tReload" class="hidden">ŞARJÖR</button></div><button id="tFire" class="hidden">ATEŞ</button>
   <div id="tbtns">
     <button id="tRun">KOŞ</button><button id="tCar">BİN</button><button id="tJump">ZIPLA</button>
@@ -228,6 +230,6 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261211d"></script>
+<script type="module" src="game.js?v=20261211e"></script>
 </body>
 </html>
