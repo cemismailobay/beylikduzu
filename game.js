@@ -15,7 +15,7 @@ const QUAL = ['dusuk', 'orta', 'yuksek'].includes(store.get('bdz_q')) ? store.ge
 const LOW = QUAL === 'dusuk' || (QUAL === 'orta' && (IS_TOUCH || (navigator.hardwareConcurrency || 4) <= 4));
 const PBR = QUAL !== 'dusuk', SHADOWS = QUAL === 'yuksek';
 // oyuncu ayarları (duraklatma menüsünden)
-const SET = { sens: +(store.get('bdz_sens') || 1), vol: +(store.get('bdz_vol') ?? 80), fov: +(store.get('bdz_fov') || 70) }; if (!(SET.vol >= 0)) SET.vol = 80;
+const SET = { amb: +(store.get('bdz_amb') ?? 70), sens: +(store.get('bdz_sens') || 1), vol: +(store.get('bdz_vol') ?? 80), fov: +(store.get('bdz_fov') || 70) }; if (!(SET.vol >= 0)) SET.vol = 80; if (!(SET.amb >= 0)) SET.amb = 70;
 const VIEW = LOW ? 420 : 750;           // görüş mesafesi (m)
 const CHUNK = 250;                       // parça boyutu (m)
 
@@ -2250,7 +2250,7 @@ const HORN = { on: false, snd: new Map() };
 function hornSound(c, on) { const S = HORN.snd.get(c); if (!on) { if (S) { const t = AC.currentTime; S.g.gain.setTargetAtTime(0, t, 0.03); setTimeout(() => { try { S.o1.stop(); S.o2.stop(); } catch (e) {} }, 200); HORN.snd.delete(c); } return; }
   if (S) return; const ac = audio(); if (!ac) return; const g = ac.createGain(), f = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), big = ['minibus', 'proace', 'pickup', 'suv', 'xc90'].includes(c.ty), moto = CAR_SPECS[c.ty]?.moto;
   o1.type = o2.type = 'sawtooth'; o1.frequency.value = moto ? 520 : big ? 330 : 410; o2.frequency.value = moto ? 640 : big ? 415 : 510; f.type = 'lowpass'; f.frequency.value = 1900; f.Q.value = 2;
-  const d = c === me.car ? 0 : Math.hypot(c.x - me.x, c.z - me.z), vol = 0.11 / (1 + d / 18); o1.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); g.gain.value = 0; g.gain.setTargetAtTime(vol, ac.currentTime, 0.015); o1.start(); o2.start(); HORN.snd.set(c, { o1, o2, g }); }
+  const d = c === me.car ? 0 : Math.hypot(c.x - me.x, c.z - me.z), vol = 0.11 / (1 + d / 18); o1.connect(f); o2.connect(f); f.connect(g); g.connect(masterOut()); g.gain.value = 0; g.gain.setTargetAtTime(vol, ac.currentTime, 0.015); o1.start(); o2.start(); HORN.snd.set(c, { o1, o2, g }); }
 function setHorn(on) { const c = me.car; if (!c) on = false; if (HORN.on === on) return; HORN.on = on; const tc = HORN.car; HORN.car = on ? c : null; if (on) { hornSound(c, true); hornScare(c); } else if (tc) hornSound(tc, false); if (tc || c) sendCE(on ? c : tc, 'hn', { on: on ? 1 : 0 }); }
 function hornScare(c) { if (net.mode === 'client') return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
   for (const q of peds) { if (q.st !== 'walk') continue; const dx = q.x - c.x, dz = q.z - c.z, f = dx * fx + dz * fz; if (f > 0 && f < 16 && Math.abs(dx * fz - dz * fx) < 4) { q.flinch = 0.3; q.st = 'flee'; q.t = 0; talk(q.ch, 1.3); q.fx = c.x; q.fz = c.z; } } }
@@ -2383,7 +2383,7 @@ function setupPause() {
   for (const id of ['pSetBack', 'pKeysBack']) on(id, () => { $('pSet').classList.add('hidden'); $('pKeys').classList.add('hidden'); $('pMain').classList.remove('hidden'); });
   on('pCopy', () => { const l = location.href.split('?')[0] + '?oda=' + net.code; (navigator.clipboard?.writeText(l) || Promise.reject()).then(() => toast('Link kopyalandı', 1500), () => prompt('Oda linki:', l)); });
   const sl = (id, key, fmt, apply) => { const e = $(id), v = $(id + 'V'); e.value = SET[key]; v.textContent = fmt(SET[key]); e.oninput = () => { SET[key] = +e.value; v.textContent = fmt(SET[key]); store.set('bdz_' + key, e.value); apply && apply(); }; };
-  sl('sSens', 'sens', x => x.toFixed(2) + 'x'); sl('sVol', 'vol', x => x + '%', () => { if (MG) MG.gain.value = SET.vol / 100; click(1200, 0.04, 0.2); }); sl('sFov', 'fov', x => x + '°', () => { if (!gun.scoped) { camera.fov = baseFov(); camera.updateProjectionMatrix(); } });
+  sl('sSens', 'sens', x => x.toFixed(2) + 'x'); sl('sVol', 'vol', x => x + '%', () => { if (MG) MG.gain.value = SET.vol / 100; click(1200, 0.04, 0.2); }); sl('sAmb', 'amb', x => x + '%'); sl('sFov', 'fov', x => x + '°', () => { if (!gun.scoped) { camera.fov = baseFov(); camera.updateProjectionMatrix(); } });
   $('sTod').value = SET.tod; $('sTod').onchange = e => { SET.tod = e.target.value; store.set('bdz_tod', SET.tod); TOD.ek = -1; };
   $('sQual').value = QUAL; $('sQual').onchange = e => { store.set('bdz_q', e.target.value); $('sQualN').textContent = net.mode === 'solo' ? 'Kaydedildi, ana menüye dönünce uygulanır' : 'Kaydedildi, odadan çıkıp girince uygulanır'; };
 }
@@ -2424,7 +2424,7 @@ function toggleCar() {
     if (vx * vx + vz * vz > 1) { c.coast = 1; pushCar(c, vx, vz, (c.kw || 0)); sendPush(c, vx, vz, c.kw || 0); } c.kw = 0;
     const p = { x: c.x + Math.cos(c.yaw) * 2.2, z: c.z - Math.sin(c.yaw) * 2.2 }; collide(p, 0.4); if (!blocked(p.x, p.z)) { me.x = p.x; me.z = p.z; } else { me.x = c.x; me.z = c.z; }
     me.car = null; mesh.visible = !fps; $('speed').classList.add('hidden'); $('carBtns').classList.add('hidden'); $('tCar') && ($('tCar').textContent = 'BİN');
-    if (!(c.sinking || c.sunk) && Math.hypot(vx, vz) < 4) { doorFx(c, 0.55); sendCE(c, 'dr', { h: 55 }); }
+    if (!(c.sinking || c.sunk) && Math.hypot(vx, vz) < 4) { doorFx(c, 0.55); if (doorOK(c)) click(1700, 0.025, 0.15); sendCE(c, 'dr', { h: 55 }); }
     if (c.sinking || c.sunk) { me.x = c.x; me.z = c.z; me.y = -0.6; } // suda: yüzerek çık
     else { const esp = Math.hypot(vx, vz); if (esp > 9 && !INT) { me.rag = { t: 0.8 + esp / 25, vx: vx * 0.75, vz: vz * 0.75, rx: 0, sp: 6 + esp * 0.3 }; me.vy = 2.5; me.y = (c.gy || 0) + 0.3; selfHurt((esp - 9) * 2.2); } } // hızlı giderken inince yere savrulur
     return; }
@@ -2554,10 +2554,10 @@ function stepDoors(dt) { for (let i = DOORS.length - 1; i >= 0; i--) { const D =
     if (open <= 0 && T > 0.3 || !c.vis || Math.abs(c.v || 0) > 6) { scene.remove(D.piv); D.piv.children[0].material.dispose(); DOORS.splice(i, 1); if (open <= 0 && c.vis && Math.hypot(c.x - me.x, c.z - me.z) < 30) doorThud(c); continue; }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
     D.piv.position.set(c.x + lx * D.hw + fx * 0.6, (c.gy || 0) + 0.42, c.z + lz * D.hw + fz * 0.6); D.piv.rotation.y = c.yaw + open * 1.15; } }
-function doorThud(c) { click(95, 0.09, 0.35, 0.06); }
+function doorThud(c) { const d = Math.hypot(c.x - me.x, c.z - me.z); thump(0.5 / (1 + d / 6), 150); }
 function startEnter(c) { const S = CAR_SPECS[c.ty], d = Math.hypot(c.x - me.x, c.z - me.z);
   if (!doorOK(c) || INT || Math.abs(c.v || 0) > 1.5 || d > 6 || c.sinking || c.sunk) { enterCar(c); return; }
-  startSteal(c); STEAL.own = true; sendCE(c, 'dr', { h: 30 }); }
+  startSteal(c); STEAL.own = true; sendCE(c, 'dr', { h: 30 }); setTimeout(() => click(1700, 0.025, 0.15), 350); }
 function stealCar(t, noEj) { const ty = t.ty, hex = t.mesh.userData.hex, x = t.x, z = t.z, yaw = t.yaw, gb = t.gb || 0;
   if (net.mode === 'client') { t.vis = false; t.hideT = performance.now() + 1500; net.stealPending = true; net.host.send({ t: 'steal', ty, col: hex, x, z, yaw, tid: t.sl, gb }); return; }
   if (!noEj) ejectNPC(x, z, yaw, t.shirt, t.drvDead); t.vis = false; t.npc = false; t.drvDead = false;
@@ -2597,7 +2597,7 @@ function stepCar(dt) {
   thr += -input.mz + input.gas - input.brake; st += -input.mx; thr = Math.max(-1, Math.min(1, thr)); st = Math.max(-1, Math.min(1, st));
   const SP = CAR_SPECS[c.ty] || CAR_SPECS.sedan, EF = ENG[c.eng || 0] || ENG[0], moto = !!SP.moto, m = CAR_MASS[c.ty] || 1;
   if (c.wreck || c.sinking || c.sunk || Math.abs(c.fr || 0) > 0.6) { thr = 0; st = 0; if (Math.abs(c.fr || 0) > 1.2 && !c.frT) { c.frT = 1; toast('🙃 Araba ters döndü · ' + (IS_TOUCH ? 'İN' : 'E') + ': in, sonra yanına gelip E ile çevir', 2600); } } else c.frT = 0;
-  stepFuel(c, dt, thr); if (c.fuel <= 0 && thr > 0) thr = 0;
+  stepFuel(c, dt, thr); if (c.fuel <= 0 && thr > 0) thr = 0; c.thrIn = thr;
   const FLc = c.tb ? flats(c) : null, hpk = carHp(c) < 25 ? 0.72 : carHp(c) < 50 ? 0.9 : 1;
   const hb = !!(keys.Space || input.hb);
   const nos = !!((keys.ShiftLeft || keys.ShiftRight || input.nos) && thr > 0 && NOS.v > 0.01 && c.v > 3);
@@ -2863,7 +2863,7 @@ function stepRag(dt) { const R = me.rag; const gy = groundH(me.x, me.z), air = m
   if (R.t <= 0) { me.rag = null; U.body.rotation.x = 0; U.body.position.y = 0.93; resetPose?.(mesh); } }
 let _ac = null;
 function crashSound(k) { const ac = audio(); if (!ac) return; const t = ac.currentTime, n = ac.createBufferSource(), L = ac.sampleRate * 0.35 | 0, buf = ac.createBuffer(1, L, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.5);
-  n.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + k * 1500; const g = ac.createGain(); g.gain.value = 0.25 + k * 0.5; n.connect(f); f.connect(g); g.connect(ac.destination); n.start(t); }
+  n.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + k * 1500; const g = ac.createGain(); g.gain.value = 0.25 + k * 0.5; n.connect(f); f.connect(g); g.connect(masterOut()); n.start(t); }
 let shakeA = 0; function camShake(a) { shakeA = Math.max(shakeA, a); }
 const camT = new THREE.Vector3();
 function setNear(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
@@ -3386,7 +3386,7 @@ function addXP(n, quiet) { if (!ACC || !(n > 0)) return; ECO.xp = (ECO.xp || 0) 
 function checkAch() { const S = stt(), A = ECO.ach || (ECO.ach = {}); if (ECO.money >= 1e6) S.rich = 1; for (const [id, ic, n, d, xp, f] of ACH) if (!A[id] && f(S)) { A[id] = Date.now(); setTimeout(() => { banner(ic + ' ' + n, 'Başarım açıldı · +' + xp + ' XP'); fanfare(1); addXP(xp); }, 400); } }
 function drawLv() { const b = $('lvB'), x = $('xpBar'); if (!b) return; const xp = ECO.xp || 0, L = lvOf(xp); b.textContent = '⭐ ' + L; x.style.width = Math.round((xp - lvBase(L)) / (L * 100) * 100) + '%'; }
 function banner(t, sub) { let d = $('banner'); if (!d) { d = document.createElement('div'); d.id = 'banner'; document.body.appendChild(d); } d.innerHTML = `<b>${t}</b><span>${sub || ''}</span>`; d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
-function fanfare(small) { const ac = audio(); if (!ac) return; const t = ac.currentTime, N = small ? [660, 880, 1320] : [523, 659, 784, 1047, 1319]; N.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * 0.09); g.gain.linearRampToValueAtTime(0.09, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.5); o.connect(g); g.connect(ac.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.55); }); }
+function fanfare(small) { const ac = audio(); if (!ac) return; const t = ac.currentTime, N = small ? [660, 880, 1320] : [523, 659, 784, 1047, 1319]; N.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * 0.09); g.gain.linearRampToValueAtTime(0.09, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.5); o.connect(g); g.connect(masterOut()); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.55); }); }
 const PROG = { dm: 0, lvT: 0 };
 function stepProg(dt) { if (!ACC) return; const c = me.car; if (c && !c.wreck) { PROG.dm += Math.abs(c.v) * dt; if (PROG.dm >= 100) { PROG.dm -= 100; stat('dm', 100); if (stt().dm % 500 === 0) addXP(3); } } if (me.swim && !PROG.sw) { PROG.sw = 1; stat('swim'); }
   if ((PROG.lvT -= dt) <= 0) { PROG.lvT = 10; if (net.mode !== 'solo') net.send({ t: 'lv', lv: lvOf(ECO.xp || 0), xp: ECO.xp || 0 }); } }
@@ -3492,7 +3492,7 @@ function stepChat(dt) { for (const [id, B] of CHAT.bubs) { B.t -= dt; if (B.t <=
 function setupChat() { const i = $('chatin'); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); chatClose(true); } else if (e.key === 'Escape' || (e.code === 'KeyT' && !i.value.trim())) { e.preventDefault(); chatClose(false); } }); // boşken T de kapatır
   $('chatSend').addEventListener('click', e => { e.stopPropagation(); chatClose(true); }); $('chatX').addEventListener('click', e => { e.stopPropagation(); chatClose(false); });
   const tc = $('tChat'); if (tc) tc.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); chatOpen(); }); }
-function beep() { try { const ac = audio(); if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(ac.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.15); o.stop(ac.currentTime + 0.16); } catch (e) {} }
+function beep() { try { const ac = audio(); if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(masterOut()); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.15); o.stop(ac.currentTime + 0.16); } catch (e) {} }
 
 // ---------- SİLAHLAR (AK-47, AWP, Desert Eagle) ----------
 const WEPS = {
@@ -3604,6 +3604,58 @@ function gunSound(w, vol = 1) { const ac = audio(); if (!ac || vol < 0.02) retur
   const n = ac.createBufferSource(); n.buffer = noiseBuf(); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(P[0] * 2.5, t); f.frequency.exponentialRampToValueAtTime(P[0] * 0.3, t + P[1]);
   const g = ac.createGain(); g.gain.setValueAtTime(0.55 * vol * P[3], t); g.gain.exponentialRampToValueAtTime(0.001, t + P[1]); n.connect(f).connect(g).connect(masterOut()); n.start(t); n.stop(t + P[1] + 0.05);
   const o = ac.createOscillator(); o.frequency.setValueAtTime(P[2] * 2, t); o.frequency.exponentialRampToValueAtTime(P[2] * 0.5, t + 0.12); const og = ac.createGain(); og.gain.setValueAtTime(0.5 * vol, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.15); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 0.2); }
+// ---------- SESLER: motor (devir + vites), yakındaki arabalar, adımlar, yüzme, şehir uğultusu, trafik, dalga, kuş / cırcır böceği / martı ----------
+const SND = { on: false, ph: 0, bird: 3, gull: 8, cr: 0, sea: 0, seaT: 0, wasAir: false };
+function ambOut() { if (!SND.amb) { SND.amb = AC.createGain(); SND.amb.connect(masterOut()); } return SND.amb; }
+function loopNoise(type, freq, q = 0.7) { const n = AC.createBufferSource(); n.buffer = noiseBuf(); n.loop = true; n.loopEnd = 0.6; n.playbackRate.value = 0.9 + Math.random() * 0.2; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = AC.createGain(); g.gain.value = 0; n.connect(f).connect(g).connect(ambOut()); n.start(); return { n, f, g }; }
+function engineVoice() { const o1 = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), ws = AC.createWaveShaper();
+  o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.Q.value = 2.2; const cu = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cu[i] = Math.tanh(x * 2.2); } ws.curve = cu;
+  const g2 = AC.createGain(); g2.gain.value = 0.55; o1.connect(ws); o2.connect(g2).connect(ws); ws.connect(f).connect(g); g.gain.value = 0; g.connect(ambOut()); o1.start(); o2.start();
+  const nz = loopNoise('bandpass', 300, 1.2); nz.g.disconnect(); nz.g.connect(g); return { o1, o2, f, g, nz, rpm: 900 }; }
+function setEngine(E, c, load, vol, dt) { const t = AC.currentTime, SP = CAR_SPECS[c?.ty] || CAR_SPECS.sedan, moto = !!SP.moto, st = (c?.eng || 0);
+  let rpm = 850; if (c) { const r = Math.min(1.1, Math.abs(c.v) / Math.max(8, SP.vmax)), gs = 4.6, gp = Math.min(gs, r * gs), gi = Math.min(4, Math.floor(gp)), fr = gp - gi;
+    rpm = Math.abs(c.v) < 0.6 ? 850 + Math.max(0, load) * 2600 : (gi === 0 ? 900 : 2300) + fr * (gi === 0 ? 4300 : 3200) + Math.max(0, load) * 400; if (c.v < -0.3) rpm = 1200 + Math.abs(c.v) * 280; }
+  E.rpm += (rpm - E.rpm) * Math.min(1, dt * (rpm > E.rpm ? 9 : 5)); const f0 = E.rpm / 60 * (moto ? 1.2 : 2) * (SP.h > 2.2 ? 0.6 : 1);
+  E.o1.frequency.setTargetAtTime(f0, t, 0.03); E.o2.frequency.setTargetAtTime(f0 * 0.5, t, 0.03); E.f.frequency.setTargetAtTime(380 + Math.max(0, load) * 1300 + E.rpm * 0.12 + st * 180, t, 0.05);
+  E.nz.f.frequency.setTargetAtTime(f0 * 3, t, 0.05); E.nz.g.gain.setTargetAtTime(0.25 + Math.max(0, load) * 0.6, t, 0.05);
+  E.g.gain.setTargetAtTime(vol * (0.035 + 0.045 * Math.max(0, load) + 0.012 * st) * (moto ? 1.15 : 1), t, 0.06); }
+function thump(v, f = 160) { const ac = audio(); if (!ac || v < 0.01) return; const t = ac.currentTime, n = ac.createBufferSource(); n.buffer = noiseBuf(); const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = f * 2; const g = ac.createGain(); g.gain.setValueAtTime(v * 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14); n.connect(fl).connect(g).connect(masterOut()); n.start(t); n.stop(t + 0.16);
+  const o = ac.createOscillator(); o.frequency.setValueAtTime(f * 0.6, t); o.frequency.exponentialRampToValueAtTime(f * 0.3, t + 0.1); const og = ac.createGain(); og.gain.setValueAtTime(v * 0.4, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 0.13); }
+function stepSnd(type, v) { const ac = AC, t = ac.currentTime, n = ac.createBufferSource(); n.buffer = noiseBuf(); n.playbackRate.value = 0.8 + Math.random() * 0.5; const f = ac.createBiquadFilter(), g = ac.createGain();
+  if (type === 'su') { f.type = 'highpass'; f.frequency.value = 900; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.7, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); n.connect(f).connect(g).connect(ambOut()); n.start(t, Math.random() * 0.2); n.stop(t + 0.4); return; }
+  f.type = 'bandpass'; f.frequency.value = type === 'cim' ? 900 + Math.random() * 300 : 420 + Math.random() * 160; f.Q.value = type === 'cim' ? 0.6 : 1.4; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + (type === 'cim' ? 0.09 : 0.06)); n.connect(f).connect(g).connect(ambOut()); n.start(t, Math.random() * 0.5); n.stop(t + 0.1); }
+function birdSnd(v) { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), n = 2 + (Math.random() * 4 | 0), b = 2600 + Math.random() * 1800; o.type = 'sine'; g.gain.value = 0;
+  for (let i = 0; i < n; i++) { const s = t + i * (0.09 + Math.random() * 0.06); o.frequency.setValueAtTime(b * (0.9 + Math.random() * 0.2), s); o.frequency.exponentialRampToValueAtTime(b * (1.2 + Math.random() * 0.4), s + 0.06); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.015); g.gain.linearRampToValueAtTime(0, s + 0.07); }
+  o.connect(g).connect(ambOut()); o.start(t); o.stop(t + n * 0.16 + 0.1); }
+function gullSnd(v) { const t = AC.currentTime, o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 3; g.gain.value = 0;
+  for (let i = 0; i < 3; i++) { const s = t + i * 0.32; o.frequency.setValueAtTime(1500, s); o.frequency.exponentialRampToValueAtTime(820, s + 0.25); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.04); g.gain.linearRampToValueAtTime(0, s + 0.26); }
+  o.connect(f).connect(g).connect(ambOut()); o.start(t); o.stop(t + 1.1); }
+function sndInit() { if (SND.on || !audio() || AC.state !== 'running') return; SND.on = true;
+  SND.city = loopNoise('lowpass', 320); SND.traf = loopNoise('lowpass', 160, 1.5); SND.wave = loopNoise('lowpass', 650); SND.wind = loopNoise('bandpass', 500, 0.5);
+  const o = AC.createOscillator(), lfo = AC.createOscillator(), lg = AC.createGain(), cg = AC.createGain(), mg = AC.createGain(); o.frequency.value = 4400; lfo.type = 'square'; lfo.frequency.value = 23; lg.gain.value = 0.5; cg.gain.value = 0.5; mg.gain.value = 0;
+  lfo.connect(lg).connect(cg.gain); o.connect(cg).connect(mg).connect(ambOut()); o.start(); lfo.start(); SND.crk = mg; SND.eng = engineVoice(); SND.eng2 = engineVoice(); }
+function seaNear() { let n = 0; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; for (const r of [25, 70]) if (blocked(me.x + Math.sin(a) * r, me.z + Math.cos(a) * r) >= 2) n += r === 25 ? 1 : 0.5; } return Math.min(1, n / 5); }
+function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SND.on) return; }
+  const t = AC.currentTime, k = (x, v, tc = 0.25) => x.gain.setTargetAtTime(v, t, tc), live = !paused && !document.hidden && !me.dead, A = live ? SET.amb / 100 : 0, out = !INT, day = TOD.day, night = TOD.night;
+  k(SND.amb, A, 0.15);
+  // motor: kendi arabam + en yakın başka araç
+  const c = me.car && !me.car.wreck && !me.car.sunk ? me.car : null; setEngine(SND.eng, c || { ty: 'sedan', v: 0 }, c ? (c.fuel > 0 ? c.thrIn || 0 : -1) : 0, c ? 1 : 0, dt);
+  let nb = null, nd = 45; if (out) { for (const q of traffic) { if (!q.vis || q === c || q.drvDead) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < nd) { nd = d; nb = q; } } for (const q of cars) { if (!q || !q.vis || !q.driver || q === c) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < nd) { nd = d; nb = q; } } }
+  setEngine(SND.eng2, nb || { ty: 'sedan', v: 0 }, nb ? Math.min(1, 0.25 + Math.abs(nb.v) / 12) : 0, nb ? 0.7 / (1 + nd / 7) * (c ? 0.5 : 1) : 0, dt);
+  // şehir + trafik uğultusu, rüzgâr (arabada hızla)
+  let tr = 0; if (out) for (const q of traffic) { if (!q.vis) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 160) tr += Math.min(1, Math.abs(q.v) / 12) / (1 + d / 25); }
+  k(SND.city.g, out ? 0.05 * (0.55 + 0.45 * day) : 0.012); k(SND.traf.g, out ? Math.min(0.09, tr * 0.03) : 0); k(SND.wind.g, c ? Math.min(0.06, Math.abs(c.v) * Math.abs(c.v) / 6000) : 0, 0.1);
+  // deniz: yakında su varsa dalga sesi (yavaş dalgalanır) + bazen martı
+  SND.seaT -= dt; if (SND.seaT <= 0) { SND.seaT = 1; SND.sea = out ? seaNear() : 0; } const sw = SND.sea * (0.55 + 0.45 * Math.sin(t * 0.85) * Math.sin(t * 0.31 + 1)); k(SND.wave.g, 0.11 * sw, 0.4);
+  // kuşlar gündüz, cırcır böceği gece
+  SND.bird -= dt; if (SND.bird <= 0) { SND.bird = 2.5 + Math.random() * 7; if (live && out && day > 0.5 && !c) birdSnd(0.02 + Math.random() * 0.03); }
+  SND.gull -= dt; if (SND.gull <= 0) { SND.gull = 6 + Math.random() * 12; if (live && out && SND.sea > 0.2 && day > 0.5) gullSnd(0.025 * SND.sea); }
+  SND.cr += dt; const chirp = (SND.cr % 1.3) < 0.7 ? 1 : 0.15; k(SND.crk, out && !c && night > 0.4 ? 0.006 * night * chirp : 0, 0.05);
+  // adımlar: yürüme döngüsünün her yarısında bir adım; suda kulaç sesi; yere düşüşte tok ses
+  if (live && !me.car && !me.ride) { const ph = me.phase || 0, h = Math.floor(ph / Math.PI); const gy = INT ? INT.y : groundH(me.x, me.z), air = me.y > gy + 0.25;
+    if (h !== SND.ph && me.moving && !air) { const run = me.moving > 5; if (me.swim) { if (h % 2 === 0) stepSnd('su', run ? 0.12 : 0.08); } else stepSnd(INT || !onGrassish() ? 'tas' : 'cim', run ? 0.16 : 0.09); }
+    SND.ph = h; if (SND.wasAir && !air && !me.swim) thump(0.35, 120); SND.wasAir = air; } }
+function onGrassish() { const r = nearRoad(me.x, me.z, 24); return !r || r.d > 5; }
 function click(f = 2400, d = 0.03, v = 0.25, at = 0) { const ac = audio(); if (!ac) return; const t = ac.currentTime + at; const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = f; const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(masterOut()); o.start(t); o.stop(t + d + 0.01); }
 // ışın testi: oyuncular, arabalar, duvarlar, zemin
 function rayHit(x, z, dx, dz, maxD) { nearSegs(x + dx * maxD / 2, z + dz * maxD / 2, maxD / 2 + 2, _segs); let best = maxD, nx = 0, nz = 0;
@@ -4393,7 +4445,7 @@ function loop(now) { if (window.__top) return;
   if (started && !paused) stepNeeds(dt);
   if (SCR && (!me.car || paused || me.dead)) screech(0);
   mesh.position.set(me.x, me.y, me.z); animChar(mesh, me.phase, me.moving ? (me.moving > 5 ? 0.95 : 0.6) : 0, dt, me.y > groundH(me.x, me.z) + 0.08); if (me.dead) fallPose(mesh, true); if (STEAL?.pose) workPose(mesh, STEAL.t, 1.6); if (NEED.eatT > 0 && !me.car) eatPose(mesh, performance.now() / 1000);
-  updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepCarFx(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); if (BLOOM) BLOOM.enabled = !INT; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); stepProg(dt); stepKeeper(dt); if (DOORS.length) stepDoors(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
+  updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepCarFx(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); if (BLOOM) BLOOM.enabled = !INT; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); stepProg(dt); stepKeeper(dt); stepSound(dt); if (DOORS.length) stepDoors(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
   visT -= dt; if (visT <= 0) { visT = 0.5; updateChunks(me.x, me.z); updateDetail(me.x, me.z); updateTreeVis(me.x, me.z); updateLampVis(me.x, me.z); updateGroundVis(me.x, me.z); updateCarVis(me.x, me.z); updatePeds(me.x, me.z); updateLandmarkVis(me.x, me.z); updateSigns(me.x, me.z); updateBizVis(me.x, me.z); for (const s of labels) { const d2 = (s.position.x - me.x) ** 2 + (s.position.z - me.z) ** 2; s.visible = d2 < 320 * 320 && d2 > 45 * 45; }
     const a = areaName(); if (a && a !== lastArea) { lastArea = a; $('area').textContent = a; $('area').style.opacity = 1; areaT = 3; } }
   areaT -= dt; if (areaT < 0) $('area').style.opacity = 0;
@@ -4672,4 +4724,4 @@ if (!NO_RTC) setTimeout(lobbyView, 300);
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { THREE_B: THREE.Box3, getDoors: () => DOORS, THREE, talk, get mesh() { return mesh; }, addXP, stat, openProfile, lvOf, ACH, lbRows, checkAch, HOUSES, enterHome, offerHome, homeMenu, homeFridge, respawn, usedOffers, buyUsed, sellCar, carValue, chopCar, chopValue, THREE_MB: THREE.MeshBasicMaterial, modDims, getMODI: () => MODI, openShow, getSHOW: () => SHOW, renderShow, showCar, spawnOwned, cleanMods, TL, tlPhase, tlGroup, tlStop, setHorn, HORN, stepTLights, FUELS, openFuel, stepFuel, tankL, SHOPS, SHOP_DEF, needs, NEED, enterShop, openShopMenu, consume, stepNeeds, exitInt, placeTarget, getMeHp: () => me.hp, FILLS, JOB: () => JOB, TERR, terrH, startSteal, getSteal: () => STEAL, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { THREE_B: THREE.Box3, SND, get AC() { return AC; }, getDoors: () => DOORS, THREE, talk, get mesh() { return mesh; }, addXP, stat, openProfile, lvOf, ACH, lbRows, checkAch, HOUSES, enterHome, offerHome, homeMenu, homeFridge, respawn, usedOffers, buyUsed, sellCar, carValue, chopCar, chopValue, THREE_MB: THREE.MeshBasicMaterial, modDims, getMODI: () => MODI, openShow, getSHOW: () => SHOW, renderShow, showCar, spawnOwned, cleanMods, TL, tlPhase, tlGroup, tlStop, setHorn, HORN, stepTLights, FUELS, openFuel, stepFuel, tankL, SHOPS, SHOP_DEF, needs, NEED, enterShop, openShopMenu, consume, stepNeeds, exitInt, placeTarget, getMeHp: () => me.hp, FILLS, JOB: () => JOB, TERR, terrH, startSteal, getSteal: () => STEAL, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
