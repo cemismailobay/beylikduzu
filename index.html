@@ -90,6 +90,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #topl{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}#minimap{right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
 #ammo{position:absolute;right:20px;bottom:24px;font-size:30px;font-weight:900;text-shadow:0 2px 6px #000;text-align:right;line-height:1.05}
 #ammo small{font-size:13px;font-weight:700;opacity:.85}#ammo b{font-size:40px}
+#needs{position:absolute;left:50%;bottom:38px;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}.nd{display:flex;align-items:center;gap:3px;font-size:12px}.nd b{display:block;width:84px;height:7px;background:#0008;border:1px solid #fff5;border-radius:5px;overflow:hidden}.nd i{display:block;height:100%;width:100%;background:#f0b030;transition:width .5s}#nE{background:#5ab4ff}.nd b.low{border-color:#f44;animation:ndb 1s infinite}.nd b.low i{background:#f44}@keyframes ndb{50%{opacity:.5}}html.touch #needs{left:calc(50% + 5px);bottom:28px}html.touch .nd b{width:60px}
 #hp{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:220px;height:16px;background:#0008;border:2px solid #fff6;border-radius:9px;overflow:hidden}
 #hpbar{height:100%;width:100%;background:#4caf50;transition:width .2s}#hpv{position:absolute;inset:0;text-align:center;font-size:12px;font-weight:800;line-height:13px;text-shadow:0 1px 2px #000}
 #hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;pointer-events:none}
@@ -143,7 +144,7 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
 #bbItems button{flex:0 0 auto;width:96px;background:#ffffff12;border:2px solid transparent;border-radius:10px;color:#fff;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}#bbItems button.on{border-color:#ffb636;background:#ffb63633}
 #bbItems span{font-size:24px}#bbItems b{font-size:11px;line-height:1.15;text-align:center}#bbItems em{font-size:11px;font-style:normal;color:#ffd54f}
 .bbBtns{position:absolute;right:10px;top:-46px;display:flex;gap:6px}.bbBtns button{background:#101820e8;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}.bbBtns button.on{background:#c62828}.bbBtns #bbDone{background:#2e7d32}
-#hud.building #help,#hud.building #minimap,#hud.building #hp,#hud.building #ammo,#hud.building #cross,#hud.building #hint{display:none}
+#hud.building #help,#hud.building #minimap,#hud.building #hp,#hud.building #needs,#hud.building #ammo,#hud.building #cross,#hud.building #hint{display:none}
 #touch.bhide{display:none}
 @media (max-width:700px),(max-height:500px){#bizp .stats{grid-template-columns:repeat(2,1fr)}#money{right:auto;left:10px;top:32px;font-size:14px;padding:4px 10px}#bizp .bbox{padding:10px 12px;max-height:96vh}#bizp .bcard .ic{display:none}#bizp .bcard span{font-size:12px}}
 @media (max-width:560px){#bizp .bcards{grid-template-columns:1fr}}
@@ -192,6 +193,7 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
   <div id="help">E: araba · V: kamera · M: harita · Shift: koş · 1 AK · 2 AWP · 3 Deagle · 4 el · R şarjör · B işletme · T sohbet · ESC menü</div>
   <div id="ammo" class="hidden"></div>
   <div id="hp"><div id="hpbar"></div><div id="hpv">100</div></div>
+  <div id="needs"><div class="nd"><span>🍔</span><b><i id="nF"></i></b></div><div class="nd"><span>⚡</span><b><i id="nE"></i></b></div></div>
   <div id="hitm" class="hidden"></div>
   <div id="kills"></div>
   <div id="chatlog"></div>
@@ -233,6 +235,6 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261211n"></script>
+<script type="module" src="game.js?v=20261211o"></script>
 </body>
 </html>
