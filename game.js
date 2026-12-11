@@ -517,6 +517,7 @@ async function buildWorld() {
   for (const cls of order) for (const [br, e] of (MAP.r[cls] || [])) road(cls, dec(e), br);
   setLoad('Binalar…', 0.5); await sleep(0);
   const real = MAP.b.map(b => { const R = dec(b[3]); let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } return { h: b[0], m: b[1], a: b[2], R, cx: cx / R.length, cz: cz / R.length }; });
+  for (let k = real.length - 1; k >= 0; k--) if (plotPolyHit(real[k].R)) real.splice(k, 1);
   planLandmarks(real);
   prePOIs(real);
   const cleared = (x, z, rad = 0) => { for (const c of CLEARS) { const dx = x - c[0], dz = z - c[1], r = c[2] + rad; if (dx * dx + dz * dz < r * r) return true; } return false; };
@@ -536,6 +537,7 @@ async function buildWorld() {
     const cx = g[0] / 4, cz = g[1] / 4, w = g[2] / 4, d = g[3] / 4, a = g[4] / 1000, h = g[5]; const ca = Math.cos(a), sa = Math.sin(a);
     if (cleared(cx, cz, Math.max(w, d) / 2) || GEN_CLEARS.some(c => (cx - c[0]) ** 2 + (cz - c[1]) ** 2 < c[2] * c[2])) continue;
     const R = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [cx + u * ca - v * sa, cz + u * sa + v * ca]);
+    if (plotPolyHit(R)) continue;
     const hh = hash(g[0], g[1]);
     const tile = (cx < -2300 && h < 13 && hh > 0.35) || (h < 11 && hh > 0.7); const vr = hh < 0.45 ? 0 : hh < 0.75 ? 2 : 1;
     building(R, h, col(WALL_COLS[Math.floor(hh * WALL_COLS.length)]), col(tile ? TILE_ROOF[Math.floor(hh * 3)] : ROOF_COLS[Math.floor(hh * 5)]), 0, false, vr, tile ? 1 : (h > 10 && hh * 13 % 1 < 0.35 ? 2 : 0));
@@ -1141,7 +1143,16 @@ function storefront(e, name, st, opts = {}) { // kenar üzerinde vitrin + tente 
   if (opts.flag) { const fx = bx + e.nx * 3 + e.ux * (sw / 2 + 1.5), fz = bz + e.nz * 3 + e.uz * (sw / 2 + 1.5); addGeo('cyl6', fx, 5, fz, 0.07, 10, 0.07, 0, '#cfd8dc'); FLAGQ.push([fx + 1.25 * Math.cos(ry), 9.1, fz - 1.25 * Math.sin(ry), ry]); addSeg(fx - .2, fz - .2, fx + .2, fz + .2); }
   return true;
 }
-function okSpot(x, z, w, d, ry) { const c = Math.cos(ry), s = Math.sin(ry);
+// arsalara (sanayi bölgesi) değen bina/dükkân konmasın: çokgen, arsa dikdörtgeni + pay ile kesişiyor mu?
+let PLOT_RECTS = null;
+function plotPolyHit(R, m = 3) { if (!PLOT_RECTS) PLOT_RECTS = PLOT_RAW.map(([x, z, yaw]) => { const c = Math.cos(yaw), s = Math.sin(yaw); return { x, z, c, s }; });
+  const hw = 18 + m, hd = 15 + m; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const v of R) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); z0 = Math.min(z0, v[1]); z1 = Math.max(z1, v[1]); }
+  for (const p of PLOT_RECTS) { if (x1 < p.x - 30 || x0 > p.x + 30 || z1 < p.z - 30 || z0 > p.z + 30) continue;
+    const inR = (x, z) => { const dx = x - p.x, dz = z - p.z; return Math.abs(dx * p.c - dz * p.s) < hw && Math.abs(dx * p.s + dz * p.c) < hd; };
+    for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 1.5)); for (let k = 0; k <= n; k++) if (inR(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)) return true; }
+    for (const [u, v] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [0, 0]]) if (pip(p.x + u * p.c + v * p.s, p.z - u * p.s + v * p.c, R)) return true; }
+  return false; }
+function okSpot(x, z, w, d, ry) { const c = Math.cos(ry), s = Math.sin(ry); if (plotPolyHit([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]), 2)) return false;
   for (const [u, v] of [[0, 0], [-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, -d / 2], [0, d / 2]]) { const px = x + u * c + v * s, pz = z - u * s + v * c;
     if (blocked(px, pz) || insideBuilding(px, pz)) return false; const r = nearRoad(px, pz, 15); if (r && r.d < 0.8) return false; for (const cl of CLEARS) if ((px - cl[0]) ** 2 + (pz - cl[1]) ** 2 < cl[2] * cl[2]) return false; }
   nearSegs(x, z, Math.max(w, d), _segs); const q = { x, z }; if (collide(q, Math.min(w, d) / 2)) return false; return true; }
@@ -1773,7 +1784,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 canvas.addEventListener('click', () => { if (!IS_TOUCH && started && !paused && !uiBlock() && $('bigmap').classList.contains('hidden')) canvas.requestPointerLock?.(); });
 // ---------- duraklatma / oyundan ayrılma menüsü ----------
 let paused = false;
-let unlockT = 0; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) unlockT = performance.now(); if (!document.pointerLockElement && started && !paused && !uiBlock() && $('bigmap').classList.contains('hidden') && !me.dead) setPause(true); });
+let unlockT = 0; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) unlockT = performance.now(); if (!document.pointerLockElement && started && !paused && !uiBlock() && !CHAT.open && $('bigmap').classList.contains('hidden') && !me.dead) setPause(true); });
 function togglePause() { setPause(!paused); }
 function setPause(on) { paused = on; $('pause').classList.toggle('hidden', !on); gun.fire = false; for (const k in keys) keys[k] = false; input.mx = input.mz = input.gas = input.brake = 0;
   if (on) { document.exitPointerLock?.(); $('pSet').classList.add('hidden'); $('pKeys').classList.add('hidden'); $('pMain').classList.remove('hidden'); $('pLeave').textContent = 'Ana menüye dön'; $('pLeave').dataset.sure = '';
@@ -2927,7 +2938,7 @@ function buildShell(p, kind, name, g, segs) { const S = BSPEC[kind], W = S.W, D 
     for (let i = -W / 2 + 1.5; i < W / 2; i += 3) bx(g, 0.1, h, 0.08, '#78909c', i, h / 2, bk - 0.15); }
   const roof = new THREE.Group(); g.add(roof); bx(roof, W + 0.6, 0.3, D + 0.6, { rest: '#8d6e63', cafe: '#4e342e', fab: '#607d8b' }[kind], 0, h + 0.15, cv); if (kind === 'fab') for (let i = -W / 2 + 2; i < W / 2; i += 4) bx(roof, 2.2, 0.25, D - 2, '#b0bec5', i, h + 0.42, cv); else bx(roof, W + 0.8, 0.5, 0.3, '#6d4c41', 0, h + 0.3, fr + 0.3);
   // tabela
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(W - 4, 14), 1.8), new THREE.MeshBasicMaterial({ map: signTexture((kind === 'cafe' ? '☕ ' : '') + name, { rest: '#b71c1c', cafe: '#3e2723', fab: '#0d47a1' }[kind], kind === 'cafe' ? '#ffe0b2' : '#fff') })); sg.position.set(0, RL(kind) ? h - 0.75 : h - 1.2, fr + 0.16); g.add(sg);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(W - 4, 14), 1.8), new THREE.MeshBasicMaterial({ map: signTexture((kind === 'cafe' ? '☕ ' : '') + name, { rest: '#b71c1c', cafe: '#3e2723', fab: '#0d47a1' }[kind], kind === 'cafe' ? '#ffe0b2' : '#fff') })); if (RL(kind)) { sg.position.set(0, h + 1.05, fr + 0.2); bx(g, Math.min(W - 4, 14) + 0.5, 2.3, 0.3, '#3a2a22', 0, h + 1.05, fr); for (const sx of [-1, 1]) bx(g, 0.15, 1.4, 0.15, '#3a2a22', sx * Math.min(W - 4, 14) * 0.35, h + 0.1, fr - 0.1); } else sg.position.set(0, h - 1.2, fr + 0.16); g.add(sg);
   // çarpışma (kapı boşluğu açık)
   const W2 = (u0, v0, u1, v1) => { const a = p2w(p, u0, v0), b = p2w(p, u1, v1); segs.push(addSeg(a[0], a[1], b[0], b[1])); };
   W2(-W / 2, bk, W / 2, bk); W2(-W / 2, bk, -W / 2, fr); W2(W / 2, bk, W / 2, fr); W2(-W / 2, fr, -dw / 2, fr); W2(dw / 2, fr, W / 2, fr);
@@ -3500,4 +3511,4 @@ $('bJoin').onclick = () => { if (NO_RTC) return alertBox(rtcMsg); const c = $('c
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
