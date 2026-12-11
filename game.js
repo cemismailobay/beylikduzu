@@ -132,7 +132,9 @@ function terrGrad(x, z) { return [(terrH(x + 2, z) - terrH(x - 2, z)) / 4, (terr
     const SL = THREE.ShaderLib.sprite; SL.vertexShader = SL.vertexShader.replace('vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );', 'vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );\n#ifdef TERR_DECL\n{ vec4 tw = modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); if ( uTerrP.x > 0.5 && tw.y < 300.0 ) mvPosition.xyz += ( viewMatrix * vec4( 0.0, terrH( tw.xz ) - uTerrP.w, 0.0, 0.0 ) ).xyz; }\n#endif');
   } }
 // arazi: görüş kesme (frustum culling) nesnelerin araziyle kaydırılmış yerine göre yapılsın; yoksa yokuşta bazı şeyler ekran kenarında kaybolur
-{ const _fis = THREE.Frustum.prototype.intersectsSphere; THREE.Frustum.prototype.intersectsSphere = function (sp) { if (!TERR.H || !TERR.P[0] || sp.center.y > 300) return _fis.call(this, sp);
+{ const _fio = THREE.Frustum.prototype.intersectsObject; let _inW = false; // sadece dünya sahnesindeki nesneler (ekran efektlerinin tam ekran üçgeni değil)
+  THREE.Frustum.prototype.intersectsObject = function (o) { let r = o; while (r.parent) r = r.parent; _inW = r.isScene && !!r.userData.world; const v = _fio.call(this, o); _inW = false; return v; };
+  const _fis = THREE.Frustum.prototype.intersectsSphere; THREE.Frustum.prototype.intersectsSphere = function (sp) { if (!_inW || !TERR.H || !TERR.P[0] || sp.center.y > 300) return _fis.call(this, sp);
   const c = sp.center, oy = c.y, orr = sp.radius; c.y += terrH(c.x, c.z) - TERR.P[3]; sp.radius = orr * 1.35 + 20; const r = _fis.call(this, sp); c.y = oy; sp.radius = orr; return r; }; }
 async function loadTerrain() { if (!TERR.on) return; try {
     const img = new Image(); img.crossOrigin = 'anonymous'; img.src = ASSET('elev.png'); await img.decode(); const W = img.width, H = img.height; if (W !== TERR.w || H !== TERR.h) throw new Error('elev boyutu ' + W + 'x' + H);
@@ -149,7 +151,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, QUAL === 'yuksek' ? (IS_TOUCH 
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
 if (SHADOWS) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
-const scene = new THREE.Scene();
+const scene = new THREE.Scene(); scene.userData.world = 1;
 const SKY = 0xc9dff0; scene.fog = new THREE.Fog(SKY, VIEW * 0.3, VIEW * 1.02);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, VIEW + 400);
 const SUN_DIR = new THREE.Vector3(0.555, 0.742, 0.377).normalize(); // HDRI'deki güneşin yönü
