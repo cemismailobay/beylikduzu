@@ -1,6 +1,6 @@
 // BEYLİKDÜZÜ AÇIK DÜNYA — faz 1: harita, yürüme, araba, FPS/TPS, 4 kişi online
 import * as THREE from './lib/three.module.min.js';
-import { EffectComposer, RenderPass, OutputPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBELoader } from './lib/addons.js';
+import { EffectComposer, RenderPass, OutputPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBELoader, GLTFLoader, SkeletonUtils } from './lib/addons.js';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -1358,9 +1358,10 @@ function makeChar(shirt, skin = SKIN[0], opts = {}) {
     limbs['a' + k] = sh; limbs['e' + k] = el; limbs['l' + k] = hp; limbs['k' + k] = kn;
   }
   g.userData.limbs = limbs; g.userData.body = body; g.userData.chest = chest; g.userData.head = head; g.userData.t = Math.random() * 10;
+  g.userData.o = Object.assign({}, o, { shirt, skin, sleeve: o.sleeve ?? (o.top === 'tee' ? 1 : 2), legs: o.legs ?? 2 });
   // performans: her eklemdeki parçaları tek ağa birleştir (karakter başına ~35 yerine 11 çizim)
   for (const [k, pv] of [['b', body], ['c', chest], ['h', head], ...Object.entries(limbs)]) mergePivot(pv, k);
-  animChar(g, 0, 0); return g;
+  animChar(g, 0, 0); if (RIG.on) { if (RIG.ready) upgradeChar(g); else RIG.pend.push(g); } return g;
 }
 const CHM = MAT({ vertexColors: true, rough: 0.72 }), CHG = new Map();
 function mergePivot(pv, key) { const ms = pv.children.filter(c => c.isMesh); if (!ms.length) return;
@@ -1369,7 +1370,7 @@ function mergePivot(pv, key) { const ms = pv.children.filter(c => c.isMesh); if 
   for (const m of ms) pv.remove(m); const mm = new THREE.Mesh(geo, CHM); mm.castShadow = SHADOWS; pv.add(mm); }
 // rastgele ama tekrarlanabilir görünüş (NPC / diğer oyuncular)
 function charLook(seedv) { const h = k => hash(seedv | 0, k * 7919); const female = h(1) < 0.45;
-  return { pants: PANTS[Math.floor(h(2) * PANTS.length)], hair: HAIR[Math.floor(h(3) * HAIR.length)], hairStyle: female ? 1 : (h(4) < 0.1 ? 2 : 0), female, height: female ? 0.94 + h(5) * 0.06 : 0.98 + h(5) * 0.08 }; }
+  return { pants: PANTS[Math.floor(h(2) * PANTS.length)], hair: HAIR[Math.floor(h(3) * HAIR.length)], hairStyle: female ? (h(4) < 0.3 ? 3 : 1) : (h(4) < 0.1 ? 2 : h(4) < 0.3 ? 4 : 0), female, height: female ? 0.94 + h(5) * 0.06 : 0.98 + h(5) * 0.08, beard: !female && h(6) < 0.3, legs: h(7) < 0.15 ? 1 : 2, sleeve: h(8) < 0.35 ? 2 : 1, shoe: ['#1d1d1f', '#f2f2f2', '#6d4c41', '#37474f'][Math.floor(h(9) * 4)] }; }
 // PUBG tarzı ama biraz daha hızlı, yumuşak geçişli yürüme/koşma/durma/havada animasyonu
 function animChar(g, phase, amt, dt = 0.016, air = false) {
   const U = g.userData, L = U.limbs; U.t += dt; const k = Math.min(1, dt * 9);
@@ -1392,7 +1393,105 @@ function animChar(g, phase, amt, dt = 0.016, air = false) {
   U.body.rotation.set(0, s * 0.1 * w, s * 0.035 * w);
   U.chest.rotation.set(0.04 * w + 0.2 * r + breath * 3 + 0.12 * ai, -s * 0.2 * w, -s * 0.02 * w);
   U.head.rotation.set(-(0.04 * w + 0.2 * r) * 0.75 + Math.sin(t * 0.37) * 0.03 * idle, s * 0.08 * w + Math.sin(t * 0.23) * 0.12 * idle, 0);
+  if (U.rig) rigAnim(g, amt, air);
 }
+// ---------- GERÇEKÇİ KARAKTERLER (Quaternius Universal Base Characters + Universal Animation Library, CC0) ----------
+// Eski parçalı karakter görünmez bir "iskelet vekili" olarak kalır (oturma, düşme, nişan gibi tüm pozlar onu oynatır);
+// üstüne derili (skinned) gerçekçi insan modeli takılır. Yürüme/koşma/zıplama gerçek animasyon kliplerinden gelir,
+// özel pozlarda vekilin eklem açıları gerçek kemiklere aktarılır. Kıyafetler gölgelendiricide kemik bölgelerine göre boyanır.
+const RIG = { on: QUAL !== 'dusuk' && !/[?&]eski=1/.test(location.search), ready: false, pend: [], list: [], f: 0, hatY: 0, hatZ: 0 };
+const RIG_MAP = [['body', 'pelvis'], ['chest', 'spine_01'], ['head', 'Head'], ['lL', 'thigh_l'], ['kL', 'calf_l'], ['lR', 'thigh_r'], ['kR', 'calf_r'], ['aL', 'upperarm_l'], ['eL', 'lowerarm_l'], ['aR', 'upperarm_r'], ['eR', 'lowerarm_r']];
+const RIG_UPPER = new Set(['chest', 'head', 'aL', 'eL', 'aR', 'eR']);
+const RIG_CLIPS = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Sprint_Loop', jump: 'Jump_Loop' };
+const _rq = new THREE.Quaternion(), _rq2 = new THREE.Quaternion(), _rv = new THREE.Vector3(), _rv2 = new THREE.Vector3();
+async function loadRig() { if (!RIG.on) return; try {
+    const L = new GLTFLoader(), ld = n => new Promise((ok, no) => L.load(ASSET('chars/' + n + '.glb'), ok, undefined, no));
+    const [m, f, a1, a2, ...hs] = await Promise.all(['male', 'female', 'anim_ual1', 'anim_ual2', 'hair_simpleparted', 'hair_long', 'hair_buzzed', 'hair_buns', 'hair_buzzedfemale', 'hair_beard'].map(ld));
+    const clips = {}; for (const c of [...a1.animations, ...a2.animations]) clips[c.name] = c; RIG.clips = clips;
+    RIG.hair = { parted: hs[0], long: hs[1], buzz: hs[2], buns: hs[3], buzzF: hs[4], beard: hs[5] };
+    RIG.base = { m: prepRigBase(m.scene), f: prepRigBase(f.scene) }; RIG.s = 1.78 / RIG.base.m.h; RIG.ready = true;
+    for (const g of RIG.pend) upgradeChar(g); RIG.pend.length = 0;
+  } catch (e) { console.warn('rig', e); RIG.on = false; } }
+// kemik ağırlıklarından kıyafet bölgeleri: gövde, üst kol, ön kol, kalça | uyluk, baldır, ayak
+const RIG_ZONE = n => /^(spine|clavicle)/.test(n) ? 0 : /^upperarm/.test(n) ? 1 : /^lowerarm/.test(n) ? 2 : n === 'pelvis' ? 3 : /^thigh/.test(n) ? 4 : /^calf/.test(n) ? 5 : /^(foot|ball)/.test(n) ? 6 : -1;
+function prepRigBase(sc) { const B = { sc, meshes: [] }; sc.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(sc); B.h = box.max.y - box.min.y; B.y0 = box.min.y;
+  sc.traverse(o => { if (!o.isSkinnedMesh) return; B.meshes.push(o.name); const g = o.geometry; if (g.userData.cz) return; const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = si.count, A = new Float32Array(n * 4), Bz = new Float32Array(n * 4);
+    const zone = o.skeleton.bones.map(b => RIG_ZONE(b.name));
+    const gi = (A_, i, k) => k === 0 ? A_.getX(i) : k === 1 ? A_.getY(i) : k === 2 ? A_.getZ(i) : A_.getW(i);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const z = zone[gi(si, i, k)], w = gi(sw, i, k); if (z < 0 || !w) continue; if (z < 4) A[i * 4 + z] += w; else Bz[i * 4 + z - 4] += w; }
+    g.setAttribute('czA', new THREE.BufferAttribute(A, 4)); g.setAttribute('czB', new THREE.BufferAttribute(Bz, 4)); g.userData.cz = 1; });
+  return B; }
+const RIG_SKIN0 = new THREE.Color('#e0ac69');
+function rigBodyMat(src, o, skin) { const m = src.clone(); const U = { uShirt: { value: new THREE.Color(o.shirt) }, uPants: { value: new THREE.Color(o.pants) }, uShoe: { value: new THREE.Color(o.shoe) }, uSkin: { value: (() => { const c = new THREE.Color(skin); c.r /= RIG_SKIN0.r; c.g /= RIG_SKIN0.g; c.b /= RIG_SKIN0.b; return c; })() }, uSl: { value: o.sleeve }, uLg: { value: o.legs } };
+  m.userData.ru = U; m.customProgramCacheKey = () => 'rigcloth';
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\n' + sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 czA; attribute vec4 czB; varying vec4 vA; varying vec4 vB; uniform float uSl, uLg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = czA; vB = czB; { float sm = czA.x + czA.y * step(0.5, uSl) + czA.z * step(1.5, uSl), pm = czA.w + czB.x + czB.y * step(1.5, uLg); transformed += objectNormal * (smoothstep(0.3, 0.7, sm) * 0.022 + smoothstep(0.3, 0.7, pm) * (1.0 - smoothstep(0.3, 0.7, sm)) * 0.014 + smoothstep(0.3, 0.7, czB.z) * 0.01) / RIGS; }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uShirt, uPants, uShoe, uSkin; uniform float uSl, uLg; varying vec4 vA; varying vec4 vB;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float fold = clamp(0.78 + lum * 0.45, 0.75, 1.1);
+        float shM = smoothstep(0.42, 0.58, vA.x + vA.y * step(0.5, uSl) + vA.z * step(1.5, uSl));
+        float paM = smoothstep(0.42, 0.58, vA.w + vB.x + vB.y * step(1.5, uLg));
+        float soM = smoothstep(0.42, 0.58, vB.z);
+        vec3 c = diffuseColor.rgb * uSkin; c = mix(c, uShirt * fold, shM); c = mix(c, uPants * fold * 0.95, paM * (1.0 - shM * 0.0)); c = mix(c, uShoe * (0.7 + lum * 0.6), soM);
+        diffuseColor.rgb = c;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.95, max(vA.x, vB.x));'); };
+  return m; }
+function rigHair(ch, key, color, bones) { const src = RIG.hair[key]; if (!src) return; src.scene.traverse(o => { if (!o.isSkinnedMesh) return;
+    const sm = new THREE.SkinnedMesh(o.geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.75 })); sm.castShadow = SHADOWS; sm.frustumCulled = false;
+    sm.bind(new THREE.Skeleton(o.skeleton.bones.map(b => bones[b.name]), o.skeleton.boneInverses), o.bindMatrix); ch.add(sm); }); }
+function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return; const base = RIG.base[o.female ? 'f' : 'm'];
+  const sc = SkeletonUtils.clone(base.sc), s = 1.78 / base.h; sc.scale.setScalar(s); sc.position.y = -base.y0 * s;
+  const bones = {}; sc.traverse(b => { if (b.isBone) bones[b.name] = b; });
+  sc.traverse(m => { if (!m.isSkinnedMesh) return; m.castShadow = SHADOWS; m.receiveShadow = false; m.frustumCulled = false;
+    if (/Superhero|Retopology/.test(m.name) || m.material.name?.startsWith('MI_Superhero')) m.material = rigBodyMat(m.material, o, o.skin);
+    else if (/Hair/.test(m.material.name || '')) { m.material = m.material.clone(); m.material.color.set(o.hair).multiplyScalar(1.6); } });
+  const hk = o.hairStyle === 2 ? null : o.hairStyle === 1 ? 'long' : o.hairStyle === 3 ? 'buns' : o.hairStyle === 4 ? 'buzz' : o.female ? 'buzzF' : 'parted';
+  if (hk && !(o.hat === 2)) rigHair(sc, hk, o.hair, bones); if (!o.female && o.beard) rigHair(sc, 'beard', o.hair, bones);
+  const root = g.children[0]; root.add(sc);
+  // eski parçalar artık sadece iskelet vekili
+  g.traverse(m => { if (m.isMesh && m.material === CHM) m.visible = false; });
+  const mix = new THREE.AnimationMixer(sc), act = {}; for (const [k, n] of Object.entries(RIG_CLIPS)) { const a = mix.clipAction(RIG.clips[n]); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); act[k] = a; }
+  act.idle.time = Math.random() * 3; act.walk.time = Math.random(); mix.update(0);
+  const R = U.rig = { sc, bones, mix, act, w: { idle: 1, walk: 0, run: 0, jump: 0 }, ref: null, af: -1 };
+  // şapka / gözlük: kafa kemiğine bağlı, karakter yönünde duran tutucu
+  if (o.hat || o.glasses) { const h = new THREE.Group(); bones.Head.add(h); R.hatH = h; }
+  R.inL = true; RIG.list.push(g); rigRef(g); }
+function rigAccessories(o) { const h = new THREE.Group(), add = (geo, c, x, y, z, r = 0.8) => { const m = new THREE.Mesh(geo, cmat(c, r)); m.position.set(x, y, z); m.castShadow = SHADOWS; h.add(m); return m; };
+  if (o.hat === 1) { add(CG_.capTop, shirtHatC(o), 0, 0.02, -0.005); const br = add(CG_.capBrim, shirtHatC(o), 0, 0.045, 0.1); br.rotation.x = -0.1; }
+  if (o.hat === 2) add(CG_.beanie, shirtHatC(o), 0, 0.025, -0.006, 0.95);
+  if (o.glasses) { for (const sx of [-1, 1]) add(CG_.lens, '#0b0d10', sx * 0.042, 0.018, 0.118, 0.15); add(CG_.gbridge, '#0b0d10', 0, 0.022, 0.12, 0.3); }
+  return h; }
+// referans: vekil dik dururken (animChar 0) ile idle klibinin ilk karesi arasındaki ofsetler
+function rigRef(g) { const U = g.userData, R = U.rig; const saved = R.act.idle.time; R.act.idle.time = 0; R.mix.update(0);
+  const ox = g.position.clone(), oq = g.quaternion.clone(), ov = g.visible; g.position.set(0, 0, 0); g.quaternion.identity();
+  const L = U.limbs; for (const k in L) L[k].rotation.set(0, 0, 0); L.aL.rotation.z = -0.08; L.aR.rotation.z = 0.08; U.body.position.set(0, 0.93, 0); U.body.rotation.set(0, 0, 0); U.chest.rotation.set(0, 0, 0); U.head.rotation.set(0, 0, 0);
+  g.updateMatrixWorld(true); R.ref = {}; R.loc = {};
+  for (const b of Object.values(R.bones)) R.loc[b.name] = [b.position.clone(), b.quaternion.clone()];
+  for (const [pk, bn] of RIG_MAP) { const p = pk in L ? L[pk] : U[pk], b = R.bones[bn]; const pq = p.getWorldQuaternion(new THREE.Quaternion()), bq = b.getWorldQuaternion(new THREE.Quaternion()); R.ref[pk] = pq.invert().multiply(bq); }
+  R.pelOff = R.bones.pelvis.getWorldPosition(new THREE.Vector3()).sub(U.body.getWorldPosition(new THREE.Vector3()));
+  if (R.hatH) { const hq = R.bones.Head.getWorldQuaternion(new THREE.Quaternion()).invert(); R.hatH.quaternion.copy(hq); const hp = U.head.getWorldPosition(new THREE.Vector3()); R.hatH.position.copy(R.bones.Head.worldToLocal(hp));
+    R.hatH.scale.setScalar(1 / R.sc.scale.x); R.hatH.position.add(_rv.set(0, RIG.hatY, RIG.hatZ).applyQuaternion(R.hatH.quaternion).divideScalar(R.sc.scale.x)); R.hatH.add(rigAccessories(U.o)); }
+  g.position.copy(ox); g.quaternion.copy(oq); g.visible = ov; R.act.idle.time = saved; R.mix.update(0); animChar(g, 0, 0); }
+// her karede: o karede canlanan karakterleri gerçek kemiklere uygula
+function rigAnim(g, amt, air) { const R = g.userData.rig; if (!R) return; R.af = RIG.f; const t = air ? { idle: 0, walk: 0, run: 0, jump: 1 } : amt > 0.8 ? { idle: 0, walk: 0, run: 1, jump: 0 } : amt > 0.25 ? { idle: 0, walk: 1, run: 0, jump: 0 } : { idle: 1, walk: 0, run: 0, jump: 0 }; R.tw = t; if (!R.inL) { R.inL = true; RIG.list.push(g); } }
+function rigPx(g, upper) { const R = g.userData.rig; if (!R) return; R.px = RIG.f; R.pxU = upper ? 1 : 0; if (!R.inL) { R.inL = true; RIG.list.push(g); } }
+function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >= 0; i--) { const g = RIG.list[i], U = g.userData, R = U.rig;
+    if (!g.parent) { RIG.list.splice(i, 1); R.inL = false; continue; } if (!g.visible) continue;
+    // görünmeyen/uzaktaki karakterleri seyrek güncelle
+    let vis = true; for (let p = g.parent; p; p = p.parent) if (!p.visible) { vis = false; break; } if (!vis) continue;
+    const d2 = g.parent === scene ? (g.position.x - camera.position.x) ** 2 + (g.position.z - camera.position.z) ** 2 : 0; if (d2 > 90 * 90 && (fr + (i & 3)) % 4) continue; const ddt = d2 > 90 * 90 ? dt * 4 : dt;
+    const pxOn = R.px >= fr - 1, B = U.body, full = pxOn && !R.pxU || Math.abs(B.rotation.x) + Math.abs(B.rotation.z) > 0.2 || B.position.y < 0.8;
+    if (!full && R.af < fr - 1) continue;
+    if (!full) { const k = Math.min(1, ddt * 8); for (const n in R.act) { const tw = (R.tw || {})[n] || 0; R.w[n] += (tw - R.w[n]) * k; R.act[n].setEffectiveWeight(R.w[n]); } R.mix.update(ddt); }
+    if (full || pxOn) rigApply(g, full ? null : RIG_UPPER); } }
+function rigApply(g, only) { const U = g.userData, R = U.rig, L = U.limbs; g.updateMatrixWorld(true);
+  if (!only) for (const b of Object.values(R.bones)) { const l = R.loc[b.name]; b.position.copy(l[0]); b.quaternion.copy(l[1]); }
+  for (const [pk, bn] of RIG_MAP) { if (only && !only.has(pk)) continue; const p = pk in L ? L[pk] : U[pk], b = R.bones[bn];
+    p.getWorldQuaternion(_rq).multiply(R.ref[pk]); b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_rq2); b.quaternion.copy(_rq2.invert().multiply(_rq));
+    if (pk === 'body') { U.body.getWorldPosition(_rv).add(_rv2.copy(R.pelOff).applyQuaternion(U.body.getWorldQuaternion(_rq2))); b.position.copy(b.parent.worldToLocal(_rv)); }
+    b.updateMatrixWorld(true); } }
+loadRig();
 function nameTag(text) { const s = labelSprite(text, '#fff'); s.scale.set(0.18, 0.034, 1); s.position.y = 2.4; return s; }
 
 // ---------- arabalar ----------
@@ -2096,37 +2195,39 @@ function todHour() { if (window.__todH != null) return window.__todH; if (SET.to
 let STARS = null, HL = null;
 function setEnvI(k) { scene.traverse(o => { const ms = o.material; if (!ms) return; for (const m of Array.isArray(ms) ? ms : [ms]) if (m.envMapIntensity !== undefined) { if (m.userData.ei0 === undefined) m.userData.ei0 = m.envMapIntensity; m.envMapIntensity = m.userData.ei0 * k; } }); }
 function stepTod(dt) { const h = todHour(), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); TOD.h = h;
-  const day = sm(Math.min((h - 5.3) / 2.2, (20.7 - h) / 2.2)), dusk = Math.sin(Math.PI * day); TOD.day = day; TOD.night = 1 - day;
+  const day0 = sm(Math.min((h - 5.3) / 2.2, (20.7 - h) / 2.2)), day = INT ? 1 : day0, dusk = INT ? 0 : Math.sin(Math.PI * day); TOD.day = day0; TOD.night = 1 - day0; // iç mekânda hep aydınlık
   // güneş: sabah doğudan alçak, öğlen tepede, akşam batıda alçak; gece ay ışığı
   if (day > 0.03) { const t = Math.max(0, Math.min(1, (h - 5.6) / 14.8)), el = Math.max(0.07, Math.sin(Math.PI * t)) * Math.asin(SUN0.y), az = Math.atan2(SUN0.x, SUN0.z) + (h - 13) * 0.13; SUN_DIR.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); }
   else SUN_DIR.set(-0.38, 0.78, -0.5).normalize();
-  sun.color.copy(_moon).lerp(_sunDay, day).lerp(_sunDusk, dusk * 0.7); sun.intensity = (PBR ? 2.4 : 1.8) * day ** 1.4 + 0.28 * (1 - day);
-  hemi.intensity = HEMI0 * (0.16 + 0.84 * day); hemi.color.copy(_hemiNight).lerp(_hemiDay, day);
-  scene.fog.color.copy(_fogNight).lerp(_fogDay, day).lerp(_fogDusk, dusk * 0.45); scene.backgroundIntensity = 0.03 + 0.97 * day ** 1.6;
-  if (PBR) { const ek = 0.08 + 0.92 * day; TOD.envT -= dt; if (Math.abs(ek - TOD.ek) > 0.04 || TOD.envT <= 0 && ek < 0.98) { TOD.ek = ek; TOD.envT = 15; setEnvI(ek); } }
+  sun.color.copy(_moon).lerp(_sunDay, day).lerp(_sunDusk, dusk * 0.7); sun.intensity = (PBR ? 2.4 : 1.8) * day ** 1.4 + 0.45 * (1 - day);
+  hemi.intensity = HEMI0 * (0.32 + 0.68 * day); hemi.color.copy(_hemiNight).lerp(_hemiDay, day);
+  scene.fog.color.copy(_fogNight).lerp(_fogDay, day).lerp(_fogDusk, dusk * 0.45); scene.backgroundIntensity = 0.06 + 0.94 * day ** 1.6;
+  if (PBR) { const ek = 0.2 + 0.8 * day; TOD.envT -= dt; if (Math.abs(ek - TOD.ek) > 0.04 || TOD.envT <= 0 && ek < 0.98) { TOD.ek = ek; TOD.envT = 15; setEnvI(ek); } }
   // yıldızlar
   if (!STARS && day < 0.7) { const N = 1400, a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const u = Math.random() * 2 - 1, th = Math.random() * 6.283, y = Math.abs(u) * 0.95 + 0.05, r = Math.sqrt(1 - y * y); a.set([Math.cos(th) * r * 800, y * 800, Math.sin(th) * r * 800], i * 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); STARS = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false })); STARS.frustumCulled = false; STARS.renderOrder = -19; scene.add(STARS); }
   if (STARS) { STARS.visible = day < 0.7; STARS.material.opacity = Math.min(1, (0.7 - day) * 2); STARS.position.copy(camera.position); }
   // sokak lambaları akşam yanar
   const on = day < 0.55; if (LAMPI.bulb && LAMPI.on !== on) { LAMPI.on = on; LAMPI.bulb.material.color.set(on ? 0xffe2a8 : 0x8a8a84).multiplyScalar(on ? 3.2 : 1); LAMPI.pool.visible = on; }
-  stepLights(); const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 5) * 5, clk = (day < 0.5 ? '🌙 ' : '☀️ ') + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  stepLights(); const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 5) * 5, clk = (day0 < 0.5 ? '🌙 ' : '☀️ ') + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
   if (clk !== TOD.clk) { TOD.clk = clk; $('clock').textContent = clk; } }
 // farlar: H (dokunmatikte FAR). Kendi arabamızda gerçek spot ışık; diğer arabalarda (arkadaşlar + gece trafik) parlayan far ve stop lambaları
 function toggleLights() { const c = me.car; if (!c) return; c.hl = !c.hl; click(c.hl ? 900 : 600, 0.03, 0.15); toast(c.hl ? '💡 Farlar açık' : 'Farlar kapalı', 900); $('tLight')?.classList.toggle('on', !!c.hl); }
 function stepLights() { if (!HL) { const N = 4 * (TRAF_MAX + 60), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.95, map: radTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts);
-    const sp = LOW ? null : new THREE.SpotLight(0xfff4e0, 0, 75, 0.5, 0.55, 1.3); if (sp) { scene.add(sp, sp.target); } HL = { pts, sp, N }; }
-  const P = HL.pts.geometry.attributes.position.array, C = HL.pts.geometry.attributes.color.array, night = TOD.night; let n = 0;
+    const mk = (geo, size) => { const q = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: radTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); q.frustumCulled = false; q.renderOrder = 3; scene.add(q); return q; };
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g2.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const pts = mk(g, 0.55), rear = mk(g2, 0.3);
+    const sp = LOW ? null : new THREE.SpotLight(0xfff4e0, 0, 140, 0.42, 0.5, 1.05); if (sp) { scene.add(sp, sp.target); } HL = { pts, rear, sp, N }; }
+  const P = HL.pts.geometry.attributes.position.array, C = HL.pts.geometry.attributes.color.array, P2 = HL.rear.geometry.attributes.position.array, C2 = HL.rear.geometry.attributes.color.array, night = TOD.night; let n = 0, n2 = 0;
   const remoteHl = new Set(); for (const o of Object.values(net.others)) if (o.target.car != null && o.target.hl) remoteHl.add(o.target.car);
   const add = (c, k) => { const S = CAR_SPECS[c.ty]; if (!S || n + 4 > HL.N) return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw), y0 = (c.gy || 0), moto = S.moto;
     const pts = moto ? [[0, S.hood + 0.05, S.f, 1, 0.95, 0.85], [0, S.tail - 0.05, S.r, 0.9, 0.05, 0.03]] : [[S.W * 0.36, S.hood - 0.12, S.f - 0.08, 1, 0.95, 0.85], [-S.W * 0.36, S.hood - 0.12, S.f - 0.08, 1, 0.95, 0.85], [S.W * 0.38, S.tail - 0.1, S.r + 0.05, 0.9, 0.05, 0.03], [-S.W * 0.38, S.tail - 0.1, S.r + 0.05, 0.9, 0.05, 0.03]];
-    for (const [x, y, z, r, g, b] of pts) { P[n * 3] = c.x + lx * x + fx * z; P[n * 3 + 1] = y0 + y; P[n * 3 + 2] = c.z + lz * x + fz * z; C[n * 3] = r * k; C[n * 3 + 1] = g * k; C[n * 3 + 2] = b * k; n++; } };
+    for (const [x, y, z, r, g, b] of pts) { const front = z > 0, A = front ? P : P2, Cc = front ? C : C2, j = front ? n++ : n2++, kk2 = front ? k : k * 0.7; A[j * 3] = c.x + lx * x + fx * z; A[j * 3 + 1] = y0 + y; A[j * 3 + 2] = c.z + lz * x + fz * z; Cc[j * 3] = r * kk2; Cc[j * 3 + 1] = g * kk2; Cc[j * 3 + 2] = b * kk2; } };
   const kk = 0.35 + 0.65 * night;
   for (const c of cars) if (c && c.vis !== false && (c === me.car ? c.hl : remoteHl.has(c.id))) add(c, kk);
   if (night > 0.4) for (const c of traffic) if (c.vis && c.npc && !c.drvDead && !c.knocked && (c.x - me.x) ** 2 + (c.z - me.z) ** 2 < 260 * 260) add(c, kk);
-  HL.pts.geometry.setDrawRange(0, n); HL.pts.geometry.attributes.position.needsUpdate = HL.pts.geometry.attributes.color.needsUpdate = true; HL.pts.visible = n > 0;
-  const c = me.car, sp = HL.sp; if (sp) { if (c && c.hl) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), S = CAR_SPECS[c.ty]; sp.position.set(c.x + fx * S.f, (c.gy || 0) + S.hood, c.z + fz * S.f); sp.target.position.set(c.x + fx * (S.f + 25), (c.gy || 0) - 1.2, c.z + fz * (S.f + 25)); sp.intensity = 40 + 260 * night; } else sp.intensity = 0; } }
+  for (const [q, m] of [[HL.pts, n], [HL.rear, n2]]) { q.geometry.setDrawRange(0, m); q.geometry.attributes.position.needsUpdate = q.geometry.attributes.color.needsUpdate = true; q.visible = m > 0; }
+  const c = me.car, sp = HL.sp; if (sp) { if (c && c.hl) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), S = CAR_SPECS[c.ty]; sp.position.set(c.x + fx * S.f, (c.gy || 0) + S.hood, c.z + fz * S.f); sp.target.position.set(c.x + fx * (S.f + 45), (c.gy || 0) - 1.5, c.z + fz * (S.f + 45)); sp.intensity = 60 + 420 * night; } else sp.intensity = 0; } }
 // lastik cızlaması: döngüde çalan filtreli gürültü, sesi kaymaya göre
 let SCR = null;
 function screech(k) { k = Math.max(0, Math.min(1, k)); if (!SCR) { if (k <= 0) return; const ac = audio(); if (!ac) return; const n = ac.createBufferSource(); n.buffer = noiseBuf(); n.loop = true;
@@ -2660,10 +2761,10 @@ function gunMesh(w) { const g = new THREE.Group(); for (const [geo, m] of [[GUNG
 const MUZZLE = { 1: 0.93, 2: 1.15, 3: 0.24 };
 function attachGuns(ch) { const holder = {}; for (const w of [1, 2, 3]) { const m = gunMesh(w); m.visible = false; if (w === 3) m.position.set(0.0, 0.5, 0.5); else m.position.set(-0.11, 0.43, 0.27); ch.userData.chest.add(m); holder[w] = m; } ch.userData.guns = holder; ch.userData.w = 0; }
 function showGun(ch, w) { if (!ch.userData.guns) attachGuns(ch); if (ch.userData.w === w) return; for (const k of [1, 2, 3]) ch.userData.guns[k].visible = +k === w; ch.userData.w = w; }
-function aimPose(ch, w, pitch = 0) { if (!w) return; const L = ch.userData.limbs; const c = ch.userData.chest; c.rotation.x = -pitch * 0.55; c.rotation.y = 0;
+function aimPose(ch, w, pitch = 0) { if (!w) return; rigPx(ch, true); const L = ch.userData.limbs; const c = ch.userData.chest; c.rotation.x = -pitch * 0.55; c.rotation.y = 0;
   if (w === 3) { L.aL.rotation.set(-1.45, 0, 0.25); L.eL.rotation.x = -0.05; L.aR.rotation.set(-1.4, 0, -0.45); L.eR.rotation.x = -0.15; }
   else { L.aL.rotation.set(-0.95, 0, -0.05); L.eL.rotation.x = -0.9; L.aR.rotation.set(-1.35, 0, -0.55); L.eR.rotation.x = -0.35; } }
-function fallPose(ch, dead) { ch.userData.body.rotation.x = dead ? -1.45 : 0; if (dead) ch.userData.body.position.y = 0.25; }
+function fallPose(ch, dead) { if (dead) rigPx(ch); ch.userData.body.rotation.x = dead ? -1.45 : 0; if (dead) ch.userData.body.position.y = 0.25; }
 // FPS görünüm modeli (kameraya bağlı silah + eller)
 scene.add(camera); const view = new THREE.Group(); camera.add(view); const VM = {};
 // iki kol: omuz (ekran dışı) -> dirsek (IK) -> el; eldiven + kol yeni
@@ -3197,9 +3298,9 @@ function stepRemoteNpcs(dt) { const now = performance.now();
       let dy = (r.tyaw ?? r.yaw) - r.ch.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.ch.rotation.y += dy * Math.min(1, dt * 10); r.ch.position.set(r.u, 0.11, r.v);
       if (r.pose) sitPose(r.ch, r.t, r.pose === 2); else { const mv = d > 0.03; r.ph += dt * 7 * (mv ? 1 : 0); animChar(r.ch, r.ph, mv ? 0.55 : 0, dt); } } } }
 
-function sitPose(ch, t, eat) { const U = ch.userData, L = U.limbs; U.body.position.set(0, 0.52, 0); U.body.rotation.set(0, 0, 0); L.lL.rotation.set(-1.45, 0, -0.05); L.lR.rotation.set(-1.45, 0, 0.05); L.kL.rotation.x = 1.5; L.kR.rotation.x = 1.5;
+function sitPose(ch, t, eat) { const U = ch.userData, L = U.limbs; rigPx(ch); U.body.position.set(0, 0.52, 0); U.body.rotation.set(0, 0, 0); L.lL.rotation.set(-1.45, 0, -0.05); L.lR.rotation.set(-1.45, 0, 0.05); L.kL.rotation.x = 1.5; L.kR.rotation.x = 1.5;
   U.chest.rotation.set(0.08, 0, 0); const e = eat ? Math.max(0, Math.sin(t * 5)) : 0; L.aL.rotation.set(-0.7, 0, -0.1); L.aR.rotation.set(-0.7 - e * 0.6, 0, 0.1); L.eL.rotation.x = -0.9; L.eR.rotation.x = -0.9 - e * 0.8; U.head.rotation.set(0.15 + e * 0.1, 0, 0); }
-function workPose(ch, t, k = 1) { const U = ch.userData, L = U.limbs; animChar(ch, 0, 0, 0.016); const s = Math.sin(t * 7 * k); L.aL.rotation.set(-0.9 + s * 0.25, 0, -0.15); L.aR.rotation.set(-0.9 - s * 0.25, 0, 0.15); L.eL.rotation.x = -0.6; L.eR.rotation.x = -0.6; U.chest.rotation.x = 0.18; U.head.rotation.x = 0.25; }
+function workPose(ch, t, k = 1) { const U = ch.userData, L = U.limbs; animChar(ch, 0, 0, 0.016); rigPx(ch, true); const s = Math.sin(t * 7 * k); L.aL.rotation.set(-0.9 + s * 0.25, 0, -0.15); L.aR.rotation.set(-0.9 - s * 0.25, 0, 0.15); L.eL.rotation.x = -0.6; L.eR.rotation.x = -0.6; U.chest.rotation.x = 0.18; U.head.rotation.x = 0.25; }
 const bubbleTex = {}; function bubble(txt) { if (!bubbleTex[txt]) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 56, 50, 0, 7); g.fill(); g.beginPath(); g.moveTo(52, 100); g.lineTo(64, 124); g.lineTo(76, 100); g.fill(); g.font = '60px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 60); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; bubbleTex[txt] = new THREE.SpriteMaterial({ map: t, depthTest: true }); }
   const s = new THREE.Sprite(bubbleTex[txt]); s.scale.set(0.55, 0.55, 1); return s; }
 function setBubble(o, txt) { if (o.bt === txt) return; if (o.bub) { o.ch.remove(o.bub); o.bub = null; } o.bt = txt; if (txt) { o.bub = bubble(txt); o.bub.position.y = 2.35; o.ch.add(o.bub); } }
@@ -3519,7 +3620,7 @@ function loop(now) { if (window.__top) return;
   const hint = $('hint'); const bt = !uiBlock() && bizTarget(); if (bt) { hint.textContent = IS_TOUCH ? bt.t.replace(/^E: /, 'BİN tuşu: ') : bt.t; hint.classList.remove('hidden'); } else if (!me.car && !me.ride && rideHint()) { hint.textContent = rideHint(); hint.classList.remove('hidden'); } else if (!me.car && !me.ride && nearestCar(4.5)) { const nc = nearestCar(4.5); hint.textContent = nc.traffic ? (IS_TOUCH ? 'BİN tuşu: şoförü at, arabayı al' : 'E: şoförü at, arabayı al') : (IS_TOUCH ? 'BİN tuşu: arabaya bin' : 'E: arabaya bin') + ' (' + CAR_SPECS[nc.ty].ad + ')'; hint.classList.remove('hidden'); } else hint.classList.add('hidden');
   drawMinimap();
   fpsC++; fpsT += (now - (window.__lastNow || now)) / 1000; window.__lastNow = now; if (fpsT > 1) { fpsV = Math.round(fpsC / fpsT); fpsC = 0; fpsT = 0; updateTopL(); autoQual(); }
-  drawCars(); stepTod(dt); updateSun(me.x, me.z); if (SHADOWS) { shadowF = (shadowF + 1) % 2; renderer.shadowMap.needsUpdate = shadowF === 0 || !!BUILD; } if (gtao?.enabled) syncAoCam(); if (SHOW) renderShowFrame(dt); else if (composer) composer.render(dt); else renderer.render(scene, camera);
+  drawCars(); stepTod(dt); updateSun(me.x, me.z); if (SHADOWS) { shadowF = (shadowF + 1) % 2; renderer.shadowMap.needsUpdate = shadowF === 0 || !!BUILD; } if (RIG.ready) { RIG.f++; const t0r = performance.now(); stepRigs(dt); RIG.ms = (RIG.ms || 0) * 0.9 + (performance.now() - t0r) * 0.1; } if (gtao?.enabled) syncAoCam(); if (SHOW) renderShowFrame(dt); else if (composer) composer.render(dt); else renderer.render(scene, camera);
 }
 // FPS çok düşükse ağır efektleri canlı kapat, bir dahaki açılış için kaliteyi düşür
 let slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || autoDone > 1) return; slowN = fpsV < 22 ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
@@ -3754,4 +3855,4 @@ $('bJoin').onclick = () => { if (NO_RTC) return alertBox(rtcMsg); const c = $('c
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { JOB: () => JOB, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { JOB: () => JOB, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
