@@ -561,7 +561,7 @@ function blobGeo(seedv, parts) { // organik ağaç tacı: birkaç bozulmuş kür
   const pa = out.attributes.position, na = out.attributes.normal; for (let i = 0; i < pa.count; i++) { const v = new THREE.Vector3(pa.getX(i), pa.getY(i) - 3.4, pa.getZ(i)).normalize(); const n = new THREE.Vector3(na.getX(i), na.getY(i), na.getZ(i)).lerp(v, 0.6).normalize(); na.setXYZ(i, n.x, n.y, n.z); }
   return out; }
 function buildTrees() {
-  for (let i = trees.length - 1; i >= 0; i--) if (plotAt(trees[i][0], trees[i][1], 1.5)) trees.splice(i, 1);
+  const SZ = LM.sezen; for (let i = trees.length - 1; i >= 0; i--) if (plotAt(trees[i][0], trees[i][1], 1.5) || (SZ && Math.abs(trees[i][0] - SZ[0]) < CT.FX + 2 && Math.abs(trees[i][1] - SZ[1]) < CT.FZ + 2)) trees.splice(i, 1);
   const n = trees.length; if (!n) return;
   const trunkG = new THREE.CylinderGeometry(0.1, 0.19, 3.0, 7); trunkG.translate(0, 1.5, 0);
   const crowns = [blobGeo(11, [[0, 3.6, 0, 1.5], [0.9, 3.2, 0.3, 1.1], [-0.8, 3.3, -0.4, 1.15], [0.1, 4.4, -0.2, 1.05]]), blobGeo(23, [[0, 3.4, 0, 1.7], [-0.7, 4.2, 0.5, 1.1], [0.8, 3.9, -0.6, 1.0]]),
@@ -636,32 +636,81 @@ function wallSign(b, text, bg, fg) { // bina tepesine tabela
   const mesh = new THREE.Mesh(geo, [new THREE.MeshLambertMaterial({ color: bg }), new THREE.MeshLambertMaterial({ color: bg }), new THREE.MeshLambertMaterial({ color: bg }), new THREE.MeshLambertMaterial({ color: bg }), m, m]);
   mesh.position.set(mx, (b.hh || 12) + L / 8 + 0.5, mz); mesh.rotation.y = -Math.atan2(c[1] - a[1], c[0] - a[0]); scene.add(mesh);
 }
+// ---------- Sezen Aksu basket sahası (gerçek ölçülere yakın, büyük, çitli, tribünlü; içinde oynanabilir top) ----------
+const COURT = { x: 0, z: 0, gy: 0, ok: false, hoops: [], nets: [], board: null };
+const CT = { L: 16, W: 9, FX: 21, FZ: 13.5, RIMX: 14.425, BOARDX: 14.8, RIMY: 3.18, RIMR: 0.225, POLEX: 17.3, GATE: 2.6 };
+function courtTex() { const S = 32, W = 34 * S, H = 20 * S, c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d');
+  const X = x => (x + 17) * S, Z = z => (z + 10) * S;
+  k.fillStyle = '#2f6b5a'; k.fillRect(0, 0, W, H); k.fillStyle = '#b4532f'; k.fillRect(X(-16), Z(-9), 32 * S, 18 * S);
+  for (let i = 0; i < 400; i++) { k.fillStyle = `rgba(0,0,0,${Math.random() * 0.05})`; k.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 8, 2 + Math.random() * 8); }
+  k.fillStyle = '#1d5d8f'; for (const s of [-1, 1]) { const x0 = s > 0 ? X(16 - 5.8) : X(-16); k.fillRect(x0, Z(-2.45), 5.8 * S, 4.9 * S); }
+  k.beginPath(); k.arc(X(0), Z(0), 1.8 * S, 0, 7); k.fillStyle = '#1d5d8f'; k.fill();
+  k.strokeStyle = '#fafafa'; k.lineWidth = 0.05 * S * 1.6; k.strokeRect(X(-16), Z(-9), 32 * S, 18 * S);
+  k.beginPath(); k.moveTo(X(0), Z(-9)); k.lineTo(X(0), Z(9)); k.stroke(); k.beginPath(); k.arc(X(0), Z(0), 1.8 * S, 0, 7); k.stroke();
+  for (const s of [-1, 1]) { const rx = X(s * CT.RIMX), bx = X(s * 16), ftx = X(s * (16 - 5.8));
+    k.strokeRect(s > 0 ? ftx : bx, Z(-2.45), 5.8 * S, 4.9 * S); k.beginPath(); k.arc(ftx, Z(0), 1.8 * S, 0, 7); k.stroke();
+    const dx = Math.sqrt(6.75 ** 2 - 6.6 ** 2), cx = X(s * (CT.RIMX - dx));
+    k.beginPath(); k.moveTo(bx, Z(-6.6)); k.lineTo(cx, Z(-6.6)); k.moveTo(bx, Z(6.6)); k.lineTo(cx, Z(6.6)); k.stroke();
+    const a = Math.atan2(6.6, -s * dx); k.beginPath(); if (s > 0) k.arc(rx, Z(0), 6.75 * S, a, -a, false); else k.arc(rx, Z(0), 6.75 * S, -a, a, false); k.stroke();
+    k.beginPath(); if (s > 0) k.arc(rx, Z(0), 1.25 * S, Math.PI / 2, -Math.PI / 2, false); else k.arc(rx, Z(0), 1.25 * S, -Math.PI / 2, Math.PI / 2, false); k.stroke(); }
+  k.save(); k.translate(X(0), Z(0)); k.fillStyle = 'rgba(255,255,255,0.85)'; k.font = 'bold ' + (0.9 * S) + 'px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('SEZEN AKSU', 0, -0.3 * S); k.font = 'bold ' + (0.45 * S) + 'px sans-serif'; k.fillText('BEYLİKDÜZÜ', 0, 0.55 * S); k.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function fenceTex() { const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'); k.strokeStyle = '#d0d6da'; k.lineWidth = 3;
+  k.beginPath(); k.moveTo(0, 0); k.lineTo(64, 64); k.moveTo(64, 0); k.lineTo(0, 64); k.moveTo(-32, 32); k.lineTo(32, -32); k.moveTo(32, 96); k.lineTo(96, 32); k.moveTo(-32, 32); k.lineTo(32, 96); k.moveTo(32, -32); k.lineTo(96, 32); k.stroke();
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+function boardTex() { const c = document.createElement('canvas'); c.width = 256; c.height = 150; const k = c.getContext('2d'); k.fillStyle = 'rgba(235,245,255,0.55)'; k.fillRect(0, 0, 256, 150);
+  k.strokeStyle = '#fff'; k.lineWidth = 8; k.strokeRect(4, 4, 248, 142); k.strokeStyle = '#e53935'; k.lineWidth = 6; k.strokeRect(86, 66, 84, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function scoreTex(lines) { const c = COURT.sbC || (COURT.sbC = document.createElement('canvas')); c.width = 512; c.height = 160; const k = c.getContext('2d');
+  k.fillStyle = '#101418'; k.fillRect(0, 0, 512, 160); k.strokeStyle = '#ff6d00'; k.lineWidth = 6; k.strokeRect(3, 3, 506, 154);
+  k.fillStyle = '#ff9100'; k.font = 'bold 30px sans-serif'; k.textAlign = 'center'; k.fillText('🏀 SEZEN AKSU BASKET', 256, 38);
+  k.font = 'bold 26px monospace'; k.textAlign = 'left'; (lines.length ? lines : ['Top ortada, ilk sayıyı at!']).slice(0, 4).forEach((l, i) => { k.fillStyle = i ? '#cfd8dc' : '#ffea00'; k.fillText(l, 22, 74 + i * 26); });
+  if (COURT.sbT) COURT.sbT.needsUpdate = true; return c; }
 function basketCourt(x, z) {
-  const g = new THREE.Group(); g.position.set(x, 0, z);
-  const c = document.createElement('canvas'); c.width = 512; c.height = 280; const k = c.getContext('2d');
-  k.fillStyle = '#c0592b'; k.fillRect(0, 0, 512, 280); k.fillStyle = '#2f6f9e'; k.fillRect(0, 95, 70, 90); k.fillRect(442, 95, 70, 90);
-  k.strokeStyle = '#fff'; k.lineWidth = 4; k.strokeRect(6, 6, 500, 268); k.beginPath(); k.moveTo(256, 6); k.lineTo(256, 274); k.stroke();
-  k.beginPath(); k.arc(256, 140, 34, 0, 7); k.stroke(); k.beginPath(); k.arc(20, 140, 120, -1.35, 1.35); k.stroke(); k.beginPath(); k.arc(492, 140, 120, Math.PI - 1.35, Math.PI + 1.35); k.stroke();
-  k.strokeRect(6, 95, 64, 90); k.strokeRect(442, 95, 64, 90);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), new THREE.MeshLambertMaterial({ map: t })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.2; g.add(floor);
-  const border = new THREE.Mesh(new THREE.PlaneGeometry(34, 21), new THREE.MeshLambertMaterial({ color: 0x5a6b5a })); border.rotation.x = -Math.PI / 2; border.position.y = 0.18; g.add(border);
-  const white = new THREE.MeshLambertMaterial({ color: 0xffffff }), grey = new THREE.MeshLambertMaterial({ color: 0x555555 }), orange = new THREE.MeshLambertMaterial({ color: 0xff6a00 });
+  const gy = groundH(x, z), g = new THREE.Group(); g.position.set(x, gy, z); Object.assign(COURT, { x, z, gy, ok: true }); addHSeg([x - CT.FX + CT.FZ, z], [x + CT.FX - CT.FZ, z], CT.FZ + 0.4, CT.FZ + 0.5, gy + 0.13);
+  const std = (c, r = 0.7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const add = (geo, mat, px, py, pz, sh = true) => { const o = new THREE.Mesh(geo, mat); o.position.set(px, py, pz); o.castShadow = sh && SHADOWS; o.receiveShadow = SHADOWS; g.add(o); return o; };
+  // zemin: beton kenar + boyalı saha
+  const base = add(new THREE.BoxGeometry(CT.FX * 2 + 1, 0.12, CT.FZ * 2 + 1), std('#8f9a96', 0.9), 0, 0.06, 0, false);
+  const floor = add(new THREE.PlaneGeometry(34, 20), new THREE.MeshStandardMaterial({ map: courtTex(), roughness: 0.75 }), 0, 0.13, 0, false); floor.rotation.x = -Math.PI / 2;
+  // potalar
+  const white = std('#f5f5f5', 0.4), grey = std('#5f6b73', 0.45, 0.6), orange = std('#ff5a00', 0.35, 0.5), pad = std('#1d5d8f', 0.8);
+  const glass = new THREE.MeshStandardMaterial({ map: boardTex(), transparent: true, roughness: 0.1, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  const netM = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 });
   for (const s of [-1, 1]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.6, 8), grey); pole.position.set(s * 14.6, 1.8, 0); g.add(pole);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.15, 0.15), grey); arm.position.set(s * 14.0, 3.5, 0); g.add(arm);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, 1.8), white); board.position.set(s * 13.4, 3.45, 0); g.add(board);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.025, 6, 16), orange); rim.rotation.x = Math.PI / 2; rim.position.set(s * 13.1, 3.05, 0); g.add(rim);
-    addSeg(x + s * 14.6 - .2, z - .2, x + s * 14.6 + .2, z + .2);
+    add(new THREE.CylinderGeometry(0.16, 0.2, 3.5, 12), grey, s * CT.POLEX, 1.75, 0); add(new THREE.BoxGeometry(0.5, 1.6, 0.5), pad, s * CT.POLEX, 0.85, 0);
+    const arm = add(new THREE.BoxGeometry(Math.abs(CT.POLEX - CT.BOARDX) + 0.2, 0.14, 0.14), grey, s * (CT.POLEX + CT.BOARDX) / 2, 3.45, 0); arm.rotation.z = 0;
+    add(new THREE.BoxGeometry(0.06, 1.05, 1.8), glass, s * (CT.BOARDX + 0.03), CT.RIMY + 0.375, 0, false);
+    add(new THREE.BoxGeometry(0.08, 0.06, 1.86), grey, s * (CT.BOARDX + 0.03), CT.RIMY - 0.15, 0); add(new THREE.BoxGeometry(0.08, 0.06, 1.86), grey, s * (CT.BOARDX + 0.03), CT.RIMY + 0.9, 0);
+    const rim = add(new THREE.TorusGeometry(CT.RIMR, 0.018, 8, 28), orange, s * CT.RIMX, CT.RIMY, 0); rim.rotation.x = Math.PI / 2;
+    add(new THREE.BoxGeometry(0.16, 0.03, 0.12), orange, s * (CT.BOARDX - 0.08), CT.RIMY, 0);
+    const net = add(new THREE.CylinderGeometry(CT.RIMR, 0.14, 0.42, 14, 3, true), netM, s * CT.RIMX, CT.RIMY - 0.21, 0, false); COURT.nets.push(net);
+    COURT.hoops.push({ s, x: x + s * CT.RIMX, z, y: gy + CT.RIMY });
+    addSeg(x + s * CT.POLEX - .3, z - .3, x + s * CT.POLEX + .3, z + .3); addSeg(x + s * CT.POLEX - .3, z + .3, x + s * CT.POLEX + .3, z - .3);
   }
-  // çit
-  const fenceM = new THREE.MeshLambertMaterial({ color: 0x2e7d32, transparent: true, opacity: 0.45 });
-  for (const [w, d, px, pz] of [[34, .1, 0, -10.5], [34, .1, 0, 10.5], [.1, 21, -17, 0], [.1, 21, 17, 0]]) {
-    const f = new THREE.Mesh(new THREE.BoxGeometry(w, 3, d), fenceM); f.position.set(px, 1.5, pz); g.add(f);
-  }
-  addSeg(x - 17, z - 10.5, x + 17, z - 10.5); addSeg(x - 17, z + 10.5, x - 4, z + 10.5); addSeg(x + 4, z + 10.5, x + 17, z + 10.5); // kapı güneyde
-  addSeg(x - 17, z - 10.5, x - 17, z + 10.5); addSeg(x + 17, z - 10.5, x + 17, z + 10.5);
-  scene.add(g);
+  // tel örgü çit (güneyde kapı)
+  const ft = fenceTex(), fenceM = new THREE.MeshLambertMaterial({ map: ft, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, color: 0xb0bec5 });
+  const FH = 3.6, panel = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0); const m = fenceM.clone(); m.map = ft.clone(); m.map.needsUpdate = true; m.map.repeat.set(L / 0.6, FH / 0.6);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(L, FH), m); p.position.set((x0 + x1) / 2, FH / 2 + 0.06, (z0 + z1) / 2); p.rotation.y = Math.atan2(z0 - z1, x1 - x0); g.add(p);
+    const rail = add(new THREE.BoxGeometry(L, 0.07, 0.07), grey, (x0 + x1) / 2, FH + 0.06, (z0 + z1) / 2, false); rail.rotation.y = p.rotation.y;
+    for (let t = 0; t <= L + 0.01; t += 3) add(new THREE.CylinderGeometry(0.05, 0.05, FH, 6), grey, x0 + (x1 - x0) * t / L, FH / 2, z0 + (z1 - z0) * t / L, false);
+    addSeg(x + x0, z + z0, x + x1, z + z1); };
+  const FX = CT.FX, FZ = CT.FZ, GA = CT.GATE;
+  panel(-FX, -FZ, FX, -FZ); panel(-FX, -FZ, -FX, FZ); panel(FX, -FZ, FX, FZ); panel(-FX, FZ, -GA, FZ); panel(GA, FZ, FX, FZ);
+  for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.09, 0.09, FH + 0.4, 8), std('#2e7d32', 0.6), sx * GA, (FH + 0.4) / 2, FZ, false);
+  { const s = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.8), new THREE.MeshBasicMaterial({ map: textTex('🏀 BASKET SAHASI', '#2e7d32', '#fff', 512, 80, 46) })); s.position.set(0, FH + 0.7, FZ + 0.05); g.add(s); }
+  // tribün (kuzey kenarı, saha dışında)
+  const benchM = std('#c62828', 0.6), stepM = std('#9e9e9e', 0.9);
+  for (let k = 0; k < 4; k++) { const zz = -10.0 - k * 0.8, yy = 0.42 * (k + 1); add(new THREE.BoxGeometry(18, yy, 0.8), stepM, 0, yy / 2 + 0.06, zz); add(new THREE.BoxGeometry(18, 0.06, 0.42), benchM, 0, yy + 0.09, zz + 0.12); }
+  addSeg(x - 9, z - 9.6, x + 9, z - 9.6); addSeg(x - 9, z - 9.6, x - 9, z - 13.3); addSeg(x + 9, z - 9.6, x + 9, z - 13.3);
+  // skor tabelası (tribün arkası) + projektörler
+  for (const sx of [-3.2, 3.2]) add(new THREE.CylinderGeometry(0.1, 0.1, 6.5, 8), grey, sx, 3.25, -FZ + 0.25, false);
+  COURT.sbT = new THREE.CanvasTexture(scoreTex([])); COURT.sbT.colorSpace = THREE.SRGBColorSpace;
+  { const sb = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2), new THREE.MeshBasicMaterial({ map: COURT.sbT })); sb.position.set(0, 5.6, -FZ + 0.35); g.add(sb); add(new THREE.BoxGeometry(6.7, 2.25, 0.2), std('#212121'), 0, 5.6, -FZ + 0.22, false); }
+  const lampM = new THREE.MeshBasicMaterial({ color: 0xfff6d8 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { add(new THREE.CylinderGeometry(0.12, 0.18, 9, 8), grey, sx * (FX - 0.3), 4.5, sz * (FZ - 0.3), false); const h = add(new THREE.BoxGeometry(1.6, 0.6, 0.25), grey, sx * (FX - 0.6), 9, sz * (FZ - 0.6), false); h.rotation.y = Math.atan2(sx, sz); const l = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.45), lampM); l.position.set(sx * (FX - 0.75), 9, sz * (FZ - 0.75)); l.lookAt(g.position.clone().setY(0)); l.position.y = 9; g.add(l); }
+  g.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } }); for (const n of COURT.nets) n.matrixAutoUpdate = true;
+  scene.add(g); COURT.g = g;
 }
 function fishHall(x, z) {
   const g = new THREE.Group(); g.position.set(x, 0, z);
@@ -824,7 +873,7 @@ function planLandmarks(real) {
         let sp = findSpot(sx, sz, size[0], size[1], real, sr, l.m === 'tuyap' ? 6 : 2.5, l.m === 'galeri' || l.m === 'sanayi');
         if (!sp && l.m === 'gloria') { const rd = nearRoad(x, z, 80, 2); sp = { x, z, ry: rd ? Math.atan2(rd.px - x, rd.pz - z) : 0 }; }
         if (sp) { CLEARS.push([sp.x, sp.z, Math.hypot(size[0], size[1]) / 2 + 2]); GEN_CLEARS.push([sp.x, sp.z, Math.hypot(size[0], size[1]) / 2 + 22]); LM[l.id] = [sp.x, sp.z]; P(l, { sp, size }); } else P(l, { totem: 1 }); break; }
-      case 'sezen': { CLEARS.push([x, z, 24]); GEN_CLEARS.push([x, z, 70]); P(l, {}); break; }
+      case 'sezen': { CLEARS.push([x, z, 27]); GEN_CLEARS.push([x, z, 70]); P(l, {}); break; }
       default: P(l, { totem: 1 });
     }
   }
@@ -900,11 +949,11 @@ const B = {
     p.hh = top;
   },
   sezen(p) { basketCourt(p.x, p.z); const m = new Model(p.x, p.z, 0);
-    m.sign('SEZEN AKSU PARKI', '#2e8b3a', '#fff', 10, 1.6, 0, 1.6, 15.5, 0, 0, 0.4); m.box(0.3, 1.2, 0.3, -4.5, 0.6, 15.5, '#555'); m.box(0.3, 1.2, 0.3, 4.5, 0.6, 15.5, '#555');
-    for (let i = -15; i <= 15; i += 5) { m.bench(i, 13, Math.PI); } for (const s of [-1, 1]) for (const t of [-1, 1]) m.lamp(s * 18, t * 12);
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) m.tree(s * (22 + hash(i, s) * 4), -12 + i * 8, 1 + hash(i, 3) * 0.4);
-    m.plane(4, 24, 0, 22, 0.19, '#cfc3a8');
-    for (let i = 0; i < 5; i++) m.person(-12 + i * 2.2, 13.8, Math.PI, CAR_COLS[i]);   // seyirciler
+    m.sign('SEZEN AKSU PARKI', '#2e8b3a', '#fff', 10, 1.6, 0, 1.6, 20.5, 0, 0, 0.4); m.box(0.3, 1.2, 0.3, -4.5, 0.6, 20.5, '#555'); m.box(0.3, 1.2, 0.3, 4.5, 0.6, 20.5, '#555');
+    for (let i = -15; i <= 15; i += 5) if (Math.abs(i) > 3) { m.bench(i, 17.5, Math.PI); } for (const s of [-1, 1]) m.lamp(s * 6, 17);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) m.tree(s * (24 + hash(i, s) * 3), -12 + i * 8, 1 + hash(i, 3) * 0.4);
+    m.plane(4, 16, 0, 26, 0.19, '#cfc3a8');
+    for (let i = 0; i < 4; i++) m.person(-13 + i * 2.2 + (i > 1 ? 18 : 0), 18.3, Math.PI, CAR_COLS[i]);   // seyirciler
     p.hh = 4;
   },
   marmara(p) { const R = p.b.R; const e = longestEdge(R);
@@ -2137,7 +2186,7 @@ const net = {
     });
   },
   handle(pid, m, conn) { // host tarafı
-    if (m.t === 's') { if (pid === this.myId) return; let o = this.others[pid]; if (!o) { o = addOther(pid, m.n, m.c); toast(m.n + ' katıldı'); } Object.assign(o.target, m); o.name = m.n;
+    if (m.t === 's') { if (pid === this.myId) return; let o = this.others[pid]; if (!o) { if (!m.n) return; o = addOther(pid, m.n, m.c); toast(m.n + ' katıldı'); } stDefaults(m); Object.assign(o.target, m); if (m.n) o.name = m.n; if (m.c) o.color = m.c;
       if (m.car != null) { const c = cars[m.car]; if (c && c.driver === pid) { c.tx = m.cx; c.tz = m.cz; c.tyaw = m.cy; c.moved = true; } } }
     else if (m.t === 'sh') { this.broadcast(m); netEvent(m); if (m.a) panicPeds(m.a[0], m.a[2], 40); }
     else if (m.t === 'ph') { const q = pedById.get(m.id); if (q) hurtPed(q, Math.min(400, +m.d || 0), +m.dx || 0, +m.dz || 0, !!m.hs); }
@@ -2146,6 +2195,7 @@ const net = {
     else if (m.t === 'plc' || m.t === 'plu' || m.t === 'buy') netPlotHost(pid, m, conn);
     else if (m.t === 'hit') { hostHit(pid, m); }
     else if (m.t === 'fl') netFling(pid, m);
+    else if (m.t === 'bbp' || m.t === 'bbs' || m.t === 'bbt' || m.t === 'bbd' || m.t === 'bbr') bbHandle(pid, m);
     else if (m.t === 'cp') { recvPush(m); for (const cn of this.conns) if (cn.open && cn.pid !== pid) cn.send(m); }
     else if (m.t === 'chat') { const out = { t: 'chat', id: pid, n: String(m.n || this.others[pid]?.name || '?').slice(0, 20), x: String(m.x || '').slice(0, 100) }; if (pid !== this.myId) chatShow(pid, out.n, out.x); for (const cn of this.conns) if (cn.open && cn.pid !== pid) cn.send(out); }
     else if (m.t === 'pay' || m.t === 'payack' || m.t === 'pinv' || m.t === 'prem') { m.fp = pid; m.fn = pid === this.myId ? (me.name || '') : (this.others[pid]?.name || ''); if (m.to === this.myId) ortMsg(m); else this.conns.find(cn => cn.pid === m.to && cn.open)?.send(m); }
@@ -2159,14 +2209,17 @@ const net = {
   onClient(m) {
     if (m.t === 'snap') {
       const seen = new Set();
-      for (const p of m.p) { if (p.id === this.myId) continue; seen.add(p.id); let o = this.others[p.id]; if (!o) { o = addOther(p.id, p.n, p.c); toast(p.n + ' burada'); } Object.assign(o.target, p); o.name = p.n; }
-      for (const id in this.others) if (!seen.has(id)) removeOther(id);
+      for (const p of m.p) { if (p.id === this.myId) continue; seen.add(p.id); let o = this.others[p.id]; if (!o) { if (!p.n) { this.wantFull = 1; continue; } o = addOther(p.id, p.n, p.c); toast(p.n + ' burada'); } stDefaults(p); Object.assign(o.target, p); if (p.n) o.name = p.n; if (p.c) o.color = p.c; }
+      for (const id in this.others) if (!seen.has(id) && !m.p.some(q => q.id === id)) removeOther(id);
       for (const [id, ty, hex, rim] of m.nc || []) { const cc = cars[id]; if (cc && !cc.ph && cc !== me.car && (cc.mesh.userData.hex !== hex || (rim && cc.rim !== rim))) setCarLook(cc, hex, rim || cc.rim); } for (const [id, ty, hex] of m.nc || []) if (!cars[id] || cars[id].ph) { const e = m.c.find(q => q[0] === id); ensureCar(id, ty, hex, e ? e[1] : 1e6, e ? e[2] : 1e6, e ? e[3] : 0); }
       for (const [id, x, z, yaw, d] of m.c) { const c = cars[id]; if (!c || c === me.car) continue; c.driver = d; c.tx = x; c.tz = z; c.tyaw = yaw; c.moved = true; }
       if (m.tr) applyTraffic(m.tr); if (m.pd) applyPeds(m.pd);
     } else if (m.t === 'sh' || m.t === 'hp' || m.t === 'kill') netEvent(m);
     else if (m.t === 'gl' || m.t === 'dk') applyCarEv(m);
     else if (m.t === 'fl') applyFling(m);
+    else if (m.t === 'bb') bbRecv(m);
+    else if (m.t === 'bbg') bbGoal(m);
+    else if (m.t === 'bbe') bbEv(m);
     else if (m.t === 'cp') recvPush(m);
     else if (m.t === 'chat') { if (m.id !== this.myId) chatShow(m.id, m.n, m.x); }
     else if (m.t === 'pay' || m.t === 'payack' || m.t === 'pinv' || m.t === 'prem') ortMsg(m);
@@ -2179,20 +2232,23 @@ const net = {
     else if (m.t === 'reqr') { if (this.pending) { const cb = this.pending; this.pending = null; cb(m.ok); } }
     else if (m.t === 'exit') { const c = cars[m.car]; if (c && c !== me.car) { c.driver = null; c.x = m.x; c.z = m.z; c.yaw = m.yaw; c.tx = undefined; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; } }
   },
-  myState() { const s = { t: 's', id: this.myId, n: me.name, c: me.color, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : 1) : 0, j: me.y > groundH(me.x, me.z) + 0.08 ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, p: +me.pitch.toFixed(2), d: me.dead ? 1 : 0, lk: ACC?.a?.look ? packLook(ACC.a.look) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z) + 0.05 ? 2 : 1) : 0 };
-    if (me.car) { s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); } return s; },
+  myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (ACC?.a?.look ? packLook(ACC.a.look) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : 1) : 0, j: me.y > groundH(me.x, me.z) + 0.08 ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, p: +me.pitch.toFixed(2), d: me.dead ? 1 : 0, lk: full && ACC?.a?.look ? (this.lastLk = packLook(ACC.a.look)) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z) + 0.05 ? 2 : 1) : 0 };
+    if (me.car) { s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && k !== 'r') delete s[k]; return s; },
   tick() {
     if (this.mode === 'client' && this.host?.open) this.host.send(this.myState());
     else if (this.mode === 'host') {
-      const p = [this.myState()]; for (const [id, o] of Object.entries(this.others)) p.push({ id, n: o.name, c: o.color, x: o.target.x, y: o.target.y, z: o.target.z, r: o.target.r, m: o.target.m, j: o.target.j, car: o.target.car, rd: o.target.rd ?? null, st: o.target.st ?? null, w: o.target.w, p: o.target.p, d: o.target.d, rg: o.target.rg, lk: o.target.lk });
+      const ms = this.myState(), full = this.stc === 1 || ms.lk !== undefined; ms.n = me.name; ms.c = me.color; if (!full) { delete ms.n; delete ms.c; }
+      const p = [ms]; for (const [id, o] of Object.entries(this.others)) { const T = o.target, q = { id, x: T.x, y: T.y, z: T.z, r: T.r }; for (const k of ['m', 'j', 'car', 'rd', 'st', 'w', 'p', 'd', 'rg']) if (T[k] != null && T[k] !== 0) q[k] = T[k]; if (full || o.lkSent !== T.lk) { q.n = o.name; q.c = o.color; q.lk = T.lk; o.lkSent = T.lk; } p.push(q); }
       const c = cars.filter(c => c.driver).map(c => [c.id, +(c.tx ?? c.x).toFixed(2), +(c.tz ?? c.z).toFixed(2), +(c.tyaw ?? c.yaw).toFixed(3), c.driver]);
-      const base = { t: 'snap', p, c, nc: cars.filter(c => c.extra && !c.ph).map(c => [c.id, c.ty, c.mesh.userData.hex, c.rim || '']) }; this.wt = (this.wt || 0) + 1;
+      const base = { t: 'snap', p, c }; if (full || (this.ncT = (this.ncT || 0) + 1) % 8 === 0) base.nc = cars.filter(c => c.extra && !c.ph).map(c => [c.id, c.ty, c.mesh.userData.hex, c.rim || '']); this.wt = (this.wt || 0) + 1;
       // dünya durumu (trafik + yayalar) 6 Hz, her oyuncuya sadece çevresindekiler
       if (this.wt % 2) { this.broadcast(base); return; }
       for (const cn of this.conns) { if (!cn.open) continue; const o = this.others[cn.pid]; const px = o ? o.target.x : me.x, pz = o ? o.target.z : me.z; cn.send({ ...base, tr: packTraffic(px, pz), pd: packPeds(px, pz) }); }
     }
   }
 };
+// ağ: sıfır/boş alanlar gönderilmez (trafik azalsın); gelmeyenler varsayılan değerine döner
+function stDefaults(m) { for (const k of ['m', 'j', 'w', 'p', 'd', 'rg']) if (m[k] === undefined) m[k] = 0; for (const k of ['car', 'rd', 'st']) if (m[k] === undefined) m[k] = null; }
 // ---------- karakter görünümü (hesapta saklanır, online herkese gider) ----------
 const SHIRTC = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#f5f5f5', '#212121', '#795548', '#00897b', '#ec407a', '#546e7a'];
 const PANTC = ['#283548', '#1f2a3a', '#3b3b3b', '#4b5d73', '#5c4a3a', '#2e3b2e', '#20232a', '#c8b48a', '#7d8a99'];
@@ -2606,7 +2662,7 @@ function impact(h) { const p = h.p; if (h.kind === 'wall') { puff(p.x, p.y, p.z,
   else if (h.kind === 'car') puff(p.x, p.y, p.z, FX.spark, 6, 0.14, 3.5, 0.3, true);
   else if (h.kind === 'player' || h.kind === 'npc' || h.kind === 'driver') { puff(p.x, p.y, p.z, FX.blood, 9, 0.3, 2.2, 0.6); puff(p.x, p.y, p.z, FX.blood, 4, 0.12, 4, 0.35); } }
 function startReload() { const W = WEPS[gun.w]; if (!W) return; const am = gun.ammo[gun.w]; if (gun.rel > 0 || am[0] >= W.mag || am[1] <= 0) return; gun.rel = W.reload; gun.relW = gun.w; setScope(false); click(1500, 0.04, 0.2, 0.1); click(1100, 0.05, 0.25, W.reload * 0.6); click(1900, 0.04, 0.25, W.reload - 0.15); updateAmmo(); }
-function setWeapon(w) { if (me.car || me.ride || me.dead) return; if (w === gun.w) w = 0; gun.wantScope = false; gun.ads = false; gun.bloom = 0; gun.w = w; gun.rel = 0; gun.cd = 0.35; gun.shots = 0; setScope(false); showGun(mesh, w); for (const k of [1, 2, 3]) VM[k].visible = false; click(700, 0.05, 0.15);
+function setWeapon(w) { if (me.car || me.ride || me.dead) return; if (w && BB.h === bbMyId()) { toast('Önce topu at 🏀', 900); return; } if (w === gun.w) w = 0; gun.wantScope = false; gun.ads = false; gun.bloom = 0; gun.w = w; gun.rel = 0; gun.cd = 0.35; gun.shots = 0; setScope(false); showGun(mesh, w); for (const k of [1, 2, 3]) VM[k].visible = false; click(700, 0.05, 0.15);
   $('cross').classList.toggle('hidden', !(fps || w)); $('ammo').classList.toggle('hidden', !w); $('tScope') && $('tScope').classList.toggle('hidden', !w); $('tFire') && $('tFire').classList.toggle('hidden', !w); $('tReload') && $('tReload').classList.toggle('hidden', !w);
   if ($('tWep')) $('tWep').textContent = w ? WEPS[w].name.replace('Desert Eagle', 'DEAGLE') : 'SİLAH'; if (w) toast(WEPS[w].name + (IS_TOUCH ? '' : ' · Sol tık ateş · R şarjör' + (w === 2 ? ' · Sağ tık dürbün' : '')), 1800); updateAmmo(); }
 function baseFov() { return camera.aspect < 1 ? 82 : SET.fov; }
@@ -3142,7 +3198,7 @@ function bizTarget() { if (me.dead || me.ride) return null; if (me.car) return p
     if (!s.cook && !s.ready && !s.cookStaff) { const o = sim.orders.find(o => o.st === 'queued' && DISH[o.dish].st === BIZI.rest[s.it[0]].st); if (o) return { p, k: 'cook', s, o, t: 'E: ' + DISH[o.dish].n + (b.k === 'cafe' ? ' hazırla' : ' pişir') }; } }
   for (const c of sim.cust) if (c.st === 'order' && near(c.u, c.v)) return { p, k: 'take', c, t: 'E: Siparişi al' };
   return null; }
-function bizUse() { const T = bizTarget(); if (!T) return false; if (T.k === 'place') { T.use(); return true; } const sim = PV[T.p.id]?.sim, b = ECO.biz[T.p.id];
+function bizUse() { if (bbKeyE()) return true; const T = bizTarget(); if (!T) return false; if (T.k === 'place') { T.use(); return true; } const sim = PV[T.p.id]?.sim, b = ECO.biz[T.p.id];
   switch (T.k) {
     case 'place': T.use(); return true;
     case 'buy': openBuy(T.p); return true;
@@ -3273,7 +3329,7 @@ function loop(now) { if (window.__top) return;
   const frozen = paused && net.mode === 'solo';
   if ($('bigmap').classList.contains('hidden') && !me.dead && !paused && !uiBlock()) { if (me.car) stepCar(dt); else if (!me.ride) stepWalk(dt); }
   mesh.position.set(me.x, me.y, me.z); animChar(mesh, me.phase, me.moving ? (me.moving > 5 ? 0.95 : 0.6) : 0, dt, me.y > groundH(me.x, me.z) + 0.08); if (me.dead) fallPose(mesh, true);
-  updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); stepChat(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
+  updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); stepChat(dt); stepBasket(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
   visT -= dt; if (visT <= 0) { visT = 0.5; updateChunks(me.x, me.z); updateDetail(me.x, me.z); updateTreeVis(me.x, me.z); updateCarVis(me.x, me.z); updatePeds(me.x, me.z); updateLandmarkVis(me.x, me.z); updateSigns(me.x, me.z); updateBizVis(me.x, me.z); for (const s of labels) { const d2 = (s.position.x - me.x) ** 2 + (s.position.z - me.z) ** 2; s.visible = d2 < 320 * 320 && d2 > 45 * 45; }
     const a = areaName(); if (a && a !== lastArea) { lastArea = a; $('area').textContent = a; $('area').style.opacity = 1; areaT = 3; } }
   areaT -= dt; if (areaT < 0) $('area').style.opacity = 0;
@@ -3296,6 +3352,117 @@ function updateTopL() {
   $('players').innerHTML = net.mode === 'solo' ? '' : '👥 ' + list.length + '/4<br>' + list.join('<br>');
 }
 
+// ================= BASKETBOL: Sezen Aksu sahasında fizikli top (online'da host yönetir) =================
+const BR = 0.12, BBG = 9.81;
+const BB = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, h: null, o: null, sx: 0, sz: 0, shot: false, dunk: 0, sc: {}, nm: {}, idle: 0, cd: {}, mesh: null, sendT: 0, last: 0, hadMove: false };
+let BBC = { charge: 0, on: false, dir: 1, inCourt: false, hint: 0, prevW: 0, stealT: 0, panel: null, ph: 0 };
+const bbMyId = () => net.mode === 'solo' ? 'me' : net.myId;
+const bbAuth = () => net.mode !== 'client';
+const bbName = id => id === bbMyId() ? me.name : (net.others[id]?.name || BB.nm[id] || '?');
+function bbLocal(x, z) { return [x - COURT.x, z - COURT.z]; }
+function inCourt(x, z, pad = 0) { if (!COURT.ok) return false; const [lx, lz] = bbLocal(x, z); return Math.abs(lx) < CT.FX + pad && Math.abs(lz) < CT.FZ + pad; }
+function bbFloor() { return COURT.gy + 0.13 + BR; }
+function bbReset() { Object.assign(BB, { x: COURT.x, y: bbFloor() + 1.2, z: COURT.z, vx: 0, vy: 0, vz: 0, h: null, o: null, shot: false, idle: 0 }); }
+function bbMesh() { if (BB.mesh) return BB.mesh; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const k = c.getContext('2d'); k.fillStyle = '#e8661a'; k.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 900; i++) { k.fillStyle = `rgba(90,30,0,${Math.random() * 0.25})`; k.fillRect(Math.random() * 256, Math.random() * 128, 1.5, 1.5); }
+  k.strokeStyle = '#1a0f08'; k.lineWidth = 4; k.beginPath(); k.moveTo(0, 64); k.lineTo(256, 64); k.moveTo(64, 0); k.lineTo(64, 128); k.moveTo(192, 0); k.lineTo(192, 128); k.stroke();
+  k.beginPath(); for (let x = 0; x <= 256; x += 4) k.lineTo(x, 64 + Math.sin(x / 256 * Math.PI * 2) * 40); k.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(BR, 20, 14), new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 })); m.castShadow = SHADOWS; scene.add(m); BB.mesh = m; return m; }
+function bbSound(v, hi) { const ac = audio(); if (!ac || v < 0.6) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(hi ? 420 : 140, t); o.frequency.exponentialRampToValueAtTime(hi ? 200 : 60, t + 0.12);
+  g.gain.setValueAtTime(Math.min(0.35, v * 0.05), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(masterOut()); o.start(t); o.stop(t + 0.18); }
+function bbBox(cx, cy, cz, hx, hy, hz, e) { const px = Math.max(cx - hx, Math.min(BB.x, cx + hx)), py = Math.max(cy - hy, Math.min(BB.y, cy + hy)), pz = Math.max(cz - hz, Math.min(BB.z, cz + hz));
+  let dx = BB.x - px, dy = BB.y - py, dz = BB.z - pz, d = Math.hypot(dx, dy, dz); if (d >= BR) return false; if (d < 1e-5) { dy = 1; d = 1; dx = dz = 0; }
+  const nx = dx / d, ny = dy / d, nz = dz / d; BB.x = px + nx * BR; BB.y = py + ny * BR; BB.z = pz + nz * BR; const vn = BB.vx * nx + BB.vy * ny + BB.vz * nz;
+  if (vn < 0) { BB.vx -= (1 + e) * vn * nx; BB.vy -= (1 + e) * vn * ny; BB.vz -= (1 + e) * vn * nz; bbSound(-vn, true); } return true; }
+function bbPlayers() { const a = []; if (!me.car && !me.dead && !INT) a.push([bbMyId(), me.x, me.y, me.z]); for (const [id, o] of Object.entries(net.others)) if (o.target.car == null && !o.target.d) a.push([id, o.mesh.position.x, o.mesh.position.y, o.mesh.position.z]); return a; }
+function bbStep(h, auth) { const prevY = BB.y; BB.vy -= BBG * h; const dr = 1 - 0.008 * h; BB.vx *= dr; BB.vz *= dr; BB.x += BB.vx * h; BB.y += BB.vy * h; BB.z += BB.vz * h;
+  const F = bbFloor(); if (BB.y < F) { BB.y = F; if (BB.vy < -0.9) { bbSound(-BB.vy); BB.vy = -BB.vy * 0.78; BB.vx *= 0.9; BB.vz *= 0.9; } else { BB.vy = 0; const f = Math.max(0, 1 - 1.1 * h); BB.vx *= f; BB.vz *= f; } }
+  const [lx, lz] = bbLocal(BB.x, BB.z), lim = (v, L) => Math.abs(v) > L;
+  if (lim(lx, CT.FX - BR)) { BB.x = COURT.x + Math.sign(lx) * (CT.FX - BR); BB.vx = -BB.vx * 0.45; bbSound(Math.abs(BB.vx) * 2, true); }
+  if (lim(lz, CT.FZ - BR)) { BB.z = COURT.z + Math.sign(lz) * (CT.FZ - BR); BB.vz = -BB.vz * 0.45; bbSound(Math.abs(BB.vz) * 2, true); }
+  const gy = COURT.gy, cx = COURT.x, cz = COURT.z;
+  bbBox(cx, gy + 0.9, cz - 11.6, 9, 0.9, 1.7, 0.4); // tribün
+  for (const s of [-1, 1]) { bbBox(cx + s * (CT.BOARDX + 0.03), gy + CT.RIMY + 0.375, cz, 0.03, 0.525, 0.9, 0.62); // pano
+    const rx = cx + s * CT.RIMX, ry = gy + CT.RIMY, dx = BB.x - rx, dz = BB.z - cz, L = Math.hypot(dx, dz);
+    if (L > 1e-4) { const px = rx + dx / L * CT.RIMR, pz = cz + dz / L * CT.RIMR, ex = BB.x - px, ey = BB.y - ry, ez = BB.z - pz, d = Math.hypot(ex, ey, ez), rr = BR + 0.018;
+      if (d < rr) { const nx = ex / d, ny = ey / d, nz = ez / d; BB.x = px + nx * rr; BB.y = ry + ny * rr; BB.z = pz + nz * rr; const vn = BB.vx * nx + BB.vy * ny + BB.vz * nz; if (vn < 0) { BB.vx -= 1.55 * vn * nx; BB.vy -= 1.55 * vn * ny; BB.vz -= 1.55 * vn * nz; BB.vx *= 0.92; BB.vz *= 0.92; bbSound(-vn * 1.4, true); } } }
+    { const px = cx + s * CT.POLEX, dx2 = BB.x - px, dz2 = BB.z - cz, d2 = Math.hypot(dx2, dz2); if (d2 < 0.2 + BR && BB.y < gy + 3.5) { const nx = dx2 / d2, nz = dz2 / d2; BB.x = px + nx * (0.2 + BR); BB.z = cz + nz * (0.2 + BR); const vn = BB.vx * nx + BB.vz * nz; if (vn < 0) { BB.vx -= 1.5 * vn * nx; BB.vz -= 1.5 * vn * nz; } } }
+    if (auth && BB.shot && prevY >= ry && BB.y < ry && BB.vy < 0 && L < CT.RIMR - BR * 0.35) bbScore(s); }
+  for (const [id, px, py, pz] of bbPlayers()) { if (id === BB.h || (id === BB.o && performance.now() < (BB.ownT || 0))) continue; const dx = BB.x - px, dz = BB.z - pz, d = Math.hypot(dx, dz); if (d < 0.36 + BR && d > 1e-4 && BB.y < py + 1.85 && BB.y > py) { const nx = dx / d, nz = dz / d; BB.x = px + nx * (0.36 + BR); BB.z = pz + nz * (0.36 + BR); const vn = BB.vx * nx + BB.vz * nz; if (vn < 0) { BB.vx -= 1.35 * vn * nx; BB.vz -= 1.35 * vn * nz; } } } }
+function bbPhys(dt, auth) { const sp = Math.hypot(BB.vx, BB.vy, BB.vz); const n = Math.min(10, Math.max(1, Math.ceil(sp * dt / 0.04))); for (let i = 0; i < n; i++) bbStep(dt / n, auth); }
+function bbScore(s) { const o = BB.o; BB.shot = false; if (!o) return; const hx = COURT.x + s * CT.RIMX, d = Math.hypot(BB.sx - hx, BB.sz - COURT.z), pts = BB.dunk ? 2 : d > 6.75 ? 3 : 2;
+  BB.sc[o] = (BB.sc[o] || 0) + pts; BB.nm[o] = bbName(o); const m = { t: 'bbg', id: o, n: BB.nm[o], p: pts, s, dk: BB.dunk ? 1 : 0, sc: BB.sc, nm: BB.nm }; bbGoal(m); if (net.mode === 'host') net.broadcast(m); }
+function bbGoal(m) { BB.sc = m.sc || BB.sc; BB.nm = m.nm || BB.nm; const net0 = COURT.nets[m.s > 0 ? 1 : 0]; if (net0) net0.userData.sw = 1;
+  const mine = m.id === bbMyId(); toast((m.dk ? '🔥 SMAÇ! ' : m.p === 3 ? '🎯 ÜÇLÜK! ' : '🏀 ') + m.n + ' +' + m.p + (mine ? '' : ''), 1800); if (inCourt(me.x, me.z, 12)) { bbSound(3); setTimeout(() => bbSound(2.5, true), 90); }
+  if (mine) { const k = 'bdz_bb_best'; const tot = BB.sc[m.id] || 0; if (tot > (+store.get(k) || 0)) store.set(k, tot); }
+  bbBoard(); }
+function bbBoard() { const rows = Object.entries(BB.sc).sort((a, b) => b[1] - a[1]).map(([id, p]) => (bbName(id) + ' ').slice(0, 14).padEnd(15, '.') + ' ' + String(p).padStart(3)); if (COURT.sbT) scoreTex(rows); if (BBC.panel) BBC.panel.innerHTML = '🏀 <b>BASKET</b>' + (rows.length ? '<br>' + rows.map(r => r.replace(/\.+/, ' ')).join('<br>') : '<br><span style="opacity:.7">ilk sayıyı at!</span>'); }
+// --- yetkili taraf (solo / host): istekleri işle ---
+function bbHandle(pid, m) { const pos = pid === bbMyId() ? [me.x, me.z] : (() => { const o = net.others[pid]; return o ? [o.target.x, o.target.z] : null; })(); if (!pos) return;
+  if (m.t === 'bbp') { if (BB.h || (BB.cd[pid] || 0) > performance.now()) return; if (Math.hypot(pos[0] - BB.x, pos[1] - BB.z) > 2.6) return; BB.h = pid; BB.o = pid; BB.shot = false; BB.nm[pid] = bbName(pid); bbPush(true); }
+  else if (m.t === 'bbs') { if (BB.h !== pid) return; const [x, y, z] = m.p, [vx, vy, vz] = m.v; Object.assign(BB, { x, y, z, vx: Math.max(-30, Math.min(30, vx)), vy: Math.max(-30, Math.min(30, vy)), vz: Math.max(-30, Math.min(30, vz)), h: null, o: pid, sx: m.s[0], sz: m.s[1], shot: !!m.sh, dunk: m.dk ? 1 : 0, idle: 0 }); BB.cd[pid] = performance.now() + 450; BB.ownT = performance.now() + 900; bbPush(true); }
+  else if (m.t === 'bbt') { if (!BB.h || BB.h === pid) return; const hp = BB.h === bbMyId() ? [me.x, me.z] : (() => { const o = net.others[BB.h]; return o ? [o.target.x, o.target.z] : null; })(); if (!hp || Math.hypot(hp[0] - pos[0], hp[1] - pos[1]) > 1.9) return;
+    if (Math.random() < 0.5) { const from = BB.h; BB.h = pid; BB.o = pid; BB.cd[from] = performance.now() + 1200; bbPush(true); const n = { t: 'bbe', k: 'st', a: pid, b: from }; bbEv(n); if (net.mode === 'host') net.broadcast(n); } else { const n = { t: 'bbe', k: 'sf', a: pid, b: BB.h }; bbEv(n); if (net.mode === 'host') net.broadcast(n); } }
+  else if (m.t === 'bbd') { if (BB.h !== pid) return; BB.h = null; BB.x = pos[0]; BB.z = pos[1]; BB.y = bbFloor() + 0.6; BB.vx = BB.vy = BB.vz = 0; bbPush(true); }
+  else if (m.t === 'bbr') { if (BB.h && BB.h !== pid) return; const sc = BB.sc; bbReset(); BB.sc = m.clr ? {} : sc; bbPush(true); bbBoard(); } }
+function bbAct(m) { if (bbAuth()) bbHandle(bbMyId(), m); else net.send(m); }
+function bbEv(m) { const a = bbName(m.a), b = bbName(m.b); if (m.k === 'st') toast(m.a === bbMyId() ? '🖐️ Topu çaldın!' : m.b === bbMyId() ? '😤 ' + a + ' topu çaldı!' : a + ', ' + b + '’den topu çaldı', 1500); else if (m.a === bbMyId()) toast('Çalamadın, tekrar dene', 900); }
+const bbPack = () => [+BB.x.toFixed(3), +BB.y.toFixed(3), +BB.z.toFixed(3), +BB.vx.toFixed(2), +BB.vy.toFixed(2), +BB.vz.toFixed(2), BB.h || '', BB.o || '', BB.shot ? 1 : 0];
+function bbPush(now) { if (net.mode !== 'host') return; if (now) BB.sendT = 0; }
+function bbHostSend(dt) { if (net.mode !== 'host' || !COURT.ok) return; const moving = !BB.h && (Math.abs(BB.vx) + Math.abs(BB.vy) + Math.abs(BB.vz) > 0.03 || BB.y > bbFloor() + 0.01);
+  BB.sendT -= dt; if (BB.sendT > 0) return; BB.sendT = moving ? 1 / 15 : 1.0; const msg = { t: 'bb', b: bbPack() };
+  for (const cn of net.conns) { if (!cn.open) continue; const o = net.others[cn.pid]; if (o && !inCourt(o.target.x, o.target.z, 90)) continue; cn.send(msg); } }
+function bbRecv(m) { const [x, y, z, vx, vy, vz, h, o, sh] = m.b; const was = BB.h; BB.h = h || null; BB.o = o || null; BB.shot = !!sh;
+  // kendi şutumuzu zaten tahmin ettik: küçük farkları yumuşak düzelt
+  const err = Math.hypot(BB.x - x, BB.y - y, BB.z - z); if (BB.h || err > 0.6 || !BB.last) { BB.x = x; BB.y = y; BB.z = z; } else { BB.x += (x - BB.x) * 0.35; BB.y += (y - BB.y) * 0.35; BB.z += (z - BB.z) * 0.35; }
+  BB.vx = vx; BB.vy = vy; BB.vz = vz; BB.last = performance.now(); if (was !== BB.h) bbHoldChanged(was); }
+function bbHoldChanged(was) { const mine = BB.h === bbMyId(), had = was === bbMyId();
+  if (mine && !had) { BBC.prevW = gun.w; if (gun.w) setWeapon(0); if (fps) {} const f = $('tFire'); if (f) { f.classList.remove('hidden'); f.textContent = 'ŞUT'; } if (!BBC.hint) { BBC.hint = 1; toast(IS_TOUCH ? '🏀 Top sende! ŞUT tuşunu basılı tut, yeşilde bırak. Potaya bakmıyorsan pas atarsın.' : '🏀 Top sende! Sol tıkı basılı tut, çubuk yeşildeyken bırak. Potaya bakmıyorsan pas atarsın.', 5000); } }
+  if (had && !mine) { BBC.on = false; BBC.charge = 0; $('bbpow')?.classList.add('hidden'); const f = $('tFire'); if (f) { f.textContent = 'ATEŞ'; f.classList.toggle('hidden', !gun.w); } } }
+// atış hızı: pota merkezine θ açısıyla gidecek hız
+function bbShotVel(px, py, pz, tx, ty, tz, th) { const dx = tx - px, dz = tz - pz, D = Math.hypot(dx, dz), H = ty - py, c = Math.cos(th), den = 2 * c * c * (D * Math.tan(th) - H); if (den <= 0.01) return null;
+  const v = Math.sqrt(BBG * D * D / den); return [dx / D * v * c, v * Math.sin(th), dz / D * v * c, D]; }
+function bbShoot() { const p = BBC.charge; BBC.on = false; BBC.charge = 0; $('bbpow')?.classList.add('hidden');
+  const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), sx = me.x + fx * 0.35, sz = me.z + fz * 0.35, sy = me.y + 2.15;
+  // en uygun pota: baktığın yöndeki
+  let best = null, bd = -1; for (const H of COURT.hoops) { const dx = H.x - me.x, dz = H.z - me.z, D = Math.hypot(dx, dz), dot = (dx * fx + dz * fz) / (D || 1); if (dot > 0.55 && dot > bd) { bd = dot; best = H; } }
+  let v, shot = false, dk = 0;
+  if (best) { const D = Math.hypot(best.x - me.x, best.z - me.z);
+    if (D < 1.7 && p > 0.35) { // smaç
+      dk = 1; shot = true; if (me.y <= groundH(me.x, me.z) + 0.01) me.vy = 6.2; const ang = Math.atan2(best.x - me.x, best.z - me.z);
+      bbAct({ t: 'bbs', p: [best.x - Math.sin(ang) * 0.05, best.y + 0.35, best.z - Math.cos(ang) * 0.05], v: [0, -3, 0], s: [me.x, me.z], sh: 1, dk: 1 }); bbLocalShot([best.x, best.y + 0.35, best.z], [0, -3, 0]); return; }
+    const err = p - 0.75, perfect = Math.abs(err) < 0.07, far = Math.max(0, D - 7) * 0.012, mv = me.moving ? 0.035 : 0;
+    const th = (D < 3 ? 60 : 52) * Math.PI / 180, ax = best.x - sx, az = best.z - sz, aL = Math.hypot(ax, az) || 1, r = bbShotVel(sx, sy, sz, best.x + ax / aL * 0.03, best.y + 0.02, best.z + az / aL * 0.03, th);
+    if (r) { const k = 1 + (perfect ? (Math.random() - 0.5) * 0.004 : err * 0.11 + (Math.random() - 0.5) * 0.01) + (Math.random() - 0.5) * (far + mv) * 0.4, yaw = (Math.random() - 0.5) * (perfect ? 0.006 : 0.02 + Math.abs(err) * 0.08 + far + mv);
+      const c = Math.cos(yaw), s = Math.sin(yaw); v = [(r[0] * c - r[2] * s) * k, r[1] * k, (r[0] * s + r[2] * c) * k]; shot = true; if (perfect) toast('✨ Mükemmel zamanlama', 700); } }
+  if (!v) { // pas / fırlatma: baktığın yöne
+    const pw = 5 + p * 11, pp = Math.max(-0.2, me.pitch + 0.25); v = [fx * Math.cos(pp) * pw, Math.sin(pp) * pw + 1.5, fz * Math.cos(pp) * pw]; }
+  if (me.y <= groundH(me.x, me.z) + 0.01 && shot) me.vy = 3.2;
+  bbAct({ t: 'bbs', p: [sx, sy, sz], v, s: [me.x, me.z], sh: shot ? 1 : 0 }); bbLocalShot([sx, sy, sz], v, shot); }
+function bbLocalShot(p, v, shot) { if (bbAuth()) return; const was = BB.h; Object.assign(BB, { x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], h: null, o: bbMyId(), shot: !!shot, last: performance.now() }); BB.cd[bbMyId()] = performance.now() + 450; BB.ownT = performance.now() + 900; bbHoldChanged(was); }
+function bbKeyE() { if (!COURT.ok || !inCourt(me.x, me.z) || me.car || BB.h === bbMyId()) return false; if (BB.h && performance.now() > BBC.stealT) { const o = net.others[BB.h]; if (o && Math.hypot(o.mesh.position.x - me.x, o.mesh.position.z - me.z) < 1.9) { BBC.stealT = performance.now() + 900; bbAct({ t: 'bbt' }); return true; } } return false; }
+function bbHoldPos(id) { let x, y, z, fx, fz, mv, ch = false; if (id === bbMyId()) { x = me.x; y = me.y; z = me.z; fx = -Math.sin(me.yaw); fz = -Math.cos(me.yaw); mv = me.moving; ch = BBC.on; if (!fps && !gun.w) { fx = Math.sin(mesh.rotation.y); fz = Math.cos(mesh.rotation.y); if (BBC.on) { fx = -Math.sin(me.yaw); fz = -Math.cos(me.yaw); } } }
+  else { const o = net.others[id]; if (!o) return null; x = o.mesh.position.x; y = o.mesh.position.y; z = o.mesh.position.z; fx = Math.sin(o.mesh.rotation.y); fz = Math.cos(o.mesh.rotation.y); mv = o.target.m; }
+  const rx = -fz, rz = fx; if (ch) return [x + fx * 0.3, y + 2.0, z + fz * 0.3];
+  BBC.ph += 0; const t = performance.now() / 1000 * (mv ? (mv > 5 || mv === 2 ? 3.4 : 2.6) : 1.9) + (id.charCodeAt?.(0) || 0); const bounce = Math.abs(Math.sin(t * Math.PI));
+  const fl = bbFloor(); return [x + fx * 0.5 + rx * 0.32, fl + bounce * 0.82, z + fz * 0.5 + rz * 0.32]; }
+function stepBasket(dt) { if (!COURT.ok) return; const near = Math.hypot(me.x - COURT.x, me.z - COURT.z) < 160 || BB.h === bbMyId(); const m = bbMesh();
+  if (!BB.last) { bbReset(); BB.last = 1; }
+  const ic = inCourt(me.x, me.z, 0.5) && !INT; if (ic !== BBC.inCourt) { BBC.inCourt = ic; if (!BBC.panel) { BBC.panel = document.createElement('div'); BBC.panel.id = 'bbpanel'; $('hud').appendChild(BBC.panel); } BBC.panel.style.display = ic ? 'block' : 'none'; if (ic) { bbBoard(); toast('🏀 Basket sahası · topa yürü, otomatik alırsın' + (net.mode !== 'solo' ? ' · E: rakipten top çal' : ''), 3000); } }
+  const auth = bbAuth(), mine = BB.h === bbMyId();
+  // top bendeyken: sahadan çıkma, arabaya binme, ölüm → topu bırak
+  if (mine && (!inCourt(me.x, me.z, 1.5) || me.car || me.dead || INT || me.ride)) { const was = BB.h; bbAct({ t: 'bbd' }); if (!auth) { BB.h = null; bbHoldChanged(was); } if (!inCourt(me.x, me.z, 1.5)) toast('Top sahada kalır 🏀', 1200); }
+  if (BB.h) { const p = bbHoldPos(BB.h); if (p) { BB.x = p[0]; BB.y = p[1]; BB.z = p[2]; BB.vx = BB.vy = BB.vz = 0; } else if (auth) { BB.h = null; bbPush(true); } }
+  else if (near || auth) { bbPhys(dt, auth); }
+  if (auth && !BB.h) { const sp = Math.abs(BB.vx) + Math.abs(BB.vz); BB.idle = sp < 0.05 ? BB.idle + dt : 0; const [lx, lz] = bbLocal(BB.x, BB.z); if (BB.idle > 45 && bbPlayers().every(p => !inCourt(p[1], p[3]))) { bbReset(); bbPush(true); } }
+  // otomatik alma (istek; host karar verir)
+  if (!BB.h && ic && !me.car && !me.dead && (BB.cd[bbMyId()] || 0) < performance.now() && Math.hypot(me.x - BB.x, me.z - BB.z) < 1.0 && BB.y < me.y + 1.9 && Math.hypot(BB.vx, BB.vz) < 9 && (BBC.reqT || 0) < performance.now()) { BBC.reqT = performance.now() + 300; bbAct({ t: 'bbp' }); }
+  if (mine && !uiBlock()) { if (gun.fire) { if (!BBC.on) { BBC.on = true; BBC.charge = 0; BBC.dir = 1; $('bbpow')?.classList.remove('hidden'); } BBC.charge += BBC.dir * dt * 1.15; if (BBC.charge > 1) { BBC.charge = 1; BBC.dir = -1; } if (BBC.charge < 0) { BBC.charge = 0; BBC.dir = 1; } const f = $('bbpowf'); if (f) { f.style.height = (BBC.charge * 100).toFixed(1) + '%'; f.style.background = Math.abs(BBC.charge - 0.75) < 0.07 ? '#00e676' : BBC.charge > 0.82 ? '#ff5252' : '#ffd54f'; } }
+    else if (BBC.on) bbShoot(); gun.press = false; }
+  m.visible = near; if (near) { m.position.set(BB.x, BB.y, BB.z); const sp = Math.hypot(BB.vx, BB.vz); if (!BB.h && sp > 0.01) { m.rotation.x += BB.vz * dt / BR; m.rotation.z -= BB.vx * dt / BR; } else if (BB.h) m.rotation.x += dt * 8; }
+  for (const n of COURT.nets) { const s = n.userData.sw || 0; if (s > 0) { n.userData.sw = Math.max(0, s - dt * 2.2); n.scale.set(1 - s * 0.25, 1 + Math.sin(s * 12) * 0.25 * s, 1 - s * 0.25); } }
+  if (auth) bbHostSend(dt); }
 // ---------- başlat ----------
 let starting = false;
 async function start(mode, code) {
@@ -3333,4 +3500,4 @@ $('bJoin').onclick = () => { if (NO_RTC) return alertBox(rtcMsg); const c = $('c
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
