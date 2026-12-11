@@ -246,7 +246,7 @@ const matWall = wallMat(WINP), matWall1 = wallMat(WINP2), matWall2 = wallMat(WIN
 for (const m of [matWall, matWall1, matWall2]) m.defines = Object.assign(m.defines || {}, { TERR_BASE: '' });
 // zemin dokuları (ambientCG, CC0): asfalt, parke taşı, meydan, çim, toprak, beton → 2B doku dizisi
 let SURF = 0; const S_ASF = 1, S_PAV = 2, S_PLZ = 3, S_GRS = 4, S_GND = 5, S_CON = 6;
-const GL_ = ['asphalt', 'paving', 'plaza', 'grass', 'ground', 'concrete'], GSC = [0.22, 1.25, 0.42, 0.3, 0.16, 0.22];
+const GL_ = ['asphalt', 'paving', 'plaza', 'grass', 'ground', 'concrete'], GSC = [0.22, 0.72, 0.42, 0.3, 0.16, 0.22]; // kaldırım parkesi: gerçek boy (~24x12 cm), uzaktan karıncalanmasın
 const GS = IS_TOUCH ? 512 : 1024;
 const GU = { gCol: { value: null }, gNor: { value: null }, gOn: { value: 0 } };
 async function loadGround() { if (!PBR) return;
@@ -1036,13 +1036,13 @@ const B = {
   akm(p) { const R = p.b.R; const e = longestEdge(R, LM.sezen[0], LM.sezen[1]);
     const top = styled(R, [[0, 6, CURTAIN, 4, 6], [6, 16, panelMat('#efe9de', '#d8cfbf'), 4, 3.3]], '#b0aba3');
     signOn(e, 'ATATÜRK KÜLTÜR VE SANAT MERKEZİ', '#b3261e', '#fff', 12.5, Math.min(e.L * 0.75, 40), 3); viewFrom(p, e, 34);
-    const m = new Model(e.mx + e.nx * 7, e.mz + e.nz * 7, e.ry);
-    for (let i = 0; i < 4; i++) m.box(24 - i * 1.5, 0.3, 1.2, 0, 0.15 + i * 0.3, 4 - i * 1.2, '#d9d4cb', false); // basamaklar
+    const m = new Model(e.mx + e.nx * 5.2, e.mz + e.nz * 5.2, e.ry); // giriş binaya yaslı, yola taşmaz
+    for (let i = 0; i < 4; i++) m.box(24 - i * 1.5, 0.3, 1.0, 0, 0.15 + i * 0.3, 2.6 - i * 1.0, '#d9d4cb', false); // basamaklar
     for (let i = -10; i <= 10; i += 4) m.cyl(0.4, 9, i, 4.5, -4.5, '#f5f2ec', 10, true);
     m.box(24, 0.8, 4, 0, 9.3, -4.5, '#f5f2ec', false);
-    m.flag(-19, 1, 11); m.flag(17, 1, 11);
-    // Atatürk büstü kaidesi
-    m.box(1.6, 2.2, 1.6, 0, 1.1, 7, '#9e9e9e'); m.box(0.9, 1.1, 0.7, 0, 2.75, 7, '#7b6a4f', false); m.box(0.55, 0.6, 0.55, 0, 3.6, 7, '#7b6a4f', false);
+    m.flag(-19, -1, 11); m.flag(19, -1, 11);
+    // Atatürk büstü: girişin yanında, kaldırımın içinde
+    m.box(1.6, 2.2, 1.6, -15.5, 1.1, 1.2, '#9e9e9e'); m.box(0.9, 1.1, 0.7, -15.5, 2.75, 1.2, '#7b6a4f', false); m.box(0.55, 0.6, 0.55, -15.5, 3.6, 1.2, '#7b6a4f', false);
     p.hh = top;
   },
   sezen(p) { basketCourt(p.x, p.z); const m = new Model(p.x, p.z, 0);
@@ -1457,7 +1457,7 @@ function mergePivot(pv, key) { const ms = pv.children.filter(c => c.isMesh); if 
   for (const m of ms) pv.remove(m); const mm = new THREE.Mesh(geo, CHM); mm.castShadow = SHADOWS; pv.add(mm); }
 // rastgele ama tekrarlanabilir görünüş (NPC / diğer oyuncular)
 function charLook(seedv) { const h = k => hash(seedv | 0, k * 7919); const female = h(1) < 0.45;
-  return { pants: PANTS[Math.floor(h(2) * PANTS.length)], hair: HAIR[Math.floor(h(3) * HAIR.length)], hairStyle: female ? (h(4) < 0.3 ? 3 : 1) : (h(4) < 0.1 ? 2 : h(4) < 0.3 ? 4 : 0), female, height: female ? 0.94 + h(5) * 0.06 : 0.98 + h(5) * 0.08, beard: !female && h(6) < 0.3, legs: h(7) < 0.15 ? 1 : 2, sleeve: h(8) < 0.35 ? 2 : 1, shoe: ['#1d1d1f', '#f2f2f2', '#6d4c41', '#37474f'][Math.floor(h(9) * 4)] }; }
+  return { pants: PANTS[Math.floor(h(2) * PANTS.length)], hair: HAIR[Math.floor(h(3) * HAIR.length)], hairStyle: female ? (h(4) < 0.25 ? 3 : h(4) < 0.4 ? 5 : 1) : (h(4) < 0.1 ? 2 : h(4) < 0.28 ? 4 : 0), female, body: [0, 1, 1, 1, 2, 3, 3, 4][Math.floor(h(11) * 8)], height: female ? 0.94 + h(5) * 0.06 : 0.98 + h(5) * 0.08, beard: !female && h(6) < 0.3, legs: h(7) < 0.15 ? 1 : 2, sleeve: h(8) < 0.35 ? 2 : 1, shoe: ['#1d1d1f', '#f2f2f2', '#6d4c41', '#37474f'][Math.floor(h(9) * 4)] }; }
 // PUBG tarzı ama biraz daha hızlı, yumuşak geçişli yürüme/koşma/durma/havada animasyonu
 function animChar(g, phase, amt, dt = 0.016, air = false) {
   const U = g.userData, L = U.limbs; U.t += dt; const k = Math.min(1, dt * 9);
@@ -1513,10 +1513,12 @@ function prepRigBase(sc) { const B = { sc, meshes: [] }; sc.updateMatrixWorld(tr
     g.setAttribute('czA', new THREE.BufferAttribute(A, 4)); g.setAttribute('czB', new THREE.BufferAttribute(Bz, 4)); g.userData.cz = 1; });
   return B; }
 const RIG_SKIN0 = new THREE.Color('#e0ac69');
-function rigBodyMat(src, o, skin) { const m = src.clone(); const U = { uShirt: { value: new THREE.Color(o.shirt) }, uPants: { value: new THREE.Color(o.pants) }, uShoe: { value: new THREE.Color(o.shoe) }, uSkin: { value: (() => { const c = new THREE.Color(skin); c.r /= RIG_SKIN0.r; c.g /= RIG_SKIN0.g; c.b /= RIG_SKIN0.b; return c; })() }, uSl: { value: o.sleeve }, uLg: { value: o.legs } };
-  m.userData.ru = U; m.customProgramCacheKey = () => 'rigcloth';
+// vücut tipleri: [şişmanlık, göbek, incelik, -] → kaslı (model), normal, sıska, göbekli, şişman
+const BODY_V = [[0, 0, 0, 0], [0, 0, 0.55, 0], [0, 0, 1, 0], [0.25, 1, 0.2, 0], [1, 0.75, 0, 0]], BODIES = [['Kaslı', 0], ['Normal', 1], ['Sıska', 2], ['Göbekli', 3], ['Şişman', 4]];
+function rigBodyMat(src, o, skin) { const m = src.clone(); const U = { uShirt: { value: new THREE.Color(o.shirt) }, uPants: { value: new THREE.Color(o.pants) }, uShoe: { value: new THREE.Color(o.shoe) }, uSkin: { value: (() => { const c = new THREE.Color(skin); c.r /= RIG_SKIN0.r; c.g /= RIG_SKIN0.g; c.b /= RIG_SKIN0.b; return c; })() }, uSl: { value: o.sleeve }, uLg: { value: o.legs }, uBody: { value: new THREE.Vector4(...(BODY_V[o.body | 0] || BODY_V[0])) }, uYH: { value: new THREE.Vector2(o.y0 || 0, o.bh || 1) } };
+  m.userData.ru = U; m.customProgramCacheKey = () => 'rigcloth2';
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
-    sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\n' + sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 czA; attribute vec4 czB; varying vec4 vA; varying vec4 vB; uniform float uSl, uLg;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = czA; vB = czB; { float sm = czA.x + czA.y * step(0.5, uSl) + czA.z * step(1.5, uSl), pm = czA.w + czB.x + czB.y * step(1.5, uLg); transformed += objectNormal * (smoothstep(0.3, 0.7, sm) * 0.022 + smoothstep(0.3, 0.7, pm) * (1.0 - smoothstep(0.3, 0.7, sm)) * 0.014 + smoothstep(0.3, 0.7, czB.z) * 0.01) / RIGS; }');
+    sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\n' + sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 czA; attribute vec4 czB; varying vec4 vA; varying vec4 vB; uniform float uSl, uLg; uniform vec4 uBody; uniform vec2 uYH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = czA; vB = czB; { float tor = czA.x + czA.w, arm = czA.y + czA.z, leg = czB.x + czB.y, yy = (transformed.y - uYH.x) / uYH.y; float bel = (czA.x + czA.w * 0.6) * exp(-pow((yy - 0.56) / 0.075, 2.0)) * smoothstep(-0.15, 0.7, objectNormal.z); transformed += objectNormal * ((tor * 0.05 + arm * 0.03 + leg * 0.035) * uBody.x - (tor * 0.03 + arm * 0.022 + leg * 0.016) * uBody.z) / RIGS + (objectNormal * 0.45 + vec3(0.0, -0.1, 0.55)) * bel * 0.17 * uBody.y / RIGS; } { float sm = czA.x + czA.y * step(0.5, uSl) + czA.z * step(1.5, uSl), pm = czA.w + czB.x + czB.y * step(1.5, uLg); transformed += objectNormal * (smoothstep(0.3, 0.7, sm) * 0.022 + smoothstep(0.3, 0.7, pm) * (1.0 - smoothstep(0.3, 0.7, sm)) * 0.014 + smoothstep(0.3, 0.7, czB.z) * 0.01) / RIGS; }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uShirt, uPants, uShoe, uSkin; uniform float uSl, uLg; varying vec4 vA; varying vec4 vB;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float fold = clamp(0.78 + lum * 0.45, 0.75, 1.1);
@@ -1527,17 +1529,23 @@ function rigBodyMat(src, o, skin) { const m = src.clone(); const U = { uShirt: {
         diffuseColor.rgb = c;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.95, max(vA.x, vB.x));'); };
   return m; }
-function rigHair(ch, key, color, bones) { const src = RIG.hair[key]; if (!src) return; src.scene.traverse(o => { if (!o.isSkinnedMesh) return;
-    const sm = new THREE.SkinnedMesh(o.geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.75 })); sm.castShadow = SHADOWS; sm.frustumCulled = false;
+// kıvırcık saç: hacim (dışa şişirme) + yüzeyde küçük bukleler (normal bozma + aralarda gölge)
+function curlyMat(color) { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.85 }); m.customProgramCacheKey = () => 'curly';
+  m.onBeforeCompile = sh => { sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\nvarying vec3 vCp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCp = transformed * RIGS; transformed += objectNormal * (0.026 + 0.008 * sin(vCp.x * 210.0) * sin(vCp.y * 190.0 + 1.3) * sin(vCp.z * 230.0)) / RIGS;');
+    sh.fragmentShader = 'varying vec3 vCp;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec3 cq = vCp * 140.0; vec3 cb = vec3(sin(cq.x) * cos(cq.y * 1.3), sin(cq.y + 1.7) * cos(cq.z * 1.1), sin(cq.z * 0.9 + 0.4) * cos(cq.x * 1.2)); normal = normalize(normal + cb * 0.55);')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 cq2 = vCp * 140.0; float cv = sin(cq2.x) * sin(cq2.y * 1.3 + 0.6) * sin(cq2.z * 1.1); diffuseColor.rgb *= 0.72 + 0.32 * smoothstep(-0.6, 0.7, cv); }'); };
+  return m; }
+function rigHair(ch, key, color, bones, curly) { const src = RIG.hair[key]; if (!src) return; src.scene.traverse(o => { if (!o.isSkinnedMesh) return;
+    const sm = new THREE.SkinnedMesh(o.geometry, curly ? curlyMat(color) : new THREE.MeshStandardMaterial({ color, roughness: 0.75 })); sm.castShadow = SHADOWS; sm.frustumCulled = false;
     sm.bind(new THREE.Skeleton(o.skeleton.bones.map(b => bones[b.name]), o.skeleton.boneInverses), o.bindMatrix); ch.add(sm); }); }
-function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return; const base = RIG.base[o.female ? 'f' : 'm'];
+function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return; const base = RIG.base[o.female ? 'f' : 'm']; o.y0 = base.y0; o.bh = base.h;
   const sc = SkeletonUtils.clone(base.sc), s = 1.78 / base.h; sc.scale.setScalar(s); sc.position.y = -base.y0 * s;
   const bones = {}; sc.traverse(b => { if (b.isBone) bones[b.name] = b; });
   sc.traverse(m => { if (!m.isSkinnedMesh) return; m.castShadow = SHADOWS; m.receiveShadow = false; m.frustumCulled = false;
     if (/Superhero|Retopology/.test(m.name) || m.material.name?.startsWith('MI_Superhero')) m.material = rigBodyMat(m.material, o, o.skin);
     else if (/Hair/.test(m.material.name || '')) { m.material = m.material.clone(); m.material.color.set(o.hair).multiplyScalar(1.6); } });
-  const hk = o.hairStyle === 2 ? null : o.hairStyle === 1 ? 'long' : o.hairStyle === 3 ? 'buns' : o.hairStyle === 4 ? 'buzz' : o.female ? 'buzzF' : 'parted';
-  if (hk && !(o.hat === 2)) rigHair(sc, hk, o.hair, bones); if (!o.female && o.beard) rigHair(sc, 'beard', o.hair, bones);
+  const hk = o.hairStyle === 2 ? null : o.hairStyle === 1 || o.hairStyle === 5 ? 'long' : o.hairStyle === 3 ? 'buns' : o.hairStyle === 4 ? 'parted' : o.female ? 'buzzF' : 'parted';
+  if (hk && !(o.hat === 2)) rigHair(sc, hk, o.hair, bones, o.hairStyle === 4 || o.hairStyle === 5); if (!o.female && o.beard) rigHair(sc, 'beard', o.hair, bones);
   const root = g.children[0]; root.add(sc);
   // eski parçalar artık sadece iskelet vekili
   g.traverse(m => { if (m.isMesh && m.material === CHM) m.visible = false; });
@@ -2736,12 +2744,12 @@ function stDefaults(m) { for (const k of ['m', 'j', 'w', 'p', 'd', 'rg', 'hl', '
 const SHIRTC = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#f5f5f5', '#212121', '#795548', '#00897b', '#ec407a', '#546e7a'];
 const PANTC = ['#283548', '#1f2a3a', '#3b3b3b', '#4b5d73', '#5c4a3a', '#2e3b2e', '#20232a', '#c8b48a', '#7d8a99'];
 const SHOEC = ['#1d1d1f', '#f2f2f2', '#6b4a2b', '#b71c1c', '#1565c0'];
-const HAIRS = [['Kısa', 0], ['Uzun', 1], ['Kel', 2], ['Topuz', 3], ['Kıvırcık', 4]];
-function defLook(sv) { const L = charLook(sv); return { g: L.female ? 1 : 0, sk: Math.abs(sv) % 5, hs: L.hairStyle, hc: Math.max(0, HAIR.indexOf(L.hair)), sh: SHIRTC[Math.abs(sv >> 3) % SHIRTC.length], pa: L.pants, ht: +L.height.toFixed(2), top: 'tee', hat: 0, gl: 0, so: SHOEC[0], in: '#f2f2f2', own: {} }; }
-function lookOpts(L) { return { pants: L.pa, hair: HAIR[L.hc] || HAIR[0], hairStyle: L.hs, female: !!L.g, height: L.ht || 1, top: L.top || 'tee', hat: L.hat || 0, hatC: L.hatC, glasses: L.gl || 0, shoe: L.so || '#1d1d1f', inner: L.in || '#f2f2f2' }; }
+const HAIRS = [['Kısa', 0], ['Uzun', 1], ['Kel', 2], ['Topuz', 3], ['Kıvırcık', 4], ['Uzun kıvırcık', 5]];
+function defLook(sv) { const L = charLook(sv); return { bd: L.body || 0, g: L.female ? 1 : 0, sk: Math.abs(sv) % 5, hs: L.hairStyle, hc: Math.max(0, HAIR.indexOf(L.hair)), sh: SHIRTC[Math.abs(sv >> 3) % SHIRTC.length], pa: L.pants, ht: +L.height.toFixed(2), top: 'tee', hat: 0, gl: 0, so: SHOEC[0], in: '#f2f2f2', own: {} }; }
+function lookOpts(L) { return { pants: L.pa, hair: HAIR[L.hc] || HAIR[0], hairStyle: L.hs, female: !!L.g, height: L.ht || 1, top: L.top || 'tee', hat: L.hat || 0, hatC: L.hatC, body: L.bd || 0, glasses: L.gl || 0, shoe: L.so || '#1d1d1f', inner: L.in || '#f2f2f2' }; }
 function lookChar(L) { return makeChar(L.sh, SKIN[L.sk] || SKIN[0], lookOpts(L)); }
-const packLook = L => [L.g, L.sk, L.hs, L.hc, L.sh, L.pa, L.ht, L.top, L.hat, L.gl, L.so, L.in, L.hatC || ''].join('|');
-const unpackLook = s => { const a = String(s).split('|'); return { g: +a[0], sk: +a[1], hs: +a[2], hc: +a[3], sh: a[4], pa: a[5], ht: +a[6], top: a[7], hat: +a[8], gl: +a[9], so: a[10], in: a[11], hatC: a[12] || undefined }; };
+const packLook = L => [L.g, L.sk, L.hs, L.hc, L.sh, L.pa, L.ht, L.top, L.hat, L.gl, L.so, L.in, L.hatC || '', L.bd || 0].join('|');
+const unpackLook = s => { const a = String(s).split('|'); return { g: +a[0], sk: +a[1], hs: +a[2], hc: +a[3], sh: a[4], pa: a[5], ht: +a[6], top: a[7], hat: +a[8], gl: +a[9], so: a[10], in: a[11], hatC: a[12] || undefined, bd: +a[13] || 0 }; };
 function rebuildMe() { const old = mesh, L = ACC.a.look; me.color = L.sh; mesh = lookChar(L); if (old) { mesh.position.copy(old.position); mesh.rotation.y = old.rotation.y; mesh.visible = old.visible; scene.remove(old); } scene.add(mesh); }
 // ---------- karakter oluşturma (ilk hesapta) + kıyafet mağazası (Perlavista) ----------
 let STYLE = null;
@@ -2763,10 +2771,11 @@ function renderStyle() { const S = STYLE, L = S.L, cr = S.mode === 'create', sho
   if (shop && L.top === 'jacket') h += sw(SHIRTC, L.in, 'in', 'Ceketin içi');
   h += sw(PANTC, L.pa, 'pa', 'Pantolon') + sw(SHOEC, L.so, 'so', 'Ayakkabı');
   if (shop) h += opts([[0, 'Yok'], [1, 'Kep', 'hat:1'], [2, 'Bere', 'hat:2']], L.hat, 'hat', 'Şapka', true) + (L.hat ? sw(SHIRTC, L.hatC || '#1d1f24', 'hatC', 'Şapka rengi') : '') + opts([[0, 'Yok'], [1, 'Güneş gözlüğü', 'gl:1']], L.gl, 'gl', 'Gözlük', true);
+  if (cr || shop) h += opts(BODIES.map(([n, v]) => [v, n]), L.bd || 0, 'bd', 'Vücut');
   if (cr) h += `<div class="cs"><b>Boy</b><input type="range" id="crH" min="0.92" max="1.08" step="0.01" value="${L.ht}"></div>`;
   const [cost] = styleCost(S); h += `<div class="cf">${cr ? '<button class="btn" id="crOk">✔ Tamam, oyuna başla</button>' : `<button class="btn" id="crOk">${cost ? 'Satın al · ' + fmtTL(cost) : 'Kaydet'}</button><button class="btn ghost" id="crNo">Vazgeç</button><span class="mut">Paran: ${fmtTL(ECO.money)}</span>`}</div><p class="mut">Sürükle: karakteri döndür</p>`;
   $('crt').innerHTML = h;
-  $('crt').querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.k, v = b.dataset.v; L[k] = ['g', 'sk', 'hs', 'hat', 'gl'].includes(k) ? +v : k === 'hc' ? HAIR.indexOf(v) : v; if (k === 'g' && cr) L.hs = +v ? 1 : 0; previewStyle(); renderStyle(); });
+  $('crt').querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.k, v = b.dataset.v; L[k] = ['g', 'sk', 'hs', 'hat', 'gl', 'bd'].includes(k) ? +v : k === 'hc' ? HAIR.indexOf(v) : v; if (k === 'g' && cr) L.hs = +v ? 1 : 0; previewStyle(); renderStyle(); });
   const hs = $('crH'); if (hs) hs.oninput = () => { L.ht = +hs.value; previewStyle(); };
   $('crOk').onclick = e => { e.stopPropagation(); styleDone(true); }; const no = $('crNo'); if (no) no.onclick = e => { e.stopPropagation(); styleDone(false); }; }
 function previewStyle() { const old = mesh; mesh = lookChar(STYLE.L); mesh.position.copy(old.position); mesh.rotation.y = old.rotation.y; scene.remove(old); scene.add(mesh); }
