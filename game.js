@@ -639,7 +639,7 @@ async function buildWorld() {
   const npoi = buildPOIs(); indexSigns(); addShopPlaces(); console.log('vitrin', npoi, 'tabela', SIGNS.length);
   if (!/[?&]bos=0/.test(location.search)) fillEmpty();
   finishChunks();
-  streetFurniture();
+  streetFurniture(); try { buildTLights(); } catch (e) { console.warn('ışık', e); }
   buildTrees(); buildBuoys();
   buildMinimap();
 }
@@ -2167,6 +2167,52 @@ function drawCars() {
   DRVI.torso.count = DRVI.head.count = dn; DRVI.torso.instanceMatrix.needsUpdate = DRVI.head.instanceMatrix.needsUpdate = true; if (DRVI.torso.instanceColor) DRVI.torso.instanceColor.needsUpdate = true;
 }
 
+// ---------- TRAFİK IŞIKLARI ----------
+// büyük kavşaklarda (cadde/sokak, otoyol hariç) ışık; iki grup (kuzey-güney / doğu-batı gibi) sırayla yeşil. Saat herkes için aynı (Date.now) → online'da da aynı görünür
+const TL = { list: [], byNode: new Map(), G: 14, Y: 3, R: 1.5 }; TL.C = 2 * (TL.G + TL.Y + TL.R);
+function tlPhase(L, grp) { const t = ((Date.now() / 1000 + L.off) % TL.C + TL.C) % TL.C, h = TL.C / 2, u = grp ? (t + h) % TL.C : t; return u < TL.G ? 2 : u < TL.G + TL.Y ? 1 : 0; } // 2 yeşil, 1 sarı, 0 kırmızı
+function tlGroup(L, yaw) { return Math.abs(Math.cos(yaw - L.ax)) > 0.7071 ? 0 : 1; }
+function buildTLights() { if (!TG) buildTrafficGraph(); const OK = new Set(['primary', 'secondary', 'tertiary']), BAD = new Set(['trunk', 'motorway']), cand = [];
+  for (const [k, arr] of TG.nodes) { let n = 0, bad = false; const v = TG.ways[arr[0][0]].R[arr[0][1]];
+    for (const [wi, vi] of arr) { const w = TG.ways[wi]; if (BAD.has(w.cls)) bad = true; if (!OK.has(w.cls)) continue; if (w.R[vi - 1]) n++; if (w.R[vi + 1]) n++; }
+    if (!bad && n >= 3) cand.push({ k, x: v[0], z: v[1], arr, n }); }
+  // birbirine yakın düğümleri (çift yönlü yollar) tek kavşak say
+  cand.sort((a, b) => b.n - a.n); const used = new Set(), MAXL = LOW ? 110 : 240;
+  for (const c of cand) { if (used.has(c.k)) continue; const mem = cand.filter(o => !used.has(o.k) && (o.x - c.x) ** 2 + (o.z - c.z) ** 2 < 24 * 24); if (TL.list.some(L => (L.x - c.x) ** 2 + (L.z - c.z) ** 2 < 70 * 70)) { for (const o of mem) used.add(o.k); continue; }
+    for (const o of mem) used.add(o.k); let x = 0, z = 0; for (const o of mem) { x += o.x; z += o.z; } x /= mem.length; z /= mem.length;
+    const L = { x, z, ax: 0, off: hash(x | 0, z | 0) * TL.C, poles: [], keys: new Set(mem.map(o => o.k)) }; let best = 0;
+    for (const o of mem) for (const [wi, vi] of o.arr) { const w = TG.ways[wi]; if (!OK.has(w.cls)) continue; for (const d of [-1, 1]) { const nv = w.R[vi + d]; if (!nv || L.keys.has(tKey(nv))) continue;
+      if (w.ow && w.ow !== -d) continue; // tek yön: sadece kavşağa gelen yön
+      const ux = nv[0] - o.x, uz = nv[1] - o.z, ul = Math.hypot(ux, uz) || 1, ex = ux / ul, ez = uz / ul; if (w.hw > best) { best = w.hw; L.ax = Math.atan2(-ex, -ez); }
+      const px = o.x + ex * 5 + ez * (w.hw + 0.9), pz = o.z + ez * 5 - ex * (w.hw + 0.9); if (blocked(px, pz) || insideBuilding(px, pz) || L.poles.some(q => (q[0] - px) ** 2 + (q[1] - pz) ** 2 < 9)) continue; L.poles.push([px, pz, Math.atan2(ex, ez), -1]); } }
+    if (L.poles.length < 2) continue; for (const q of L.poles) q[3] = tlGroup(L, q[2] + Math.PI); TL.list.push(L); for (const k of L.keys) TL.byNode.set(k, L); if (TL.list.length >= MAXL) break; }
+  const N = TL.list.reduce((a, L) => a + L.poles.length, 0); if (!N) return;
+  const pole = mergeColored([[new THREE.CylinderGeometry(0.08, 0.1, 3.4, 8), '#3d4146', M4(0, 1.7, 0)], [new THREE.BoxGeometry(0.4, 1.1, 0.3), '#1f2225', M4(0, 3.85, 0)], [new THREE.BoxGeometry(0.46, 1.16, 0.04), '#f2c200', M4(0, 3.85, -0.17)],
+    ...[4.2, 3.85, 3.5].map(y => [new THREE.BoxGeometry(0.3, 0.05, 0.16), '#111', M4(0, y + 0.16, 0.22)]), [new THREE.CylinderGeometry(0.16, 0.2, 0.3, 8), '#3d4146', M4(0, 0.15, 0)]]);
+  const im = new THREE.InstancedMesh(pole, MAT({ vertexColors: true, rough: 0.6, metal: 0.3 }), N); im.castShadow = SHADOWS; const lg = new THREE.CircleGeometry(0.12, 14); lg.translate(0, 0, 0.152);
+  TL.lens = [4.2, 3.85, 3.5].map(y => { const g = lg.clone(); g.translate(0, y, 0); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false }), N); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); return m; });
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(); let i = 0;
+  for (const L of TL.list) for (const P of L.poles) { q.setFromAxisAngle(Y, P[2]); m4.compose(p.set(P[0], 0, P[1]), q, one); im.setMatrixAt(i, m4); for (const m of TL.lens) m.setMatrixAt(i, m4); addSeg(P[0] - 0.12, P[1], P[0] + 0.12, P[1]); P[4] = i++; }
+  scene.add(im, ...TL.lens); TL.pole = im; console.log('trafik ışığı', TL.list.length, 'direk', N); stepTLights(true); }
+const TLC = [[0.07, 0.015, 0.01], [1.6, 0.08, 0.04]], TLY = [[0.07, 0.05, 0.01], [1.6, 0.85, 0.02]], TLG = [[0.01, 0.06, 0.03], [0.1, 1.5, 0.45]];
+function stepTLights(force) { if (!TL.lens) return; const now = Date.now(); if (!force && now - (TL.last || 0) < 250) return; TL.last = now; const [r, y, g] = TL.lens, ca = [r.instanceColor.array, y.instanceColor.array, g.instanceColor.array];
+  for (const L of TL.list) { const ph = [tlPhase(L, 0), tlPhase(L, 1)]; for (const P of L.poles) { const s = ph[P[3]], i = P[4] * 3; ca[0].set(TLC[s === 0 ? 1 : 0], i); ca[1].set(TLY[s === 1 ? 1 : 0], i); ca[2].set(TLG[s === 2 ? 1 : 0], i); } }
+  for (const m of TL.lens) m.instanceColor.needsUpdate = true;
+  // kırmızıda geçen oyuncu
+  const c = me.car; if (c && Math.abs(c.v) > 7) { for (const L of TL.list) { const dx = c.x - L.x, dz = c.z - L.z; if (dx * dx + dz * dz > 400) continue; const gp = tlGroup(L, c.yaw), was = L.redIn; if (tlPhase(L, gp) === 0 && dx * dx + dz * dz < 64 && !was && (TL.redT || 0) < now) { TL.redT = now + 15000; toast('🚦 Kırmızı ışıkta geçtin!', 1800); } } } }
+// trafik arabası: önündeki düğüm kırmızı ışıklı kavşaksa dur
+function tlStop(c) { const w = TG.ways[c.w], end = w.R[c.i + c.dir], st = w.R[c.i]; if (!end) return 99; const L = TL.byNode.get(tKey(end)); if (!L || TL.byNode.get(tKey(st)) === L) return 99;
+  const rem = c.L - c.s; if (rem > 45) return 99; const ph = tlPhase(L, tlGroup(L, c.yaw)); if (ph === 2) return 99; if (ph === 1 && rem < Math.max(6, c.v * 1.3)) return 99; return Math.max(0, rem - 3.5); }
+// ---------- KORNA ----------
+const HORN = { on: false, snd: new Map() };
+function hornSound(c, on) { const S = HORN.snd.get(c); if (!on) { if (S) { const t = AC.currentTime; S.g.gain.setTargetAtTime(0, t, 0.03); setTimeout(() => { try { S.o1.stop(); S.o2.stop(); } catch (e) {} }, 200); HORN.snd.delete(c); } return; }
+  if (S) return; const ac = audio(); if (!ac) return; const g = ac.createGain(), f = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), big = ['minibus', 'proace', 'pickup', 'suv', 'xc90'].includes(c.ty), moto = CAR_SPECS[c.ty]?.moto;
+  o1.type = o2.type = 'sawtooth'; o1.frequency.value = moto ? 520 : big ? 330 : 410; o2.frequency.value = moto ? 640 : big ? 415 : 510; f.type = 'lowpass'; f.frequency.value = 1900; f.Q.value = 2;
+  const d = c === me.car ? 0 : Math.hypot(c.x - me.x, c.z - me.z), vol = 0.11 / (1 + d / 18); o1.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); g.gain.value = 0; g.gain.setTargetAtTime(vol, ac.currentTime, 0.015); o1.start(); o2.start(); HORN.snd.set(c, { o1, o2, g }); }
+function setHorn(on) { const c = me.car; if (!c) on = false; if (HORN.on === on) return; HORN.on = on; const tc = HORN.car; HORN.car = on ? c : null; if (on) { hornSound(c, true); hornScare(c); } else if (tc) hornSound(tc, false); if (tc || c) sendCE(on ? c : tc, 'hn', { on: on ? 1 : 0 }); }
+function hornScare(c) { if (net.mode === 'client') return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+  for (const q of peds) { if (q.st !== 'walk') continue; const dx = q.x - c.x, dz = q.z - c.z, f = dx * fx + dz * fz; if (f > 0 && f < 16 && Math.abs(dx * fz - dz * fx) < 4) { q.flinch = 0.3; q.st = 'flee'; q.t = 0; q.fx = c.x; q.fz = c.z; } } }
+
 // ---------- trafik: yol ağında sağdan giden, öndekine göre yavaşlayan arabalar (her oyuncuda yerel) ----------
 const traffic = []; const TRAF_N = LOW ? 10 : 24, TRAF_MAX = LOW ? 26 : 44; let TG = null;
 // online: trafik ve yayaları sadece host yönetir, herkes aynısını görür. Host tüm oyuncuların çevresini doldurur.
@@ -2233,6 +2279,7 @@ function stepTraffic(dt) {
     let free = 40; const chk = (ox, oz, rw) => { const dx = ox - c.x, dz = oz - c.z, f = dx * fx + dz * fz; if (f < 0.5 || f > 40) return; const lat = Math.abs(dx * fz - dz * fx); if (lat < rw) free = Math.min(free, f); };
     if (c.ghost <= 0) { for (const o of traffic) if (o !== c && o.vis) chk(o.x, o.z, 2.0); for (const o of cars) if (o && (o.vis || o.driver)) chk(o.x, o.z, 2.0); if (!me.car && !me.dead) chk(px, pz, 1.6);
       for (const o of Object.values(net.others)) chk(o.x, o.z, 1.6); } else c.ghost -= dt;
+    if (TL.list.length) { const sd = tlStop(c); if (sd < 99) free = Math.min(free, sd + 7); }
     const vt = free < 7 ? 0 : Math.min(w.sp, CAR_SPECS[c.ty].vmax * 0.5, (free - 7) * 0.9);
     c.v += Math.max(-9 * dt, Math.min(3 * dt, vt - c.v)); if (c.v < 0) c.v = 0;
     if (c.v < 0.3 && vt < 0.3) { c.stuck += dt; if (c.stuck > 7) { c.ghost = 2.5; c.stuck = 0; } } else c.stuck = 0;
@@ -2270,10 +2317,10 @@ addEventListener('keydown', e => {
   if (SHOW) { keys[e.code] = false; if (e.code === 'ArrowLeft' || e.code === 'KeyA') showNav(-1); if (e.code === 'ArrowRight' || e.code === 'KeyD') showNav(1); if (e.code === 'Enter') { if (SHOW.kind === 'galeri') showBuy(); else showApply(); } return; }
   if (uiBlock()) { keys[e.code] = false; if (e.code === 'KeyB') bizKey(); if (BUILD && e.code === 'KeyR') { BUILD.r = (BUILD.r + 1) % 4; updGhost(); } return; }
   if (e.code === 'KeyT' || e.code === 'Enter' || e.code === 'NumpadEnter') { keys[e.code] = false; e.preventDefault(); chatOpen(); return; }
-  if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyH') toggleLights(); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage();
+  if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyH') toggleLights(); if ((e.code === 'KeyQ' || e.code === 'KeyN') && me.car) setHorn(true); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage();
   if (e.code === 'Space') input.jump = true;
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyQ' || e.code === 'KeyN') setHorn(false); });
 canvas.addEventListener('click', () => { if (!IS_TOUCH && started && !paused && !uiBlock() && $('bigmap').classList.contains('hidden')) canvas.requestPointerLock?.(); });
 // ---------- duraklatma / oyundan ayrılma menüsü ----------
 let paused = false;
@@ -2307,7 +2354,7 @@ let stickId = null, stickC = null, lookId = null, lookP = null;
 function setupTouch() {
   $('touch').classList.remove('hidden'); $('help').classList.add('hidden');
   const hold = (id, k) => { const el = $(id); const on = e => { e.preventDefault(); input[k] = 1; el.classList.add('on'); }, off = e => { input[k] = 0; el.classList.remove('on'); }; el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
-  hold('tGas', 'gas'); hold('tBrake', 'brake'); hold('tHb', 'hb'); hold('tNos', 'nos'); $('tLight').addEventListener('pointerdown', e => { e.preventDefault(); toggleLights(); });
+  hold('tGas', 'gas'); hold('tBrake', 'brake'); hold('tHb', 'hb'); hold('tNos', 'nos'); $('tLight').addEventListener('pointerdown', e => { e.preventDefault(); toggleLights(); }); { const hb = $('tHorn'); if (hb) { hb.addEventListener('pointerdown', e => { e.preventDefault(); setHorn(true); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) hb.addEventListener(ev, () => setHorn(false)); } }
   const st = $('stick'), knob = st.querySelector('i');
   st.addEventListener('pointerdown', e => { stickId = e.pointerId; const r = st.getBoundingClientRect(); stickC = [r.left + r.width / 2, r.top + r.height / 2]; st.setPointerCapture(e.pointerId); moveStick(e); });
   const moveStick = e => { if (e.pointerId !== stickId) return; let dx = e.clientX - stickC[0], dy = e.clientY - stickC[1]; const d = Math.hypot(dx, dy), mx = 55; if (d > mx) { dx *= mx / d; dy *= mx / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; input.mx = dx / mx; input.mz = dy / mx; };
@@ -2729,6 +2776,7 @@ function applyCE(m) { if (m.o === net.myId) return; if (m.t === 'lk') { const L 
   const c = m.tr ? traffic[m.i] : cars[m.i]; if (!c) return;
   if (m.k === 'd') damageCar(c, Math.min(200, +m.v || 0), false); else if (m.k === 'tb') burstTyre(c, m.q & 3, false); else if (m.k === 'dn' && Array.isArray(m.p)) addDent(c, m.p.map(Number));
   else if (m.k === 'fr') { if (c !== me.car) { c.fr = +m.f || 0; c.frv = +m.w || 0; c.flipBack = !!m.b; } } else if (m.k === 'snk') { c.sinking = true; c.sinkY = c.sinkY || 0; }
+  else if (m.k === 'hn') hornSound(c, !!m.on && Math.hypot(c.x - me.x, c.z - me.z) < 250);
   else if (m.k === 'fix') { c.hp = CAR_HP; c.dn = null; c.tb = 0; c.gb = 0; c.burn = 0; } }
 // sanayide tamir
 function carDamaged(c) { return c && (carHp(c) < CAR_HP || c.tb || (c.dn && c.dn.length) || c.gb); }
@@ -4184,7 +4232,7 @@ function loop(now) { if (window.__top) return;
   if (started && !paused) stepNeeds(dt);
   if (SCR && (!me.car || paused || me.dead)) screech(0);
   mesh.position.set(me.x, me.y, me.z); animChar(mesh, me.phase, me.moving ? (me.moving > 5 ? 0.95 : 0.6) : 0, dt, me.y > groundH(me.x, me.z) + 0.08); if (me.dead) fallPose(mesh, true); if (STEAL?.pose) workPose(mesh, STEAL.t, 1.6); if (NEED.eatT > 0 && !me.car) eatPose(mesh, performance.now() / 1000);
-  updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepCarFx(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); if (BLOOM) BLOOM.enabled = !INT; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
+  updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepCarFx(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); if (BLOOM) BLOOM.enabled = !INT; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
   visT -= dt; if (visT <= 0) { visT = 0.5; updateChunks(me.x, me.z); updateDetail(me.x, me.z); updateTreeVis(me.x, me.z); updateLampVis(me.x, me.z); updateGroundVis(me.x, me.z); updateCarVis(me.x, me.z); updatePeds(me.x, me.z); updateLandmarkVis(me.x, me.z); updateSigns(me.x, me.z); updateBizVis(me.x, me.z); for (const s of labels) { const d2 = (s.position.x - me.x) ** 2 + (s.position.z - me.z) ** 2; s.visible = d2 < 320 * 320 && d2 > 45 * 45; }
     const a = areaName(); if (a && a !== lastArea) { lastArea = a; $('area').textContent = a; $('area').style.opacity = 1; areaT = 3; } }
   areaT -= dt; if (areaT < 0) $('area').style.opacity = 0;
@@ -4463,4 +4511,4 @@ if (!NO_RTC) setTimeout(lobbyView, 300);
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { THREE_B: THREE.Box3, FUELS, openFuel, stepFuel, tankL, SHOPS, SHOP_DEF, needs, NEED, enterShop, openShopMenu, consume, stepNeeds, exitInt, placeTarget, getMeHp: () => me.hp, FILLS, JOB: () => JOB, TERR, terrH, startSteal, getSteal: () => STEAL, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { THREE_B: THREE.Box3, TL, tlPhase, tlGroup, tlStop, setHorn, HORN, stepTLights, FUELS, openFuel, stepFuel, tankL, SHOPS, SHOP_DEF, needs, NEED, enterShop, openShopMenu, consume, stepNeeds, exitInt, placeTarget, getMeHp: () => me.hp, FILLS, JOB: () => JOB, TERR, terrH, startSteal, getSteal: () => STEAL, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
