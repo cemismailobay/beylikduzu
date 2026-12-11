@@ -1578,6 +1578,7 @@ function makeChar(shirt, skin = SKIN[0], opts = {}) {
   g.userData.o = Object.assign({}, o, { shirt, skin, sleeve: o.sleeve ?? (o.top === 'tee' ? 1 : 2), legs: o.legs ?? 2 });
   // performans: her eklemdeki parçaları tek ağa birleştir (karakter başına ~35 yerine 11 çizim)
   for (const [k, pv] of [['b', body], ['c', chest], ['h', head], ...Object.entries(limbs)]) mergePivot(pv, k);
+  addFace(g.userData, head, skin, o.hair);
   { const sc = (pv, x, z) => { const m = pv.children.find(c => c.isMesh); if (m) m.scale.set(x, 1, z); }; sc(chest, B[0], B[1]); sc(body, B[4], B[4]);
     for (const k of ['L', 'R']) { sc(limbs['a' + k], B[2], B[2]); sc(limbs['e' + k], Math.sqrt(B[2]), Math.sqrt(B[2])); sc(limbs['l' + k], B[3], B[3]); sc(limbs['k' + k], Math.sqrt(B[3]), Math.sqrt(B[3])); } }
   animChar(g, 0, 0); if (RIG.on) { if (RIG.ready) upgradeChar(g); else RIG.pend.push(g); } return g;
@@ -1590,6 +1591,22 @@ function mergePivot(pv, key) { const ms = pv.children.filter(c => c.isMesh); if 
 // rastgele ama tekrarlanabilir görünüş (NPC / diğer oyuncular)
 function charLook(seedv) { const h = k => hash(seedv | 0, k * 7919); const female = h(1) < 0.45;
   return { pants: PANTS[Math.floor(h(2) * PANTS.length)], hair: HAIR[Math.floor(h(3) * HAIR.length)], hairStyle: female ? (h(4) < 0.25 ? 3 : h(4) < 0.4 ? 5 : 1) : (h(4) < 0.1 ? 2 : h(4) < 0.28 ? 4 : 0), female, body: [0, 1, 1, 1, 2, 3, 3, 4][Math.floor(h(11) * 8)], height: female ? 0.94 + h(5) * 0.06 : 0.98 + h(5) * 0.08, beard: !female && h(6) < 0.3, legs: h(7) < 0.15 ? 1 : 2, top: h(12) < 0.5 ? 'tee' : h(12) < 0.65 ? 'hoodie' : h(12) < 0.85 ? 'shirt' : 'jacket', inner: ['#f2f2f2', '#212121', '#90a4ae'][Math.floor(h(13) * 3)], seed: seedv, sleeve: h(12) < 0.5 && h(8) >= 0.35 ? 1 : 2, shoe: ['#1d1d1f', '#f2f2f2', '#6d4c41', '#37474f'][Math.floor(h(9) * 4)] }; }
+// ---------- yüz: göz kırpma + konuşurken ağız (ayrı, çoğu zaman gizli küçük ağlar → ek çizim maliyeti yok) ----------
+const FACEG = new Map(); let FACE_MO = null;
+function addFace(U, head, skin, hair) { const k = skin + hair; let lid = FACEG.get(k);
+  if (!lid) { const sg = new THREE.SphereGeometry(0.022, 10, 6); sg.scale(0.95, 0.85, 0.85); const ls = boxG(0.044, 0.0035, 0.004);
+    lid = mergeColored([[sg, skin, M4(-0.04, 0.018, 0.106)], [sg, skin, M4(0.04, 0.018, 0.106)], [ls, shade(hair, -0.2), M4(-0.04, 0.012, 0.1255)], [ls, shade(hair, -0.2), M4(0.04, 0.012, 0.1255)]]); FACEG.set(k, lid); }
+  if (!FACE_MO) FACE_MO = mergeColored([[boxG(0.032, 0.018, 0.01), '#2a0d0b', M4(0, 0, 0)], [boxG(0.026, 0.004, 0.004), '#eeeeee', M4(0, 0.0065, 0.004)]]);
+  const L = new THREE.Mesh(lid, CHM), Mo = new THREE.Mesh(FACE_MO, CHM); Mo.position.set(0, -0.058, 0.109); L.visible = Mo.visible = false; head.add(L, Mo);
+  U.face = { lid: L, mo: Mo, bk: 1 + Math.random() * 4 }; U.talk = 0; }
+function stepFace(U, dt, t) { const F = U.face; if (!F) return; F.bk -= dt;
+  if (F.bk < 0) F.bk = Math.random() < 0.15 ? 0.32 : 2 + Math.random() * 4.5; /* bazen çift kırpma */
+  const shut = U.eyesShut || F.bk < 0.13; if (F.lid.visible !== shut) F.lid.visible = shut;
+  if (U.talk > 0) { U.talk -= dt; F.mo.visible = U.talk > 0; F.mo.scale.y = 0.3 + 0.7 * Math.abs(Math.sin(t * 13) * Math.sin(t * 4.7 + 1)); U.head.rotation.x += Math.sin(t * 5.5) * 0.035; U.head.rotation.z = Math.sin(t * 3.1) * 0.03; }
+  else if (F.mo.visible) F.mo.visible = false; }
+function talk(ch, sec) { if (ch?.userData) ch.userData.talk = Math.max(ch.userData.talk || 0, sec); }
+const charOf = id => id === net.myId ? mesh : net.others[id]?.mesh;
+function stepKeeper(dt) { const k = INT?.keeper; if (k) animChar(k, 0, 0, dt); }
 // PUBG tarzı ama biraz daha hızlı, yumuşak geçişli yürüme/koşma/durma/havada animasyonu
 function animChar(g, phase, amt, dt = 0.016, air = false) {
   const U = g.userData, L = U.limbs; U.t += dt; const k = Math.min(1, dt * 9);
@@ -1618,7 +1635,7 @@ function animChar(g, phase, amt, dt = 0.016, air = false) {
     L.aL.rotation.set(-(tt % 6.283) * sw + Math.sin(t * 2) * 0.4 * (1 - sw), 0, -0.25 - 0.5 * (1 - sw)); L.aR.rotation.set(-((tt + 3.14) % 6.283) * sw - Math.sin(t * 2) * 0.4 * (1 - sw), 0, 0.25 + 0.5 * (1 - sw));
     L.eL.rotation.x = -0.3; L.eR.rotation.x = -0.3; const fl = Math.sin(t * 9) * 0.3 * sw + Math.sin(t * 2) * 0.3 * (1 - sw);
     L.lL.rotation.set(fl - 0.1 * (1 - sw), 0, -0.05); L.lR.rotation.set(-fl - 0.1 * (1 - sw), 0, 0.05); L.kL.rotation.x = 0.15 + 0.25 * (1 - sw); L.kR.rotation.x = 0.15 + 0.25 * (1 - sw); }
-  if (U.rig) rigAnim(g, amt, air);
+  stepFace(U, dt, t); if (U.rig) rigAnim(g, amt, air);
 }
 // ---------- GERÇEKÇİ KARAKTERLER (Quaternius Universal Base Characters + Universal Animation Library, CC0) ----------
 // Eski parçalı karakter görünmez bir "iskelet vekili" olarak kalır (oturma, düşme, nişan gibi tüm pozlar onu oynatır);
@@ -2236,7 +2253,7 @@ function hornSound(c, on) { const S = HORN.snd.get(c); if (!on) { if (S) { const
   const d = c === me.car ? 0 : Math.hypot(c.x - me.x, c.z - me.z), vol = 0.11 / (1 + d / 18); o1.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); g.gain.value = 0; g.gain.setTargetAtTime(vol, ac.currentTime, 0.015); o1.start(); o2.start(); HORN.snd.set(c, { o1, o2, g }); }
 function setHorn(on) { const c = me.car; if (!c) on = false; if (HORN.on === on) return; HORN.on = on; const tc = HORN.car; HORN.car = on ? c : null; if (on) { hornSound(c, true); hornScare(c); } else if (tc) hornSound(tc, false); if (tc || c) sendCE(on ? c : tc, 'hn', { on: on ? 1 : 0 }); }
 function hornScare(c) { if (net.mode === 'client') return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-  for (const q of peds) { if (q.st !== 'walk') continue; const dx = q.x - c.x, dz = q.z - c.z, f = dx * fx + dz * fz; if (f > 0 && f < 16 && Math.abs(dx * fz - dz * fx) < 4) { q.flinch = 0.3; q.st = 'flee'; q.t = 0; q.fx = c.x; q.fz = c.z; } } }
+  for (const q of peds) { if (q.st !== 'walk') continue; const dx = q.x - c.x, dz = q.z - c.z, f = dx * fx + dz * fz; if (f > 0 && f < 16 && Math.abs(dx * fz - dz * fx) < 4) { q.flinch = 0.3; q.st = 'flee'; q.t = 0; talk(q.ch, 1.3); q.fx = c.x; q.fz = c.z; } } }
 
 // ---------- trafik: yol ağında sağdan giden, öndekine göre yavaşlayan arabalar (her oyuncuda yerel) ----------
 const traffic = []; const TRAF_N = LOW ? 10 : 24, TRAF_MAX = LOW ? 26 : 44; let TG = null;
@@ -3193,7 +3210,7 @@ function shopInt(kind) { const id = 'shop_' + kind; if (INTS[id]) return INTS[id
   return I; }
 function enterShop(S) { if (me.car) { toast('Önce araçtan in'); return; } const I = shopInt(S.kind); CUR_SHOP = S; I.x = S.x - S.nx * 30; I.z = S.z - S.nz * 30; I.g.position.set(I.x, 400, I.z); I.out = [S.x + S.nx * 0.4, S.z + S.nz * 0.4]; I.outYaw = Math.atan2(-S.nx, -S.nz) + Math.PI;
   I.welcome = SHOP_DEF[S.kind].ic + ' ' + S.name; enterInt(I.id); }
-function openShopMenu(kind) { const D = SHOP_DEF[kind]; if (kind === 'berber') { openStyle('berber'); return; } const N = needs();
+function openShopMenu(kind) { const D = SHOP_DEF[kind]; talk(INT?.keeper, 1.6); if (kind === 'berber') { openStyle('berber'); return; } const N = needs();
   openUI(`<p class="bi">${CUR_SHOP?.name || D.ad}<br><span class="mut">🍔 Açlık ${Math.round(N.f)} · ⚡ Enerji ${Math.round(N.e)} · ❤️ Can ${me.hp}</span></p><div class="list">${D.items.map((it, i) => `<div class="row"><div><b>${it[0]}</b><span>${[it[2].f && '🍔 +' + it[2].f, it[2].e && '⚡ +' + it[2].e, it[2].h && '❤️ +' + it[2].h, it[2].sleep && '⚡ enerji dolar, ❤️ +30'].filter(Boolean).join(' · ')}</span></div><button class="btn" data-si="${i}">${fmtTL(it[1])}</button></div>`).join('')}</div><p class="mut">Paran: ${fmtTL(ECO.money)}</p>`, D.ic + ' ' + D.ad);
   onClicks({ '[data-si]': d => { if (consume(D.items[+d.si]) && !D.items[+d.si][2].sleep) openShopMenu(kind); } }); }
 function addShopPlaces() { for (const S of SHOPS) PLACES.push({ x: S.x, z: S.z, r: 2.4, t: SHOP_DEF[S.kind].ic + ' ' + S.name + ' · gir', use: () => enterShop(S) }); }
@@ -3445,7 +3462,7 @@ function chatShow(id, name, txt) { txt = String(txt || '').slice(0, 100); if (!t
   const b = document.createElement('b'); b.textContent = (name || '?') + ': '; if (id === net.myId) b.style.color = '#80d8ff'; l.append(b, document.createTextNode(txt)); log.appendChild(l);
   while (log.children.length > 8) log.firstChild.remove(); setTimeout(() => l.classList.add('old'), 12000);
   let B = CHAT.bubs.get(id); if (!B) { const d = document.createElement('div'); d.className = 'cbub'; $('hud').appendChild(d); B = { d }; CHAT.bubs.set(id, B); }
-  B.d.textContent = txt; B.t = 5 + txt.length * 0.06; if (id !== net.myId && chatPos(id)) beep(); }
+  B.d.textContent = txt; B.t = 5 + txt.length * 0.06; talk(charOf(id), Math.min(4.5, 0.7 + txt.length * 0.07)); if (id !== net.myId && chatPos(id)) beep(); }
 // konuşanın balon noktası: yürürken kafasının üstü, arabadaysa arabanın tavanının üstü
 function chatPos(id) { let x, y, z; const inC = c => { x = c.x; z = c.z; y = (c.gy || 0) + (CAR_SPECS[c.ty]?.h || 1.5) + 0.75; };
   if (id === net.myId) { const v = me.car || me.ride; if (v) inC(v); else { if (fps || gun.scoped) return null; x = me.x; y = me.y + 2.45; z = me.z; } }
@@ -3505,7 +3522,7 @@ function showGun(ch, w) { if (!ch.userData.guns) attachGuns(ch); if (ch.userData
 function aimPose(ch, w, pitch = 0) { if (!w) return; rigPx(ch, true); const L = ch.userData.limbs; const c = ch.userData.chest; c.rotation.x = -pitch * 0.55; c.rotation.y = 0;
   if (w === 3) { L.aL.rotation.set(-1.45, 0, 0.25); L.eL.rotation.x = -0.05; L.aR.rotation.set(-1.4, 0, -0.45); L.eR.rotation.x = -0.15; }
   else { L.aL.rotation.set(-0.95, 0, -0.05); L.eL.rotation.x = -0.9; L.aR.rotation.set(-1.35, 0, -0.55); L.eR.rotation.x = -0.35; } }
-function fallPose(ch, dead) { if (dead) rigPx(ch); ch.userData.body.rotation.x = dead ? -1.45 : 0; if (dead) ch.userData.body.position.y = 0.25; }
+function fallPose(ch, dead) { ch.userData.eyesShut = !!dead; if (ch.userData.face) ch.userData.face.lid.visible = !!dead; if (dead) rigPx(ch); ch.userData.body.rotation.x = dead ? -1.45 : 0; if (dead) ch.userData.body.position.y = 0.25; }
 // FPS görünüm modeli (kameraya bağlı silah + eller)
 scene.add(camera); const view = new THREE.Group(); camera.add(view); const VM = {};
 // iki kol: omuz (ekran dışı) -> dirsek (IK) -> el; eldiven + kol yeni
@@ -4360,7 +4377,7 @@ function loop(now) { if (window.__top) return;
   if (started && !paused) stepNeeds(dt);
   if (SCR && (!me.car || paused || me.dead)) screech(0);
   mesh.position.set(me.x, me.y, me.z); animChar(mesh, me.phase, me.moving ? (me.moving > 5 ? 0.95 : 0.6) : 0, dt, me.y > groundH(me.x, me.z) + 0.08); if (me.dead) fallPose(mesh, true); if (STEAL?.pose) workPose(mesh, STEAL.t, 1.6); if (NEED.eatT > 0 && !me.car) eatPose(mesh, performance.now() / 1000);
-  updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepCarFx(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); if (BLOOM) BLOOM.enabled = !INT; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); stepProg(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
+  updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepCarFx(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); if (BLOOM) BLOOM.enabled = !INT; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); stepProg(dt); stepKeeper(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
   visT -= dt; if (visT <= 0) { visT = 0.5; updateChunks(me.x, me.z); updateDetail(me.x, me.z); updateTreeVis(me.x, me.z); updateLampVis(me.x, me.z); updateGroundVis(me.x, me.z); updateCarVis(me.x, me.z); updatePeds(me.x, me.z); updateLandmarkVis(me.x, me.z); updateSigns(me.x, me.z); updateBizVis(me.x, me.z); for (const s of labels) { const d2 = (s.position.x - me.x) ** 2 + (s.position.z - me.z) ** 2; s.visible = d2 < 320 * 320 && d2 > 45 * 45; }
     const a = areaName(); if (a && a !== lastArea) { lastArea = a; $('area').textContent = a; $('area').style.opacity = 1; areaT = 3; } }
   areaT -= dt; if (areaT < 0) $('area').style.opacity = 0;
@@ -4639,4 +4656,4 @@ if (!NO_RTC) setTimeout(lobbyView, 300);
 if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
 const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
 requestAnimationFrame(loop);
-window.__game = { THREE_B: THREE.Box3, addXP, stat, openProfile, lvOf, ACH, lbRows, checkAch, HOUSES, enterHome, offerHome, homeMenu, homeFridge, respawn, usedOffers, buyUsed, sellCar, carValue, chopCar, chopValue, THREE_MB: THREE.MeshBasicMaterial, modDims, getMODI: () => MODI, openShow, getSHOW: () => SHOW, renderShow, showCar, spawnOwned, cleanMods, TL, tlPhase, tlGroup, tlStop, setHorn, HORN, stepTLights, FUELS, openFuel, stepFuel, tankL, SHOPS, SHOP_DEF, needs, NEED, enterShop, openShopMenu, consume, stepNeeds, exitInt, placeTarget, getMeHp: () => me.hp, FILLS, JOB: () => JOB, TERR, terrH, startSteal, getSteal: () => STEAL, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { THREE_B: THREE.Box3, THREE, talk, get mesh() { return mesh; }, addXP, stat, openProfile, lvOf, ACH, lbRows, checkAch, HOUSES, enterHome, offerHome, homeMenu, homeFridge, respawn, usedOffers, buyUsed, sellCar, carValue, chopCar, chopValue, THREE_MB: THREE.MeshBasicMaterial, modDims, getMODI: () => MODI, openShow, getSHOW: () => SHOW, renderShow, showCar, spawnOwned, cleanMods, TL, tlPhase, tlGroup, tlStop, setHorn, HORN, stepTLights, FUELS, openFuel, stepFuel, tankL, SHOPS, SHOP_DEF, needs, NEED, enterShop, openShopMenu, consume, stepNeeds, exitInt, placeTarget, getMeHp: () => me.hp, FILLS, JOB: () => JOB, TERR, terrH, startSteal, getSteal: () => STEAL, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
