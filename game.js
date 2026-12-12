@@ -516,8 +516,9 @@ const WALL_COLS = ['#efe6d6', '#e3d2b4', '#f3efe8', '#dcc6a6', '#c9c3b9', '#ecc9
 const ROOF_COLS = ['#8c8c8c', '#9a9690', '#7d7a76', '#a29b92', '#6f6c69'];
 const TILE_ROOF = ['#a5513b', '#9a4a36', '#b35e43'];
 // tek yönlü (bölünmüş yol) şeritleri: OSM'de her yön ayrı çizilmiş, tam genişlikle üst üste biniyordu
+const RN_RANK_W = { motorway: 7.5, trunk: 7.5, primary: 6.5, secondary: 6, tertiary: 5.5, minor: 4.5, service: 3.6 }; // rampa genişlikleri
 const OWW = { motorway: 12, trunk: 12, primary: 8, secondary: 7, tertiary: 6.5, minor: 4.5, service: 3.6, busway: 4 };
-const roadSpec = (cls, f = 0) => { const r = ROAD[cls] || [5, '#555', 0]; return (f & 6) && OWW[cls] ? [OWW[cls], r[1], r[2]] : r; };
+const roadSpec = (cls, f = 0) => { const r = ROAD[cls] || [5, '#555', 0]; if (f & 8) return [RN_RANK_W[cls] || 6.5, r[1], 0]; /* bağlantı yolu (rampa): dar, kaldırımsız */ return (f & 6) && OWW[cls] ? [OWW[cls], r[1], r[2]] : r; };
 const ROAD_Y = { foot: 0.09, path: 0.09, track: 0.09, pier: 0.1, service: 0.12, minor_construction: 0.12, minor: 0.12, tertiary: 0.14, secondary: 0.14, primary: 0.16, trunk: 0.16, motorway: 0.16, busway: 0.185 };
 const LM = {}; // landmark xz
 
@@ -559,15 +560,15 @@ function resample(R, E, step) { const P = [R[0]], Q = [E ? E[0] : 0]; for (let i
 
 function rnBuild() {
   const W = [];
-  for (const cls of RN_VEH) for (const [f, e] of (MAP.r[cls] || [])) { let R = dec(e); R = R.filter((v, i) => !i || Math.hypot(v[0] - R[i - 1][0], v[1] - R[i - 1][1]) > 0.05); if (R.length < 2) continue;
-    const [w, , side] = roadSpec(cls, f); W.push({ cls, f, R, w, hw: w / 2, side: !!side, ow: f & 2 ? 1 : f & 4 ? -1 : 0, br: f & 1, y: cls === 'busway' ? 0.17 : 0.15 }); }
+  for (const cls of RN_VEH) for (const [f, e, ni, sp] of (MAP.r[cls] || [])) { const nm = ni >= 0 && MAP.rn ? MAP.rn[ni] : null; let R = dec(e); R = R.filter((v, i) => !i || Math.hypot(v[0] - R[i - 1][0], v[1] - R[i - 1][1]) > 0.05); if (R.length < 2) continue;
+    const [w, , side] = roadSpec(cls, f); W.push({ cls, f, R, w, hw: w / 2, side: !!side, ow: f & 2 ? 1 : f & 4 ? -1 : 0, br: f & 1, nm, sp: sp || 0, y: cls === 'busway' ? 0.17 : 0.15 }); }
   for (const w of W) if (w.ow === -1) { w.R.reverse(); w.ow = 1; } // ters yönlü tek yön: hep çizim yönünde akış
   // 1) karo sınırlarında bölünmüş parçaları uç uca birleştir
   for (let pass = 0; pass < 30; pass++) { const ends = new Map(), inner = new Map(); let merged = 0;
     W.forEach((w, wi) => { if (w.dead) return; const n = w.R.length; for (let i = 0; i < n; i++) { const k = rnK(w.R[i]); if (i === 0 || i === n - 1) { let l = ends.get(k); if (!l) ends.set(k, l = []); l.push([wi, i ? 1 : 0]); } else inner.set(k, (inner.get(k) || 0) + 1); } });
     const used = new Set();
     for (const [k, l] of ends) { if (l.length !== 2 || inner.get(k) || l[0][0] === l[1][0] || used.has(l[0][0]) || used.has(l[1][0])) continue; let [[ai, ae], [bi, be]] = l; const A = W[ai], B = W[bi];
-      if (A.cls !== B.cls || A.f !== B.f) continue; let X, Y;
+      if (A.cls !== B.cls || A.f !== B.f || A.nm !== B.nm) continue; let X, Y;
       if (ae === 1 && be === 0) { X = A; Y = B; } else if (ae === 0 && be === 1) { X = B; Y = A; } else if (A.ow) continue; else if (ae === 1) { B.R.reverse(); X = A; Y = B; } else { A.R.reverse(); X = A; Y = B; }
       X.R = X.R.concat(Y.R.slice(1)); Y.dead = true; used.add(ai); used.add(bi); merged++; }
     if (!merged) break; }
@@ -759,7 +760,7 @@ function rnDraw() {
     const low = s => rnE(E, s) < 0.3, free = (sg, o) => s => { const p = rnAt(E, s); return rnFree(p.x + p.lx * o * sg, p.z + p.lz * o * sg, E); };
     // kaldırımlar (bordür + kaldırım taşı)
     for (const [sg, on] of [[1, E.swL], [-1, E.swR]]) { if (!on) continue; const f1 = free(sg, hw + 0.4), f2 = free(sg, hw + SWW - 0.2);
-      for (const [a, b] of rnRuns(s0, s1, s => low(s) && f1(s) && f2(s))) { nSw++; const yy = y + CURB; const p1 = rnBandL('f', E, a, b, sg * hw, sg * (hw + 0.22), yy, kc, PBR ? S_CON : 0), p2 = rnBandL('f', E, a, b, sg * (hw + 0.22), sg * (hw + SWW), yy, sc, PBR ? S_PAV : 0);
+      for (const [a, b] of rnRuns(s0, s1, s => low(s) && f1(s) && f2(s))) { nSw++; const yy = y + CURB, cw = rk >= 2 ? 0.22 : 0; const p2 = rnBandL('f', E, a, b, sg * (hw + cw), sg * (hw + SWW), yy, sc, PBR ? S_PAV : 0), p1 = cw ? rnBandL('f', E, a, b, sg * hw, sg * (hw + cw), yy, kc, PBR ? S_CON : 0) : p2;
         rnWall(p1, 0, y - 0.02, yy, curbF); rnWall(p2, 1, -0.05, yy, sideF); hBand(p1, p2, yy);
         for (const [s, d] of [[a, -1], [b, 1]]) { if ((s <= s0 + 0.01 && E.a) || (s >= s1 - 0.01 && E.b)) continue; const p = rnAt(E, s), x1 = p.x + p.lx * sg * hw, z1 = p.z + p.lz * sg * hw, x2 = p.x + p.lx * sg * (hw + SWW), z2 = p.z + p.lz * sg * (hw + SWW); wallQ(chunk(x1, z1).f, x1, z1, x2, z2, -0.05, yy, -0.05, yy, p.ux * d, p.uz * d, sideF); } } }
     // refüj (sol): bölünmüş yolun iki yönü arası; geniş → çim + ağaç, dar → beton; E-5 → New Jersey bariyeri
@@ -806,7 +807,7 @@ function rnStripF(E, s0, s1, o1, y1, o2, y2, c) { const F = rnFrame(E), R = E.R,
 function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y = w.y, rk = RN_RANK[w.cls], s0 = E.ca, s1 = E.L - E.cb, len = s1 - s0; if (len < 3 || hw < 1.9) return;
   const ring = !!E.rg; const nl = w.ow ? Math.max(1, Math.round(w.w / 3.4)) : Math.max(1, Math.round(hw / 3.3));
   // uç bölgeleri: [0]=a ucu (s0), [1]=b ucu (s1)
-  const Z = [0, 1].map(end => { const nd = end ? E.b : E.a; if (!nd) return { clr: 0 }; const inc = w.ow ? end === 1 : true; const yieldR = nd.ring && !ring; const zeb = !nd.ring && !ring && w.side && rk >= 1 && rk <= 4 && len > 16;
+  const Z = [0, 1].map(end => { const nd = end ? E.b : E.a; if (!nd) return { clr: 0 }; const inc = w.ow ? end === 1 : true; const yieldR = nd.ring && !ring; const zeb = !nd.ring && !ring && w.side && rk >= 1 && rk <= 4 && len > 16 && (rk >= 2 || (nd.A || []).some(a => RN_RANK[a.w.cls] >= 2));
     const stop = inc && !ring && hw >= 2.5; const dStop = zeb ? 4.3 : 0.7; return { nd, inc, zeb, stop, yieldR, dStop, clr: stop ? dStop + 0.5 : zeb ? 3.8 : 0.5 }; });
   const sA = s0 + Z[0].clr, sB = s1 - Z[1].clr; if (sB - sA < 1) return;
   const inHalf = end => w.ow ? [-hw + 0.3, hw - 0.3] : end ? [-hw + 0.3, -0.12] : [0.12, hw - 0.3];
@@ -831,12 +832,12 @@ function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y =
   else if (rk >= 2 && hw >= 3) { if (rk >= 3) { sol(0.12, sA, sB); sol(-0.12, sA, sB); } else { sol(0, sA, solA); dash(0, solA, solB); sol(0, solB, sB); }
     for (let k = 1; k < nl; k++) { lane(hw * k / nl); lane(-hw * k / nl); } if (rk >= 3) { sol(hw - 0.3, sA, sB); sol(-hw + 0.3, sA, sB); } }
   // yama + rögar
-  if (PBR) for (let s = sA + 6 + hash(E.R[0][0] | 0, E.R[0][1] | 0) * 25; s < sB - 4; s += 34 + hash(s | 0, E.R[0][0] | 0) * 45) { const p = rnAt(E, s), off = (hash(s | 0, E.R[0][1] | 0) - 0.5) * hw * 1.1, x = p.x + p.lx * off, z = p.z + p.lz * off;
+  if (PBR) for (let s = sA + 6 + hash(E.R[0][0] | 0, E.R[0][1] | 0) * 25; s < sB - 4; s += (rk >= 2 ? 1 : 2.2) * (34 + hash(s | 0, E.R[0][0] | 0) * 45)) { const p = rnAt(E, s), off = (hash(s | 0, E.R[0][1] | 0) - 0.5) * hw * 1.1, x = p.x + p.lx * off, z = p.z + p.lz * off;
     if (hash(x | 0, z | 0) < 0.5) { const P = [], Q = []; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; P.push([x + Math.cos(a) * 0.36, z + Math.sin(a) * 0.36]); Q.push([x + Math.cos(a) * 0.27, z + Math.sin(a) * 0.27]); } decPolyE(P, y, mhC, p.e); decPolyE(Q, y, mhR, p.e); }
     else { SURF = S_ASF; decQe(x, z, p.ux, p.uz, 0.8 + hash(x | 0, 5) * 2, 0.5 + hash(z | 0, 3) * 1.2, y, patchC, p.e); SURF = 0; } } }
 
 // ---------- YOL TABELALARI: mavi yön, hız sınırı, mahalle girişi, sokak adı (gerçek OSM adları) ----------
-let NAMES = null, NAMES_P = null; const loadNames = () => (window.__ASSETS?.['names.json'] ? Promise.resolve(JSON.parse(window.__ASSETS['names.json'])) : fetch('assets/names.json').then(r => r.json())).catch(() => null);
+let NAMES = null, NAMES_P = null; const loadNames = () => (window.__ASSETS?.['names.json'] ? Promise.resolve(JSON.parse(window.__ASSETS['names.json'])) : fetch('assets/names.json?v=2').then(r => r.json())).catch(() => null);
 const RSIGN = { pool: [], cand: [], grid: new Map(), t: 0, tex: {} };
 const SPEED = { service: 30, minor: 30, busway: 50, tertiary: 50, secondary: 50, primary: 70, trunk: 90, motorway: 90 };
 // yöne göre gidilecek yer (x+ doğu, z− kuzey)
@@ -857,10 +858,10 @@ function drawStreetName(g, w, h, s) { g.clearRect(0, 0, w, h); g.fillStyle = '#1
 // sokak adı kısaltması: Caddesi → Cd., Sokak/Sokağı → Sk., Bulvarı → Blv.
 const shortName = s => s.replace(/\s+Caddesi$/i, ' Cd.').replace(/\s+Sokağı$|\s+Sokak$/i, ' Sk.').replace(/\s+Bulvarı$/i, ' Blv.');
 // kenar → en yakın, aynı doğrultudaki adlı yol çizgisi
-function nameEdges() { if (!NAMES) return; const G = new Map(), C = 40; for (const l of NAMES.n) { const nm = l[0]; for (let i = 1; i + 3 < l.length; i += 2) { const a = [l[i], l[i + 1]], b = [l[i + 2], l[i + 3]], k = Math.floor((a[0] + b[0]) / 2 / C) * 100000 + Math.floor((a[1] + b[1]) / 2 / C); let q = G.get(k); if (!q) G.set(k, q = []); q.push([a, b, nm]); } }
+function nameEdges() { if (!NAMES) { for (const E of RN.edges) E.nm = E.w.nm; return; } const G = new Map(), C = 40; for (const l of NAMES.n) { const nm = l[0]; for (let i = 1; i + 3 < l.length; i += 2) { const a = [l[i], l[i + 1]], b = [l[i + 2], l[i + 3]], k = Math.floor((a[0] + b[0]) / 2 / C) * 100000 + Math.floor((a[1] + b[1]) / 2 / C); let q = G.get(k); if (!q) G.set(k, q = []); q.push([a, b, nm]); } }
   for (const E of RN.edges) { const p = rnAt(E, E.L / 2); let best = 14, nm = null; const ci = Math.floor(p.x / C), cj = Math.floor(p.z / C);
     for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const [a, b, n] of G.get(i * 100000 + j) || []) { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; if (Math.abs((dx * p.ux + dz * p.uz) / L) < 0.75) continue; let t = ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (L * L); t = Math.max(0, Math.min(1, t)); const d = Math.hypot(p.x - a[0] - dx * t, p.z - a[1] - dz * t); if (d < best) { best = d; nm = n; } }
-    E.nm = nm; } }
+    E.nm = E.w.nm || nm; } }
 function buildRoadSigns() { const t0 = performance.now(); nameEdges();
   const poleG = new THREE.CylinderGeometry(0.05, 0.05, 1, 6); poleG.translate(0, 0.5, 0); const poleM = MAT({ color: 0x8e959c, rough: 0.5, metal: 0.5 }), backM = MAT({ color: 0x9aa0a6, rough: 0.6, metal: 0.3 });
   const SP = {}, DR = {}, POLES = []; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3();
@@ -868,7 +869,7 @@ function buildRoadSigns() { const t0 = performance.now(); nameEdges();
   let nSp = 0, nDr = 0;
   for (const E of RN.edges) { const w = E.w, rk = RN_RANK[w.cls], s0 = E.ca, s1 = E.L - E.cb, len = s1 - s0; if (E.rg || w.cls === 'busway' || E.E) continue;
     // hız sınırı: kavşaktan çıkınca, sağda (çift yönlüde iki yön için de)
-    if (len > 70 && rk >= 1 && E.a) for (const [s, dir] of w.ow ? [[s0 + 14, 1]] : [[s0 + 14, 1], [s1 - 14, -1]]) { const st = side(E, s, -dir); if (!st.ok) continue; const v = SPEED[w.cls]; (SP[v] || (SP[v] = [])).push([st.x, st.z, Math.atan2(-st.p.ux * dir, -st.p.uz * dir)]); POLES.push([st.x, st.z, 2.6]); nSp++; }
+    if (len > 70 && rk >= 1 && E.a) for (const [s, dir] of w.ow ? [[s0 + 14, 1]] : [[s0 + 14, 1], [s1 - 14, -1]]) { const st = side(E, s, -dir); if (!st.ok) continue; const v = [20, 30, 40, 50, 60, 70, 80, 90, 110].includes(w.sp) ? w.sp : SPEED[w.cls]; (SP[v] || (SP[v] = [])).push([st.x, st.z, Math.atan2(-st.p.ux * dir, -st.p.uz * dir)]); POLES.push([st.x, st.z, 2.6]); nSp++; }
     // mavi yön tabelası: büyük yolda kavşağa ~45 m kala
     if (rk >= 4 && E.b && len > 90 && (w.ow || rk >= 4)) { const st = side(E, s1 - 45, -1); if (st.ok) { const a = destOf(st.p.ux, st.p.uz), r = destOf(-st.p.uz, st.p.ux), key = a + '-' + r + (rk >= 5 ? 'e' : ''); (DR[key] || (DR[key] = [])).push([st.x, st.z, Math.atan2(-st.p.ux, -st.p.uz), a, r, rk >= 5]); for (const o of [-1.25, 1.25]) POLES.push([st.x - st.p.ux * 0 + st.p.lx * o, st.z + st.p.lz * o, rk >= 5 ? 4.9 : 4.2]); nDr++; } }
     if (!w.ow && rk >= 4 && E.a && len > 90) { const st = side(E, s0 + 45, 1); if (st.ok) { const ux = -st.p.ux, uz = -st.p.uz, a = destOf(ux, uz), r = destOf(-uz, ux), key = a + '-' + r; (DR[key] || (DR[key] = [])).push([st.x, st.z, Math.atan2(st.p.ux, st.p.uz), a, r, false]); for (const o of [-1.25, 1.25]) POLES.push([st.x + st.p.lx * o, st.z + st.p.lz * o, 4.2]); nDr++; } } }
@@ -5207,7 +5208,7 @@ async function start(mode, code) {
   if (IS_TOUCH) goFull(true);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); lobbyViewStop();
   try {
-    if (!MAP) { setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([fetch('map.json').then(r => r.json()), loadTerrain()]); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
+    if (!MAP) { setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([fetch('map.json?v=20261212f').then(r => r.json()), loadTerrain()]); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
     if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; lobbyHostStart(); history.replaceState(null, '', '?oda=' + code); unplaceAll(); }
     if (mode === 'join') { setLoad('Odaya bağlanılıyor…', 0.95); await net.startClient(code); net.code = code; unplaceAll(); }
   } catch (e) { console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); net.mode = 'solo'; starting = false; setTimeout(lobbyView, 500); return; }
