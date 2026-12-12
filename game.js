@@ -88,7 +88,7 @@ function buildBuoys() { if (!SEA_EDGE.length) return; const pts = []; for (const
 function blocked(x, z) { const i = Math.floor((x - MK.x0) / MK.c), j = Math.floor((z - MK.z0) / MK.c); if (i < 0 || j < 0 || i >= MK.w || j >= MK.h) return 1; return MASK[j * MK.w + i]; }
 
 // ---------- çarpışma ızgarası ----------
-const CG = 20; const colGrid = new Map();
+const CG = 20; const colGrid = new Map(); let COLY = 0; // çarpışma sorgusundaki varlığın yüksekliği
 function addSeg(ax, az, bx, bz) {
   const x0 = Math.floor(Math.min(ax, bx) / CG), x1 = Math.floor(Math.max(ax, bx) / CG), z0 = Math.floor(Math.min(az, bz) / CG), z1 = Math.floor(Math.max(az, bz) / CG);
   const s = [ax, az, bx, bz];
@@ -99,7 +99,7 @@ function delSeg(s) { const x0 = Math.floor(Math.min(s[0], s[2]) / CG), x1 = Math
   for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const a = colGrid.get(i * 100000 + j); if (a) { const k = a.indexOf(s); if (k >= 0) a.splice(k, 1); } } }
 function nearSegs(x, z, r, out) {
   out.length = 0; const x0 = Math.floor((x - r) / CG), x1 = Math.floor((x + r) / CG), z0 = Math.floor((z - r) / CG), z1 = Math.floor((z + r) / CG);
-  for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const a = colGrid.get(i * 100000 + j); if (a) for (const s of a) out.push(s); }
+  for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const a = colGrid.get(i * 100000 + j); if (a) for (const s of a) { if (s.hy > 1 && !(Math.abs(COLY - s.hy) < 2.2)) continue; out.push(s); } } // köprü korkuluğu yalnız köprü üstündekini tutar
   return out;
 }
 const _segs = [];
@@ -690,6 +690,9 @@ function cqPut(o, x0, x1, z0, z1) { for (let i = Math.floor(x0 / CQ); i <= Math.
 function rnFree(x, z, E) { if (blocked(x, z) >= 2) return false; const l = cqGrid.get(Math.floor(x / CQ) * 100000 + Math.floor(z / CQ)); if (!l) return true;
   for (const o of l) { if (o.P) { if (x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1 && pip(x, z, o.P)) return false; continue; } if (o[5] === E) continue;
     const dx = o[2] - o[0], dz = o[3] - o[1], L2 = dx * dx + dz * dz || 1; let t = ((x - o[0]) * dx + (z - o[1]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; if (Math.hypot(x - o[0] - dx * t, z - o[1] - dz * t) < o[4]) return false; } return true; }
+// bariyer/korkuluk çarpışma çizgisi: s boyunca ofset o(s), yükseklik köprüde güverte
+function rnColl(E, a, b, o, y) { let P = null; for (let s = a, last = false; !last; s += 6) { if (s >= b) { s = b; last = true; } const p = rnAt(E, s), off = o(s), x = p.x + p.lx * off, z = p.z + p.lz * off;
+    if (P) { const sg = addSeg(P[0], P[1], x, z); sg.hy = y + (P[2] + p.e) / 2; } P = [x, z, p.e]; } }
 // köprü ayağı yeri: alttaki (yükseltilmemiş) bir yolun üstüne denk gelmesin
 function rnFreeLow(x, z, m) { const l = cqGrid.get(Math.floor(x / CQ) * 100000 + Math.floor(z / CQ)); if (!l) return true; for (const o of l) { if (o.P || (o[5].E && Math.max(...o[5].E) > 1)) continue;
     const dx = o[2] - o[0], dz = o[3] - o[1], L2 = dx * dx + dz * dz || 1; let t = ((x - o[0]) * dx + (z - o[1]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; if (Math.hypot(x - o[0] - dx * t, z - o[1] - dz * t) < o[4] + m) return false; } return true; }
@@ -764,18 +767,18 @@ function rnDraw() {
       for (const [a, b] of rnRuns(s0, s1, s => low(s) && gi(s) >= 0)) { nMed++; const half = i => hw + Math.max(0.15, G[i] / 2), yy = y + CURB, wide = gi((a + b) / 2) / 2 > 1.2;
         if (rk >= 5) { const pm = rnBandL('f', E, a, b, hw, half, y + 0.02, conc, PBR ? S_CON : 0); const mo = i => half(i);
           // bariyerin bu yöne bakan yarısı (diğer yarısını karşı şerit çizer)
-          rnStripF(E, a, b, i => mo(i) - 0.34, y + 0.02, i => mo(i) - 0.2, y + 0.3, conc); rnStripF(E, a, b, i => mo(i) - 0.2, y + 0.3, i => mo(i) - 0.09, y + 0.86, conc); rnStripF(E, a, b, i => mo(i) - 0.09, y + 0.86, mo, y + 0.86, concD); hBand(pm, pm, y + 0.02); continue; }
+          rnStripF(E, a, b, i => mo(i) - 0.34, y + 0.02, i => mo(i) - 0.2, y + 0.3, conc); rnStripF(E, a, b, i => mo(i) - 0.2, y + 0.3, i => mo(i) - 0.09, y + 0.86, conc); rnStripF(E, a, b, i => mo(i) - 0.09, y + 0.86, mo, y + 0.86, concD); hBand(pm, pm, y + 0.02); rnColl(E, a, b, s => hw + Math.max(0.15, gi(s) / 2) - 0.15, y); continue; }
         const p1 = rnBandL('f', E, a, b, hw, hw + 0.25, yy, kc, PBR ? S_CON : 0), p2 = rnBandL('f', E, a, b, hw + 0.25, i => Math.max(hw + 0.26, half(i)), yy, wide ? grs : conc, PBR ? (wide ? S_GRS : S_CON) : 0); rnWall(p1, 0, y - 0.02, yy, curbF); hBand(p1, p2, yy); } }
     // E-5 / TEM dış kenar: banket + çelik bariyer
     if (rk >= 5 && w.ow) { const f1 = free(-1, hw + 0.6);
-      for (const [a, b] of rnRuns(s0, s1, s => low(s) && f1(s))) { const pb = rnBandL('f', E, a, b, -hw, -hw - 1.0, y, rnCol('secondary'), PBR ? S_ASF : 0); const rl = rnBandL('f', E, a, b, -hw - 0.85, -hw - 0.9, y + 0.8, steel, 0); rnWall(rl, 0, y + 0.42, y + 0.8, steel); rnWall(rl, 1, y + 0.42, y + 0.8, steel); hBand(pb, pb, y);
+      for (const [a, b] of rnRuns(s0, s1, s => low(s) && f1(s))) { const pb = rnBandL('f', E, a, b, -hw, -hw - 1.0, y, rnCol('secondary'), PBR ? S_ASF : 0); const rl = rnBandL('f', E, a, b, -hw - 0.85, -hw - 0.9, y + 0.8, steel, 0); rnWall(rl, 0, y + 0.42, y + 0.8, steel); rnWall(rl, 1, y + 0.42, y + 0.8, steel); hBand(pb, pb, y); rnColl(E, a, b, () => -hw - 0.87, y);
         for (let s = a + 1; s < b; s += 4) { const p = rnAt(E, s); addGeo('box', p.x - p.lx * (hw + 0.95), y + 0.35, p.z - p.lz * (hw + 0.95), 0.1, 0.7, 0.1, Math.atan2(p.ux, p.uz), '#8d949a'); } } }
     // metrobüs yolu: iki yanda beton bariyer
-    if (w.cls === 'busway') for (const sg of [1, -1]) for (const [a, b] of rnRuns(s0, s1, low)) { rnStripF(E, a, b, () => sg * (hw + 0.02), y + 0.02, () => sg * (hw + 0.16), y + 0.32, conc); rnStripF(E, a, b, () => sg * (hw + 0.16), y + 0.32, () => sg * (hw + 0.26), y + 0.86, conc); rnStripF(E, a, b, () => sg * (hw + 0.26), y + 0.86, () => sg * (hw + 0.4), y + 0.86, concD); }
+    if (w.cls === 'busway') for (const sg of [1, -1]) for (const [a, b] of rnRuns(s0, s1, low)) { rnStripF(E, a, b, () => sg * (hw + 0.02), y + 0.02, () => sg * (hw + 0.16), y + 0.32, conc); rnStripF(E, a, b, () => sg * (hw + 0.16), y + 0.32, () => sg * (hw + 0.26), y + 0.86, conc); rnStripF(E, a, b, () => sg * (hw + 0.26), y + 0.86, () => sg * (hw + 0.4), y + 0.86, concD); rnColl(E, a, b, () => sg * (hw + 0.2), y); }
     // köprü / rampa: korkuluk, yan yüz, alt yüz, ayaklar ya da dolgu duvarı
     if (E.E) { const hi = s => rnE(E, s) >= 0.3;
       for (const [a, b] of rnRuns(s0, s1, hi, 1.5)) { nBr++; for (const sg of [1, -1]) { const pp = rnBandL('f', E, a, b, sg * hw, sg * (hw + 0.32), y + 0.95, conc, PBR ? S_CON : 0); rnWall(pp, 0, y, y + 0.95, conc); rnWall(pp, 1, y - 1.05, y + 0.95, concD);
-          const dk = rnBandL('f', E, a, b, sg * hw, sg * (hw + 0.32), y, conc, 0); hBand(pp, pp, y + 0.95); }
+          hBand(pp, pp, y + 0.95); rnColl(E, a, b, () => sg * (hw + 0.16), y); }
         for (const [c, d] of rnRuns(a, b, s => rnE(E, s) >= 2.6, 1.5)) { rnBandL('f', E, c, d, -hw - 0.32, hw + 0.32, y - 1.05, concD, 0, true); for (let s = c + 8; s < d - 6; s += 30) { const p = rnAt(E, s), H = p.e + y - 1.0; for (const o of hw > 7 ? [-hw * 0.5, hw * 0.5] : [0]) if (rnFreeLow(p.x + p.lx * o, p.z + p.lz * o, 1.2)) addGeo('box', p.x + p.lx * o, H / 2 - 0.3, p.z + p.lz * o, 1.1, H + 0.6, 1.1, Math.atan2(p.ux, p.uz), '#b3b0aa'); } }
         for (const [c, d] of rnRuns(a, b, s => rnE(E, s) < 2.6, 1.5)) for (const sg of [1, -1]) { const pp = rnBandL('f', E, c, d, sg * (hw + 0.32), sg * (hw + 0.33), y, concD, 0); rnWall(pp, 1, -8, y - 1.0, concD); } } }
     rnMark(E, paint, yel, patchC, mhC, mhR); }
@@ -2978,7 +2981,7 @@ function panicPeds(x, z, r = 45) { if (net.mode === 'client') return; for (const
 function killPed(q, dx, dz, hs, sp = 0) { if (q.st === 'dead') return; q.st = 'dead'; q.hp = 0; q.t = 0; q.fdx = dx; q.fdz = dz; q.hs = hs; q.pool = null; panicPeds(q.x, q.z, 35);
   if (sp > 6) { const L = Math.hypot(dx, dz) || 1; q.fdx = dx / L * 3; q.fdz = dz / L * 3; q.fly = { vx: dx / L * sp * 0.75 + (Math.random() - 0.5) * 2, vz: dz / L * sp * 0.75 + (Math.random() - 0.5) * 2, vy: Math.min(9, 2.5 + sp * 0.28), y: 0.3, rx: 0, sp: (5 + sp * 0.4) * (Math.random() < 0.5 ? -1 : 1) }; } }
 function hurtPed(q, dmg, dx, dz, hs) { if (q.st === 'dead') return; q.hp -= dmg; q.flinch = 0.25; if (q.hp <= 0) killPed(q, dx, dz, hs); else { q.st = 'flee'; q.t = 0; q.fx = q.x - dx * 10; q.fz = q.z - dz * 10; } }
-function stepPeds(dt) { for (let i = peds.length - 1; i >= 0; i--) { const q = peds[i]; q.t += dt; const ch = q.ch, U = ch.userData;
+function stepPeds(dt) { COLY = 0; for (let i = peds.length - 1; i >= 0; i--) { const q = peds[i]; q.t += dt; const ch = q.ch, U = ch.userData;
     if (q.st === 'dead' && q.fly) { const F = q.fly; F.vy -= GRAV * dt; F.y += F.vy * dt; const pp = { x: q.x + F.vx * dt, z: q.z + F.vz * dt }; collide(pp, 0.3); if (!blocked(pp.x, pp.z)) { if (Math.abs(pp.x - q.x - F.vx * dt) + Math.abs(pp.z - q.z - F.vz * dt) > 0.01) { F.vx *= -0.3; F.vz *= -0.3; } q.x = pp.x; q.z = pp.z; }
       F.rx += F.sp * dt; U.body.rotation.set(F.rx, 0, 0.4); U.body.position.y = 0.6; const L = U.limbs; L.aL.rotation.set(-2 + Math.sin(q.t * 9), 0, -1.2); L.aR.rotation.set(-1.5 - Math.sin(q.t * 8), 0, 1.1); L.kL.rotation.x = 1; L.kR.rotation.x = 0.4;
       if (F.y <= 0) { F.y = 0; if (F.vy < -5) { F.vy *= -0.28; F.vx *= 0.45; F.vz *= 0.45; F.sp *= 0.5; puff(q.x, 0.3, q.z, FX.dust || FX.blood, 4, 0.3, 1.5, 0.5); } else { q.fly = null; q.fall = 1; q.t = 0.45; } }
@@ -3059,7 +3062,7 @@ function pushFromCars(p, r) { // araba gövdesi: uzunluk boyunca 3 daire
     const hl = CAR_SPECS[c.ty].L / 2 - 0.85; for (const o of [-hl, 0, hl]) { const cx = c.x + fx * o, cz = c.z + fz * o, ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez), R = 0.95 + r; if (d < R) { const q = d || 0.01; p.x = cx + ex / q * R; p.z = cz + ez / q * R; } } } }
 function walkAmt(v) { return v < 0.15 ? 0 : v <= 4.5 ? 0.6 * v / 4.5 : Math.min(0.95, 0.6 + (v - 4.5) / 4.5 * 0.35); }
 function floorY() { return INT ? INT.y : groundH(me.x, me.z, me.y); }
-function stepWalk(dt) {
+function stepWalk(dt) { COLY = me.y;
   if (me.rag && !INT) { stepRag(dt); return; }
   let fx = 0, fz = 0;
   if (keys.KeyW || keys.ArrowUp) fz -= 1; if (keys.KeyS || keys.ArrowDown) fz += 1; if (keys.KeyA || keys.ArrowLeft) fx -= 1; if (keys.KeyD || keys.ArrowRight) fx += 1;
@@ -3339,7 +3342,7 @@ function stepCarFx(dt) { const cx = camera.position.x, cz = camera.position.z;
   stepLampsBack(dt); }
 // arabanın duvar/ağaç/direk çarpışması: arabanın boyu boyunca 3 daire (tek daire burnu duvara gömüyordu)
 const _sg2 = [];
-function collideCar(c, p) { const S = CAR_SPECS[c.ty], r = Math.min(S.W / 2 + 0.05, 1.2), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); const offs = S.f - S.r > 2 * r + 0.2 ? [S.r + r, (S.f + S.r) / 2, S.f - r] : [(S.f + S.r) / 2];
+function collideCar(c, p) { COLY = c.gy || 0; const S = CAR_SPECS[c.ty], r = Math.min(S.W / 2 + 0.05, 1.2), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); const offs = S.f - S.r > 2 * r + 0.2 ? [S.r + r, (S.f + S.r) / 2, S.f - r] : [(S.f + S.r) / 2];
   nearSegs(p.x, p.z, (S.f - S.r) / 2 + r + 1, _sg2); let hit = null; const sp = Math.hypot(c.v, c.kx || 0, c.kz || 0);
   for (let it = 0; it < 2; it++) for (const o of offs) { const qx = p.x + fx * o, qz = p.z + fz * o;
     for (const s of _sg2) { const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1; let t = ((qx - s[0]) * dx + (qz - s[1]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
