@@ -53,6 +53,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-size:14px;transition:opacity .4s;opacity:0}
 #bigmap{position:fixed;inset:0;background:#000d;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 #bigmap canvas{max-width:96vw;max-height:88vh;border-radius:10px;cursor:crosshair;touch-action:none}
+#bigmap .zm{position:absolute;right:10px;top:60px;display:flex;flex-direction:column;gap:6px}#bigmap .zm .btn{width:46px;height:46px;padding:0;font-size:24px;margin:0}
 #bigmap .close{position:absolute;top:10px;right:10px;width:auto;padding:10px 16px}
 #bigmap .tip{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:13px;opacity:.85;text-align:center}
 #bigmap .tp{position:absolute;left:10px;top:10px;bottom:10px;width:190px;overflow:auto;display:flex;flex-direction:column;gap:5px}
@@ -224,7 +225,8 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
   <div class="tp" id="tplist"></div>
   <canvas id="bigc"></canvas>
   <button class="btn close" id="bmClose">Kapat</button>
-  <div class="tip">Haritada bir yere dokun, oraya ışınlan</div>
+  <div class="zm"><button class="btn" id="bmIn">＋</button><button class="btn" id="bmOut">－</button></div>
+  <div class="tip" id="bmTip">Dokun: yakınlaştır · en yakında dokun: ışınlan · sürükle: kaydır · tekerlek: yakınlaştır</div>
 </div>
 
 <div id="pause" class="hidden"><div class="pbox">
@@ -260,6 +262,6 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261212g"></script>
+<script type="module" src="game.js?v=20261212h"></script>
 </body>
 </html>
