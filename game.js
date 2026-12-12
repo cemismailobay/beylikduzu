@@ -288,8 +288,15 @@ function groundTex(mat) { if (!PBR) return mat; const prev = mat.onBeforeCompile
       if (gSid >= 0.0) { int li = int(gSid); vec2 uv = vWP.xz * GSC[li]; float m = texture2D(detTex, vWP.xz * 0.0045).r; float k = smoothstep(0.38, 0.62, m);
         vec2 uv2 = vec2(uv.y, -uv.x) * 0.83 + 0.41;
         vec4 c = mix(texture(gCol, vec3(uv, gSid)), texture(gCol, vec3(uv2, gSid)), k); vec3 n1 = texture(gNor, vec3(uv, gSid)).xyz * 2.0 - 1.0; vec3 n2 = texture(gNor, vec3(uv2, gSid)).xyz * 2.0 - 1.0; n2.xy = vec2(n2.y, -n2.x);
-        float mac = 0.86 + 0.28 * texture2D(detTex, vWP.xz * 0.021).r;
-        diffuseColor.rgb = pow(c.rgb, vec3(2.2)) * vColor * mac; gR = c.a; gN = normalize(mix(n1, n2, k)); }`)
+        float mac = 0.88 + 0.24 * texture2D(detTex, vWP.xz * 0.021).r;
+        /* yakında mikro detay (aynı dokunun 3.7 kat küçüğü), uzakta tekrar kırıcı lekeler, normal uzakta yumuşar (karıncalanma olmasın) */
+        float gD = length(vWP.xz - cameraPosition.xz), nearF = 1.0 - smoothstep(8.0, 42.0, gD); float dl = dot(texture(gCol, vec3(uv * 3.7 + 0.37, gSid)).rgb, vec3(0.333));
+        vec3 base = pow(c.rgb, vec3(2.2)) * (1.0 + (dl - 0.45) * 0.55 * nearF); float pn = texture2D(detTex, vWP.xz * 0.0085 + 0.31).r, pn2 = texture2D(detTex, vWP.xz * 0.047 + 0.7).r;
+        if (li == 3) { base = mix(base, base * vec3(1.22, 1.06, 0.58), smoothstep(0.56, 0.82, pn) * 0.5); base = mix(base, base * vec3(0.78, 0.96, 0.72), smoothstep(0.36, 0.14, pn) * 0.35); base *= 0.92 + 0.16 * pn2; }
+        else if (li == 0) { base *= 0.9 + 0.18 * smoothstep(0.3, 0.72, pn) + 0.06 * (pn2 - 0.5); }
+        else if (li == 4) { base *= mix(1.0, 0.74, smoothstep(0.6, 0.86, pn)); base *= 0.94 + 0.12 * pn2; }
+        else { base *= 0.95 + 0.1 * pn2; base = mix(base, base * vec3(0.92, 0.9, 0.84), smoothstep(0.62, 0.85, pn) * 0.4); }
+        diffuseColor.rgb = base * vColor * mac; gR = c.a; gN = normalize(mix(n1, n2, k)); gN = normalize(mix(vec3(0.0, 0.0, 1.0), gN, 0.4 + 0.6 * (1.0 - smoothstep(30.0, 130.0, gD)))); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (gSid >= 0.0) roughnessFactor = clamp(0.66 + gR * 0.38, 0.66, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (gSid >= 0.0 && vWN.y > 0.6) { vec3 wn = normalize(vec3(gN.x, gN.z, -gN.y)); normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz); }'); };
   mat.customProgramCacheKey = () => 'groundTex'; return mat; }
@@ -1612,7 +1619,8 @@ function stepKeeper(dt) { const k = INT?.keeper; if (k) animChar(k, 0, 0, dt); }
 // PUBG tarzı ama biraz daha hızlı, yumuşak geçişli yürüme/koşma/durma/havada animasyonu
 function animChar(g, phase, amt, dt = 0.016, air = false) {
   const U = g.userData, L = U.limbs; U.t += dt; const k = Math.min(1, dt * 9);
-  U.a = (U.a ?? amt) + (amt - (U.a ?? amt)) * k; U.air = (U.air ?? 0) + ((air ? 1 : 0) - (U.air ?? 0)) * Math.min(1, dt * 12);
+  U.a = (U.a ?? amt) + (amt - (U.a ?? amt)) * k; U.air = (U.air ?? 0) + ((air ? 1 : 0) - (U.air ?? 0)) * Math.min(1, dt * (air ? 14 : 20));
+  /* durum: yerde / havada (yükseliş-düşüş) / iniş çökmesi */ if (U.wasAir && !air) U.land = Math.min(0.3, 0.14 + Math.max(0, -(U.vyL || 0)) * 0.012); U.wasAir = !!air; if (air) U.vyL = U.vy ?? 0; U.land = Math.max(0, (U.land || 0) - dt);
   const A = U.a, r = Math.max(0, Math.min(1, (A - 0.62) / 0.28)), w = Math.min(1, A / 0.5), s = Math.sin(phase), c = Math.cos(phase), t = U.t;
   const legAmp = (0.42 + 0.42 * r) * w, armAmp = (0.38 + 0.5 * r) * w;
   // bacaklar: kalça salınımı, öne giden bacakta diz bükülmesi, basışta düz
@@ -1620,16 +1628,18 @@ function animChar(g, phase, amt, dt = 0.016, air = false) {
   let lL = -s * legAmp, lR = s * legAmp, kL = (Math.max(0, -Math.cos(phase - 0.5)) * (0.55 + 0.9 * r) + 0.05) * w, kR = (Math.max(0, Math.cos(phase - 0.5)) * (0.55 + 0.9 * r) + 0.05) * w;
   // idle: hafif ağırlık aktarma
   const idle = 1 - w; if (idle > 0) { const sh = Math.sin(t * 0.7) * 0.5 + 0.5; lL += -0.03 * idle; kL += (0.06 + sh * 0.05) * idle; kR += (0.02 + (1 - sh) * 0.04) * idle; }
-  const ai = U.air; lL = lL * (1 - ai) - 0.75 * ai; kL = kL * (1 - ai) + 1.1 * ai; lR = lR * (1 - ai) - 0.25 * ai; kR = kR * (1 - ai) + 0.55 * ai;
+  const ai = U.air, fa = Math.max(0, Math.min(1, (1.5 - (U.vy ?? 0)) / 6)); /* 0 = yükseliş, 1 = düşüş */
+  lL = lL * (1 - ai) + (-0.8 + 0.45 * fa) * ai; kL = kL * (1 - ai) + (1.15 - 0.75 * fa) * ai; lR = lR * (1 - ai) + (-0.2 + 0.3 * fa) * ai; kR = kR * (1 - ai) + (0.6 - 0.3 * fa) * ai;
+  const ld = U.land > 0 ? Math.sin(Math.min(1, U.land / 0.3) * Math.PI * 0.5) * (1 - ai) : 0; lL -= 0.45 * ld; lR -= 0.45 * ld; kL += 0.85 * ld; kR += 0.85 * ld;
   L.lL.rotation.set(lL, 0, -0.03); L.lR.rotation.set(lR, 0, 0.03); L.kL.rotation.x = kL; L.kR.rotation.x = kR;
   // kollar: bacaklara ters salınım, koşarken dirsek 90°
-  L.aL.rotation.set(s * armAmp * (1 - ai) - 0.5 * ai, 0, -0.08 - 0.05 * r - 0.35 * ai); L.aR.rotation.set(-s * armAmp * (1 - ai) - 0.5 * ai, 0, 0.08 + 0.05 * r + 0.35 * ai);
+  const aa = (0.5 + 0.35 * fa) * ai, az = (0.35 + 0.45 * fa) * ai + 0.12 * ld; L.aL.rotation.set(s * armAmp * (1 - ai) - aa - 0.25 * ld, 0, -0.08 - 0.05 * r - az); L.aR.rotation.set(-s * armAmp * (1 - ai) - aa - 0.25 * ld, 0, 0.08 + 0.05 * r + az);
   const eb = -0.18 - 0.35 * w - 0.85 * r; L.eL.rotation.x = eb - Math.max(0, s) * 0.25 * w; L.eR.rotation.x = eb - Math.max(0, -s) * 0.25 * w;
   // gövde: inip kalkma, kalça dönmesi, göğüs karşı dönmesi, koşarken öne eğilme, nefes
   const breath = Math.sin(t * 1.9) * 0.008 * (1 - w * 0.7);
-  U.body.position.set(Math.sin(t * 0.7) * 0.012 * idle, 0.93 - 0.035 * r * w + (Math.abs(c) * 0.04 - 0.02) * w * (0.7 + 0.5 * r) - 0.05 * ai + breath, 0);
+  U.body.position.set(Math.sin(t * 0.7) * 0.012 * idle, 0.93 - 0.035 * r * w + (Math.abs(c) * 0.04 - 0.02) * w * (0.7 + 0.5 * r) - 0.05 * ai - 0.12 * ld + breath, 0);
   U.body.rotation.set(0, s * 0.1 * w, s * 0.035 * w);
-  U.chest.rotation.set(0.04 * w + 0.2 * r + breath * 3 + 0.12 * ai, -s * 0.2 * w, -s * 0.02 * w);
+  U.chest.rotation.set(0.04 * w + 0.2 * r + breath * 3 + (0.12 - 0.1 * fa) * ai + 0.22 * ld, -s * 0.2 * w, -s * 0.02 * w);
   U.head.rotation.set(-(0.04 * w + 0.2 * r) * 0.75 + Math.sin(t * 0.37) * 0.03 * idle, s * 0.08 * w + Math.sin(t * 0.23) * 0.12 * idle, 0);
   if (U.swim && !U.rig) { const sw = Math.min(1, A / 0.3), tt = t * (2.2 + 2 * sw); // yüzme: serbest stil (ilerlerken) / su üstünde durma
     U.body.position.y = 0.93 + 0.14 * sw; U.body.rotation.set(1.3 * sw + 0.15 * (1 - sw), 0, Math.sin(tt) * 0.15 * sw);
@@ -2251,8 +2261,8 @@ function tlStop(c) { const w = TG.ways[c.w], end = w.R[c.i + c.dir], st = w.R[c.
 const HORN = { on: false, snd: new Map() };
 function hornSound(c, on) { const S = HORN.snd.get(c); if (!on) { if (S) { const t = AC.currentTime; S.g.gain.setTargetAtTime(0, t, 0.03); setTimeout(() => { try { S.o1.stop(); S.o2.stop(); } catch (e) {} }, 200); HORN.snd.delete(c); } return; }
   if (S) return; const ac = audio(); if (!ac) return; const g = ac.createGain(), f = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), big = ['minibus', 'proace', 'pickup', 'suv', 'xc90'].includes(c.ty), moto = CAR_SPECS[c.ty]?.moto;
-  o1.type = o2.type = 'sawtooth'; o1.frequency.value = moto ? 520 : big ? 330 : 410; o2.frequency.value = moto ? 640 : big ? 415 : 510; f.type = 'lowpass'; f.frequency.value = 1900; f.Q.value = 2;
-  const d = c === me.car ? 0 : Math.hypot(c.x - me.x, c.z - me.z), vol = 0.11 / (1 + d / 18); o1.connect(f); o2.connect(f); f.connect(g); g.connect(masterOut()); g.gain.value = 0; g.gain.setTargetAtTime(vol, ac.currentTime, 0.015); o1.start(); o2.start(); HORN.snd.set(c, { o1, o2, g }); }
+  o1.type = o2.type = 'sawtooth'; o1.frequency.value = moto ? 520 : big ? 330 : 410; o2.frequency.value = moto ? 640 : big ? 415 : 510; f.type = 'lowpass'; f.frequency.value = 1300; f.Q.value = 0.8;
+  const d = c === me.car ? 0 : Math.hypot(c.x - me.x, c.z - me.z), vol = 0.07 / (1 + d / 18); o1.connect(f); o2.connect(f); f.connect(g); g.connect(masterOut()); g.gain.value = 0; g.gain.setTargetAtTime(vol, ac.currentTime, 0.015); o1.start(); o2.start(); HORN.snd.set(c, { o1, o2, g }); }
 function setHorn(on) { const c = me.car; if (!c) on = false; if (HORN.on === on) return; HORN.on = on; const tc = HORN.car; HORN.car = on ? c : null; if (on) { hornSound(c, true); hornScare(c); } else if (tc) hornSound(tc, false); if (tc || c) sendCE(on ? c : tc, 'hn', { on: on ? 1 : 0 }); }
 function hornScare(c) { if (net.mode === 'client') return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
   for (const q of peds) { if (q.st !== 'walk') continue; const dx = q.x - c.x, dz = q.z - c.z, f = dx * fx + dz * fz; if (f > 0 && f < 16 && Math.abs(dx * fz - dz * fx) < 4) { q.flinch = 0.3; q.st = 'flee'; q.t = 0; talk(q.ch, 1.3); q.fx = c.x; q.fz = c.z; } } }
@@ -2363,7 +2373,7 @@ addEventListener('keydown', e => {
   if (PHOTO.on) { if (e.code === 'Space') { keys[e.code] = false; e.preventDefault(); photoShot(); } else if (e.code === 'KeyH') photoPanel(); return; }
   if (uiBlock()) { keys[e.code] = false; if (e.code === 'KeyB') bizKey(); if (BUILD && e.code === 'KeyR') { BUILD.r = (BUILD.r + 1) % 4; updGhost(); } return; }
   if (e.code === 'KeyT' || e.code === 'Enter' || e.code === 'NumpadEnter') { keys[e.code] = false; e.preventDefault(); chatOpen(); return; }
-  if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyH') toggleLights(); if ((e.code === 'KeyQ' || e.code === 'KeyN') && me.car) setHorn(true); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage(); if (e.code === 'KeyJ') openProfile(); if (e.code === 'KeyK') enterPhoto();
+  if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyH' || e.code === 'KeyL') toggleLights(); if ((e.code === 'KeyQ' || e.code === 'KeyN') && me.car) setHorn(true); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage(); if (e.code === 'KeyJ') openProfile(); if (e.code === 'KeyK') enterPhoto();
   if (e.code === 'Space') input.jump = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyQ' || e.code === 'KeyN') setHorn(false); });
@@ -2387,7 +2397,7 @@ function setupPause() {
   for (const id of ['pSetBack', 'pKeysBack']) on(id, () => { $('pSet').classList.add('hidden'); $('pKeys').classList.add('hidden'); $('pMain').classList.remove('hidden'); });
   on('pCopy', () => { const l = location.href.split('?')[0] + '?oda=' + net.code; (navigator.clipboard?.writeText(l) || Promise.reject()).then(() => toast('Link kopyalandı', 1500), () => prompt('Oda linki:', l)); });
   const sl = (id, key, fmt, apply) => { const e = $(id), v = $(id + 'V'); e.value = SET[key]; v.textContent = fmt(SET[key]); e.oninput = () => { SET[key] = +e.value; v.textContent = fmt(SET[key]); store.set('bdz_' + key, e.value); apply && apply(); }; };
-  sl('sSens', 'sens', x => x.toFixed(2) + 'x'); sl('sVol', 'vol', x => x + '%', () => { if (MG) MG.gain.value = SET.vol / 100; click(1200, 0.04, 0.2); }); sl('sAmb', 'amb', x => x + '%'); sl('sFov', 'fov', x => x + '°', () => { if (!gun.scoped) { camera.fov = baseFov(); camera.updateProjectionMatrix(); } });
+  sl('sSens', 'sens', x => x.toFixed(2) + 'x'); sl('sVol', 'vol', x => x + '%', () => { if (MG) masterOut(); click(1200, 0.04, 0.2); }); sl('sAmb', 'amb', x => x + '%'); sl('sFov', 'fov', x => x + '°', () => { if (!gun.scoped) { camera.fov = baseFov(); camera.updateProjectionMatrix(); } });
   $('sTod').value = SET.tod || store.get('bdz_tod') || 'dongu'; $('sTod').onchange = e => { SET.tod = e.target.value; store.set('bdz_tod', SET.tod); TOD.ek = -1; };
   setupGfx();
   $('sQual').value = QUAL; $('sQual').onchange = e => { store.set('bdz_q', e.target.value); $('sQualN').textContent = net.mode === 'solo' ? 'Kaydedildi, ana menüye dönünce uygulanır' : 'Kaydedildi, odadan çıkıp girince uygulanır'; };
@@ -2502,7 +2512,7 @@ function leaveRide() { const c = me.ride; if (!c) return; const s = CARG[c.ty]?.
   me.y = groundH(me.x, me.z); me.vy = 0; mesh.visible = !fps; $('tCar') && ($('tCar').textContent = 'BİN'); }
 function stepRide(dt) { const c = me.ride; if (!c) return; if (c.ph || cars[c.id] !== c) { leaveRide(); return; } me.x = c.x; me.z = c.z; me.y = c.gy ?? groundH(c.x, c.z); me.vy = 0; me.moving = 0;
   if (!lookId && document.pointerLockElement !== canvas) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); } }
-function enterCar(c) { c.driver = me.id; me.car = c; if (TOD.night > 0.5 && !c.hl) setTimeout(() => me.car === c && !c.hl && toast('🌙 Hava karanlık · ' + (IS_TOUCH ? 'FAR' : 'H') + ': farları aç', 2200), 600); $('tLight')?.classList.toggle('on', !!c.hl); c.kx = c.kz = c.kw = 0; if (c.pvx || c.pvz) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.v = c.pvx * fx + c.pvz * fz; c.kx = c.pvx - fx * c.v; c.kz = c.pvz - fz * c.v; c.pvx = c.pvz = c.pw = 0; c.coast = 0; } mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); $('tCar') && ($('tCar').textContent = 'İN'); me.yaw = c.yaw + Math.PI; }
+function enterCar(c) { c.driver = me.id; me.car = c; if (TOD.night > 0.5 && !c.hl) setTimeout(() => me.car === c && !c.hl && toast('🌙 Hava karanlık · ' + (IS_TOUCH ? 'FAR' : 'H') + ': farları aç', 2200), 600); lightBtn(c); c.kx = c.kz = c.kw = 0; if (c.pvx || c.pvz) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.v = c.pvx * fx + c.pvz * fz; c.kx = c.pvx - fx * c.v; c.kz = c.pvz - fz * c.v; c.pvx = c.pvz = c.pw = 0; c.coast = 0; } mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); $('tCar') && ($('tCar').textContent = 'İN'); me.yaw = c.yaw + Math.PI; }
 // ---------- GTA usulü: trafikteki arabanın şoförünü dışarı at, arabayı al ----------
 // ---------- yayalar: kaldırımda yürüyenler, arabadan atılanlar; vurulunca ya da ezilince ölürler ----------
 const peds = []; const SHOUTS = ['Abi ne yapıyorsun!', 'Polis çağırıyorum!', 'Arabam gitti yaa!', 'Hırsız var!', 'Kardeşim dur!', 'Bu ne ya!']; const PED_N = LOW ? 4 : IS_TOUCH ? 6 : 10;
@@ -2627,6 +2637,8 @@ const GRAV = 22;
 function pushFromCars(p, r) { // araba gövdesi: uzunluk boyunca 3 daire
   for (const arr of [cars, traffic]) for (const c of arr) { if (!c || !c.vis) continue; const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > 16) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     const hl = CAR_SPECS[c.ty].L / 2 - 0.85; for (const o of [-hl, 0, hl]) { const cx = c.x + fx * o, cz = c.z + fz * o, ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez), R = 0.95 + r; if (d < R) { const q = d || 0.01; p.x = cx + ex / q * R; p.z = cz + ez / q * R; } } } }
+function walkAmt(v) { return v < 0.15 ? 0 : v <= 4.5 ? 0.6 * v / 4.5 : Math.min(0.95, 0.6 + (v - 4.5) / 4.5 * 0.35); }
+function floorY() { return INT ? INT.y : groundH(me.x, me.z); }
 function stepWalk(dt) {
   if (me.rag && !INT) { stepRag(dt); return; }
   let fx = 0, fz = 0;
@@ -2640,7 +2652,7 @@ function stepWalk(dt) {
   const gy = INT ? INT.y : groundH(me.x, me.z); if (input.jump && me.y <= gy + 0.001 && !me.swim) me.vy = 7.5; input.jump = false;
   if (me.swim) { me.vy = 0; me.y += (-1.15 - me.y) * Math.min(1, dt * 3); } // yüzme: başı su üstünde
   else { me.vy -= GRAV * dt; me.y += me.vy * dt; if (me.y < gy) { if (me.vy < -13) selfHurt((-me.vy - 13) * 7); me.y = gy; me.vy = 0; } }
-  me.moving = sp > 0.1 ? sp : 0; me.phase += dt * sp * (sp > 5 ? 1.25 : 2.0);
+  me.moving = sp > 0.1 ? sp : 0; me.spS = (me.spS || 0) + (sp - (me.spS || 0)) * Math.min(1, dt * 10); me.phase += dt * 2 * Math.PI * (me.swim ? 0.35 * me.spS : 0.72 + 0.125 * me.spS) * Math.min(1, me.spS / 0.6); /* adım sıklığı hızla orantılı */
   if (sp > 0.1 && !fps && !gun.w) { const target = Math.atan2(vx, vz); let d = target - mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); mesh.rotation.y += d * Math.min(1, dt * 12); }
   if (fps || gun.w) mesh.rotation.y = me.yaw + Math.PI;
   mesh.userData.swim = me.swim;
@@ -2732,27 +2744,30 @@ function stepTod(dt) { const h = todHour(), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : 
   stepLights(); const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 5) * 5, clk = (day0 < 0.5 ? '🌙 ' : '☀️ ') + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
   if (clk !== TOD.clk) { TOD.clk = clk; $('clock').textContent = clk; } }
 // farlar: H (dokunmatikte FAR). Kendi arabamızda gerçek spot ışık; diğer arabalarda (arkadaşlar + gece trafik) parlayan far ve stop lambaları
-function toggleLights() { const c = me.car; if (!c) return; c.hl = !c.hl; click(c.hl ? 900 : 600, 0.03, 0.15); toast(c.hl ? '💡 Farlar açık' : 'Farlar kapalı', 900); $('tLight')?.classList.toggle('on', !!c.hl); }
+/* farlar: kapalı → kısa far → uzun far → kapalı (H veya L) */
+function toggleLights() { const c = me.car; if (!c) return; c.hl = ((c.hl | 0) + 1) % 3; click(c.hl ? 700 + c.hl * 150 : 500, 0.04, 0.15); toast(c.hl === 1 ? '💡 Kısa far' : c.hl === 2 ? '🔦 Uzun far' : 'Farlar kapalı', 900); lightBtn(c); }
+function lightBtn(c) { const b = $('tLight'); if (!b) return; b.classList.toggle('on', !!c?.hl); b.classList.toggle('hi', c?.hl === 2); b.textContent = c?.hl === 2 ? 'UZUN' : c?.hl === 1 ? 'KISA' : 'FAR'; }
 function stepLights() { if (!HL) { const N = 4 * (TRAF_MAX + 60), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     const mk = (geo, size) => { const q = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: radTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); q.frustumCulled = false; q.renderOrder = 3; scene.add(q); return q; };
     const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g2.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    const pts = mk(g, 0.55), rear = mk(g2, 0.3);
-    const sp = LOW ? null : new THREE.SpotLight(0xfff4e0, 0, 140, 0.42, 0.5, 1.05); if (sp) { scene.add(sp, sp.target); } HL = { pts, rear, sp, N }; }
+    const pts = mk(g, 0.42), rear = mk(g2, 0.26);
+    const sp = LOW ? null : new THREE.SpotLight(0xfff4e0, 0, 60, 0.38, 0.6, 1.2); if (sp) { scene.add(sp, sp.target); } HL = { pts, rear, sp, N }; }
   const P = HL.pts.geometry.attributes.position.array, C = HL.pts.geometry.attributes.color.array, P2 = HL.rear.geometry.attributes.position.array, C2 = HL.rear.geometry.attributes.color.array, night = TOD.night; let n = 0, n2 = 0;
-  const remoteHl = new Set(); for (const o of Object.values(net.others)) if (o.target.car != null && o.target.hl) remoteHl.add(o.target.car);
+  const remoteHl = new Map(); for (const o of Object.values(net.others)) if (o.target.car != null && o.target.hl) remoteHl.set(o.target.car, o.target.hl);
   const add = (c, k) => { const S = CAR_SPECS[c.ty]; if (!S || n + 4 > HL.N) return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw), y0 = (c.gy || 0), moto = S.moto;
     const pts = moto ? [[0, S.hood + 0.05, S.f, 1, 0.95, 0.85], [0, S.tail - 0.05, S.r, 0.9, 0.05, 0.03]] : [[S.W * 0.36, S.hood - 0.12, S.f - 0.08, 1, 0.95, 0.85], [-S.W * 0.36, S.hood - 0.12, S.f - 0.08, 1, 0.95, 0.85], [S.W * 0.38, S.tail - 0.1, S.r + 0.05, 0.9, 0.05, 0.03], [-S.W * 0.38, S.tail - 0.1, S.r + 0.05, 0.9, 0.05, 0.03]];
     for (const [x, y, z, r, g, b] of pts) { const front = z > 0, A = front ? P : P2, Cc = front ? C : C2, j = front ? n++ : n2++, kk2 = front ? k : k * 0.7; A[j * 3] = c.x + lx * x + fx * z; A[j * 3 + 1] = y0 + y; A[j * 3 + 2] = c.z + lz * x + fz * z; Cc[j * 3] = r * kk2; Cc[j * 3 + 1] = g * kk2; Cc[j * 3 + 2] = b * kk2; } };
-  const kk = 0.35 + 0.65 * night;
-  for (const c of cars) if (c && c.vis !== false && (c === me.car ? c.hl : remoteHl.has(c.id))) add(c, kk);
-  if (night > 0.4) for (const c of traffic) if (c.vis && c.npc && !c.drvDead && !c.knocked && (c.x - me.x) ** 2 + (c.z - me.z) ** 2 < 260 * 260) add(c, kk);
+  const kk = 0.25 + 0.5 * night;
+  for (const c of cars) { const m = !c || c.vis === false ? 0 : c === me.car ? c.hl | 0 : remoteHl.get(c.id) | 0; if (m) add(c, kk * (m === 2 ? 1.3 : 1)); }
+  if (night > 0.4) for (const c of traffic) if (c.vis && c.npc && !c.drvDead && !c.knocked && (c.x - me.x) ** 2 + (c.z - me.z) ** 2 < 260 * 260) add(c, kk * 0.85);
   for (const [q, m] of [[HL.pts, n], [HL.rear, n2]]) { q.geometry.setDrawRange(0, m); q.geometry.attributes.position.needsUpdate = q.geometry.attributes.color.needsUpdate = true; q.visible = m > 0; }
-  const c = me.car, sp = HL.sp; if (sp) { if (c && c.hl) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), S = CAR_SPECS[c.ty]; sp.position.set(c.x + fx * S.f, (c.gy || 0) + S.hood, c.z + fz * S.f); sp.target.position.set(c.x + fx * (S.f + 45), (c.gy || 0) - 1.5, c.z + fz * (S.f + 45)); sp.intensity = 60 + 420 * night; } else sp.intensity = 0; } }
+  const c = me.car, sp = HL.sp; if (sp) { if (c && c.hl) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), S = CAR_SPECS[c.ty]; sp.position.set(c.x + fx * S.f, (c.gy || 0) + S.hood, c.z + fz * S.f); const hi = c.hl === 2, ah = hi ? 70 : 24; sp.target.position.set(c.x + fx * (S.f + ah), (c.gy || 0) + (hi ? -0.4 : -1.9), c.z + fz * (S.f + ah));
+      sp.distance = hi ? 150 : 58; sp.angle = hi ? 0.44 : 0.36; sp.penumbra = hi ? 0.45 : 0.65; sp.intensity = hi ? 50 + 300 * night : 25 + 160 * night; } else sp.intensity = 0; } }
 // lastik cızlaması: döngüde çalan filtreli gürültü, sesi kaymaya göre
 let SCR = null;
 function screech(k) { k = Math.max(0, Math.min(1, k)); if (!SCR) { if (k <= 0) return; const ac = audio(); if (!ac) return; const n = ac.createBufferSource(); n.buffer = noiseBuf(); n.loop = true;
-    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 6; const g = ac.createGain(); g.gain.value = 0; n.connect(f).connect(g).connect(masterOut()); n.start(); SCR = { g, f, ac }; }
-  const t = SCR.ac.currentTime; SCR.g.gain.setTargetAtTime(k * 0.22, t, 0.06); SCR.f.frequency.setTargetAtTime(1600 + k * 700, t, 0.1); }
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 3; const g = ac.createGain(); g.gain.value = 0; n.connect(f).connect(g).connect(masterOut()); n.start(); SCR = { g, f, ac }; }
+  const t = SCR.ac.currentTime; SCR.g.gain.setTargetAtTime(k * 0.12, t, 0.08); SCR.f.frequency.setTargetAtTime(1150 + k * 450, t, 0.12); }
 // duvara/ağaca çarpma: hızın duvara dik kısmı sekerek söner, kalan kayar; sert çarpmada göçük, hasar, sürücüye hasar, yandan sert çarpmada takla
 function wallHit(c, h) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); let Vx = fx * c.v + (c.kx || 0), Vz = fz * c.v + (c.kz || 0); const vn = -(Vx * h.nx + Vz * h.nz); if (vn <= 0) return;
   Vx += h.nx * vn * 1.25; Vz += h.nz * vn * 1.25; if (vn > 3) { Vx *= 0.85; Vz *= 0.85; } c.v = Vx * fx + Vz * fz; c.kx = Vx - fx * c.v; c.kz = Vz - fz * c.v;
@@ -2815,10 +2830,10 @@ function addDent(c, d) { const A = c.dn || (c.dn = []); for (const e of A) if ((
 function burstTyre(c, q, send = true) { if ((c.tb || 0) & (1 << q)) return; c.tb = (c.tb || 0) | (1 << q); const W = c.mesh.userData.wheels[q], p = W.position.clone().applyMatrix4(c.mesh.matrixWorld);
   puff(p.x, p.y, p.z, FX.dust, 8, 0.5, 2.5, 0.6); popSound(); if (c === me.car) toast('💥 Lastik patladı!', 1200); if (send) sendCE(c, 'tb', { q }); }
 const flats = c => { const b = c.tb || 0; return { n: (b & 1) + (b >> 1 & 1) + (b >> 2 & 1) + (b >> 3 & 1), L: (b >> 1 & 1) + (b >> 3 & 1), R: (b & 1) + (b >> 2 & 1), F: (b & 1) + (b >> 1 & 1) }; };
-function popSound() { const ac = audio(); if (!ac) return; const t = ac.currentTime, n = ac.createBufferSource(); n.buffer = noiseBuf(); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2500; const g = ac.createGain(); g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); n.connect(f).connect(g).connect(masterOut()); n.start(t); n.stop(t + 0.3); }
+function popSound() { const ac = audio(); if (!ac || !sGate('pop', 120)) return; const t = ac.currentTime, n = ac.createBufferSource(); n.buffer = noiseBuf(); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2500; const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.7, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); n.connect(f).connect(g).connect(masterOut()); n.start(t); n.stop(t + 0.3); }
 function boomSound(k) { const ac = audio(); if (!ac || k < 0.03) return; const t = ac.currentTime, n = ac.createBufferSource(), L = ac.sampleRate * 1.6 | 0, buf = ac.createBuffer(1, L, ac.sampleRate), d = buf.getChannelData(0); let lp = 0; for (let i = 0; i < L; i++) { lp += (Math.random() * 2 - 1 - lp) * 0.08; d[i] = lp * 4 * Math.pow(1 - i / L, 2); }
   n.buffer = buf; const g = ac.createGain(); g.gain.value = Math.min(1.4, k * 1.4); n.connect(g).connect(masterOut()); n.start(t);
-  const o = ac.createOscillator(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.8); const og = ac.createGain(); og.gain.setValueAtTime(0.8 * k, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.9); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 1); }
+  const o = ac.createOscillator(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.8); const og = ac.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.8 * k, t + 0.005); og.gain.exponentialRampToValueAtTime(0.001, t + 0.9); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 1); }
 // kendime hasar (kaza, düşme, patlama): online'da host üzerinden, tek başına oyunda direkt
 function selfHurt(dmg, w = 11) { dmg = Math.round(dmg); if (me.dead || dmg < 1 || INT) return;
   if (net.mode === 'solo') { me.hp = Math.max(0, me.hp - dmg); updateHp(); $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); if (me.hp <= 0) { die(); $('deadby').textContent = w === 10 ? '💥 Patlamada öldün' : w === 12 ? '🌊 Boğuldun' : '🚑 Kazada öldün'; setTimeout(() => me.dead && respawn(), 4000); } }
@@ -2883,7 +2898,7 @@ function knockLamp(i, x, z, dx, dz, send) { const L = lamps[i]; if (!L || !LAMPI
 function stepLampsBack(dt) { for (let k = LAMPDOWN.length - 1; k >= 0; k--) { const e = LAMPDOWN[k]; e[1] -= dt; const L = lamps[e[0]]; if (e[1] > 0 || (L[0] - me.x) ** 2 + (L[1] - me.z) ** 2 < 200 * 200) continue; LAMPDOWN.splice(k, 1); L.down = false;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), L[2]), one = new THREE.Vector3(1, 1, 1); m.compose(new THREE.Vector3(L[0], 0, L[1]), q, one); LAMPI.pole.setMatrixAt(e[0], m); LAMPI.bulb.setMatrixAt(e[0], m);
     m.compose(new THREE.Vector3(L[0], groundH(L[0], L[1]) + 0.07, L[1]), q, one); LAMPI.pool.setMatrixAt(e[0], m); for (const im of [LAMPI.pole, LAMPI.bulb, LAMPI.pool]) im.instanceMatrix.needsUpdate = true; const s = LAMPI.segs[e[0]]; s.down = false; LAMPI.segs[e[0]] = addSeg(s[0], s[1], s[2], s[3]); LAMPI.segs[e[0]].lamp = e[0]; } }
-function clang() { const ac = audio(); if (!ac) return; const t = ac.currentTime; for (const f of [420, 1130, 2380]) { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f * (0.95 + Math.random() * 0.1); const g = ac.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9); o.connect(g).connect(masterOut()); o.start(t); o.stop(t + 1); } crashSound(0.4); }
+function clang() { const ac = audio(); if (!ac || !sGate('clang', 200)) return; const t = ac.currentTime; for (const f of [420, 1130, 2380]) { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f * (0.95 + Math.random() * 0.1); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.18, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9); o.connect(g).connect(masterOut()); o.start(t); o.stop(t + 1); } crashSound(0.4); }
 // ağ: araba olayları (fark olarak hasar, lastik, göçük, takla, batma, tamir)
 function applyCE(m) { if (m.o === net.myId) return; if (m.t === 'lk') { const L = lamps[m.i]; if (L) knockLamp(m.i, L[0], L[1], +m.dx || 0, +m.dz || 1, false); return; }
   const c = m.tr ? traffic[m.i] : cars[m.i]; if (!c) return;
@@ -2918,7 +2933,7 @@ function stepRag(dt) { const R = me.rag; const gy = groundH(me.x, me.z), air = m
   R.rx += R.sp * dt; const U = mesh.userData; U.body.rotation.x = air ? R.rx : -1.45; U.body.position.y = air ? 0.6 : 0.25; me.moving = 0;
   if (R.t <= 0) { me.rag = null; U.body.rotation.x = 0; U.body.position.y = 0.93; resetPose?.(mesh); } }
 let _ac = null;
-function crashSound(k) { const ac = audio(); if (!ac) return; const t = ac.currentTime, n = ac.createBufferSource(), L = ac.sampleRate * 0.35 | 0, buf = ac.createBuffer(1, L, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.5);
+function crashSound(k) { const ac = audio(); if (!ac || !sGate('crash', 140)) return; const t = ac.currentTime, n = ac.createBufferSource(), L = ac.sampleRate * 0.35 | 0, buf = ac.createBuffer(1, L, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.5);
   n.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + k * 1500; const g = ac.createGain(); g.gain.value = 0.25 + k * 0.5; n.connect(f); f.connect(g); g.connect(masterOut()); n.start(t); }
 let shakeA = 0; function camShake(a) { shakeA = Math.max(shakeA, a); }
 const camT = new THREE.Vector3();
@@ -3131,8 +3146,8 @@ const net = {
     else if (m.t === 'reqr') { if (this.pending) { const cb = this.pending; this.pending = null; cb(m.ok); } }
     else if (m.t === 'exit') { const c = cars[m.car]; if (c && c !== me.car) { c.driver = null; c.x = m.x; c.z = m.z; c.yaw = m.yaw; c.tx = undefined; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; } }
   },
-  myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (ACC?.a?.look ? packLook(ACC.a.look) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : 1) : 0, j: me.y > groundH(me.x, me.z) + 0.08 ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, p: +me.pitch.toFixed(2), d: me.dead ? 1 : 0, lk: full && ACC?.a?.look ? (this.lastLk = packLook(ACC.a.look)) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z) + 0.05 ? 2 : 1) : 0 };
-    if (me.car) { s.hl = me.car.hl ? 1 : 0; s.fr = +(me.car.fr || 0).toFixed(2); s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && k !== 'r') delete s[k]; return s; },
+  myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (ACC?.a?.look ? packLook(ACC.a.look) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : 1) : 0, j: me.y > floorY() + 0.08 ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, p: +me.pitch.toFixed(2), d: me.dead ? 1 : 0, lk: full && ACC?.a?.look ? (this.lastLk = packLook(ACC.a.look)) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z) + 0.05 ? 2 : 1) : 0 };
+    if (me.car) { s.hl = me.car.hl | 0; s.fr = +(me.car.fr || 0).toFixed(2); s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && k !== 'r') delete s[k]; return s; },
   tick() {
     if (this.mode === 'client' && this.host?.open) this.host.send(this.myState());
     else if (this.mode === 'host') {
@@ -3442,7 +3457,7 @@ function addXP(n, quiet) { if (!ACC || !(n > 0)) return; ECO.xp = (ECO.xp || 0) 
 function checkAch() { const S = stt(), A = ECO.ach || (ECO.ach = {}); if (ECO.money >= 1e6) S.rich = 1; for (const [id, ic, n, d, xp, f] of ACH) if (!A[id] && f(S)) { A[id] = Date.now(); setTimeout(() => { banner(ic + ' ' + n, 'Başarım açıldı · +' + xp + ' XP'); fanfare(1); addXP(xp); }, 400); } }
 function drawLv() { const b = $('lvB'), x = $('xpBar'); if (!b) return; const xp = ECO.xp || 0, L = lvOf(xp); b.textContent = '⭐ ' + L; x.style.width = Math.round((xp - lvBase(L)) / (L * 100) * 100) + '%'; }
 function banner(t, sub) { let d = $('banner'); if (!d) { d = document.createElement('div'); d.id = 'banner'; document.body.appendChild(d); } d.innerHTML = `<b>${t}</b><span>${sub || ''}</span>`; d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
-function fanfare(small) { const ac = audio(); if (!ac) return; const t = ac.currentTime, N = small ? [660, 880, 1320] : [523, 659, 784, 1047, 1319]; N.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * 0.09); g.gain.linearRampToValueAtTime(0.09, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.5); o.connect(g); g.connect(masterOut()); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.55); }); }
+function fanfare(small) { const ac = audio(); if (!ac) return; const t = ac.currentTime, N = small ? [660, 880, 1320] : [523, 659, 784, 1047, 1319]; N.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * 0.09); g.gain.linearRampToValueAtTime(0.055, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.5); o.connect(g); g.connect(masterOut()); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.55); }); }
 const PROG = { dm: 0, lvT: 0 };
 function stepProg(dt) { if (!ACC) return; const c = me.car; if (c && !c.wreck) { PROG.dm += Math.abs(c.v) * dt; if (PROG.dm >= 100) { PROG.dm -= 100; stat('dm', 100); if (stt().dm % 500 === 0) addXP(3); } } if (me.swim && !PROG.sw) { PROG.sw = 1; stat('swim'); }
   if ((PROG.lvT -= dt) <= 0) { PROG.lvT = 10; if (net.mode !== 'solo') net.send({ t: 'lv', lv: lvOf(ECO.xp || 0), xp: ECO.xp || 0 }); } }
@@ -3517,7 +3532,7 @@ function updateOthers(dt) {
   for (const o of Object.values(net.others)) { const t = o.target; if (t.lk && t.lk !== o.lk) otherLook(o); if (o.first) { o.x = t.x; o.y = t.y; o.z = t.z; o.first = false; }
     o.x += (t.x - o.x) * k; o.y += (t.y - o.y) * k; o.z += (t.z - o.z) * k; o.mesh.position.set(o.x, o.y, o.z);
     let d = (t.r || 0) - o.mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.mesh.rotation.y += d * k;
-    o.mesh.visible = t.car == null && t.rd == null && ((t.y > 300) === !!INT); o.mesh.userData.swim = t.y < -0.6 && t.car == null; if (t.car != null && cars[t.car] && cars[t.car] !== me.car) { cars[t.car].fr = t.fr || 0; cars[t.car].frNet = true; } o.phase += dt * (t.m === 2 ? 11.3 : t.m ? 9 : 0); animChar(o.mesh, o.phase, t.m === 2 ? 0.95 : t.m ? 0.6 : 0, dt, !!t.j); showGun(o.mesh, t.w || 0); aimPose(o.mesh, t.w || 0, t.p || 0); if (t.d) fallPose(o.mesh, true); else if (t.rg) { const B = o.mesh.userData.body; if (t.rg === 2) { B.rotation.x += dt * 9; B.position.y = 0.6; } else { B.rotation.x = -1.45; B.position.y = 0.25; } } else { o.mesh.userData.body.rotation.x = 0; o.mesh.userData.body.position.y = 0.93; } }
+    o.mesh.visible = t.car == null && t.rd == null && ((t.y > 300) === !!INT); o.mesh.userData.swim = t.y < -0.6 && t.car == null; if (t.car != null && cars[t.car] && cars[t.car] !== me.car) { cars[t.car].fr = t.fr || 0; cars[t.car].frNet = true; } o.spS = (o.spS || 0) + ((t.m === 2 ? 9 : t.m ? 4.5 : 0) - (o.spS || 0)) * Math.min(1, dt * 8); o.phase += dt * 2 * Math.PI * (0.72 + 0.125 * o.spS) * Math.min(1, o.spS / 0.6); { const U = o.mesh.userData, yy = o.mesh.position.y; U.vy = dt > 0 ? (U.vy || 0) * 0.7 + ((yy - (o.ly ?? yy)) / dt) * 0.3 : 0; o.ly = yy; } animChar(o.mesh, o.phase, walkAmt(o.spS), dt, !!t.j); showGun(o.mesh, t.w || 0); aimPose(o.mesh, t.w || 0, t.p || 0); if (t.d) fallPose(o.mesh, true); else if (t.rg) { const B = o.mesh.userData.body; if (t.rg === 2) { B.rotation.x += dt * 9; B.position.y = 0.6; } else { B.rotation.x = -1.45; B.position.y = 0.25; } } else { o.mesh.userData.body.rotation.x = 0; o.mesh.userData.body.position.y = 0.93; } }
   for (const c of cars) { if (!c || c === me.car || c.tx === undefined) continue; const ox = c.x, oz = c.z; c.x += (c.tx - c.x) * k; c.z += (c.tz - c.z) * k;
     if (dt > 0) { const a = Math.min(1, dt * 6); c.rvx = (c.rvx || 0) + ((c.x - ox) / dt - (c.rvx || 0)) * a; c.rvz = (c.rvz || 0) + ((c.z - oz) / dt - (c.rvz || 0)) * a; } let d = c.tyaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += d * k; if (dt > 0) { const sp = Math.hypot(c.rvx || 0, c.rvz || 0), fw = (c.rvx || 0) * Math.sin(c.yaw) + (c.rvz || 0) * Math.cos(c.yaw), want = sp > 1 ? Math.max(-0.55, Math.min(0.55, Math.atan(d * k / dt * 2.7 / (fw || sp)))) : c.steer || 0; c.steer = (c.steer || 0) + (want - (c.steer || 0)) * Math.min(1, dt * 5); if (!CAR_SPECS[c.ty]?.moto) { const tr = Math.max(-0.085, Math.min(0.085, d * k / dt * fw * 0.0042)); c.roll = (c.roll || 0) + (tr - (c.roll || 0)) * Math.min(1, dt * 6); } } spinWheels(c, Math.hypot(c.x - c.mesh.position.x, c.z - c.mesh.position.z)); c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; }
 }
@@ -3548,7 +3563,7 @@ function stepChat(dt) { for (const [id, B] of CHAT.bubs) { B.t -= dt; if (B.t <=
 function setupChat() { const i = $('chatin'); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); chatClose(true); } else if (e.key === 'Escape' || (e.code === 'KeyT' && !i.value.trim())) { e.preventDefault(); chatClose(false); } }); // boşken T de kapatır
   $('chatSend').addEventListener('click', e => { e.stopPropagation(); chatClose(true); }); $('chatX').addEventListener('click', e => { e.stopPropagation(); chatClose(false); });
   const tc = $('tChat'); if (tc) tc.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); chatOpen(); }); }
-function beep() { try { const ac = audio(); if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(masterOut()); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.15); o.stop(ac.currentTime + 0.16); } catch (e) {} }
+function beep() { try { const ac = audio(); if (!ac || !sGate('beep', 250)) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); o.connect(g); g.connect(masterOut()); o.start(t); o.stop(t + 0.16); } catch (e) {} }
 
 // ---------- SİLAHLAR (AK-47, AWP, Desert Eagle) ----------
 const WEPS = {
@@ -3654,32 +3669,36 @@ function stepFx(dt) {
   for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i]; t.t -= dt; t.l.material.opacity = Math.max(0, t.t / 0.07); if (t.t <= 0) { scene.remove(t.l); t.l.geometry.dispose(); t.l.material.dispose(); tracers.splice(i, 1); } } }
 // ses (WebAudio, prosedürel)
 let AC = null; function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
-let MG = null; function masterOut() { if (!MG) { MG = AC.createGain(); MG.connect(AC.destination); } MG.gain.value = SET.vol / 100; return MG; }
+let MG = null; function masterOut() { if (!MG) { MG = AC.createGain(); const cp = AC.createDynamicsCompressor(); cp.threshold.value = -16; cp.knee.value = 12; cp.ratio.value = 8; cp.attack.value = 0.003; cp.release.value = 0.25; const tg = AC.createGain(); tg.gain.value = 0.85; MG.connect(cp).connect(tg).connect(AC.destination); MG.gain.value = SET.vol / 100; MG.v = SET.vol; }
+  else if (MG.v !== SET.vol) { MG.v = SET.vol; MG.gain.setTargetAtTime(SET.vol / 100, AC.currentTime, 0.03); } return MG; }
+/* aynı sesin üst üste spamlenmesini ve aşırı ses sayısını engelle */ const SGATE = new Map(); let VOX = 0;
+function sGate(k, ms) { const n = performance.now(); if (n - (SGATE.get(k) || 0) < ms || VOX > 26) return false; SGATE.set(k, n); return true; }
+function vox(node, dur) { VOX++; setTimeout(() => { VOX = Math.max(0, VOX - 1); }, dur * 1000 + 50); return node; }
 let NOISE = null; function noiseBuf() { if (!NOISE) { const b = AC.createBuffer(1, AC.sampleRate * 0.6, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; NOISE = b; } return NOISE; }
 function gunSound(w, vol = 1) { const ac = audio(); if (!ac || vol < 0.02) return; const t = ac.currentTime; const P = { 1: [1800, 0.16, 110, 0.9], 2: [900, 0.45, 60, 1.3], 3: [1300, 0.22, 80, 1.1] }[w];
   const n = ac.createBufferSource(); n.buffer = noiseBuf(); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(P[0] * 2.5, t); f.frequency.exponentialRampToValueAtTime(P[0] * 0.3, t + P[1]);
-  const g = ac.createGain(); g.gain.setValueAtTime(0.55 * vol * P[3], t); g.gain.exponentialRampToValueAtTime(0.001, t + P[1]); n.connect(f).connect(g).connect(masterOut()); n.start(t); n.stop(t + P[1] + 0.05);
-  const o = ac.createOscillator(); o.frequency.setValueAtTime(P[2] * 2, t); o.frequency.exponentialRampToValueAtTime(P[2] * 0.5, t + 0.12); const og = ac.createGain(); og.gain.setValueAtTime(0.5 * vol, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.15); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 0.2); }
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.55 * vol * P[3], t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + P[1]); n.connect(f).connect(g).connect(masterOut()); n.start(t); n.stop(t + P[1] + 0.05);
+  const o = ac.createOscillator(); o.frequency.setValueAtTime(P[2] * 2, t); o.frequency.exponentialRampToValueAtTime(P[2] * 0.5, t + 0.12); const og = ac.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.5 * vol, t + 0.005); og.gain.exponentialRampToValueAtTime(0.001, t + 0.15); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 0.2); }
 // ---------- SESLER: motor (devir + vites), yakındaki arabalar, adımlar, yüzme, şehir uğultusu, trafik, dalga, kuş / cırcır böceği / martı ----------
 const SND = { on: false, ph: 0, bird: 3, gull: 8, cr: 0, sea: 0, seaT: 0, wasAir: false };
 function ambOut() { if (!SND.amb) { SND.amb = AC.createGain(); SND.amb.connect(masterOut()); } return SND.amb; }
 function loopNoise(type, freq, q = 0.7) { const n = AC.createBufferSource(); n.buffer = noiseBuf(); n.loop = true; n.loopEnd = 0.6; n.playbackRate.value = 0.9 + Math.random() * 0.2; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = AC.createGain(); g.gain.value = 0; n.connect(f).connect(g).connect(ambOut()); n.start(); return { n, f, g }; }
 function engineVoice() { const o1 = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), ws = AC.createWaveShaper();
-  o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.Q.value = 2.2; const cu = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cu[i] = Math.tanh(x * 2.2); } ws.curve = cu;
-  const g2 = AC.createGain(); g2.gain.value = 0.55; o1.connect(ws); o2.connect(g2).connect(ws); ws.connect(f).connect(g); g.gain.value = 0; g.connect(ambOut()); o1.start(); o2.start();
-  const nz = loopNoise('bandpass', 300, 1.2); nz.g.disconnect(); nz.g.connect(g); return { o1, o2, f, g, nz, rpm: 900 }; }
+  /* yumuşak motor: üçgen dalga + yarım frekans sinüs (alt ton) + hafif filtreli testere, distorsiyon yok */ o1.type = 'triangle'; o2.type = 'sine'; f.type = 'lowpass'; f.Q.value = 0.7;
+  const o3 = AC.createOscillator(); o3.type = 'sawtooth'; const g3 = AC.createGain(), g2 = AC.createGain(); g3.gain.value = 0.18; g2.gain.value = 0.8; o1.connect(f); o2.connect(g2).connect(f); o3.connect(g3).connect(f); f.connect(g); g.gain.value = 0; g.connect(ambOut()); o1.start(); o2.start(); o3.start();
+  const nz = loopNoise('bandpass', 300, 0.8); nz.g.disconnect(); nz.g.connect(g); return { o1, o2, o3, f, g, nz, rpm: 900 }; }
 function setEngine(E, c, load, vol, dt) { const t = AC.currentTime, SP = CAR_SPECS[c?.ty] || CAR_SPECS.sedan, moto = !!SP.moto, st = (c?.eng || 0);
   let rpm = 850; if (c) { const r = Math.min(1.1, Math.abs(c.v) / Math.max(8, SP.vmax)), gs = 4.6, gp = Math.min(gs, r * gs), gi = Math.min(4, Math.floor(gp)), fr = gp - gi;
     rpm = Math.abs(c.v) < 0.6 ? 850 + Math.max(0, load) * 2600 : (gi === 0 ? 900 : 2300) + fr * (gi === 0 ? 4300 : 3200) + Math.max(0, load) * 400; if (c.v < -0.3) rpm = 1200 + Math.abs(c.v) * 280; }
-  E.rpm += (rpm - E.rpm) * Math.min(1, dt * (rpm > E.rpm ? 9 : 5)); const f0 = E.rpm / 60 * (moto ? 1.2 : 2) * (SP.h > 2.2 ? 0.6 : 1);
-  E.o1.frequency.setTargetAtTime(f0, t, 0.03); E.o2.frequency.setTargetAtTime(f0 * 0.5, t, 0.03); E.f.frequency.setTargetAtTime(380 + Math.max(0, load) * 1300 + E.rpm * 0.12 + st * 180, t, 0.05);
-  E.nz.f.frequency.setTargetAtTime(f0 * 3, t, 0.05); E.nz.g.gain.setTargetAtTime(0.25 + Math.max(0, load) * 0.6, t, 0.05);
-  E.g.gain.setTargetAtTime(vol * (0.035 + 0.045 * Math.max(0, load) + 0.012 * st) * (moto ? 1.15 : 1), t, 0.06); }
-function thump(v, f = 160) { const ac = audio(); if (!ac || v < 0.01) return; const t = ac.currentTime, n = ac.createBufferSource(); n.buffer = noiseBuf(); const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = f * 2; const g = ac.createGain(); g.gain.setValueAtTime(v * 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14); n.connect(fl).connect(g).connect(masterOut()); n.start(t); n.stop(t + 0.16);
-  const o = ac.createOscillator(); o.frequency.setValueAtTime(f * 0.6, t); o.frequency.exponentialRampToValueAtTime(f * 0.3, t + 0.1); const og = ac.createGain(); og.gain.setValueAtTime(v * 0.4, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 0.13); }
+  rpm = Math.min(6200, rpm); E.rpm += (rpm - E.rpm) * Math.min(1, dt * (rpm > E.rpm ? 6 : 4)); const f0 = Math.max(32, E.rpm / 60 * (moto ? 1.5 : 2) * (SP.h > 2.2 ? 0.7 : 1)), L = Math.max(0, load);
+  E.o1.frequency.setTargetAtTime(f0, t, 0.06); E.o2.frequency.setTargetAtTime(f0 * 0.5, t, 0.06); E.o3.frequency.setTargetAtTime(f0 * 1.005, t, 0.06); E.f.frequency.setTargetAtTime(Math.min(1400, 220 + L * 520 + E.rpm * 0.09 + st * 90), t, 0.08);
+  E.nz.f.frequency.setTargetAtTime(Math.min(900, f0 * 2.5), t, 0.08); E.nz.g.gain.setTargetAtTime(0.06 + L * 0.12, t, 0.08);
+  E.g.gain.setTargetAtTime(vol * (0.05 + 0.035 * L + 0.008 * st) * (moto ? 1.1 : 1), t, 0.12); }
+function thump(v, f = 160) { const ac = audio(); if (!ac || v < 0.01 || !sGate('th' + f, 70)) return; const t = ac.currentTime, n = ac.createBufferSource(); n.buffer = noiseBuf(); const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = f * 2; const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.5, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14); n.connect(fl).connect(g).connect(masterOut()); n.start(t); n.stop(t + 0.16);
+  const o = ac.createOscillator(); o.frequency.setValueAtTime(f * 0.6, t); o.frequency.exponentialRampToValueAtTime(f * 0.3, t + 0.1); const og = ac.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(v * 0.4, t + 0.005); og.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 0.13); }
 function stepSnd(type, v) { const ac = AC, t = ac.currentTime, n = ac.createBufferSource(); n.buffer = noiseBuf(); n.playbackRate.value = 0.8 + Math.random() * 0.5; const f = ac.createBiquadFilter(), g = ac.createGain();
   if (type === 'su') { f.type = 'highpass'; f.frequency.value = 900; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.7, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); n.connect(f).connect(g).connect(ambOut()); n.start(t, Math.random() * 0.2); n.stop(t + 0.4); return; }
-  f.type = 'bandpass'; f.frequency.value = type === 'cim' ? 900 + Math.random() * 300 : 420 + Math.random() * 160; f.Q.value = type === 'cim' ? 0.6 : 1.4; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + (type === 'cim' ? 0.09 : 0.06)); n.connect(f).connect(g).connect(ambOut()); n.start(t, Math.random() * 0.5); n.stop(t + 0.1); }
+  f.type = 'bandpass'; f.frequency.value = type === 'cim' ? 900 + Math.random() * 300 : 420 + Math.random() * 160; f.Q.value = type === 'cim' ? 0.6 : 1.4; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + (type === 'cim' ? 0.09 : 0.06)); n.connect(f).connect(g).connect(ambOut()); n.start(t, Math.random() * 0.5); n.stop(t + 0.1); }
 function birdSnd(v) { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), n = 2 + (Math.random() * 4 | 0), b = 2600 + Math.random() * 1800; o.type = 'sine'; g.gain.value = 0;
   for (let i = 0; i < n; i++) { const s = t + i * (0.09 + Math.random() * 0.06); o.frequency.setValueAtTime(b * (0.9 + Math.random() * 0.2), s); o.frequency.exponentialRampToValueAtTime(b * (1.2 + Math.random() * 0.4), s + 0.06); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.015); g.gain.linearRampToValueAtTime(0, s + 0.07); }
   o.connect(g).connect(ambOut()); o.start(t); o.stop(t + n * 0.16 + 0.1); }
@@ -3712,7 +3731,9 @@ function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SN
     if (h !== SND.ph && me.moving && !air) { const run = me.moving > 5; if (me.swim) { if (h % 2 === 0) stepSnd('su', run ? 0.12 : 0.08); } else stepSnd(INT || !onGrassish() ? 'tas' : 'cim', run ? 0.16 : 0.09); }
     SND.ph = h; if (SND.wasAir && !air && !me.swim) thump(0.35, 120); SND.wasAir = air; } }
 function onGrassish() { const r = nearRoad(me.x, me.z, 24); return !r || r.d > 5; }
-function click(f = 2400, d = 0.03, v = 0.25, at = 0) { const ac = audio(); if (!ac) return; const t = ac.currentTime + at; const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = f; const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(masterOut()); o.start(t); o.stop(t + d + 0.01); }
+function click(f = 2400, d = 0.03, v = 0.25, at = 0) { const ac = audio(); if (!ac || !sGate('c' + f, 45)) return; const t = ac.currentTime + at, fr = Math.max(90, Math.min(1800, f)), dd = Math.max(0.045, d), vv = Math.min(0.12, v * 0.4);
+  const o = ac.createOscillator(); o.type = fr < 400 ? 'triangle' : 'sine'; o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr * 0.82, t + dd); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vv, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + dd);
+  o.connect(g).connect(masterOut()); o.start(t); o.stop(t + dd + 0.02); vox(o, dd + at); }
 // ışın testi: oyuncular, arabalar, duvarlar, zemin
 function rayHit(x, z, dx, dz, maxD) { nearSegs(x + dx * maxD / 2, z + dz * maxD / 2, maxD / 2 + 2, _segs); let best = maxD, nx = 0, nz = 0;
   for (const s of _segs) { const ex = s[2] - s[0], ez = s[3] - s[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue; const t = ((s[0] - x) * ez - (s[1] - z) * ex) / den, u = ((s[0] - x) * dz - (s[1] - z) * dx) / den;
@@ -3760,8 +3781,8 @@ function carRay(c, o, d, maxT) { const S = CAR_SPECS[c.ty], G = CARG[c.ty], cs =
   if (broke.length) return { t: broke[0][0], kind: 'glass', car: c, q: broke[0][2], broke, pass: true };
   return null; }
 function breakGlass(c, q, p) { if ((c.gb || 0) & (1 << q)) return; c.gb = (c.gb || 0) | (1 << q); if (net.mode !== 'solo') net.send({ t: 'gl', tr: c.traffic ? 1 : 0, i: c.traffic ? c.sl : c.id, q }); puff(p.x, p.y, p.z, FX.glass, 14, 0.09, 3.2, 0.7); glassSound(); }
-function glassSound() { const ac = audio(); if (!ac) return; const t = ac.currentTime; const n = ac.createBufferSource(); n.buffer = noiseBuf(); const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3500; const g = ac.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); n.connect(f).connect(g).connect(masterOut()); n.start(t); n.stop(t + 0.4);
-  for (let k = 0; k < 4; k++) { const o = ac.createOscillator(); o.frequency.value = 3000 + Math.random() * 4000; const og = ac.createGain(); const tt = t + Math.random() * 0.15; og.gain.setValueAtTime(0.05, tt); og.gain.exponentialRampToValueAtTime(0.001, tt + 0.08); o.connect(og).connect(masterOut()); o.start(tt); o.stop(tt + 0.1); } }
+function glassSound() { const ac = audio(); if (!ac || !sGate('glass', 150)) return; const t = ac.currentTime; const n = ac.createBufferSource(); n.buffer = noiseBuf(); const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3500; const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); n.connect(f).connect(g).connect(masterOut()); n.start(t); n.stop(t + 0.4);
+  for (let k = 0; k < 4; k++) { const o = ac.createOscillator(); o.frequency.value = 3000 + Math.random() * 4000; const og = ac.createGain(); const tt = t + Math.random() * 0.15; og.gain.setValueAtTime(0.0001, tt); og.gain.linearRampToValueAtTime(0.05, tt + 0.005); og.gain.exponentialRampToValueAtTime(0.001, tt + 0.08); o.connect(og).connect(masterOut()); o.start(tt); o.stop(tt + 0.1); } }
 function rayCyl(o, d, cx, cz, r, y0, y1) { const ox = o.x - cx, oz = o.z - cz, a = d.x * d.x + d.z * d.z; if (a < 1e-8) return null; const b = 2 * (ox * d.x + oz * d.z), c = ox * ox + oz * oz - r * r, D = b * b - 4 * a * c; if (D < 0) return null;
   const t = (-b - Math.sqrt(D)) / (2 * a); if (t < 0) return null; const y = o.y + d.y * t; return y >= y0 && y <= y1 ? t : null; }
 function raySph(o, d, cx, cy, cz, r) { const ox = o.x - cx, oy = o.y - cy, oz = o.z - cz; const b = ox * d.x + oy * d.y + oz * d.z, c = ox * ox + oy * oy + oz * oz - r * r, D = b * b - c; if (D < 0) return null; const t = -b - Math.sqrt(D); return t > 0 ? t : null; }
@@ -3769,7 +3790,7 @@ function raySph(o, d, cx, cy, cz, r) { const ox = o.x - cx, oy = o.y - cy, oz = 
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _mz = new THREE.Vector3();
 function muzzlePos(out) { const w = gun.w; if (fps || gun.scoped) { VM[w].updateMatrixWorld(true); return out.set(0, 0.06, -MUZZLE[w]).applyMatrix4(VM[w].matrixWorld); } const g = mesh.userData.guns?.[w]; if (!g) return out.copy(camera.position); g.updateMatrixWorld(true); return out.set(0, 0.07, MUZZLE[w]).applyMatrix4(g.matrixWorld); }
 // yayılma: duruş + hareket + art arda atış (bloom); nişan alınca (ADS) azalır
-function curSpread() { const W = WEPS[gun.w]; if (!W) return 0; const air = me.y > groundH(me.x, me.z) + 0.08; let sp = air ? W.spRun * 1.4 : me.moving ? (me.moving > 5 ? W.spRun : W.spMove) : W.sp;
+function curSpread() { const W = WEPS[gun.w]; if (!W) return 0; const air = me.y > floorY() + 0.08; let sp = air ? W.spRun * 1.4 : me.moving ? (me.moving > 5 ? W.spRun : W.spMove) : W.sp;
   if (gun.w === 2 && gun.scoped) sp = me.moving || air ? W.spMove * 0.6 : W.spScope; else if (gun.ads) sp *= me.moving ? 0.55 : 0.35; return sp + gun.bloom * (gun.ads ? 0.6 : 1); }
 // PUBG tarzı geri tepme: AK yukarı tırmanır, 8. mermiden sonra yana kayar; bırakınca kısmen toparlanır
 const AK_PAT = [1, 1.1, 1.25, 1.35, 1.4, 1.35, 1.25, 1.15, 1.05, 1, 0.95, 0.9];
@@ -4500,7 +4521,7 @@ function loop(now) { if (window.__top) return;
   if ($('bigmap').classList.contains('hidden') && !me.dead && !paused && !uiBlock()) { if (me.car) stepCar(dt); else if (STEAL) stepSteal(dt); else if (!me.ride) stepWalk(dt); }
   if (started && !paused && !PHOTO.on) stepNeeds(dt);
   if (SCR && (!me.car || paused || me.dead)) screech(0);
-  mesh.position.set(me.x, me.y, me.z); animChar(mesh, me.phase, me.moving ? (me.moving > 5 ? 0.95 : 0.6) : 0, dt, me.y > groundH(me.x, me.z) + 0.08); if (me.dead) fallPose(mesh, true); if (STEAL?.pose) workPose(mesh, STEAL.t, 1.6); if (NEED.eatT > 0 && !me.car) eatPose(mesh, performance.now() / 1000);
+  mesh.position.set(me.x, me.y, me.z); mesh.userData.vy = me.vy; animChar(mesh, me.phase, me.car || me.ride ? 0 : walkAmt(me.moving ? me.spS || me.moving : 0), dt, me.y > floorY() + 0.08); if (me.dead) fallPose(mesh, true); if (STEAL?.pose) workPose(mesh, STEAL.t, 1.6); if (NEED.eatT > 0 && !me.car) eatPose(mesh, performance.now() / 1000);
   updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepCarFx(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (INT) intCam(); if (PHOTO.on) photoCam(dt); if (BLOOM) BLOOM.enabled = !INT && !!GFX.bloom; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); stepProg(dt); stepKeeper(dt); stepSound(dt); if (DOORS.length) stepDoors(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
   visT -= dt; if (visT <= 0) { visT = 0.5; updateChunks(me.x, me.z); updateDetail(me.x, me.z); updateTreeVis(me.x, me.z); updateLampVis(me.x, me.z); updateGroundVis(me.x, me.z); updateCarVis(me.x, me.z); updatePeds(me.x, me.z); updateLandmarkVis(me.x, me.z); updateSigns(me.x, me.z); updateBizVis(me.x, me.z); for (const s of labels) { const d2 = (s.position.x - me.x) ** 2 + (s.position.z - me.z) ** 2; s.visible = d2 < 320 * 320 && d2 > 45 * 45; }
     const a = areaName(); if (a && a !== lastArea) { lastArea = a; $('area').textContent = a; $('area').style.opacity = 1; areaT = 3; } }
@@ -4545,7 +4566,7 @@ function bbMesh() { if (BB.mesh) return BB.mesh; const c = document.createElemen
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.SphereGeometry(BR, 20, 14), new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 })); m.castShadow = SHADOWS; scene.add(m); BB.mesh = m; return m; }
 function bbSound(v, hi) { const ac = audio(); if (!ac || v < 0.6) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(hi ? 420 : 140, t); o.frequency.exponentialRampToValueAtTime(hi ? 200 : 60, t + 0.12);
-  g.gain.setValueAtTime(Math.min(0.35, v * 0.05), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(masterOut()); o.start(t); o.stop(t + 0.18); }
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(Math.min(0.35, v * 0.05), t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(masterOut()); o.start(t); o.stop(t + 0.18); }
 function bbBox(cx, cy, cz, hx, hy, hz, e) { const px = Math.max(cx - hx, Math.min(BB.x, cx + hx)), py = Math.max(cy - hy, Math.min(BB.y, cy + hy)), pz = Math.max(cz - hz, Math.min(BB.z, cz + hz));
   let dx = BB.x - px, dy = BB.y - py, dz = BB.z - pz, d = Math.hypot(dx, dy, dz); if (d >= BR) return false; if (d < 1e-5) { dy = 1; d = 1; dx = dz = 0; }
   const nx = dx / d, ny = dy / d, nz = dz / d; BB.x = px + nx * BR; BB.y = py + ny * BR; BB.z = pz + nz * BR; const vn = BB.vx * nx + BB.vy * ny + BB.vz * nz;
@@ -4605,7 +4626,7 @@ function bbShoot() { const p = BBC.charge; BBC.on = false; BBC.charge = 0; $('bb
   let v, shot = false, dk = 0;
   if (best) { const D = Math.hypot(best.x - me.x, best.z - me.z);
     if (D < 1.7 && p > 0.35) { // smaç
-      dk = 1; shot = true; if (me.y <= groundH(me.x, me.z) + 0.01) me.vy = 6.2; const ang = Math.atan2(best.x - me.x, best.z - me.z);
+      dk = 1; shot = true; if (me.y <= floorY() + 0.01) me.vy = 6.2; const ang = Math.atan2(best.x - me.x, best.z - me.z);
       bbAct({ t: 'bbs', p: [best.x - Math.sin(ang) * 0.05, best.y + 0.35, best.z - Math.cos(ang) * 0.05], v: [0, -3, 0], s: [me.x, me.z], sh: 1, dk: 1 }); bbLocalShot([best.x, best.y + 0.35, best.z], [0, -3, 0]); return; }
     const err = p - 0.75, perfect = Math.abs(err) < 0.07, far = Math.max(0, D - 7) * 0.012, mv = me.moving ? 0.035 : 0;
     const th = (D < 3 ? 60 : 52) * Math.PI / 180, ax = best.x - sx, az = best.z - sz, aL = Math.hypot(ax, az) || 1, r = bbShotVel(sx, sy, sz, best.x + ax / aL * 0.03, best.y + 0.02, best.z + az / aL * 0.03, th);
@@ -4613,7 +4634,7 @@ function bbShoot() { const p = BBC.charge; BBC.on = false; BBC.charge = 0; $('bb
       const c = Math.cos(yaw), s = Math.sin(yaw); v = [(r[0] * c - r[2] * s) * k, r[1] * k, (r[0] * s + r[2] * c) * k]; shot = true; if (perfect) toast('✨ Mükemmel zamanlama', 700); } }
   if (!v) { // pas / fırlatma: baktığın yöne
     const pw = 5 + p * 11, pp = Math.max(-0.2, me.pitch + 0.25); v = [fx * Math.cos(pp) * pw, Math.sin(pp) * pw + 1.5, fz * Math.cos(pp) * pw]; }
-  if (me.y <= groundH(me.x, me.z) + 0.01 && shot) me.vy = 3.2;
+  if (me.y <= floorY() + 0.01 && shot) me.vy = 3.2;
   bbAct({ t: 'bbs', p: [sx, sy, sz], v, s: [me.x, me.z], sh: shot ? 1 : 0 }); bbLocalShot([sx, sy, sz], v, shot); }
 function bbLocalShot(p, v, shot) { if (bbAuth()) return; const was = BB.h; Object.assign(BB, { x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], h: null, o: bbMyId(), shot: !!shot, last: performance.now() }); BB.cd[bbMyId()] = performance.now() + 450; BB.ownT = performance.now() + 900; bbHoldChanged(was); }
 function bbKeyE() { if (!COURT.ok || !inCourt(me.x, me.z) || me.car || BB.h === bbMyId()) return false; if (BB.h && performance.now() > BBC.stealT) { const o = net.others[BB.h]; if (o && Math.hypot(o.mesh.position.x - me.x, o.mesh.position.z - me.z) < 1.9) { BBC.stealT = performance.now() + 900; bbAct({ t: 'bbt' }); return true; } } return false; }
