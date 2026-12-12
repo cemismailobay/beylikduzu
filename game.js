@@ -3809,8 +3809,7 @@ function gullSnd(v) { const t = AC.currentTime, o = AC.createOscillator(), f = A
   o.connect(f).connect(g).connect(ambOut()); o.start(t); o.stop(t + 1.1); }
 function sndInit() { if (SND.on || !audio() || AC.state !== 'running') return; SND.on = true;
   SND.city = loopNoise('lowpass', 320); SND.traf = loopNoise('lowpass', 160, 1.5); SND.wave = loopNoise('lowpass', 650); SND.wind = loopNoise('bandpass', 500, 0.5);
-  const o = AC.createOscillator(), lfo = AC.createOscillator(), lg = AC.createGain(), cg = AC.createGain(), mg = AC.createGain(); o.frequency.value = 4400; lfo.type = 'square'; lfo.frequency.value = 23; lg.gain.value = 0.5; cg.gain.value = 0.5; mg.gain.value = 0;
-  lfo.connect(lg).connect(cg.gain); o.connect(cg).connect(mg).connect(ambOut()); o.start(); lfo.start(); SND.crk = mg; SND.eng = engineVoice(); SND.eng2 = engineVoice(); }
+  /* gece cırcır böceği sesi (4400 Hz sürekli titreşim) çalar saat gibi ötüyordu: kaldırıldı */ SND.eng = engineVoice(); SND.eng2 = engineVoice(); }
 function seaNear() { let n = 0; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; for (const r of [25, 70]) if (blocked(me.x + Math.sin(a) * r, me.z + Math.cos(a) * r) >= 2) n += r === 25 ? 1 : 0.5; } return Math.min(1, n / 5); }
 function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SND.on) return; }
   const t = AC.currentTime, k = (x, v, tc = 0.25) => x.gain.setTargetAtTime(v, t, tc), live = !paused && !document.hidden && !me.dead, A = live ? SET.amb / 100 : 0, out = !INT, day = TOD.day, night = TOD.night;
@@ -3827,7 +3826,7 @@ function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SN
   // kuşlar gündüz, cırcır böceği gece
   SND.bird -= dt; if (SND.bird <= 0) { SND.bird = 2.5 + Math.random() * 7; if (live && out && day > 0.5 && !c) birdSnd(0.02 + Math.random() * 0.03); }
   SND.gull -= dt; if (SND.gull <= 0) { SND.gull = 6 + Math.random() * 12; if (live && out && SND.sea > 0.2 && day > 0.5) gullSnd(0.025 * SND.sea); }
-  SND.cr += dt; const chirp = (SND.cr % 1.3) < 0.7 ? 1 : 0.15; k(SND.crk, out && !c && night > 0.4 ? 0.006 * night * chirp : 0, 0.05);
+  
   // adımlar: yürüme döngüsünün her yarısında bir adım; suda kulaç sesi; yere düşüşte tok ses
   if (live && !me.car && !me.ride) { const ph = me.phase || 0, h = Math.floor(ph / Math.PI); const gy = INT ? INT.y : groundH(me.x, me.z), air = me.y > gy + 0.25;
     if (h !== SND.ph && me.moving && !air) { const run = me.moving > 5; if (me.swim) { if (h % 2 === 0) stepSnd('su', run ? 0.12 : 0.08); } else stepSnd(INT || !onGrassish() ? 'tas' : 'cim', run ? 0.16 : 0.09); }
