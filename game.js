@@ -1457,12 +1457,15 @@ function planLandmarks(real) {
       case 'campus': { const bs = real.filter(b => !b.styled && b.a > 600 && Math.hypot(b.cx - x, b.cz - z) < 120); bs.forEach(b => b.styled = true); P(l, { bs }); break; }
       case 'innovia': { const bs = real.filter(b => !b.styled && b.h >= 60 && Math.hypot(b.cx - x, b.cz - z) < 220); bs.forEach(b => b.styled = true); P(l, { bs }); break; }
       case 'bizimkent': { const bs = real.filter(b => !b.styled && b.a > 300 && Math.hypot(b.cx - x, b.cz - z) < 140); bs.forEach(b => b.styled = true); P(l, { bs }); break; }
-      case 'mcd': case 'gloria': case 'kofteci': case 'tuyap': case 'balik': case 'yasam': case 'sahil': case 'sahil2': case 'galeri': case 'sanayi': case 'silah': case 'kargo': case 'getir': {
+      case 'gloria': { /* gerçek yer: Opet istasyonunun yanında (Overture/OSM); kafe Perlavista'ya (doğu) bakar */
+        const op = MAP.p.find(e => /^opet/i.test(e[0]) && Math.hypot(e[3] - x, e[4] - z) < 60), cx = op ? op[3] : x + 5, cz = op ? op[4] : z + 9;
+        const ry = Math.atan2(LM.perla[0] - cx, LM.perla[1] - cz), st = { x: cx, z: cz, ry }, [gx, gz] = local(st, -19, 1), sp = { x: gx, z: gz, ry };
+        for (const b of real) if (!b.styled && b.a < 900 && (Math.hypot(b.cx - cx, b.cz - cz) < 16 || Math.hypot(b.cx - gx, b.cz - gz) < 12)) b.styled = true;
+        CLEARS.push([cx, cz, 16], [gx, gz, 12]); GEN_CLEARS.push([cx, cz, 45]); LM.gloria = [gx, gz]; P(l, { sp, st, size: [17, 15] }); break; }
+      case 'mcd': case 'kofteci': case 'tuyap': case 'balik': case 'yasam': case 'sahil': case 'sahil2': case 'galeri': case 'sanayi': case 'silah': case 'kargo': case 'getir': {
         const size = { silah: [20, 16], kargo: [50, 40], getir: [26, 20], galeri: [46, 36], sanayi: [44, 34], mcd: [38, 34], gloria: [17, 15], kofteci: [40, 36], tuyap: [150, 90], balik: [60, 44], yasam: [24, 12], sahil: [60, 10], sahil2: [40, 10] }[l.m];
         let sx = x, sz = z, sr = l.m === 'tuyap' ? 260 : 220;
-        if (l.m === 'gloria') sr = 60;
         let sp = findSpot(sx, sz, size[0], size[1], real, sr, l.m === 'tuyap' ? 6 : 2.5, ['galeri', 'sanayi', 'silah', 'kargo', 'getir'].includes(l.m));
-        if (!sp && l.m === 'gloria') { const rd = nearRoad(x, z, 80, 2); sp = { x, z, ry: rd ? Math.atan2(rd.px - x, rd.pz - z) : 0 }; }
         if (sp) { CLEARS.push([sp.x, sp.z, Math.hypot(size[0], size[1]) / 2 + 2]); GEN_CLEARS.push([sp.x, sp.z, Math.hypot(size[0], size[1]) / 2 + 22]); LM[l.id] = [sp.x, sp.z]; P(l, { sp, size }); } else P(l, { totem: 1 }); break; }
       case 'sezen': { CLEARS.push([x, z, 27]); GEN_CLEARS.push([x, z, 70]); P(l, {}); break; }
       default: P(l, { totem: 1 });
@@ -1505,19 +1508,24 @@ const B = {
     m.person(-4, 7, 0.5); m.person(6.5, 6, 3.1, '#d6261c'); m.person(1, 9.5, 2);
     m.tree(-17, 14, 0.9); m.tree(17, -14, 0.9); m.tree(-17, -15, 1);
   },
-  gloria(p) { const m = new Model(p.sp.x, p.sp.z, p.sp.ry);
-    m.plane(17, 15, 0, 0, 0.16, panelMat('#b9a68f', '#8a7a66'));
-    m.box(12, 4.2, 7.5, 0, 2.1, -3.2, panelMat('#5b1f2a', '#3d121b'));
-    m.box(10.5, 3.2, 0.2, 0, 1.8, 0.6, glassM, false);
-    m.box(12.6, 0.5, 2, 0, 4.3, 1.4, '#3d121b', false);
-    m.sign("Gloria Jean's", '#5b1f2a', '#ffffff', 8, 1.3, 0, 3.5, 0.8, 0, 120);
-    m.sign('COFFEES', '#ffffff', '#5b1f2a', 3.6, 0.55, 0, 4.8, 0.55, 0, 80, 0.15);
-    m.plane(12, 5, 0, 4.3, 0.2, '#9c7a54');
-    for (let i = 0; i < 3; i++) m.umbrella(-4 + i * 4, 4.4, '#efe6d6');
-    for (let i = -6; i <= 6; i += 2) m.box(0.8, 0.8, 0.8, i, 0.4, 7, '#6d4c41', false);
-    m.person(-4, 3.8, 0.3, '#3949ab'); m.person(4, 4.8, -1.4, '#ef6c00'); m.person(0.5, 3.4, 3.1, '#5b1f2a');
-    m.tree(-7.5, 6, 0.7); m.tree(7.5, 6, 0.7);
+  gloria(p) { if (p.st) fuelStation(p.st, 'Opet'); const m = new Model(p.sp.x, p.sp.z, p.sp.ry); const BR = '#5b1f2a', BR2 = '#3d121b', CR = '#efe3cf';
+    /* zemin: taş döşeme + ahşap teras */ m.plane(17, 15, 0, 0, 0.16, panelMat('#c9bba6', '#a89880')); m.plane(13, 5.2, 0, 4.4, 0.2, panelMat('#8a6240', '#6d4c31'));
+    /* gövde: bordo cephe, krem söve, yan duvarlar tuğla tonu */ m.box(12, 4.6, 7.5, 0, 2.3, -3.2, panelMat(BR, BR2)); m.box(12.2, 0.35, 7.7, 0, 4.75, -3.2, CR, false); m.box(12.4, 0.5, 7.9, 0, 0.25, -3.2, '#4a4a4a', false);
+    /* ön cam cephe: 4 bölme, krem kayıtlar, içeride sıcak ışık */ m.box(11, 3.1, 0.12, 0, 1.95, 0.56, glassM, false); for (const x of [-5.5, -2.75, 0, 2.75, 5.5]) m.box(0.16, 3.3, 0.2, x, 1.95, 0.62, CR, false); m.box(11.2, 0.18, 0.22, 0, 3.55, 0.62, CR, false);
+    { const w = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 2.9), new THREE.MeshBasicMaterial({ color: 0xffc98a, transparent: true, opacity: 0.35 })); const [a, b] = m.w(0, 0.35); w.position.set(a, 1.95, b); w.rotation.y = p.sp.ry; scene.add(w); }
+    /* iç: tezgah, raf, sarkıt lambalar (camdan görünür) */ m.box(5, 1.1, 0.8, 1.5, 0.55, -2.5, '#6d4c41', false); m.box(5.2, 0.08, 0.9, 1.5, 1.14, -2.5, '#d7ccc8', false); m.box(6, 2, 0.3, 1.5, 2.2, -6.6, '#4e342e', false); for (const x of [-3, 0, 3]) { m.cyl(0.02, 1.2, x, 3.9, -1.5, '#222', 4, false); m.cyl(0.22, 0.25, x, 3.2, -1.5, '#ffb74d', 10, false); }
+    /* tente ve tabela */ m.box(12.6, 0.16, 2.2, 0, 3.85, 1.6, BR2, false); m.box(12.6, 0.5, 0.08, 0, 3.6, 2.7, BR, false);
+    m.sign("Gloria Jean's", BR, '#ffffff', 7.6, 1.15, -0.6, 4.35, 0.75, 0, 120); m.sign('COFFEES', CR, BR, 3.2, 0.5, -0.6, 5.2, 0.7, 0, 80, 0.15);
+    { const lg = m.cyl(0.65, 0.12, 4.7, 4.5, 0.75, BR, 20, false); lg.rotation.x = Math.PI / 2; } m.sign('☕', BR, '#ffffff', 0.9, 0.9, 4.7, 4.5, 0.83, 0, 90, 0.05);
+    /* teras: korkuluk, masalar, sandalyeler, şemsiyeler, saksılar */
+    for (const x of [-6.5, 6.5]) m.box(0.08, 0.9, 5, x, 0.65, 4.4, '#3e2723', false); for (const x of [-6.5, -4, 4, 6.5]) m.box(0.08, 0.9, 0.08, x, 0.65, 6.9, '#3e2723', false); m.box(4.6, 0.06, 0.06, -5.25, 1.08, 6.9, '#3e2723', false); m.box(4.6, 0.06, 0.06, 5.25, 1.08, 6.9, '#3e2723', false);
+    for (const [x, z] of [[-4.5, 3.6], [-1.5, 5.4], [1.5, 3.6], [4.5, 5.4]]) { m.cyl(0.45, 0.05, x, 0.95, z, '#eeeeee', 14, false); m.cyl(0.05, 0.75, x, 0.55, z, '#333', 6, false); for (const d of [-0.75, 0.75]) { m.box(0.42, 0.06, 0.42, x + d, 0.65, z, '#5d4037', false); m.box(0.42, 0.5, 0.06, x + d * 1.25, 0.95, z, '#5d4037', false, Math.PI / 2); } }
+    for (const x of [-4.5, 1.5]) m.umbrella(x, 4.5, CR); for (const x of [-6.2, 6.2]) { m.box(0.7, 0.6, 0.7, x, 0.5, 7.4, '#8d6e63', false); m.cyl(0.42, 0.7, x, 1.1, 7.4, '#558b2f', 8, false); }
+    /* menü panosu ve insanlar */ m.box(0.7, 1.1, 0.06, 6.9, 0.75, 2.2, '#212121', false); m.sign('MENÜ', '#212121', '#ffffff', 0.6, 0.3, 6.9, 1.05, 2.24, 0, 60, 0.02);
+    m.person(-4.5, 3.0, 0.3, '#3949ab'); m.person(1.5, 4.3, -2.6, '#ef6c00'); m.person(-1.5, 6.1, 3.1, BR); m.person(4.5, 4.8, 1.2, '#00897b');
+    m.tree(-7.8, 6.5, 0.7); m.tree(7.8, 6.5, 0.7); p.hh = 6;
   },
+
   campus(p) { if (!p.bs.length) return;
     let big = p.bs[0]; for (const b of p.bs) { if (b.a > big.a) big = b; let h = b.h > 6 ? b.h : 18 + hash(b.cx | 0, b.cz | 0) * 10;
       styled(b.R, [[0, 4.5, CURTAIN_BLUE, 3.5, 4.5], [4.5, h, b.a > 2500 ? CURTAIN : winMat('#f1f3f5'), 3, 3.4]], '#a0a4a8'); b.hh = h; }
@@ -2195,9 +2203,10 @@ function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return
   const root = g.children[0]; root.add(sc);
   // eski parçalar artık sadece iskelet vekili
   g.traverse(m => { if (m.isMesh && m.material === CHM) m.visible = false; });
+  const bind = {}; for (const k in bones) bind[k] = bones[k].quaternion.clone(); /* bağ (dik) pozu: duruşta bacak/gövde buna çekilir */
   const mix = new THREE.AnimationMixer(sc), act = {}; for (const [k, n] of Object.entries(RIG_CLIPS)) { if (!RIG.clips[n]) continue; const a = mix.clipAction(RIG.clips[n]); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); act[k] = a; }
   act.idle.time = Math.random() * 3; act.walk.time = Math.random(); mix.update(0);
-  const R = U.rig = { sc, bones, mix, act, w: { idle: 1, walk: 0, jog: 0, run: 0, jump: 0, swim: 0, swimI: 0 }, ref: null, af: -1 };
+  const R = U.rig = { sc, bones, bind, mix, act, w: { idle: 1, walk: 0, jog: 0, run: 0, jump: 0, swim: 0, swimI: 0 }, ref: null, af: -1 };
   // şapka / gözlük: kafa kemiğine bağlı, karakter yönünde duran tutucu
   if (o.hat || o.glasses) { const h = new THREE.Group(); bones.Head.add(h); R.hatH = h; }
   R.inL = true; RIG.list.push(g); rigRef(g); }
@@ -2243,7 +2252,11 @@ function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >=
     if (full || pxOn) rigApply(g, full ? null : RIG_UPPER); } }
 /* kollar gövdeye daha yakın (klipteki "kaslı adam" açık kol duruşu yerine dik ve doğal), yürürken biraz daha az */
 const _raq = new THREE.Quaternion(), _raq2 = new THREE.Quaternion(), _rax = new THREE.Vector3();
-function rigArms(g, R) { const w = R.w || {}, k = (w.idle || 0) * 0.2 + (w.walk || 0) * 0.13 + (w.jog || 0) * 0.08; if (k < 0.01) return; g.updateMatrixWorld(true);
+const RIG_STAND = [['pelvis', 0.7], ['spine_01', 0.6], ['spine_02', 0.6], ['spine_03', 0.6], ['neck_01', 0.5], ['thigh_l', 0.9], ['thigh_r', 0.9], ['calf_l', 0.95], ['calf_r', 0.95], ['foot_l', 0.9], ['foot_r', 0.9], ['ball_l', 0.9], ['ball_r', 0.9]];
+function rigArms(g, R) { const w = R.w || {}, wi = w.idle || 0;
+  /* klipteki dizleri kırık "dövüş" duruşu yerine dik duruş: bacaklar ve gövde bağ pozuna (düz) çekilir */
+  if (wi > 0.01 && R.bind) for (const [n, f] of RIG_STAND) { const b = R.bones[n], q = R.bind[n]; if (b && q) b.quaternion.slerp(q, wi * f); }
+  const k = wi * 0.2 + (w.walk || 0) * 0.13 + (w.jog || 0) * 0.08; if (k < 0.01) return; g.updateMatrixWorld(true);
   _rax.set(0, 0, 1).applyQuaternion(g.getWorldQuaternion(_raq));
   for (const [n, sg] of [['upperarm_l', -1], ['upperarm_r', 1]]) { const b = R.bones[n]; if (!b) continue; b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_raq2);
     _raq.setFromAxisAngle(_rax, sg * k); b.quaternion.premultiply(_raq2.clone().invert().multiply(_raq).multiply(_raq2)); b.updateMatrixWorld(true); } }
