@@ -163,6 +163,8 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
 html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-width:52vw;font-size:12.5px}html.touch #chatbox{bottom:auto;top:calc(70px + env(safe-area-inset-top))}html.touch #ttop #tChat{font-size:20px}
 #rooms{margin:4px 0 6px;text-align:left}#rooms .rh{font-size:13px;opacity:.8;margin:2px 0 4px}#roomlist{display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto}
 #roomlist button{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:9px 12px;font-size:15px;background:#2e7d32;color:#fff}#roomlist button i{font-style:normal;opacity:.85;font-size:13px}#roomlist .none{font-size:13px;opacity:.65;padding:4px 2px}
+#pSet{max-height:72vh;overflow:auto;padding-right:4px}.gfxh{margin:14px 0 4px;font-weight:700;font-size:15px}.gfxh small{opacity:.6;font-weight:400}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g2 select{width:100%}
+.gchk{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}.gchk label{display:flex;justify-content:flex-start;gap:6px;align-items:center;text-align:left;font-size:13px;margin:0;cursor:pointer}.gchk input{width:auto;margin:0;accent-color:#ffb636}.gchk label.dis{opacity:.4}#gReset{font-size:13px;padding:6px 10px}
 </style>
 </head>
 <body>
@@ -225,6 +227,12 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
     <label>Görüş alanı (FOV) <span id="sFovV"></span></label><input type="range" id="sFov" min="60" max="100" step="1">
     <label>Zaman</label><select id="sTod"><option value="dongu">Gündüz/gece döngüsü (20 dk = 1 gün)</option><option value="gunduz">Hep gündüz</option><option value="gece">Hep gece</option></select>
     <label>Grafik kalitesi</label><select id="sQual"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select><div class="note" id="sQualN"></div>
+    <div id="gfxBox"><div class="gfxh">🎨 Grafik detayları <small>(hemen uygulanır)</small></div>
+      <label>Çözünürlük <span id="gResV"></span></label><input type="range" id="gRes" min="50" max="100" step="5">
+      <div class="g2"><div><label>Görüş mesafesi</label><select id="gView"></select></div><div><label>FPS sınırı</label><select id="gFps"></select></div></div>
+      <div class="g2"><div><label>Trafik</label><select id="gTraf"></select></div><div><label>Yayalar</label><select id="gPed"></select></div></div>
+      <div class="gchk"><label><input type="checkbox" id="gSh"> Gölgeler</label><label><input type="checkbox" id="gBloom"> Işık parlaması</label><label><input type="checkbox" id="gAo"> Ortam gölgesi (AO)</label><label><input type="checkbox" id="gTone"> Sinematik renk</label><label><input type="checkbox" id="gAuto"> FPS düşünce otomatik ayarla</label></div>
+      <button id="gReset">↺ Varsayılana dön</button></div>
     <button class="pri" id="pSetBack">Geri</button></div>
   <div id="pKeys" class="hidden"><div class="keys"><div><b>W A S D</b><span>Yürü</span></div><div><b>Shift</b><span>Koş</span></div><div><b>Space</b><span>Zıpla</span></div><div><b>Q / N</b><span>Korna (arabada)</span></div><div><b>Fare</b><span>Etrafa bak</span></div><div><b>E</b><span>Arabaya bin / şoförü at / işletmede iş yap</span></div><div><b>B</b><span>İşletme menüsü / arsa al · ortaklar</span></div><div><b>T / Enter</b><span>Sohbet: mesaj yaz (kafanın üstünde balon çıkar)</span></div><div><b>V</b><span>1. / 3. şahıs</span></div><div><b>M</b><span>Harita</span></div><div><b>Arabada Space</b><span>El freni / drift</span></div><div><b>Arabada Shift</b><span>Nitro (NOS)</span></div><div><b>H</b><span>Farları aç / kapa</span></div><div><b>1 · 2 · 3</b><span>AK · AWP · Deagle</span></div><div><b>4 / Q</b><span>Silahı indir</span></div><div><b>Sol tık</b><span>Ateş</span></div><div><b>Sağ tık</b><span>Nişan al / dürbün</span></div><div><b>R</b><span>Şarjör</span></div><div><b>ESC</b><span>Bu menü</span></div></div><button class="pri" id="pKeysBack">Geri</button></div>
 </div></div>
@@ -242,6 +250,6 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261211x"></script>
+<script type="module" src="game.js?v=20261211y"></script>
 </body>
 </html>
