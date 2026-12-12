@@ -165,6 +165,13 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 #roomlist button{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:9px 12px;font-size:15px;background:#2e7d32;color:#fff}#roomlist button i{font-style:normal;opacity:.85;font-size:13px}#roomlist .none{font-size:13px;opacity:.65;padding:4px 2px}
 #pSet{max-height:72vh;overflow:auto;padding-right:4px}.gfxh{margin:14px 0 4px;font-weight:700;font-size:15px}.gfxh small{opacity:.6;font-weight:400}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g2 select{width:100%}
 .gchk{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}.gchk label{display:flex;justify-content:flex-start;gap:6px;align-items:center;text-align:left;font-size:13px;margin:0;cursor:pointer}.gchk input{width:auto;margin:0;accent-color:#ffb636}.gchk label.dis{opacity:.4}#gReset{font-size:13px;padding:6px 10px}
+body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
+#photo{position:fixed;right:12px;top:12px;width:270px;max-height:calc(100vh - 24px);overflow:auto;z-index:60;background:rgba(18,20,24,.88);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;font:13px Inter,system-ui,sans-serif;backdrop-filter:blur(6px)}
+#photo.min{width:auto;padding:6px 8px}#photo.min .pht,#photo.min #phBody{display:none}.phh{display:flex;justify-content:space-between;align-items:center;gap:10px}.phh button{background:#333;color:#fff;border:0;border-radius:8px;padding:4px 9px;font-size:15px}
+.pht{opacity:.6;font-size:11px;margin:4px 0 6px}#phBody label{display:flex;justify-content:space-between;margin:7px 0 2px}#phBody input[type=range]{width:100%;accent-color:#ffb636}#phBody select{width:100%;padding:5px;border-radius:7px}
+.phpad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0}.phpad button,.phb button{background:#2c2f36;color:#fff;border:0;border-radius:8px;padding:7px 0;font-size:15px;touch-action:none}.phb{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:5px}.phb button{font-size:12px;padding:8px 2px}.phb .pri{background:#ffb636;color:#111;font-weight:800}
+#phLast{margin-top:8px;font-size:11px;opacity:.85}#phLast img{width:100%;border-radius:8px;display:block;margin-bottom:3px}
+#lbox i{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:55;pointer-events:none}#lbox i:first-child{top:0}#lbox i:last-child{bottom:0}#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:70}#flash.go{animation:fl .45s ease-out}@keyframes fl{0%{opacity:.85}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -187,6 +194,8 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 
 <div id="loading" class="hidden"><div id="ltext">Harita yükleniyor…</div><div class="bar"><i id="lbar"></i></div></div>
 
+<div id="photo" class="hidden"><div class="phh"><b>📷 FOTO MODU</b><button id="phOpen" title="Paneli aç/kapat">☰</button></div><div class="pht">Sürükle: bak · WASD: hareket · Q/E: alçal / yüksel · Shift: hızlı · Tekerlek: yakınlaş · Boşluk: çek · ESC: çık</div><div id="phBody"></div></div>
+<div id="lbox" class="hidden"><i></i><i></i></div><div id="flash"></div>
 <div id="hud" class="hidden">
   <div id="topl"></div>
   <div id="players"></div>
@@ -219,7 +228,7 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 
 <div id="pause" class="hidden"><div class="pbox">
   <h2>DURAK<span>LATILDI</span></h2><div class="info" id="pInfo"></div>
-  <div id="pMain"><button class="pri" id="pResume">▶ Devam et</button><button id="pSetB">⚙ Ayarlar</button><button id="pProfB">👤 Profil · başarımlar (J)</button><button id="pKeysB">⌨ Kontroller</button><button id="pCopy" class="hidden">🔗 Oda linkini kopyala</button><button class="danger" id="pLeave">Ana menüye dön</button></div>
+  <div id="pMain"><button class="pri" id="pResume">▶ Devam et</button><button id="pSetB">⚙ Ayarlar</button><button id="pProfB">👤 Profil · başarımlar (J)</button><button id="pPhotoB">📷 Foto modu (K)</button><button id="pKeysB">⌨ Kontroller</button><button id="pCopy" class="hidden">🔗 Oda linkini kopyala</button><button class="danger" id="pLeave">Ana menüye dön</button></div>
   <div id="pSet" class="hidden">
     <label>Fare / dokunma hassasiyeti <span id="sSensV"></span></label><input type="range" id="sSens" min="0.3" max="3" step="0.05">
     <label>Ses <span id="sVolV"></span></label><input type="range" id="sVol" min="0" max="100" step="1">
@@ -241,7 +250,7 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 <div id="touch" class="hidden">
   <div id="lookzone"></div>
   <div id="stick"><i></i></div>
-  <div id="ttop"><button id="tPause">☰</button><button id="tMap">HARİTA</button><button id="tCam">KAMERA</button><button id="tBiz">İŞLET</button><button id="tChat">💬</button><button id="tFull">TAM<br>EKRAN</button></div>
+  <div id="ttop"><button id="tPause">☰</button><button id="tMap">HARİTA</button><button id="tCam">KAMERA</button><button id="tBiz">İŞLET</button><button id="tChat">💬</button><button id="tPhoto">📷</button><button id="tFull">TAM<br>EKRAN</button></div>
   <div id="carBtns" class="hidden"><div class="cbcol"><button id="tLight">FAR</button><button id="tHorn">KORNA</button><button id="tNos">NOS</button><button id="tHb">DRIFT</button></div><button id="tBrake">FREN</button><button id="tGas">GAZ</button></div>
   <div id="fireb"><button id="tWep">SİLAH</button><button id="tScope" class="hidden">DÜRBÜN</button><button id="tReload" class="hidden">ŞARJÖR</button></div><button id="tFire" class="hidden">ATEŞ</button>
   <div id="tbtns">
@@ -250,6 +259,6 @@ html.touch #chatlog{bottom:auto;top:calc(150px + env(safe-area-inset-top));max-w
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261211y"></script>
+<script type="module" src="game.js?v=20261211z"></script>
 </body>
 </html>
