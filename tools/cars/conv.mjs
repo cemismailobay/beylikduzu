@@ -57,7 +57,7 @@ for (const t of tris) { const c = cen(t), ax = Math.abs(c[0]);
   if (t.cls === 'plate') { const k = c[2] > 0 ? 'f' : 'r'; const b = plates[k] || (plates[k] = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); for (let i = 0; i < 9; i++) { const a = i % 3; b[a] = Math.min(b[a], t.p[i]); b[a + 3] = Math.max(b[a + 3], t.p[i]); } continue; }
   if (t.cls === 'glass' && c[1] < cfg.belt0) { if (cfg.lens === 'drop') continue; t.cls = 'det'; }
   if (t.cls === 'lens') continue;
-  if (t.cls !== 'paint' && t.cls !== 'glass' && cab && ax < cab[0] && c[1] > cab[1] && c[1] < cab[2] && c[2] < cab[3] && c[2] > cab[4]) continue;
+  if (t.cls !== 'paint' && t.cls !== 'glass' && cab && ax < cab[0] && c[1] > cab[1] && c[1] < cab[2] && c[2] < cab[3] && c[2] > cab[4]) { if (cfg.inside) t.cls = 'in'; else continue; }
   if (cfg.post) cfg.post(t, c); if (t.cls === 'drop') continue;
   if (cfg.cullIn && t.cls === 'paint') { const n = fnorm(t), d = [c[0], c[1] - 0.6, c[2] * 0.35], l = Math.hypot(...d) || 1; if ((n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) / l < -cfg.cullIn) continue; }
   keep.push(t); }
@@ -76,10 +76,10 @@ const S = { f: +ab[5].toFixed(3), r: +ab[2].toFixed(3), y0: +(cfg.y0 ?? Math.max
   for (const t of keep) if (t.cls === 'paint') { const c = cen(t); if (Math.abs(c[0]) > xr || c[2] < z0 || c[2] > z1 || c[1] < S.belt) continue; const k = Math.floor((c[0] + xr) / (xr / 3)) + ',' + Math.floor((c[2] - z0) / ((z1 - z0) / 6)); cell.set(k, Math.max(cell.get(k) ?? -9, c[1])); }
   S.hIn = +(Math.min(...cell.values()) - 0.05).toFixed(3); }
 S.hood = +topAt(S.zA + 0.15, S.f - 0.35).toFixed(3); S.tail = +topAt(S.r + 0.12, S.zD - 0.08).toFixed(3); if (cfg.Sfix) Object.assign(S, cfg.Sfix);
-// kabin içi (koltuk, torpido, direksiyon...) atılır; oyun kendi iç mekânını koyar
+// kabin içi (koltuk, torpido, direksiyon...): cfg.inside ise ayrı 'inside' parçası olur (oyun kendi kutu iç mekânı yerine bunu kullanır), değilse atılır
 { const cb = cfg.cabin || [S.W / 2 - 0.13, S.y0 + 0.1, S.h - 0.03, S.zA + 0.08, S.zD + 0.04]; let n0 = keep.length;
-  for (let i = keep.length - 1; i >= 0; i--) { const t = keep[i]; if (t.cls !== 'det') continue; const c = cen(t); if (Math.abs(c[0]) < cb[0] && c[1] > cb[1] && c[1] < cb[2] && c[2] < cb[3] && c[2] > cb[4]) keep.splice(i, 1); }
-  console.log('kabin içi atıldı', n0 - keep.length); }
+  for (let i = keep.length - 1; i >= 0; i--) { const t = keep[i]; if (t.cls !== 'det') continue; const c = cen(t); if (Math.abs(c[0]) < cb[0] && c[1] > cb[1] && c[1] < cb[2] && c[2] < cb[3] && c[2] > cb[4]) { if (cfg.inside) t.cls = 'in'; else keep.splice(i, 1); } }
+  console.log(cfg.inside ? 'kabin içi ayrıldı' : 'kabin içi atıldı', cfg.inside ? keep.filter(t => t.cls === 'in').length : n0 - keep.length); }
 const pl = {}; for (const k of ['f', 'r']) if (plates[k]) { const b = plates[k]; pl[k] = [+((b[1] + b[4]) / 2).toFixed(3), +(k === 'f' ? b[5] : b[2]).toFixed(3)]; }
 if (cfg.pl) Object.assign(pl, cfg.pl); console.log('S', JSON.stringify(S), 'plaka', JSON.stringify(pl));
 // ---- 7) sınıf başına kaynak, sadeleştir, kırık-açılı normal, yaz
@@ -109,14 +109,14 @@ function build(list, target, withCol) { if (!cfg.noSrcN && list.length && list.e
       const l = Math.hypot(...n) || 1; n = n.map(x => x / l); const kk = v + ':' + Math.round(n[0] * 20) + ',' + Math.round(n[1] * 20) + ',' + Math.round(n[2] * 20); let o = vmap.get(kk);
       if (o === undefined) { o = oP.length / 3; vmap.set(kk, o); oP.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); oN.push(...n); oC.push(col[v * 3], col[v * 3 + 1], col[v * 3 + 2]); } oI.push(o); } }
   return { P: oP, N: oN, C: oC, I: oI }; }
-const T = cfg.tri, parts = { paint: build(sel(t => t.cls === 'paint'), T.paint, false), detail: build(sel(t => t.cls === 'det'), T.detail, true) };
+const T = cfg.tri, parts = { paint: build(sel(t => t.cls === 'paint'), T.paint, false), detail: build(sel(t => t.cls === 'det'), T.detail, true) }; if (cfg.inside) parts.inside = build(sel(t => t.cls === 'in'), T.inside ?? 14000, true);
 for (let q = 0; q < 4; q++) parts['g' + q] = build(sel(t => t.q === q), T.glass, false);
 // ---- 8) ikili dosya: [u32 başlık boyu][JSON][parçalar: konum i16x3, normal i8x3(+1 dolgu), renk u8x3(+1) (sadece detay), indeks u16/u32]
 const lo = [ab[0] - 0.05, Math.min(ab[1], 0) - 0.05, ab[2] - 0.05], span = [ab[3] - ab[0] + 0.1, Math.max(ab[4], 2) - Math.min(ab[1], 0) + 0.1, ab[5] - ab[2] + 0.1];
 const bufs = [], head = { v: 1, lo, span, S, pl, parts: [] }; let size = 0; const push = b => { const pad = (4 - (b.byteLength % 4)) % 4; bufs.push(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); if (pad) bufs.push(Buffer.alloc(pad)); size += b.byteLength + pad; };
 for (const [k, g] of Object.entries(parts)) { const nv = g.P.length / 3, ni = g.I.length; const P = new Int16Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4);
   for (let i = 0; i < nv; i++) for (let a = 0; a < 3; a++) { P[i * 3 + a] = Math.round(((g.P[i * 3 + a] - lo[a]) / span[a]) * 65535 - 32768); N[i * 4 + a] = Math.round(g.N[i * 3 + a] * 127); C[i * 4 + a] = Math.round(Math.sqrt(Math.min(1, Math.max(0, g.C[i * 3 + a]))) * 255); }
-  const I = nv < 65536 ? new Uint16Array(g.I) : new Uint32Array(g.I); head.parts.push({ k, nv, ni, col: k === 'detail', i32: nv >= 65536 });
-  push(P); push(N); if (k === 'detail') push(C); push(I); console.log(k, 'üçgen', ni / 3, 'köşe', nv); }
+  const I = nv < 65536 ? new Uint16Array(g.I) : new Uint32Array(g.I); const wc = k === 'detail' || k === 'inside'; head.parts.push({ k, nv, ni, col: wc, i32: nv >= 65536 });
+  push(P); push(N); if (wc) push(C); push(I); console.log(k, 'üçgen', ni / 3, 'köşe', nv); }
 const hj = Buffer.from(JSON.stringify(head)); const hp = Buffer.alloc((4 - (hj.length % 4)) % 4, 32); const hl = Buffer.alloc(4); hl.writeUInt32LE(hj.length + hp.length);
 fs.writeFileSync(out, Buffer.concat([hl, hj, hp, ...bufs])); console.log('yazıldı', out, (fs.statSync(out).size / 1024).toFixed(0) + ' KB');
