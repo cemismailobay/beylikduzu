@@ -79,7 +79,7 @@ S.hood = +topAt(S.zA + 0.15, S.f - 0.35).toFixed(3); S.tail = +topAt(S.r + 0.12,
   for (let i = keep.length - 1; i >= 0; i--) { const t = keep[i]; if (t.cls !== 'det') continue; const c = cen(t); if (Math.abs(c[0]) < cb[0] && c[1] > cb[1] && c[1] < cb[2] && c[2] < cb[3] && c[2] > cb[4]) keep.splice(i, 1); }
   console.log('kabin içi atıldı', n0 - keep.length); }
 const pl = {}; for (const k of ['f', 'r']) if (plates[k]) { const b = plates[k]; pl[k] = [+((b[1] + b[4]) / 2).toFixed(3), +(k === 'f' ? b[5] : b[2]).toFixed(3)]; }
-console.log('S', JSON.stringify(S), 'plaka', JSON.stringify(pl));
+if (cfg.pl) Object.assign(pl, cfg.pl); console.log('S', JSON.stringify(S), 'plaka', JSON.stringify(pl));
 // ---- 7) sınıf başına kaynak, sadeleştir, kırık-açılı normal, yaz
 // modelin kendi normalleri varsa: konum+normal(+renk) ile kaynak, normal ağırlıklı sadeleştir, normalleri koru
 function buildN(list, target, withCol) { const key = new Map(), pos = [], att = [], idx = [], q = v => Math.round(v * 2000), stride = withCol ? 6 : 3;

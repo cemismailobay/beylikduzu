@@ -23,4 +23,14 @@ export const CFG = {
       if ([1, 18, 24, 27, 25, 26, 28, 29, 30, 31, 32].includes(n)) return 'det'; return 'drop'; },
     colOf: (m, ch) => { const n = +((ch.match(/(?:^|\/)_(\d+)(?:\/|$)/) || [])[1] ?? -1); return n === 25 || n === 26 ? L('#dfe5ea') : n === 28 || n === 29 ? L('#3a0508') : n === 30 || n === 31 ? L('#b3121c') : n === 32 ? [9, 9, 9] : L('#1c1d1f'); },
     refine: (t, c) => { if (t.c[0] === 9) { const v = c[2] > 1.2 ? L('#e6ebf0') : c[2] < -1.9 ? L('#a5111a') : L('#1c1d1f'); for (let k = 0; k < 9; k++) t.c[k] = v[k % 3]; } } },
+  // Punto Evo (niev): eksenler oyunla aynı, metre. Tek teker merkezde duruyor (atılır); yuvalardan ölçüldü
+  punto: { toGame: (x, y, z) => [x, y, z], y0: 0.17, wheelsAt: { wf: 1.14, wr: -1.395, wR: 0.31, wy: 0.31 }, belt0: 1.0, lensY: 0.95, Sfix: { tail: 1.0 }, cabin: [0.66, 0.3, 1.42, 1.14, -1.3], pl: { f: [0.42, 2.03], r: [0.5, -2.02] }, lens: "drop", tri: { paint: 9000, detail: 9000, glass: 400 }, err: 0.003, flags: ["Prune"], crease: 50,
+    cls: (m, ch) => /punto_(wheel|tire)/.test(ch) ? "drop" : m === "fh_paint" ? "paint" : m === "fh_glass" ? "glass" : m === "fh_light_glass" ? "lens" : ["fh_rim", "fh_tire", "fh_lettering"].includes(m) ? "drop" : "det",
+    col: { fh_light_glass_red: L("#a3101a"), fh_signal_L: L("#ff8a1c"), fh_signal_R: L("#ff8a1c"), fh_chrome: L("#c3c8cd"), fh_mirror: L("#8a9096"), fh_headlight_part4: L("#d8dde2"), fh_lowhighbeam: L("#ffffff"), fh_foglight: L("#e9edf0"), fh_reverse: L("#e9edf0"), fh_brake_chrome: L("#a7adb3") } },
+  // Clio 2020 (tonielpro520): ön -z, metre. Tekerler gövdeyle aynı malzemede (bölgeden atılır); boya Color_I08, cam auto_5 (yarı saydam), jant Color_M01
+  clio: { toGame: (x, y, z) => [-x, y, -z], y0: 0.0, Sfix: { tail: 0.98, y0: 0.2 }, wheelsAt: { wf: 1.205, wr: -1.395, wR: 0.31, wy: 0.305 }, belt0: 0.95, lensY: 1.0, lens: "drop", tri: { paint: 16000, detail: 11000, glass: 500 }, err: 0.003, flags: ["Prune"], crease: 50,
+    cls: m => ({ Color_I08: "paint", auto_5: "glass", Color_M01: "drop", auto_16: "drop" })[m] || "det",
+    col: { Color_M07: L("#1b1c1e"), auto_7: L("#b9bfc5"), auto_14: L("#1f2022"), Color_M01_1: L("#d9dee3") },
+    // stop lambaları modelde renksiz: arka köşelerdeki koyu parçalar kırmızı
+    refine: (t, c) => { if (t.cls === "det" && c[2] < -1.55 && c[1] > 0.72 && c[1] < 1.12 && Math.abs(c[0]) > 0.33) { const v = L("#a3101a"); for (let k = 0; k < 9; k++) t.c[k] = v[k % 3]; } } },
 };
