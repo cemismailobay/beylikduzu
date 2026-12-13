@@ -7,8 +7,14 @@ Kod neredeyse tamamen tek dosyada: `game.js` (~5.5k uzun satır). `index.html` =
 ## Kurallar (proje sahibi İsmail'in isteği)
 - Kullanıcıyla Türkçe, samimi konuş. Her değişiklikten sonra hangi dosyada/bölümde neyi neden değiştirdiğini kısa maddelerle yaz.
 - Çalışan mekanikleri bozma; yalnız ilgili sistemde hedefli, temiz değişiklik yap.
-- Birden fazla kişi çalışıyor: kendi dalında (branch) çalış, PR aç. Başlamadan `git pull`.
+- Birden fazla kişi çalışıyor: kendi dalında (branch) çalış, PR aç. Başlamadan `git pull` ve aşağıdaki kontrol.
 - Her yayında `index.html` içindeki `game.js?v=...` sürümünü artır (önbellek). `map.json` değişirse onun `?v=`'sini de artır.
+
+## Başlamadan: başkası çalışıyor mu?
+İki kişi (İsmail ve kardeşi, ikisi de kendi Claude'uyla) aynı repoda çalışıyor; GitHub hesabı aynı olabilir, kimin olduğu daldan anlaşılır.
+1. Çalışmaya başlarken kendi dalını hemen aç ve GitHub'a gönder (`git push -u origin <dal>`), adı işi anlatsın: `calisma/<kisa-konu>`. Bu, "ben bu konudayım" işaretidir.
+2. Önce kontrol et: `gh api "repos/cemismailobay/beylikduzu/branches?per_page=100"` ve açık PR'lar (`gh api "repos/cemismailobay/beylikduzu/pulls?state=open"`). Main'de olmayan commit'i olan ve son ~3 saatte güncellenmiş başka bir `calisma/...` dalı varsa kullanıcıyı UYAR: "Şu an diğer tarafta <konu> üzerinde çalışılıyor (dal X, son değişiklik HH:MM). Aynı dosyalara dokunursak çakışır; bitmesini bekleyelim mi, yoksa farklı bir bölümde mi çalışalım?" Kullanıcı devam de derse, o dalın değiştirdiği bölümlerden uzak dur.
+3. İş bitince PR aç; birleştikten sonra dalı sil ki "çalışıyor" görünmesin.
 
 ## Kod düzeni (game.js içinde ara)
 - Arazi: `TERR`, `terrH(x,z)`. Arazi YALNIZ GÖRÜNTÜDE var: fizik dünyası düz (zemin y=0); shader her şeyi `terrH - terrFocus()` kadar kaydırır. `NOTERR` define'ı olmayan her malzeme kaydırılır. Atış ışını bu yüzden `traceBent` ile izlenir.
