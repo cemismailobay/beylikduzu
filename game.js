@@ -2449,6 +2449,26 @@ const INT_STYLE = {
   van:    { seat: '#383a3e', ins: '#4c4f55', dash: '#2b2c30', up: '#36383c', trim: '#959ba1', acc: '#555a60', head: '#a8a59f', carpet: '#2b2c2f', scr: 's' },
   truck:  { seat: '#433d37', ins: '#575049', dash: '#2e2b28', up: '#3b3833', trim: '#959a9f', acc: '#625b53', head: '#aca8a1', carpet: '#2c2a26', scr: 's' } };
 const CAR_TYPES = Object.keys(CAR_SPECS); for (const k of CAR_TYPES) { const S = CAR_SPECS[k]; S.wf = S.wf ?? S.f - 0.8; S.wr = S.wr ?? S.r + 0.76; S.L = S.f - S.r; }
+// ---------- GERÇEKÇİ ARABA MODELLERİ ----------
+// Sketchfab CC-BY modelleri (yapanlar: menüde "Emeği geçenler"), telefona göre sadeleştirilmiş hali assets/cars/<ad>.bin
+// dosya: [u32 başlık boyu][JSON: ölçüler S, plaka yeri pl, parçalar][her parça: konum i16x3, normal i8x4, (detayda renk u8x4), indeks]
+CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.proace.mdl = 'proace';
+const CAR_MDL = {}, CAR_MDL_V = 1;
+function decodeCarBin(buf) { const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let o = 4 + hl; const al = n => n + (4 - n % 4) % 4, out = {};
+  for (const p of H.parts) { const P = new Int16Array(buf, o, p.nv * 3); o += al(p.nv * 6); const N = new Int8Array(buf, o, p.nv * 4); o += p.nv * 4; let C = null; if (p.col) { C = new Uint8Array(buf, o, p.nv * 4); o += p.nv * 4; }
+    const I = p.i32 ? new Uint32Array(buf, o, p.ni) : new Uint16Array(buf, o, p.ni); o += al(p.ni * (p.i32 ? 4 : 2));
+    const pos = new Float32Array(p.ni * 3), nrm = new Float32Array(p.ni * 3), col = new Float32Array(p.ni * 3).fill(1); // oyunun parça/hasar kodu indekssiz üçgen bekler
+    for (let t = 0; t < p.ni; t++) { const v = I[t]; for (let a = 0; a < 3; a++) { pos[t * 3 + a] = H.lo[a] + (P[v * 3 + a] + 32768) / 65535 * H.span[a]; nrm[t * 3 + a] = N[v * 4 + a] / 127; if (C) { const c = C[v * 4 + a] / 255; col[t * 3 + a] = c * c; } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeBoundingSphere(); out[p.k] = g; }
+  return { H, paint: out.paint, detail: out.detail, glass: [out.g0, out.g1, out.g2, out.g3] }; }
+// aynı özellikli (konum, normal, renk) indekssiz geometrileri uç uca ekle
+function catGeo(list) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color']) { const n = list.reduce((s, x) => s + x.attributes[a].array.length, 0), arr = new Float32Array(n); let o = 0; for (const x of list) { arr.set(x.attributes[a].array, o); o += x.attributes[a].array.length; } g.setAttribute(a, new THREE.BufferAttribute(arr, 3)); } g.computeBoundingSphere(); return g; }
+// modeller menü açıkken arkadan iner; oyun başlarken beklenir (inmezse eski çizim arabalar kullanılır)
+const CAR_MDL_P = Promise.all([...new Set(CAR_TYPES.map(k => CAR_SPECS[k].mdl).filter(Boolean))].map(n => fetch('assets/cars/' + n + '.bin?v=' + CAR_MDL_V).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => { CAR_MDL[n] = decodeCarBin(b); }).catch(e => console.warn('araba modeli', n, e))));
+async function carModelsReady(ms = 15000) { await Promise.race([CAR_MDL_P, new Promise(r => setTimeout(r, ms))]);
+  for (const k of CAR_TYPES) { const S = CAR_SPECS[k], M = S.mdl && CAR_MDL[S.mdl]; if (!M || S.mdlOn) continue;
+    for (const q of ['f', 'r', 'y0', 'h', 'W', 'wR', 'wf', 'wr', 'zA', 'zB', 'zC', 'zD', 'belt', 'hood', 'tail', 'hIn']) if (M.H.S[q] != null) S[q] = M.H.S[q];
+    S.L = S.f - S.r; S.plF = M.H.pl.f; S.plR = M.H.pl.r; S.mdlOn = true; try { CARG[k] = buildCarType(S); } catch (e) { console.warn('model kurulamadı', k, e); S.mdlOn = false; } } }
 function pickCarType(r) { let t = 0; for (const k of CAR_TYPES) t += CAR_SPECS[k].w; let x = r * t; for (const k of CAR_TYPES) { x -= CAR_SPECS[k].w; if (x <= 0) return k; } return 'sedan'; }
 function carColor(ty, r) { const S = CAR_SPECS[ty]; return S.color || (S.cols ? S.cols[Math.floor(r * S.cols.length)] : CAR_COLS[Math.floor(r * CAR_COLS.length)]); }
 // 4 noktalı ince yüzey (cam/tavan için)
@@ -2517,7 +2537,8 @@ function buildCarType(S) { const G = {};
       for (let k = 0; k < 9; k++) { kp.push(p[i + k]); kn.push(n[i + k]); } if (uv) for (let k = 0; k < 6; k++) ku.push(uv[i / 3 * 2 + k]); }
     body.setIndex(null); body.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)); body.setAttribute('normal', new THREE.Float32BufferAttribute(kn, 3)); if (uv) body.setAttribute('uv', new THREE.Float32BufferAttribute(ku, 2)); body.clearGroups(); }
   // kabin: üstte daralan cam evi
-  const gh = S.h - (S.band || 0), gb = S.belt - 0.04, wb = S.W / 2 * 0.93 - 0.02, wt = S.W / 2 * (S.band ? 0.93 : 0.8) - 0.03;
+  // model arabada gövde üstte içe yatık (tumblehome) ve tavan kenarı alçak: iç döşeme/tavan dışarı taşmasın diye cam evi biraz içeride ve alçakta
+  const MI = !!S.mdlOn, gh = MI ? Math.min(S.h - 0.09, S.hIn ?? 9) : S.h - (S.band || 0), gb = S.belt - 0.04, wb = S.W / 2 * (MI ? 0.85 : 0.93) - 0.02, wt = S.W / 2 * (S.band ? 0.93 : MI ? 0.68 : 0.8) - 0.03;
   const P1 = [wb, gb, S.zA], P2 = [wt, gh, S.zB], P3 = [wt, gh, S.zC], P4 = [wb, gb, S.zD], X = (p, sx) => [p[0] * sx, p[1], p[2]];
   // camlar ayrı parça: 0 ön cam, 1 arka cam, 2 sol, 3 sağ (her biri ayrı kırılır)
   const ins = 0.03; G.glassParts = [quadGeo([X(P1, -1), X(P1, 1), X(P2, 1), X(P2, -1)]), quadGeo([X(P3, -1), X(P3, 1), X(P4, 1), X(P4, -1)]),
@@ -2570,7 +2591,7 @@ function buildCarType(S) { const G = {};
       if (S.band) D.push([bx(0.03, 0.1, S.L * 0.7), '#1d1d1d', M4(S.W / 2 + 0.005, S.belt - 0.3, 0)], [bx(0.03, 0.1, S.L * 0.7), '#1d1d1d', M4(-S.W / 2 - 0.005, S.belt - 0.3, 0)]);
       else for (const sx of [-1, 1]) D.push([bx(0.05, 0.05, S.zB - S.zC - 0.2), '#222', M4(sx * (wt - 0.08), S.h + 0.06, (S.zB + S.zC) / 2)]); break;
     case 'truck': headL(0.46, 0.18, 0.2); grille(1.1, 0.34, '#1a1b1d', fy); for (let i = 0; i < 3; i++) D.push([bx(1.08, 0.03, 0.065), CHR, M4(0, fy - 0.1 + i * 0.1, S.f - 0.01)]); tailL(0.14, 0.4); D.push([bx(S.W - 0.3, 0.02, S.zD - S.r - 0.2), '#1d1d1d', M4(0, S.belt + 0.01, (S.zD + S.r) / 2)]); break; }
-  if (S.sign) D.push([bx(0.62, 0.2, 0.24), '#f7d417', M4(0, S.h + 0.16, (S.zB + S.zC) / 2)], [bx(0.5, 0.08, 0.25), '#111', M4(0, S.h + 0.16, (S.zB + S.zC) / 2)], [bx(0.03, 0.06, S.L * 0.5), '#111', M4(S.W / 2 * 0.985, S.belt - 0.25, 0)], [bx(0.03, 0.06, S.L * 0.5), '#111', M4(-S.W / 2 * 0.985, S.belt - 0.25, 0)]);
+  const dS0 = D.length; if (S.sign) D.push([bx(0.62, 0.2, 0.24), '#f7d417', M4(0, S.h + 0.16, (S.zB + S.zC) / 2)], [bx(0.5, 0.08, 0.25), '#111', M4(0, S.h + 0.16, (S.zB + S.zC) / 2)], [bx(0.03, 0.06, S.L * 0.5), '#111', M4(S.W / 2 * 0.985, S.belt - 0.25, 0)], [bx(0.03, 0.06, S.L * 0.5), '#111', M4(-S.W / 2 * 0.985, S.belt - 0.25, 0)]);
   // ---------- İÇ MEKÂN ----------
   // gövdenin kabin üstü yukarıda kesildi: taban alçakta, kapı döşemeleri, torpido, gösterge, orta konsol, koltuklar, tavan döşemesi
   { const IS = Object.assign({}, INT_STYLE[S.st] || INT_STYLE.egea); if (S.seat) IS.seat = S.seat;
@@ -2670,12 +2691,16 @@ function buildCarType(S) { const G = {};
     if (S.sign) { P(bx(0.15, 0.05, 0.08), '#111', M4(-0.06, S.belt + 0.08, t0 + 0.12)); P(bx(0.11, 0.022, 0.003), '#ff1744', M4(-0.06, S.belt + 0.085, t0 + 0.078)); }
     G.drv = seats[0]; G.inside = mergeColored(IN); G.four = !S.band && !S.bed && seats.length > 2; G.t0 = t0; }
   // motor bölmesi (kaput kopunca görünür) + tampon arkası demir (tampon kopunca boşluk görünmesin)
-  { const ez0 = S.zA + 0.2, ez1 = S.f - 0.45, el = ez1 - ez0; if (el > 0.3) { const ew = S.W - 0.36, ey = S.hood - 0.1, ec = (ez0 + ez1) / 2, eb = S.y0 + 0.24;
+  const dE = D.length; { const ez0 = S.zA + 0.2, ez1 = S.f - 0.45, el = ez1 - ez0; if (el > 0.3) { const ew = S.W - (S.mdlOn ? 0.62 : 0.36), ey = S.hood - (S.mdlOn ? 0.22 : 0.1), ec = (ez0 + ez1) / 2, eb = S.y0 + 0.24;
       D.push([bx(ew, 0.03, el + 0.2), '#1b1c1e', M4(0, eb - 0.02, ec)], [bx(0.62, Math.max(0.12, ey - 0.08 - eb), Math.min(0.55, el * 0.6)), '#3a3c40', M4(0, (ey - 0.08 + eb) / 2, ec)], [bx(0.5, 0.05, Math.min(0.42, el * 0.5)), '#6a6e75', M4(0, ey - 0.105, ec)],
         [bx(0.22, 0.16, 0.16), '#111214', M4(S.W / 2 - 0.42, ey - 0.17, ez0 + 0.16)], [bx(0.12, 0.08, 0.12), '#c9a227', M4(-S.W / 2 + 0.4, ey - 0.15, ez0 + 0.2)], [bx(ew - 0.1, 0.28, 0.05), '#2c2e31', M4(0, ey - 0.2, ez1 + 0.08)]);
       for (const sx of [-1, 1]) D.push([bx(0.03, ey - eb, el + 0.1), '#1b1c1e', M4(sx * ew / 2, (ey + eb) / 2 - 0.03, ec)]); }
     D.push([bx(S.W - 0.5, 0.1, 0.08), '#3a3b3d', M4(0, (S.y0 + fy) / 2 + 0.04, S.f - 0.36)], [bx(S.W - 0.5, 0.1, 0.08), '#3a3b3d', M4(0, S.y0 + 0.2, S.r + 0.34)]); }
-  G.detail = mergeColored(D); partify(G, S);
+  // gerçekçi model (assets/cars/*.bin) yüklüyse: dış kasa, detay ve camlar modelden; iç mekân, motor bölmesi, taksi lambası, tekerler oyunun kendi parçaları
+  const MD = S.mdlOn && CAR_MDL[S.mdl];
+  if (MD) { G.paint = MD.paint.clone(); G.glassParts = MD.glass.map(g => g.clone()); G.detail = catGeo([MD.detail, mergeColored([...D.slice(dS0, dS0 + (S.sign ? 2 : 0)), ...D.slice(dE)])]); }
+  else G.detail = mergeColored(D);
+  partify(G, S);
   G.tw = 0.25; G.wheel = wheelGeo(S.wR, G.tw, S.rim); G.wheelPos = [[-(S.W / 2 - 0.2), S.wf], [S.W / 2 - 0.2, S.wf], [-(S.W / 2 - 0.2), S.wr], [S.W / 2 - 0.2, S.wr]];
   return G; }
 // tekerlek: yuvarlak yanaklı lastik + jant stili (std 5 kol gümüş, blk siyah çok kollu, amg siyah-parlak, dia elmas kesim, cap jant kapağı, spor 10 kol)
@@ -4090,7 +4115,9 @@ function plateMat(text) { let m = PLATE_MATS.get(text); if (m) return m; const c
   if (PLATE_MATS.size > 40) { const [k, old] = PLATE_MATS.entries().next().value; old.map.dispose(); old.dispose(); PLATE_MATS.delete(k); } PLATE_MATS.set(text, m); return m; }
 // plakalık kutuların (araba modelindeki beyaz kutular) hemen önü: [x, y, z, dönüş]
 const PLATE_SPOT = {}; function plateSpots(ty) { if (PLATE_SPOT[ty]) return PLATE_SPOT[ty]; const S = CAR_SPECS[ty];
-  return PLATE_SPOT[ty] = S.moto ? [] : [M4(0, S.y0 + 0.17, S.f + 0.032), M4(0, (S.y0 + S.tail) / 2 - 0.02, S.r - 0.022, Math.PI)]; }
+  if (S.moto) return PLATE_SPOT[ty] = []; const F = S.plF || S.plA, R = S.plR || S.plB; // plF/plR: modelin plaka yuvası [y, z]; plA/plB: elle verilen yer
+  const sp = [F ? M4(0, F[0], F[1] + 0.012) : M4(0, S.y0 + 0.17, S.f + 0.032), R ? M4(0, R[0], R[1] - 0.012, Math.PI) : M4(0, (S.y0 + S.tail) / 2 - 0.02, S.r - 0.022, Math.PI)];
+  if (!S.mdl || S.mdlOn) PLATE_SPOT[ty] = sp; return sp; } // model yüklenmeden önce önbelleğe alma
 function addPlates(g, ty, text) { if (!text) return; for (const M of plateSpots(ty)) { const p = new THREE.Mesh(PLATE_GEO, plateMat(text)); p.applyMatrix4(M); g.add(p); } }
 // dünyada: yakındaki plakalı arabalara (oyuncu arabaları) havuzdan plaka yerleştir
 const PLATE_POOL = []; function drawPlates() { let n = 0; const cx = camera.position.x, cz = camera.position.z;
@@ -5554,7 +5581,7 @@ async function start(mode, code) {
   if (IS_TOUCH) goFull(true);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); lobbyViewStop();
   try {
-    if (!MAP) { setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([fetch('map.json?v=20261212j').then(r => r.json()), loadTerrain()]); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
+    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([fetch('map.json?v=20261212j').then(r => r.json()), loadTerrain()]); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
     if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; lobbyHostStart(); history.replaceState(null, '', '?oda=' + code); unplaceAll(); }
     if (mode === 'join') { setLoad('Odaya bağlanılıyor…', 0.95); await net.startClient(code); net.code = code; unplaceAll(); }
   } catch (e) { console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); net.mode = 'solo'; starting = false; setTimeout(lobbyView, 500); return; }
