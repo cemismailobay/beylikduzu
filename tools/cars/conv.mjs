@@ -6,7 +6,7 @@ import { MeshoptSimplifier as MS } from 'meshoptimizer';
 import sharp from 'sharp';
 import fs from 'fs';
 import { CFG } from './carcfg.mjs';
-const [name, inp, out] = process.argv.slice(2); const cfg = CFG[name]; await MS.ready;
+const [name, inp, out] = process.argv.slice(2); const cfg = { ...CFG[name], ...(process.env.CFGX ? JSON.parse(process.env.CFGX) : {}) }; // CFGX: denemeler için ayar üstüne yazma await MS.ready;
 const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(inp); const root = doc.getRoot();
 const lin = v => v; // glTF baseColorFactor ve dokular: doku sRGB, faktör doğrusal
 const s2l = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);

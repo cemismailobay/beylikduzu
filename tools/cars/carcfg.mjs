@@ -9,8 +9,9 @@ export const CFG = {
     // tavan ve direkler dokuda beyaz/boş: GR Sport gibi siyah tavan
     refine: (t, c) => { if (t.cls === 'wheel' && !(c[1] < 0.75 && Math.abs(c[0]) > 0.55)) t.cls = 'det';
       if (t.cls === 'det' && c[1] > 1.0) for (let k = 0; k < 3; k++) if (Math.min(t.c[k * 3], t.c[k * 3 + 1], t.c[k * 3 + 2]) > 0.45) { t.c[k * 3] = t.c[k * 3 + 1] = t.c[k * 3 + 2] = 0.006; } } },
+  // CLA: Sketchfab dönüştürülmüş GLB (orijinal glb değil). 18k boya üçgeni kaputta buruşukluk yapıyordu, 45k
   // CLA: malzemeler isimsiz ve beyaz; görerek eşlendi. Modelde teker yok (oyunun AMG jantı takılır)
-  cla: { toGame: (x, y, z) => [x, y, z], len: 4.688, y0: 0.13, wheelsAt: { wf: 1.5, wr: -1.229, wR: 0.33, wy: 0.33 }, belt0: 0.8, lens: 'drop', tri: { paint: 18000, detail: 8000, glass: 500 }, err: 0.006, crease: 60, flags: ['Prune', 'Regularize'], cullIn: 0.3,
+  cla: { toGame: (x, y, z) => [x, y, z], len: 4.688, y0: 0.13, wheelsAt: { wf: 1.5, wr: -1.229, wR: 0.33, wy: 0.33 }, belt0: 0.8, lens: 'drop', tri: { paint: 45000, detail: 9000, glass: 600 }, err: 0.002, crease: 60, flags: ['Prune', 'Regularize'], cullIn: 0.3,
     cls: m => { const n = m === 'material' ? 0 : +m.split('_')[1];
       if ([10, 30, 9, 12, 14, 15, 27, 28, 29, 13, 31, 69].includes(n)) return 'paint'; if ([21, 6, 22, 23, 24, 25, 20].includes(n)) return 'glass'; if ([18, 19].includes(n)) return 'lens';
       if ([16, 17, 32, 33, 37, 38].includes(n) || n >= 41) return 'det'; return 'drop'; },
