@@ -52,4 +52,12 @@ export const CFG = {
   hilux: { toGame: (x, y, z) => [-x, y, -z], wheels: true, belt0: 1.05, lens: "drop", tri: { paint: 16000, detail: 14000, glass: 500 }, err: 0.003, flags: ["Prune"], crease: 50, fixWind: 1,
     cls: m => m === "primary" ? "paint" : m === "glass" || m === "glass.001" ? "glass" : m === "glass.002" ? "lens" : ["wheel_rf.4", "wheel_rf.5"].includes(m) ? "wheel" : ["wheel_rf.3", "wheel_rf.6"].includes(m) ? "drop"
       : /^(movsteer|hilux_mb05|hilux_mb07|hilux_seat|hilux_speedometer|hilux_dashboard)/.test(m) ? "drop" : "det" },
+  // Peugeot 408 2024 (dannzjs): tek malzeme, parçalar Object_N (her parçayı kırmızı boyayıp bakarak eşlendi). Ön -x, birim ~2.8 cm (len ile ölçeklenir)
+  p408: { toGame: (x, y, z) => [z, y, -x], len: 4.69, wheels: true, belt0: 0.95, lens: "drop", tri: { paint: 40000, detail: 12000, glass: 500 }, err: 0.004, flags: ["Prune"], crease: 40, noSrcN: 1,
+    cls: (m, ch) => { const n = +((ch.match(/(?:^|\/)Object_(\d+)(?:\/|$)/) || [])[1] ?? -1);
+      if (n === 5 || n === 6) return "paint"; if (n === 20) return "glass"; if ([2, 16, 21, 22].includes(n)) return "wheel"; if ([19, 23, 25].includes(n)) return "drop"; return "det"; },
+    colOf: (m, ch) => { const n = +((ch.match(/(?:^|\/)Object_(\d+)(?:\/|$)/) || [])[1] ?? -1);
+      return n === 4 || n === 8 ? L("#a3101a") : n === 7 || n === 3 ? L("#d8dde2") : n === 18 ? L("#3a3d42") : L("#151618"); },
+    // kırmızı (4) parçanın arka lambalar dışındaki bitleri: önde aslan arması ve yan amblemler krom
+    refine: (t, c) => { if (t.c[0] > 0.3 && t.c[1] < 0.05 && c[2] > -1.75) { const v = L("#c3c8cd"); for (let k = 0; k < 9; k++) t.c[k] = v[k % 3]; } } },
 };
