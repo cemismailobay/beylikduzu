@@ -2459,7 +2459,7 @@ const CAR_TYPES = Object.keys(CAR_SPECS); for (const k of CAR_TYPES) { const S =
 // Sketchfab CC-BY modelleri (yapanlar: menüde "Emeği geçenler"), telefona göre sadeleştirilmiş hali assets/cars/<ad>.bin
 // dosya: [u32 başlık boyu][JSON: ölçüler S, plaka yeri pl, parçalar][her parça: konum i16x3, normal i8x4, (detayda renk u8x4), indeks]
 CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto'; CAR_SPECS.hatch.mdl = 'clio'; CAR_SPECS.minibus.mdl = 'dolmus'; CAR_SPECS.xc90.mdl = 'xc90'; CAR_SPECS.pickup.mdl = 'hilux'; CAR_SPECS.suv.mdl = 'p408';
-const CAR_MDL = {}, CAR_MDL_V = 11;
+const CAR_MDL = {}, CAR_MDL_V = 12;
 /* model iç mekânında sürücü gözü: koltuk başlığının hemen önünde, başlık ortası yüksekliğinde (kafa koltuğun içinde kalmasın) */
 function mdlEye(g, S) { const P = g.attributes.position.array; let zm = -9, ys = 0, n = 0; const y0 = S.belt + 0.2, y1 = (S.hIn ?? S.h) - 0.03;
   for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < 0.22 || x > 0.55 || y < y0 || y > y1 || z > S.zB - 0.3 || z < S.zB - 1.7) continue; /* torpido (önde) ve arka koltuklar hariç */ if (z > zm) zm = z; ys += y; n++; }
@@ -2476,7 +2476,7 @@ let DASH = null; function dashSpeed(veh, ex, ey, ez, on) { if (!DASH) { const cv
 function mdlDash(g, S, E) { const P = g.attributes.position.array; let yt = -9;
   for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (Math.abs(x - 0.36) > 0.14 || z < E[2] + 0.3 || z > E[2] + 1.0 || y < S.belt - 0.15 || y > E[1] - 0.06) continue; if (y > yt) yt = y; }
   if (yt < -8) return null; let zn = 9; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (Math.abs(x - 0.36) > 0.14 || z < E[2] + 0.3 || z > E[2] + 1.0 || y < yt - 0.03 || y > yt + 0.001) continue; if (z < zn) zn = z; }
-  return [0.36, yt + 0.015, zn + 0.035, 0.16, -0.3]; }
+  return [0.36, yt - 0.04, zn - 0.012, 0.15, -0.3]; }
 /* yüksek kalite iç mekân: bindiğimiz ya da 8 m yakınımızdaki en fazla 2 araba için ayrı dosyadan (assets/cars/hi) yüklenir; ötekiler hafif iç mekânla çizilir. Uzaktan da kutu yok: hafif iç de modelin kendisi */
 const HI_IN = { p408: 1 }, HIG = {}, HIM = [], HI_Z = new THREE.Matrix4().makeScale(0, 0, 0); let HIN = 0;
 function hiGeo(mdl) { const h = HIG[mdl]; if (h) return h.g; HIG[mdl] = { g: null }; fetch('assets/cars/hi/' + mdl + '.bin?v=' + CAR_MDL_V).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => { const g = decodeCarBin(b).inside; g.computeBoundingSphere(); HIG[mdl].g = g; }).catch(e => console.warn('iç mekân', mdl, e)); return null; }
@@ -2485,6 +2485,14 @@ function hiPick() { for (const m of HIM) m.visible = false; HIN = 0; const L = [
   for (const c of cars) chk(c); for (const c of traffic) chk(c); L.sort((a, b) => a[0] - b[0]); for (const [, c, md] of L.slice(0, 2)) if (hiGeo(md)) c._hi = md; }
 function hiShow(c, g) { if (HIN >= 2) return false; let m = HIM[HIN]; if (!m) { const mt = carInsideM.clone(); mt.defines = Object.assign({}, mt.defines, { NOTERR: '' }); m = HIM[HIN] = new THREE.Mesh(new THREE.BufferGeometry(), mt); m.matrixAutoUpdate = false; m.frustumCulled = false; m.receiveShadow = true; scene.add(m); }
   HIN++; m.geometry = HIG[c._hi].g; m.matrix.copy(g.matrix); m.matrixWorldNeedsUpdate = true; m.visible = true; return true; }
+/* model direksiyonu: sürücü önünde, torpido dudağının gerisindeki halka; kutusundan merkez ve yarıçap (eller oraya oturur) */
+function mdlWheel(g, E, D) { const P = g.attributes.position.array, b = [9, 9, 9, -9, -9, -9]; let n = 0; const z1 = D[2] - 0.01;
+  for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < 0.12 || x > 0.6 || z < E[2] + 0.18 || z > z1 || y < E[1] - 0.6 || y > E[1] - 0.04) continue; n++; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], x); b[4] = Math.max(b[4], y); b[5] = Math.max(b[5], z); }
+  if (n < 40) return null; const R = 0.175, cx = Math.abs((b[0] + b[3]) / 2 - 0.36) < 0.05 ? (b[0] + b[3]) / 2 : 0.36; /* yarıçap sabit: kutu yan kolları (sinyal/silecek) da içeriyor */
+  let yt = -9, yb = 9, zt = 0, zb = 0; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (Math.abs(x - cx) > 0.03 || z < E[2] + 0.18 || z > z1 || y < E[1] - 0.6 || y > E[1] - 0.04) continue; if (y > yt) { yt = y; zt = z; } if (y < yb) { yb = y; zb = z; } }
+  const tl = 0.45, cy = yt > -8 ? yt - 0.012 - R * Math.cos(tl) : (b[1] + b[4]) / 2, cz = yt > -8 ? zt + R * Math.sin(tl) : (b[2] + b[5]) / 2; /* halkanın tepesinden bir yarıçap aşağı (eğim boyunca) */
+  const cyC = Math.max(E[1] - 0.42, Math.min(E[1] - 0.2, cy)), czC = Math.max(E[2] + 0.3, Math.min(E[2] + 0.55, cz)); /* ergonomik sınır: göze göre */
+  return { M: M4(cx, cyC, czC, 0, tl), R, sh: [0.36, E[1] - 0.27, E[2] - 0.06] }; }
 function decodeCarBin(buf) { const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let o = 4 + hl; const al = n => n + (4 - n % 4) % 4, out = {};
   for (const p of H.parts) { const P = new Int16Array(buf, o, p.nv * 3); o += al(p.nv * 6); const N = new Int8Array(buf, o, p.nv * 4); o += p.nv * 4; let C = null; if (p.col) { C = new Uint8Array(buf, o, p.nv * 4); o += p.nv * 4; }
     const I = p.i32 ? new Uint32Array(buf, o, p.ni) : new Uint16Array(buf, o, p.ni); o += al(p.ni * (p.i32 ? 4 : 2));
@@ -2744,7 +2752,7 @@ function buildCarType(S) { const G = {};
   const MD = S.mdlOn && CAR_MDL[S.mdl];
   if (MD) { G.paint = MD.paint.clone(); G.glassParts = MD.glass.map(g => g.clone()); G.detail = catGeo([MD.detail, mergeColored([...D.slice(dS0, dS0 + (S.sign ? 2 : 0)), ...D.slice(dE)])]);
     /* modelin kendi iç mekânı varsa (koltuk, torpido, direksiyon, kapı döşemesi): kutu iç mekân yerine o; direksiyonu da modelinki */
-    if (MD.inside) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.dashP = G.eye && mdlDash(G.inside, S, G.eye); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G); }
+    if (MD.inside) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.dashP = G.eye && mdlDash(G.inside, S, G.eye); G.eye && G.dashP && (G.sw = mdlWheel(G.inside, G.eye, G.dashP) || G.sw); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G); }
   else G.detail = mergeColored(D);
   partify(G, S);
   G.tw = 0.25; G.wheel = wheelGeo(S.wR, G.tw, S.rim); G.wheelPos = [[-(S.W / 2 - 0.2), S.wf], [S.W / 2 - 0.2, S.wf], [-(S.W / 2 - 0.2), S.wr], [S.W / 2 - 0.2, S.wr]];
@@ -2895,10 +2903,12 @@ function drawCars() {
   RIDERS.clear(); if (me.ride && !(fps || gun.scoped)) addRider(me.ride, me.seat, me.color); for (const o of Object.values(net.others)) { const t = o.target; if (t.rd != null) addRider(cars[t.rd], t.st, o.color || '#4caf50'); }
   const one = c => { if (!c.vis || c.sunk && (c.sinkY || 0) < -2.4) return; const g = c.mesh, I = CARI[g.userData.ty]; if (I.n >= I.N) return; const n = I.n++;
     { const DN = c.dn, PG = I.paint.geometry.attributes, DG = I.detail.geometry.attributes; ['dA', 'dB', 'dC'].forEach((a, k) => { const d = DN && DN[k]; if (d || PG[a].array[n * 4 + 3]) { PG[a].setXYZW(n, d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); DG[a].setXYZW(n, d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); I.dnU = true; } }); }
-    if (c.gx !== c.x || c.gz !== c.z) { c.gy = groundH(c.x, c.z, c.gy ?? 0.6); c.gx = c.x; c.gz = c.z; }
+    if (c.gx !== c.x || c.gz !== c.z) { const S0 = CAR_SPECS[c.ty], r0 = c.gy ?? 0.6; if (S0 && !S0.moto && !INT) { /* kaldırım/bordür: tekerler tek tek çıkar; gövde ön-arka yükseklik ortalamasına yumuşak geçer ve eğilir (eskiden orta nokta 11 cm birden sıçrıyordu) */ const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), wf = S0.wf ?? S0.f - 0.9, wr = S0.wr ?? S0.r + 0.9, hf = groundH(c.x + sy * wf, c.z + cy * wf, r0), hb = groundH(c.x + sy * wr, c.z + cy * wr, r0), tg = (hf + hb) / 2;
+        c.gyT = Math.abs(tg - r0) > 1.2 ? groundH(c.x, c.z, r0) : tg; c.cp = Math.abs(hf - hb) < 0.4 ? -Math.atan((hf - hb) / Math.max(1, wf - wr)) : 0; } else { c.gyT = groundH(c.x, c.z, r0); c.cp = 0; } c.gx = c.x; c.gz = c.z; }
+    if (c.gyT != null) { const dg = c.gyT - (c.gy ?? c.gyT); c.gy = Math.abs(dg) > 1.2 ? c.gyT : (c.gy ?? c.gyT) + dg * 0.3; c.cpS = (c.cpS || 0) + ((c.cp || 0) - (c.cpS || 0)) * 0.3; }
     const fr = c.fr || 0, FL = c.tb ? flats(c) : null, SPc = CAR_SPECS[g.userData.ty]; g.position.y = c.gy + (c.wy || 0) + (c.sinkY || 0) + (fr ? Math.abs(Math.sin(fr)) * SPc.W / 2 + (1 - Math.cos(fr)) / 2 * (SPc.h || 1.45) * 0.97 : 0) - (FL ? FL.n * 0.02 : 0);
-    let tp = 0, tr = 0; if (TERR.H && !INT) { const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), hf = terrH(c.x + sy * 1.3, c.z + cy * 1.3), hb = terrH(c.x - sy * 1.3, c.z - cy * 1.3), hr = terrH(c.x + cy * 0.8, c.z - sy * 0.8), hl = terrH(c.x - cy * 0.8, c.z + sy * 0.8);
-      g.position.y += (hf + hb + hr + hl) / 4 - terrFocus(); tp = -Math.atan((hf - hb) / 2.6); tr = SPc.moto ? 0 : Math.atan((hr - hl) / 1.6); } // yokuşta araba gövdesi eğimle birlikte döner
+    let tp = c.cpS || 0, tr = 0; if (TERR.H && !INT) { const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), hf = terrH(c.x + sy * 1.3, c.z + cy * 1.3), hb = terrH(c.x - sy * 1.3, c.z - cy * 1.3), hr = terrH(c.x + cy * 0.8, c.z - sy * 0.8), hl = terrH(c.x - cy * 0.8, c.z + sy * 0.8);
+      g.position.y += (hf + hb + hr + hl) / 4 - terrFocus(); tp = -Math.atan((hf - hb) / 2.6) + (c.cpS || 0); tr = SPc.moto ? 0 : Math.atan((hr - hl) / 1.6); } // yokuşta araba gövdesi eğimle birlikte döner
     if (SPc.moto) { g.rotation.order = 'YXZ'; g.rotation.x = tp; const tl = -(c.steer || 0) * Math.min(1, Math.abs(c.v || 0) / 14) * 0.9; g.rotation.z += (tl - g.rotation.z) * 0.25; if (!c.driver && c !== me.car && !c.traffic) g.rotation.z = 0.18; } else if (c.roll || c.pitch || g.rotation.z || g.rotation.x || fr || FL || tp || tr) { g.rotation.order = 'YXZ'; g.rotation.x = (c.pitch || 0) + tp + (FL ? FL.F * 0.025 - (FL.n - FL.F) * 0.02 : 0); g.rotation.z = (c.roll || 0) + tr + fr - (FL ? (FL.L - FL.R) * 0.035 : 0); } const md = c.mods, lw = md && md.lo && !SPc.moto; if (lw) g.position.y -= 0.07; g.updateMatrix(); I.paint.setMatrixAt(n, g.matrix); I.detail.setMatrixAt(n, g.matrix); I.inside.setMatrixAt(n, c._hi && hiShow(c, g) ? HI_Z : g.matrix); const tn = md && md.tn && !SPc.moto && I.tg[0] < 12;
     const pmk = c.pm || 0, dA = c.dA; for (let k = 0; k < 4; k++) _cpA[k] = dA ? dA[k] * 1.15 : 0; cpSet(I.paint.geometry, n, pmk); cpSet(I.detail.geometry, n, pmk); cpSet(I.inside.geometry, n, pmk);
     for (let q = 0; q < 4; q++) if (!((c.gb || 0) & (1 << q))) { if (tn) { if (q >= 2) cpSet(I.tglass[q].geometry, I.tg[q], pmk); I.tglass[q].setMatrixAt(I.tg[q]++, g.matrix); } else { if (q >= 2) cpSet(I.glass[q].geometry, I.gn[q], pmk); I.glass[q].setMatrixAt(I.gn[q]++, g.matrix); } } if (md) drawMods(c, g, modDims(g.userData.ty), SPc.moto); I.paint.setColorAt(n, c.wreck ? _wreckCol : g.userData.col);
