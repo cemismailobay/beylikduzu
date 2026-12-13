@@ -2459,19 +2459,24 @@ const CAR_TYPES = Object.keys(CAR_SPECS); for (const k of CAR_TYPES) { const S =
 // Sketchfab CC-BY modelleri (yapanlar: menüde "Emeği geçenler"), telefona göre sadeleştirilmiş hali assets/cars/<ad>.bin
 // dosya: [u32 başlık boyu][JSON: ölçüler S, plaka yeri pl, parçalar][her parça: konum i16x3, normal i8x4, (detayda renk u8x4), indeks]
 CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto'; CAR_SPECS.hatch.mdl = 'clio'; CAR_SPECS.minibus.mdl = 'dolmus'; CAR_SPECS.xc90.mdl = 'xc90'; CAR_SPECS.pickup.mdl = 'hilux'; CAR_SPECS.suv.mdl = 'p408';
-const CAR_MDL = {}, CAR_MDL_V = 9;
+const CAR_MDL = {}, CAR_MDL_V = 10;
 /* model iç mekânında sürücü gözü: koltuk başlığının hemen önünde, başlık ortası yüksekliğinde (kafa koltuğun içinde kalmasın) */
 function mdlEye(g, S) { const P = g.attributes.position.array; let zm = -9, ys = 0, n = 0; const y0 = S.belt + 0.2, y1 = (S.hIn ?? S.h) - 0.03;
   for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < 0.22 || x > 0.55 || y < y0 || y > y1 || z > S.zB - 0.3 || z < S.zB - 1.7) continue; /* torpido (önde) ve arka koltuklar hariç */ if (z > zm) zm = z; ys += y; n++; }
   if (n < 30) return null; return [0.36, Math.min(y1 - 0.12, Math.max(S.belt + 0.24, ys / n)), Math.min(S.zB - 0.2, zm + 0.14)]; }
 /* araç içi dijital hız göstergesi: sürücünün önünde, direksiyonun üstünde küçük ekran (yalnız kendi sürdüğümüz araçta, FPS kamerada) */
 let DASH = null; function dashSpeed(veh, ex, ey, ez, on) { if (!DASH) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 112; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.0875), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false, fog: false, depthTest: false })); m.renderOrder = 9; m.frustumCulled = false; scene.add(m); DASH = { m, cv, tx, last: -1 }; }
-  DASH.m.visible = !!on; if (!on) return; const v = veh.kmh | 0;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.4375), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.material.defines = { NOTERR: '' }; m.frustumCulled = false; scene.add(m); DASH = { m, cv, tx, last: -1 }; }
+  const D = CARG[veh.ty]?.dashP; DASH.m.visible = !!(on && D); if (!DASH.m.visible) return; const v = veh.kmh | 0;
   if (v !== DASH.last) { DASH.last = v; const g = DASH.cv.getContext('2d'); g.fillStyle = '#05080c'; g.fillRect(0, 0, 256, 112); g.strokeStyle = '#2a3a4a'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 108);
     g.fillStyle = '#13202c'; g.fillRect(14, 86, 228, 12); g.fillStyle = v > 120 ? '#ff5a4a' : '#4fc3f7'; g.fillRect(14, 86, Math.min(228, v / 200 * 228), 12);
     g.fillStyle = '#eaf6ff'; g.font = 'bold 64px Arial'; g.textAlign = 'right'; g.fillText(v, 170, 72); g.fillStyle = '#8fb3cc'; g.font = 'bold 22px Arial'; g.textAlign = 'left'; g.fillText('km/sa', 178, 72); DASH.tx.needsUpdate = true; }
-  const cy = Math.cos(veh.yaw), sy = Math.sin(veh.yaw), lx = ex, lz = ez + 0.55, y = (veh.gy || 0) + ey - 0.2; DASH.m.position.set(veh.x + cy * lx + sy * lz, y, veh.z - sy * lx + cy * lz); DASH.m.rotation.set(-0.35, veh.yaw + Math.PI, 0, 'YXZ'); }
+  const cy = Math.cos(veh.yaw), sy = Math.sin(veh.yaw), lx = D[0], lz = D[2]; DASH.m.scale.setScalar(D[3]); DASH.m.position.set(veh.x + cy * lx + sy * lz, (veh.gy || 0) + D[1], veh.z - sy * lx + cy * lz); DASH.m.rotation.set(D[4], veh.yaw + Math.PI, 0, 'YXZ'); }
+/* model iç mekânında gösterge yeri: sürücünün önündeki en yüksek torpido noktası (gösterge siperliği), ekran onun üstüne dikilir */
+function mdlDash(g, S, E) { const P = g.attributes.position.array; let yt = -9;
+  for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (Math.abs(x - 0.36) > 0.14 || z < E[2] + 0.3 || z > E[2] + 1.0 || y < S.belt - 0.15 || y > E[1] - 0.06) continue; if (y > yt) yt = y; }
+  if (yt < -8) return null; let zn = 9; for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (Math.abs(x - 0.36) > 0.14 || z < E[2] + 0.3 || z > E[2] + 1.0 || y < yt - 0.03 || y > yt + 0.001) continue; if (z < zn) zn = z; }
+  return [0.36, yt + 0.04, zn + 0.02, 0.16, -0.3]; }
 function decodeCarBin(buf) { const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let o = 4 + hl; const al = n => n + (4 - n % 4) % 4, out = {};
   for (const p of H.parts) { const P = new Int16Array(buf, o, p.nv * 3); o += al(p.nv * 6); const N = new Int8Array(buf, o, p.nv * 4); o += p.nv * 4; let C = null; if (p.col) { C = new Uint8Array(buf, o, p.nv * 4); o += p.nv * 4; }
     const I = p.i32 ? new Uint32Array(buf, o, p.ni) : new Uint16Array(buf, o, p.ni); o += al(p.ni * (p.i32 ? 4 : 2));
@@ -2681,12 +2686,12 @@ function buildCarType(S) { const G = {};
     P(bx(iw * 2, S.belt - 0.05 - lowB, 0.25), DK, M4(0, (S.belt - 0.05 + lowB) / 2, t0 + 0.14)); P(bx(iw * 2 - 0.08, 0.035, 0.01), IS.wood || TR, M4(0, S.belt - 0.09, t0 + 0.008));
     { const gh2 = Math.max(0.06, Math.min(0.17, S.belt - 0.07 - lowB)), gy2 = (S.belt - 0.05 + lowB) / 2; P(bx(0.4, gh2, 0.012), UP, M4(-0.36, gy2, t0 + 0.009)); P(bx(0.1, 0.014, 0.012), TR, M4(-0.36, gy2 + gh2 / 2 - 0.025, t0 + 0.003)); }
     // gösterge: siperlik + kadranlar (dijital ekranlılarda geniş panel)
-    if (IS.scr !== 'wide') { P(bx(0.46, 0.12, 0.18), UP, M4(0.36, S.belt + 0.09, t0 + 0.07)); P(bx(0.5, 0.025, 0.09), UP, M4(0.36, S.belt + 0.15, t0 - 0.02, 0, 0.1));
+    if (IS.scr !== 'wide') { G.dashP = [0.36, S.belt + 0.065, t0 - 0.034, 0.1, 0]; P(bx(0.46, 0.12, 0.18), UP, M4(0.36, S.belt + 0.09, t0 + 0.07)); P(bx(0.5, 0.025, 0.09), UP, M4(0.36, S.belt + 0.15, t0 - 0.02, 0, 0.1));
       P(bx(0.4, 0.1, 0.01), '#0b0f14', M4(0.36, S.belt + 0.065, t0 - 0.022));
       for (const s of [-1, 1]) { const gx = 0.36 + s * 0.1, gy = S.belt + 0.065; P(new THREE.CylinderGeometry(0.042, 0.042, 0.004, 20).rotateX(Math.PI / 2), '#141a22', M4(gx, gy, t0 - 0.028)); P(new THREE.TorusGeometry(0.044, 0.006, 6, 22), TR, M4(gx, gy, t0 - 0.03));
         P(bx(0.005, 0.034, 0.003), '#ff5722', M4(gx + 0.008 * s, gy + 0.008, t0 - 0.032, 0, 0, s * 0.7)); for (let k = 0; k < 7; k++) { const a = -2.2 + k * 0.73; P(bx(0.003, 0.008, 0.002), '#d8dde3', M4(gx + Math.sin(a) * 0.034, gy + Math.cos(a) * 0.034, t0 - 0.031, 0, 0, -a)); } }
       P(bx(0.07, 0.055, 0.003), '#1d3b5a', M4(0.36, S.belt + 0.065, t0 - 0.03)); }
-    else { P(bx(0.76, 0.15, 0.025), '#0d0d0e', M4(0.24, S.belt + 0.11, t0 + 0.04, 0, -0.08)); P(bx(0.34, 0.12, 0.004), '#122238', M4(0.43, S.belt + 0.11, t0 + 0.026, 0, -0.08)); P(bx(0.34, 0.12, 0.004), '#1a426a', M4(0.05, S.belt + 0.11, t0 + 0.026, 0, -0.08));
+    else { G.dashP = [0.43, S.belt + 0.11, t0 + 0.021, 0.2, 0]; P(bx(0.76, 0.15, 0.025), '#0d0d0e', M4(0.24, S.belt + 0.11, t0 + 0.04, 0, -0.08)); P(bx(0.34, 0.12, 0.004), '#122238', M4(0.43, S.belt + 0.11, t0 + 0.026, 0, -0.08)); P(bx(0.34, 0.12, 0.004), '#1a426a', M4(0.05, S.belt + 0.11, t0 + 0.026, 0, -0.08));
       for (let k = 0; k < 4; k++) P(bx(0.05, 0.035, 0.003), ['#2f80c8', '#3fa66b', '#e0a030', '#c24a4a'][k], M4(-0.04 + k * 0.06, S.belt + 0.08, t0 + 0.02, 0, -0.08)); P(bx(0.2, 0.012, 0.003), '#e6eef6', M4(0.43, S.belt + 0.13, t0 + 0.022, 0, -0.08)); }
     // orta ekran (stile göre)
     const scr = (w, h, y, z, rx = 0) => { P(bx(w + 0.02, h + 0.02, 0.025), '#0d0d0e', M4(0, y, z, 0, rx)); P(bx(w, h, 0.004), '#183a5e', M4(0, y, z - 0.014, 0, rx)); P(bx(w * 0.4, h * 0.22, 0.003), '#3c86c9', M4(-w * 0.22, y + h * 0.25, z - 0.017, 0, rx)); P(bx(w * 0.3, h * 0.3, 0.003), '#4caf7a', M4(w * 0.22, y - h * 0.15, z - 0.017, 0, rx)); };
@@ -2731,7 +2736,7 @@ function buildCarType(S) { const G = {};
   const MD = S.mdlOn && CAR_MDL[S.mdl];
   if (MD) { G.paint = MD.paint.clone(); G.glassParts = MD.glass.map(g => g.clone()); G.detail = catGeo([MD.detail, mergeColored([...D.slice(dS0, dS0 + (S.sign ? 2 : 0)), ...D.slice(dE)])]);
     /* modelin kendi iç mekânı varsa (koltuk, torpido, direksiyon, kapı döşemesi): kutu iç mekân yerine o; direksiyonu da modelinki */
-    if (MD.inside) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G); }
+    if (MD.inside) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.dashP = G.eye && mdlDash(G.inside, S, G.eye); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G); }
   else G.detail = mergeColored(D);
   partify(G, S);
   G.tw = 0.25; G.wheel = wheelGeo(S.wR, G.tw, S.rim); G.wheelPos = [[-(S.W / 2 - 0.2), S.wf], [S.W / 2 - 0.2, S.wf], [-(S.W / 2 - 0.2), S.wr], [S.W / 2 - 0.2, S.wr]];
@@ -2834,7 +2839,7 @@ const CRIM = {}; function crimFor(ty, rim) { const k = ty + '|' + rim; if (!CRIM
 // göçük: çarpılan noktanın çevresindeki köşeler arabanın içine doğru itilir, buruşuk görünsün diye biraz dalgalı ve koyu
 function dentMat(m) { m.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec4 dA;\nattribute vec4 dB;\nattribute vec4 dC;\nvarying float vDn;\nvec3 dentF(vec3 p, vec4 d, inout float acc) { if (d.w <= 0.0) return vec3(0.0); vec3 e = p - d.xyz; e.y *= 1.5; float f = max(0.0, 1.0 - dot(e, e) / 0.75); f = f * f * d.w * (0.75 + 0.25 * sin(p.x * 23.0) * sin(p.y * 19.0 + p.z * 17.0)); acc += f; vec2 dir = normalize(vec2(d.x, d.z * 0.35) + 1e-4); return vec3(-dir.x * f, -f * 0.2, -dir.y * f); }\n' +
     sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat dacc = 0.0; transformed += dentF(transformed, dA, dacc) + dentF(transformed, dB, dacc) + dentF(transformed, dC, dacc); vDn = dacc;');
-  sh.fragmentShader = 'varying float vDn;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - min(0.45, vDn * 2.4);'); }; m.customProgramCacheKey = () => 'dent'; return m; }
+  sh.fragmentShader = 'varying float vDn;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - min(0.45, vDn * 2.4);\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.035, 0.036, 0.04);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (!gl_FrontFacing) metalnessFactor = 0.0;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (!gl_FrontFacing) roughnessFactor = 0.85;'); /* boyanın iç yüzü (kapı/tavan içi) koyu mat döşeme gibi */ }; m.customProgramCacheKey = () => 'dent'; return m; }
 const CP_DECL = 'attribute float pid;\nattribute vec3 phg;\nattribute float pmk;\nattribute vec4 pdo;\nfloat cpBit(float i) { return mod(floor(pmk / exp2(i) + 0.01), 2.0); }\nfloat cpAng(float i) { return (i < 1.5 ? pdo.x : i < 2.5 ? pdo.y : i < 3.5 ? pdo.z : i < 4.5 ? pdo.w : i < 12.5 ? pdo.x : pdo.y) * phg.z; }\n';
 const CP_N = '\n{ float ci = floor(pid + 0.5); if (ci > 0.5 && (ci < 4.5 || ci > 11.5)) { float a = cpAng(ci), cc = cos(a), ss = sin(a); objectNormal.xz = vec2(objectNormal.x * cc + objectNormal.z * ss, -objectNormal.x * ss + objectNormal.z * cc); } }';
 const CP_V = '\n{ float ci = floor(pid + 0.5); if (ci > 0.5) { float mi = cpBit(ci); if (ci > 11.5) mi = max(mi, cpBit(ci - 11.0)); if (mi > 0.5) transformed = vec3(0.0); else if (ci < 4.5 || ci > 11.5) { float a = cpAng(ci), cc = cos(a), ss = sin(a); vec2 dd = transformed.xz - phg.xy; transformed.xz = phg.xy + vec2(dd.x * cc + dd.y * ss, -dd.x * ss + dd.y * cc); } } }';
