@@ -16,7 +16,7 @@ const sample = (T, u, v) => { let x = Math.floor((u - Math.floor(u)) * T.w), y =
 // ---- 1) tüm üçgenleri oyun koordinatına al
 const tris = []; // {p:[9], c:[9], cls, mat, node}
 const mul = (m, x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
-for (const node of root.listNodes()) { const mesh = node.getMesh(); if (!mesh) continue; const W = node.getWorldMatrix(); let chain = []; for (let p = node; p; p = p.getParentNode && p.getParentNode()) chain.push(p.getName()); chain = chain.join('/');
+for (const node of root.listNodes()) { const mesh = node.getMesh(); if (!mesh) continue; const W = node.getWorldMatrix(), flip = (W[0] * (W[5] * W[10] - W[6] * W[9]) - W[4] * (W[1] * W[10] - W[2] * W[9]) + W[8] * (W[1] * W[6] - W[2] * W[5])) < 0; let chain = []; for (let p = node; p; p = p.getParentNode && p.getParentNode()) chain.push(p.getName()); chain = chain.join('/');
   for (const [pi, prim] of mesh.listPrimitives().entries()) { const mat = prim.getMaterial(), mn = mat ? mat.getName() : '', P = prim.getAttribute('POSITION'), UV = prim.getAttribute('TEXCOORD_0'), I = prim.getIndices();
     const ov = cfg.col && cfg.col[mn], base = ov ? [...ov, 1] : mat ? mat.getBaseColorFactor() : [1, 1, 1, 1], T = !ov && mat ? await texOf(mat.getBaseColorTexture()) : null, blend = mat && mat.getAlphaMode() === 'BLEND';
     let cls = cfg.cls(mn, chain, pi); if (cls === 'drop') continue; const ovc = cfg.colOf && cfg.colOf(mn, chain);
@@ -25,6 +25,8 @@ for (const node of root.listNodes()) { const mesh = node.getMesh(); if (!mesh) c
       for (let k = 0; k < 3; k++) { const v = idx(t + k); P.getElement(v, a); const w = mul(W, a[0], a[1], a[2]); p.push(...cfg.toGame(w[0], w[1], w[2]));
         if (NA) { NA.getElement(v, na); const o = mul(W, 0, 0, 0), q = mul(W, na[0], na[1], na[2]), g = cfg.toGame(q[0] - o[0], q[1] - o[1], q[2] - o[2]), l = Math.hypot(...g) || 1; nn.push(g[0] / l, g[1] / l, g[2] / l); }
         let col = ovc ? ovc.slice() : [base[0], base[1], base[2]]; if (!ovc && T && UV) { UV.getElement(v, uv); const s = sample(T, uv[0], uv[1]); col = [col[0] * s[0], col[1] * s[1], col[2] * s[2]]; } c.push(...col); }
+      let fl = flip; if (NA && cfg.fixWind) { const ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2], gx = uy * vz - uz * vy, gy = uz * vx - ux * vz, gz = ux * vy - uy * vx; if (gx * (nn[0] + nn[3] + nn[6]) + gy * (nn[1] + nn[4] + nn[7]) + gz * (nn[2] + nn[5] + nn[8]) < 0) fl = true; else fl = false; } // fixWind: sarımı modelin normaline göre düzelt
+      if (fl) { for (const A of [p, c, nn]) for (let k = 0; k < 3 && A.length; k++) { const t = A[3 + k]; A[3 + k] = A[6 + k]; A[6 + k] = t; } } // aynalı düğüm (negatif ölçek): sarım ters
       tris.push({ p, c, n: NA ? nn : null, cls, mat: mn, blend, chain }); } } }
 console.log('ham üçgen', tris.length);
 // ---- 2) hizala: x ortada, z gövde ortası 0, zemin 0 (teker altı) ya da gövde altı = cfg.y0

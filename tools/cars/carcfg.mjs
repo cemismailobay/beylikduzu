@@ -33,4 +33,9 @@ export const CFG = {
     col: { Color_M07: L("#1b1c1e"), auto_7: L("#b9bfc5"), auto_14: L("#1f2022"), Color_M01_1: L("#d9dee3") },
     // stop lambaları modelde renksiz: arka köşelerdeki koyu parçalar kırmızı
     refine: (t, c) => { if (t.cls === "det" && c[2] < -1.55 && c[1] > 0.72 && c[1] < 1.12 && Math.abs(c[0]) > 0.33) { const v = L("#a3101a"); for (let k = 0; k < 9; k++) t.c[k] = v[k % 3]; } } },
+  // Dolmuş = 2019 Sprinter (tonielpro520): inç, ön +z. Tekerler modelden ölçülür; iç mekân atılır (oyunun koltukları)
+  dolmus: { toGame: (x, y, z) => [x * 0.0254, y * 0.0254, z * 0.0254], wheels: true, fixWind: 1, Sfix: { zB: 1.95, zC: -3.25, zD: -3.33 }, belt0: 1.2, lens: "drop", tri: { paint: 14000, detail: 10000, glass: 500 }, err: 0.003, flags: ["Prune"], crease: 50,
+    cls: m => ({ CarPaint: "paint", FrontColor: "paint", Tires: "wheel", M_2019_Mercedes_Benz_Sprinter_glass: "glass", Windows: "glass", TailLights_Glass: "lens", Philippine_License_Plate_Recovered: "plate",
+      Interior1: "drop", Interior2: "drop", Color_M08: "drop", Color_M09: "drop" })[m] || "det",
+    col: { Color_M03: L("#b9bfc5"), Color_M02: L("#a7adb3"), Color_A07: L("#a3101a"), Color_A06: L("#c4121c"), Color_B05: L("#ff8a1c") } },
 };

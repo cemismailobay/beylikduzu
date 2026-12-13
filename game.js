@@ -2458,8 +2458,8 @@ const CAR_TYPES = Object.keys(CAR_SPECS); for (const k of CAR_TYPES) { const S =
 // ---------- GERÇEKÇİ ARABA MODELLERİ ----------
 // Sketchfab CC-BY modelleri (yapanlar: menüde "Emeği geçenler"), telefona göre sadeleştirilmiş hali assets/cars/<ad>.bin
 // dosya: [u32 başlık boyu][JSON: ölçüler S, plaka yeri pl, parçalar][her parça: konum i16x3, normal i8x4, (detayda renk u8x4), indeks]
-CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto'; CAR_SPECS.hatch.mdl = 'clio';
-const CAR_MDL = {}, CAR_MDL_V = 3;
+CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto'; CAR_SPECS.hatch.mdl = 'clio'; CAR_SPECS.minibus.mdl = 'dolmus';
+const CAR_MDL = {}, CAR_MDL_V = 4;
 function decodeCarBin(buf) { const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let o = 4 + hl; const al = n => n + (4 - n % 4) % 4, out = {};
   for (const p of H.parts) { const P = new Int16Array(buf, o, p.nv * 3); o += al(p.nv * 6); const N = new Int8Array(buf, o, p.nv * 4); o += p.nv * 4; let C = null; if (p.col) { C = new Uint8Array(buf, o, p.nv * 4); o += p.nv * 4; }
     const I = p.i32 ? new Uint32Array(buf, o, p.ni) : new Uint16Array(buf, o, p.ni); o += al(p.ni * (p.i32 ? 4 : 2));
@@ -2504,13 +2504,16 @@ function tagParts(geo, fn, H) { const P = geo.attributes.position.array, C = geo
   geo.setAttribute('pid', new THREE.BufferAttribute(pid, 1)); geo.setAttribute('phg', new THREE.BufferAttribute(phg, 3)); }
 /* gerçek modelde oyunun iç mekânı (torpido, arka raf, kapı içleri) alçak/kupe gövdeden dışarı taşıyordu (CLA'da siyah plakalar):
    kasa+cam köşelerinden kesit sınırı çıkar, iç mekân noktalarını bu sınırın içine çek */
-function fitInside(G) { const Q = 0.08, QY = 0.05, mx = new Map(), my = new Map(), kz = z => Math.round(z / Q), ky = y => Math.round(y / QY), kx = x => Math.round(Math.abs(x) / Q);
+function fitInside(G) { const Q = 0.08, QY = 0.05, mx = new Map(), my = new Map(), zf = new Map(), zr = new Map(), kz = z => Math.round(z / Q), ky = y => Math.round(y / QY), kx = x => Math.round(Math.abs(x) / Q);
   for (const g of [G.paint, ...G.glassParts]) { const P = g.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const x = Math.abs(P[i]), y = P[i + 1], z = P[i + 2], a = kz(z) * 1000 + ky(y), b = kz(z) * 1000 + kx(x);
-    if (!(mx.get(a) >= x)) mx.set(a, x); if (!(my.get(b) >= y)) my.set(b, y); } }
+    if (!(mx.get(a) >= x)) mx.set(a, x); if (!(my.get(b) >= y)) my.set(b, y); const c = ky(y) * 1000 + kx(x); if (!(zf.get(c) >= z)) zf.set(c, z); if (!(zr.get(c) <= z)) zr.set(c, z); } }
   const near = (M, i, j) => { let m = -1; for (let u = -1; u <= 1; u++) for (let w = -1; w <= 1; w++) { const v = M.get((i + u) * 1000 + j + w); if (v > m) m = v; } return m; };
   const P = G.inside.attributes.position, A = P.array; for (let i = 0; i < A.length; i += 3) { const z = A[i + 2]; let y = A[i + 1];
     const ly = near(my, kz(z), kx(A[i])) - 0.04; if (ly > 0 && y > ly) A[i + 1] = y = ly;
-    const lx = near(mx, kz(z), ky(y)) - 0.05; if (lx > 0.2 && Math.abs(A[i]) > lx) A[i] = Math.sign(A[i]) * lx; }
+    const lx = near(mx, kz(z), ky(y)) - 0.05; if (lx > 0.2 && Math.abs(A[i]) > lx) A[i] = Math.sign(A[i]) * lx;
+    /* önden/arkadan da: aynı yükseklik ve yanal konumdaki en arka/en ön kasa noktasının içinde kalsın (Sprinter arka kapısı) */
+    const ci = ky(A[i + 1]), cx = kx(A[i]); let f = -1e9, r = 1e9; for (let u = -1; u <= 1; u++) for (let w = -1; w <= 1; w++) { const k = (ci + u) * 1000 + cx + w, a = zf.get(k), b = zr.get(k); if (a > f) f = a; if (b < r) r = b; }
+    if (r < 1e8 && A[i + 2] < r + 0.06) A[i + 2] = r + 0.06; if (f > -1e8 && A[i + 2] > f - 0.06) A[i + 2] = f - 0.06; }
   P.needsUpdate = true; G.inside.computeBoundingSphere(); }
 function partify(G, S) { const hw = S.W / 2, xs = hw - 0.21, yS = S.y0 + 0.12, yB = S.belt + 0.03, bp = S.zB + (S.zC - S.zB) * 0.42, four = !!G.four;
   const zF = Math.min(S.zA - 0.06, S.wf - S.wR - 0.1), zR = Math.max(S.zD + 0.1, S.wr + S.wR + 0.1), fz0 = four ? bp : Math.max(S.wr + S.wR + 0.1, zF - 1.25, S.zD + 0.05);
