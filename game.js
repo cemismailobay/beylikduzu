@@ -2459,7 +2459,19 @@ const CAR_TYPES = Object.keys(CAR_SPECS); for (const k of CAR_TYPES) { const S =
 // Sketchfab CC-BY modelleri (yapanlar: menüde "Emeği geçenler"), telefona göre sadeleştirilmiş hali assets/cars/<ad>.bin
 // dosya: [u32 başlık boyu][JSON: ölçüler S, plaka yeri pl, parçalar][her parça: konum i16x3, normal i8x4, (detayda renk u8x4), indeks]
 CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto'; CAR_SPECS.hatch.mdl = 'clio'; CAR_SPECS.minibus.mdl = 'dolmus'; CAR_SPECS.xc90.mdl = 'xc90'; CAR_SPECS.pickup.mdl = 'hilux'; CAR_SPECS.suv.mdl = 'p408';
-const CAR_MDL = {}, CAR_MDL_V = 8;
+const CAR_MDL = {}, CAR_MDL_V = 9;
+/* model iç mekânında sürücü gözü: koltuk başlığının hemen önünde, başlık ortası yüksekliğinde (kafa koltuğun içinde kalmasın) */
+function mdlEye(g, S) { const P = g.attributes.position.array; let zm = -9, ys = 0, n = 0; const y0 = S.belt + 0.2, y1 = (S.hIn ?? S.h) - 0.03;
+  for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < 0.22 || x > 0.55 || y < y0 || y > y1 || z > S.zB - 0.3 || z < S.zB - 1.7) continue; /* torpido (önde) ve arka koltuklar hariç */ if (z > zm) zm = z; ys += y; n++; }
+  if (n < 30) return null; return [0.36, Math.min(y1 - 0.12, Math.max(S.belt + 0.24, ys / n)), Math.min(S.zB - 0.2, zm + 0.14)]; }
+/* araç içi dijital hız göstergesi: sürücünün önünde, direksiyonun üstünde küçük ekran (yalnız kendi sürdüğümüz araçta, FPS kamerada) */
+let DASH = null; function dashSpeed(veh, ex, ey, ez, on) { if (!DASH) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 112; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.0875), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false, fog: false, depthTest: false })); m.renderOrder = 9; m.frustumCulled = false; scene.add(m); DASH = { m, cv, tx, last: -1 }; }
+  DASH.m.visible = !!on; if (!on) return; const v = veh.kmh | 0;
+  if (v !== DASH.last) { DASH.last = v; const g = DASH.cv.getContext('2d'); g.fillStyle = '#05080c'; g.fillRect(0, 0, 256, 112); g.strokeStyle = '#2a3a4a'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 108);
+    g.fillStyle = '#13202c'; g.fillRect(14, 86, 228, 12); g.fillStyle = v > 120 ? '#ff5a4a' : '#4fc3f7'; g.fillRect(14, 86, Math.min(228, v / 200 * 228), 12);
+    g.fillStyle = '#eaf6ff'; g.font = 'bold 64px Arial'; g.textAlign = 'right'; g.fillText(v, 170, 72); g.fillStyle = '#8fb3cc'; g.font = 'bold 22px Arial'; g.textAlign = 'left'; g.fillText('km/sa', 178, 72); DASH.tx.needsUpdate = true; }
+  const cy = Math.cos(veh.yaw), sy = Math.sin(veh.yaw), lx = ex, lz = ez + 0.55, y = (veh.gy || 0) + ey - 0.2; DASH.m.position.set(veh.x + cy * lx + sy * lz, y, veh.z - sy * lx + cy * lz); DASH.m.rotation.set(-0.35, veh.yaw + Math.PI, 0, 'YXZ'); }
 function decodeCarBin(buf) { const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let o = 4 + hl; const al = n => n + (4 - n % 4) % 4, out = {};
   for (const p of H.parts) { const P = new Int16Array(buf, o, p.nv * 3); o += al(p.nv * 6); const N = new Int8Array(buf, o, p.nv * 4); o += p.nv * 4; let C = null; if (p.col) { C = new Uint8Array(buf, o, p.nv * 4); o += p.nv * 4; }
     const I = p.i32 ? new Uint32Array(buf, o, p.ni) : new Uint16Array(buf, o, p.ni); o += al(p.ni * (p.i32 ? 4 : 2));
@@ -2719,7 +2731,7 @@ function buildCarType(S) { const G = {};
   const MD = S.mdlOn && CAR_MDL[S.mdl];
   if (MD) { G.paint = MD.paint.clone(); G.glassParts = MD.glass.map(g => g.clone()); G.detail = catGeo([MD.detail, mergeColored([...D.slice(dS0, dS0 + (S.sign ? 2 : 0)), ...D.slice(dE)])]);
     /* modelin kendi iç mekânı varsa (koltuk, torpido, direksiyon, kapı döşemesi): kutu iç mekân yerine o; direksiyonu da modelinki */
-    if (MD.inside) { G.inside = MD.inside.clone(); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G); }
+    if (MD.inside) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G); }
   else G.detail = mergeColored(D);
   partify(G, S);
   G.tw = 0.25; G.wheel = wheelGeo(S.wR, G.tw, S.rim); G.wheelPos = [[-(S.W / 2 - 0.2), S.wf], [S.W / 2 - 0.2, S.wf], [-(S.W / 2 - 0.2), S.wr], [S.W / 2 - 0.2, S.wr]];
@@ -2768,7 +2780,7 @@ const carInsideM = MAT({ vertexColors: true, rough: 0.9, metal: 0, side: THREE.D
 const carGlassM = PBR ? new THREE.MeshStandardMaterial({ color: 0x070b10, roughness: 0.1, metalness: 0.0, envMapIntensity: 0.3, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }) : new THREE.MeshPhongMaterial({ color: 0x1b2a38, shininess: 90, specular: 0x8899aa, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
 // yan camlar: yansımasız düz füme (yansımalı camda güneş, içeriden bakınca camın bir kısmını beyaz bir kesik gibi gösteriyordu)
 const carGlassSideM = new THREE.MeshLambertMaterial({ color: 0x0b1118, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
-const PAINT = {}; const paintM = c => PAINT[c] || (PAINT[c] = PBR ? new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.45 }) : new THREE.MeshPhongMaterial({ color: c, shininess: 60, specular: 0x444444 }));
+const PAINT = {}; /* boya iki yüzlü: içeriden bakınca kapı/tavan iç yüzü görünsün (modellerde içe bakan yüzler atılıyor, dışarısı görünüyordu) */ const paintM = c => PAINT[c] || (PAINT[c] = PBR ? new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.45, side: THREE.DoubleSide }) : new THREE.MeshPhongMaterial({ color: c, shininess: 60, specular: 0x444444, side: THREE.DoubleSide }));
 function carMesh(color, ty = 'sedan') { // sahneye eklenmez: sadece konum/teker tutucu, çizim drawCars'ta
   const g = new THREE.Group(); g.userData.col = col(color); g.userData.hex = color; g.userData.ty = ty; const G = CARG[ty];
   const wheels = []; for (const [x, z] of G.wheelPos) { const w = new THREE.Object3D(); w.position.set(x, CAR_SPECS[ty].wR, z); w.rotation.order = 'YXZ'; g.add(w); wheels.push(w); }
@@ -2835,7 +2847,7 @@ function cpSet(geo, j, pm) { const M = geo.attributes.pmk; if (!M) return; if (M
 function drawCars() {
   if (!CARI) { CARI = {}; const N = cars.length + TRAF_MAX + 40; const mk = (g, m, n) => { const im = new THREE.InstancedMesh(g, m, n); m.defines = Object.assign(m.defines || {}, { NOTERR: '' }); im.customDepthMaterial = CAR_DEPTH; // arabalar araziye JS'de tek parça oturur (eğimle birlikte)
  im.frustumCulled = false; im.castShadow = SHADOWS; im.count = 0; scene.add(im); return im; };
-    const pm = PBR ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.45 }) : new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 60, specular: 0x444444 });
+    const pm = PBR ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.45, side: THREE.DoubleSide }) : new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 60, specular: 0x444444, side: THREE.DoubleSide });
     partMat(dentMat(pm), 'd'); const dtm = partMat(dentMat(carDetailM.clone()), 'd'), insP = partMat(carInsideM.clone()), sideP = partMat(carGlassSideM.clone()), tintP = partMat(carTintM.clone()), depP = partMat(CAR_DEPTH.clone(), 'z');
     const pa = (gg, n) => { if (!gg.attributes.pid) return gg; gg.setAttribute('pmk', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); gg.setAttribute('pdo', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)); return gg; };
     const pz = im => { im.customDepthMaterial = depP; return im; };
@@ -3399,7 +3411,7 @@ function stepCar(dt) {
   me.x = c.x; me.z = c.z; me.y = c.gy || 0;
   // kamera yavaşça arkaya dönsün
   if (!lookId && document.pointerLockElement !== canvas && Math.abs(c.v) > 2) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); }
-  const chp = carHp(c); $('speed').innerHTML = Math.round(Math.hypot(c.v, ks) * 3.6) + ' <small>km/sa</small><div class="nos' + (nos ? ' on' : '') + '"><i style="width:' + Math.round(NOS.v * 100) + '%"></i></div><div class="chp"><i style="width:' + Math.round(chp) + '%;background:' + (chp > 50 ? '#66bb6a' : chp > 25 ? '#ffb300' : '#e53935') + '"></i></div><div class="fu' + (c.fuel < 15 ? ' low' : '') + '"><span>⛽</span><b><i style="width:' + Math.round(c.fuel) + '%"></i></b></div>';
+  const chp = carHp(c); c.kmh = Math.round(Math.hypot(c.v, ks) * 3.6); $('speed').innerHTML = c.kmh + ' <small>km/sa</small><div class="nos' + (nos ? ' on' : '') + '"><i style="width:' + Math.round(NOS.v * 100) + '%"></i></div><div class="chp"><i style="width:' + Math.round(chp) + '%;background:' + (chp > 50 ? '#66bb6a' : chp > 25 ? '#ffb300' : '#e53935') + '"></i></div><div class="fu' + (c.fuel < 15 ? ' low' : '') + '"><span>⛽</span><b><i style="width:' + Math.round(c.fuel) + '%"></i></b></div>';
 }
 // ---------- gündüz / gece: 20 dakikada bir tam gün; saat gerçek saatten hesaplanır, böylece odadaki herkes aynı saati görür ----------
 const DAY_SEC = 1200; SET.tod = store.get('bdz_tod') || 'dongu';
@@ -3675,12 +3687,13 @@ function updateCamera(dt) {
   if (BUILD) { mesh.visible = true; buildCam(); return; }
   if (STYLE) { styleCam(dt); return; }
   const veh = me.car || me.ride, inCar = !!veh;
+  if (DASH) DASH.m.visible = false;
   if (fps || gun.scoped) {
     // araç içinde cam, kapı ve direk kafaya 0,3 m'den yakın: yakın kırpma mesafesi küçülmezse bunlar kesik kesik görünüyordu
     setNear(inCar ? 0.04 : 0.3);
     // araç içi FPS: oturulan koltukta kafa hizası (şoför direksiyonu görür)
-    if (inCar) { const s = CARG[veh.ty]?.seats?.[me.ride ? me.seat : 0] || [0.36, 1.3, -0.4], cy = Math.cos(veh.yaw), sy = Math.sin(veh.yaw), lz = s[2] + 0.06;
-      camera.position.set(veh.x + cy * s[0] + sy * lz, (veh.gy || 0) + s[1] + 0.03, veh.z - sy * s[0] + cy * lz); }
+    if (inCar) { const Gc = CARG[veh.ty], st = me.ride ? me.seat : 0, s = Gc?.seats?.[st] || [0.36, 1.3, -0.4], E = st < 2 && Gc?.eye, cy = Math.cos(veh.yaw), sy = Math.sin(veh.yaw), lz = E ? E[2] : s[2] + 0.06, ex = E ? Math.sign(s[0] || 1) * E[0] : s[0];
+      dashSpeed(veh, ex, E ? E[1] : s[1], lz, st === 0 && veh === me.car); camera.position.set(veh.x + cy * ex + sy * lz, (veh.gy || 0) + (E ? E[1] : Math.max(s[1] + 0.03, Math.min(CAR_SPECS[veh.ty].belt + 0.27, (CAR_SPECS[veh.ty].hIn ?? 9) - 0.1))) /* göz torpidonun üstünde: yol görünsün */, veh.z - sy * ex + cy * lz); }
     else camera.position.set(me.x, me.y + 1.68, me.z);
     camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); mesh.visible = false; return;
   }
