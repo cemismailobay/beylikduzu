@@ -1,5 +1,6 @@
 // model başına ayarlar: eksen/ölçek, malzeme sınıfı (paint/glass/lens/wheel/plate/det/drop), renk düzeltmeleri, sadeleştirme hedefi
 const L = h => { const n = parseInt(h.slice(1), 16), f = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
+const XC90_KEEP = new Set("xc90_bumper_a_F xc90_bumper_a_R xc90_headlight_L xc90_headlight_R xc90_headlight_frame_L xc90_headlight_frame_R xc90_headlightglass_L xc90_headlightglass_R xc90_hood xc_body xc_body2 xc_blackbody xc_chromebody xc_blackFL xc_blackFR xc_blackRL xc_blackRR xc_chromeFL xc_chromeFR xc_chromeRL xc_chromeRR xc_door_FL xc_door_FR xc_door_RL xc_door_RR xc_doorglass_FL xc_doorglass_FR xc_doorglass_RL xc_doorglass_RR xc_sideglass_RL xc_sideglass_RR xc_fender_FL xc_fender_FR xc_mirror_L xc_mirror_R xc_lettering xc_panoramic_roof xc_panoramic_glass xc_roof_rack xc_tailgate_a xc_tailgateglass xc_tailgate_chmsl xc_taillight_L xc_taillight_R xc_taillightsglass_L xc_taillightsglass_R xc_windshield xc_exhaust".split(" "));
 export const CFG = {
   egea: { toGame: (x, y, z) => [x * 0.01, y * 0.01, z * 0.01], wheels: true, belt0: 0.85, lens: 'drop', tri: { paint: 6000, detail: 6500, glass: 300 },
     cls: m => ({ body: 'paint', d_glass: 'glass', glass: 'lens', interior: 'drop', plate: 'plate', tire_mat1: 'wheel' })[m] || 'det',
@@ -38,4 +39,13 @@ export const CFG = {
     cls: m => ({ CarPaint: "paint", FrontColor: "paint", Tires: "wheel", M_2019_Mercedes_Benz_Sprinter_glass: "glass", Windows: "glass", TailLights_Glass: "lens", Philippine_License_Plate_Recovered: "plate",
       Interior1: "drop", Interior2: "drop", Color_M08: "drop", Color_M09: "drop" })[m] || "det",
     col: { Color_M03: L("#b9bfc5"), Color_M02: L("#a7adb3"), Color_A07: L("#a3101a"), Color_A06: L("#c4121c"), Color_B05: L("#ff8a1c") } },
+  // Volvo XC90 MK2 (szymonpasterczyk): metre, ön +z. Seçenekli model: aynı yerde birkaç tampon/çamurluk/ayna sürümü var,
+  // yalnız temel dış parçalar alınır (KEEP); iç mekân, mekanik, tekerler atılır. Teker yeri yuvalardan ölçüldü
+  xc90: { toGame: (x, y, z) => [x, y, z], y0: 0.16, Sfix: { y0: 0.3, tail: 1.0 }, wheelsAt: { wf: 1.58, wr: -1.38, wR: 0.375, wy: 0.375 }, belt0: 1.0, lens: "drop", tri: { paint: 22000, detail: 11000, glass: 500 }, err: 0.003, flags: ["Prune"], crease: 50, fixWind: 1,
+    cls: (m, ch) => { const n = (ch.match(/(?:^|\/)(xc(?:90)?_[A-Za-z0-9_]+)\//) || [])[1] || "";
+      if (!XC90_KEEP.has(n)) return "drop"; if (/headlightglass|taillightsglass/.test(n)) return "lens";
+      if (m === "material") return "paint"; if (/^xc_glass2?$|^glass/.test(m) || /glass|windshield/.test(n)) return "glass"; return "det"; },
+    col: { xc_chrome: L("#c3c8cd"), xc_glasstail: L("#a3101a"), xc_taillightglass: L("#8a0d14"), xc_drl: L("#ffffff"), xc_drlrear: L("#c4121c"), xc_lowhighrear: L("#c4121c"), xc_brake: L("#c4121c"),
+      xc_signal_LR: L("#ff8a1c"), xc_signal_RR: L("#ff8a1c"), xc_signal_FL: L("#ff8a1c"), xc_signal_FR: L("#ff8a1c"), xc_signal_mirrors_L: L("#ff8a1c"), xc_signal_mirrors_R: L("#ff8a1c"), mirror: L("#8a9096"),
+      xc_low: L("#e9edf0"), xc_high: L("#e9edf0"), xc_fog: L("#e9edf0"), xc_deco: L("#c3c8cd"), xc_black: L("#141516"), xc_black2: L("#141516"), xc_black3: L("#141516") } },
 };
