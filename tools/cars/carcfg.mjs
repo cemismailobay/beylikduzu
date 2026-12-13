@@ -48,4 +48,8 @@ export const CFG = {
     col: { xc_chrome: L("#c3c8cd"), xc_glasstail: L("#a3101a"), xc_taillightglass: L("#8a0d14"), xc_drl: L("#ffffff"), xc_drlrear: L("#c4121c"), xc_lowhighrear: L("#c4121c"), xc_brake: L("#c4121c"),
       xc_signal_LR: L("#ff8a1c"), xc_signal_RR: L("#ff8a1c"), xc_signal_FL: L("#ff8a1c"), xc_signal_FR: L("#ff8a1c"), xc_signal_mirrors_L: L("#ff8a1c"), xc_signal_mirrors_R: L("#ff8a1c"), mirror: L("#8a9096"),
       xc_low: L("#e9edf0"), xc_high: L("#e9edf0"), xc_fog: L("#e9edf0"), xc_deco: L("#c3c8cd"), xc_black: L("#141516"), xc_black2: L("#141516"), xc_black3: L("#141516") } },
+  // 2022 Toyota Hilux (BHP3D): metre, ön -z, dokulu (detay renkleri dokudan). Boya "primary"; tekerler wheel_rf.4/5 (ölçülür); kabin içi atılır
+  hilux: { toGame: (x, y, z) => [-x, y, -z], wheels: true, belt0: 1.05, lens: "drop", tri: { paint: 16000, detail: 14000, glass: 500 }, err: 0.003, flags: ["Prune"], crease: 50, fixWind: 1,
+    cls: m => m === "primary" ? "paint" : m === "glass" || m === "glass.001" ? "glass" : m === "glass.002" ? "lens" : ["wheel_rf.4", "wheel_rf.5"].includes(m) ? "wheel" : ["wheel_rf.3", "wheel_rf.6"].includes(m) ? "drop"
+      : /^(movsteer|hilux_mb05|hilux_mb07|hilux_seat|hilux_speedometer|hilux_dashboard)/.test(m) ? "drop" : "det" },
 };
