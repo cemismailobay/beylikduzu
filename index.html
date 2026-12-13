@@ -156,6 +156,7 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
 #bbItems button{flex:0 0 auto;width:96px;background:#ffffff12;border:2px solid transparent;border-radius:10px;color:#fff;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}#bbItems button.on{border-color:#ffb636;background:#ffb63633}
 #bbItems span{font-size:24px}#bbItems b{font-size:11px;line-height:1.15;text-align:center}#bbItems em{font-size:11px;font-style:normal;color:#ffd54f}
 .bbBtns{position:absolute;right:10px;top:-46px;display:flex;gap:6px}.bbBtns button{background:#101820e8;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}.bbBtns button.on{background:#c62828}.bbBtns #bbDone{background:#2e7d32}
+@media (max-width:700px),(max-height:500px){.bbBtns{left:10px;justify-content:flex-end;flex-wrap:wrap}.bbBtns button{padding:7px 9px;font-size:12px}}
 #hud.building #help,#hud.building #minimap,#hud.building #hp,#hud.building #needs,#hud.building #ammo,#hud.building #cross,#hud.building #hint{display:none}
 #touch.bhide{display:none}
 @media (max-width:700px),(max-height:500px){#bizp .stats{grid-template-columns:repeat(2,1fr)}#money{right:auto;left:10px;top:32px;font-size:14px;padding:4px 10px}#bizp .bbox{padding:10px 12px;max-height:96vh}#bizp .bcard .ic{display:none}#bizp .bcard span{font-size:12px}}
@@ -231,7 +232,7 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
 </div>
 
 <div id="bizp" class="hidden"><div class="bbox"><div class="bh"><b id="bizT"></b><button id="bizX">✕</button></div><div id="bizC"></div></div></div>
-<div id="buildbar" class="hidden"><div class="bbBtns"><button id="bbRot">⟳ Döndür (R)</button><button id="bbDel">🗑 Sat</button><button id="bbMenu">📋 Menü</button><button id="bbDone">✓ Bitti</button></div><div id="bbInfo"></div><div id="bbItems"></div></div>
+<div id="buildbar" class="hidden"><div class="bbBtns"><button id="bbRot">⟳ Döndür (R)</button><button id="bbMov">✋ Taşı</button><button id="bbDel">🗑 Sat</button><button id="bbMenu">📋 Menü</button><button id="bbDone">✓ Bitti</button></div><div id="bbInfo"></div><div id="bbItems"></div></div>
 <div id="bigmap" class="hidden">
   <div class="tp" id="tplist"></div>
   <canvas id="bigc"></canvas>
@@ -273,6 +274,6 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261213c"></script>
+<script type="module" src="game.js?v=20261213d"></script>
 </body>
 </html>
