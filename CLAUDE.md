@@ -1,0 +1,40 @@
+# Beylikdüzü: Açık Dünya — Claude için çalışma rehberi
+
+Tarayıcıda çalışan açık dünya oyunu, gerçek Beylikdüzü haritası. three.js r160 (lib/), PeerJS ile en fazla 4 kişi online.
+Canlı: https://cemismailobay.github.io/beylikduzu/ (GitHub Pages, `main` dalından otomatik yayın).
+Kod neredeyse tamamen tek dosyada: `game.js` (~5.5k uzun satır). `index.html` = arayüz/CSS. `map.json` = harita verisi.
+
+## Kurallar (proje sahibi İsmail'in isteği)
+- Kullanıcıyla Türkçe, samimi konuş. Her değişiklikten sonra hangi dosyada/bölümde neyi neden değiştirdiğini kısa maddelerle yaz.
+- Çalışan mekanikleri bozma; yalnız ilgili sistemde hedefli, temiz değişiklik yap.
+- Birden fazla kişi çalışıyor: kendi dalında (branch) çalış, PR aç. Başlamadan `git pull`.
+- Her yayında `index.html` içindeki `game.js?v=...` sürümünü artır (önbellek). `map.json` değişirse onun `?v=`'sini de artır.
+
+## Kod düzeni (game.js içinde ara)
+- Arazi: `TERR`, `terrH(x,z)`. Arazi YALNIZ GÖRÜNTÜDE var: fizik dünyası düz (zemin y=0); shader her şeyi `terrH - terrFocus()` kadar kaydırır. `NOTERR` define'ı olmayan her malzeme kaydırılır. Atış ışını bu yüzden `traceBent` ile izlenir.
+- Yollar: `rnBuild` / `rnDraw` / `rnTrench` (alt geçit duvarları) / `rnTrenchJoin`, `groundH(x,z,ref)` katmanlı zemin yüksekliği, `HOLE` (tünel için arazi deliği).
+- Karakterler: `RIG` (Quaternius CC0 iskeletli modeller, assets/chars), `makeChar`, `animChar`, `rigApply`, `rigArms`, `rigAimIK` (eller silaha IK). Kemik adları: pelvis, spine_01..03, neck_01, Head, upperarm/lowerarm/hand_l|r. Karakter ileri = yerel +z, sağ = -x.
+- Silahlar: `WEPS`, `GUN_AIM` (nişan / alçak tutuş), `GUN_HOLD` (el kavrama noktaları), `shoot`, `traceShot`. FPS: `vmScene`/`vmCam`, `VM`, `vmRig`, `vmArms`, `GRIP`, `RELK` (şarjör animasyonu).
+- Arabalar: `CAR_SPECS`, `stepCar`, parçalı hasar `partify`/`partHit`, kapılar `doorFx`.
+- Ekonomi/kayıt: `ECO`, `saveEco`; dükkanlar `SHOPS`; işler `JOB`; seviye `addXP`, `ACH`.
+- Hata ayıklama: tarayıcıda `window.__game` çoğu iç fonksiyonu dışa açar.
+
+## Test (tools/)
+```
+cd tools && npm install          # playwright vb.
+./srv.sh                         # oyun :8080, peer sunucu :9000
+node ev.js 'return g.me.x'       # oyunu yükle, ifade çalıştır (g = window.__game)
+node rshot.js '[["ad",x,z,dx,dy,dz,pitch,fov]]'   # /tmp/r_ad.png görüntü
+node tunshot.js x z etiket       # tünel/alt geçit içinden 5 bakış
+node gl3.js                      # silah tutuşu yakın çekim (NPC'lerle)
+node fpsshot.js 1,2,3            # FPS görünüm + el/kol konumları
+node door.js / steal.js / crash.js   # gerileme testleri (araba kapısı, çalma, kaza)
+node mob.js                      # telefon bellek ölçümü
+```
+Chrome yolu farklıysa `CHROME=/yol/chrome` ver. Testler yavaş (yazılım GPU'su), her biri ~1 dk.
+Overture harita betikleri: `tools/overture/` (fetch.py, fetch_seg.py, fetch_pl.py, conv.py → map.json), `ov/` klasörüne yazar.
+
+## Bekleyen işler
+- Trafik yapay zekâsı Faz 2 (şerit takibi, takip mesafesi, kavşak kuralları, yoğun saat, 100+ araç LOD): İsmail "başla" demeden başlama.
+- Faz 3: İETT, metrobüs, taksi, kamyon, kurye, çöp kamyonu, sürücü kişilikleri, kaza + ambulans.
+- Silah tutuşu için gerçek tüfek animasyonları (Mixamo vb.) gelirse IK yerine onlar kullanılacak.

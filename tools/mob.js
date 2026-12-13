@@ -1,0 +1,10 @@
+const { chromium, devices } = require('playwright');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-precise-memory-info'] });
+  const ctx = await b.newContext({ ...devices['Pixel 7 landscape'], deviceScaleFactor: 1 }); const p = await ctx.newPage(); p.on('pageerror', e => console.log('ERR', (e.stack||e.message).slice(0,300)));
+  let maxH = 0; const t0 = Date.now();
+  await p.goto('http://localhost:8080/?peerhost=1'); await p.fill('#name', 'mobil'); await p.fill('#pass', '1234'); await p.click('#bSolo');
+  const iv = setInterval(async () => { try { const h = await p.evaluate(() => performance.memory.usedJSHeapSize); maxH = Math.max(maxH, h); } catch (e) {} }, 400);
+  await p.waitForSelector('#hud:not(.hidden)', { timeout: 300000 }); clearInterval(iv);
+  await p.waitForTimeout(4000);
+  console.log(JSON.stringify(await p.evaluate(() => ({ heap: Math.round(performance.memory.usedJSHeapSize / 1e6), touch: 'ontouchstart' in window, rig: window.__game.RIG.ready }))), 'peakMB', Math.round(maxH / 1e6), 'load', (Date.now() - t0) / 1000);
+  await p.screenshot({ path: '/tmp/mob.png' }); await b.close(); })();
