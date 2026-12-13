@@ -79,6 +79,9 @@ S.hood = +topAt(S.zA + 0.15, S.f - 0.35).toFixed(3); S.tail = +topAt(S.r + 0.12,
 // kabin içi (koltuk, torpido, direksiyon...): cfg.inside ise ayrı 'inside' parçası olur (oyun kendi kutu iç mekânı yerine bunu kullanır), değilse atılır
 { const cb = cfg.cabin || [S.W / 2 - 0.13, S.y0 + 0.1, S.h - 0.03, S.zA + 0.08, S.zD + 0.04]; let n0 = keep.length;
   for (let i = keep.length - 1; i >= 0; i--) { const t = keep[i]; if (t.cls !== 'det') continue; const c = cen(t); if (Math.abs(c[0]) < cb[0] && c[1] > cb[1] && c[1] < cb[2] && c[2] < cb[3] && c[2] > cb[4]) { if (cfg.inside) t.cls = 'in'; else keep.splice(i, 1); } }
+  /* iç mekân renk haritası: cfg.inCol(merkez) parça rengini verir (modelde renk yoksa koltuk/torpido/direksiyon ayrı boyanır) */
+  if (cfg.inCol) for (const t of keep) if (t.cls === 'in') { const v = cfg.inCol(cen(t), t); if (v) for (let k = 0; k < 9; k++) t.c[k] = v[k % 3]; }
+  if (process.env.INMAP) { const g = new Map(); let n = 0; for (const t of keep) if (t.cls === 'in') { const c = cen(t); const k = Math.round(c[0] / 0.08) + ',' + Math.round(c[2] / 0.08); g.set(k, Math.max(g.get(k) ?? -9, c[1])); } const ch = ' .:-=+*#%@'; for (let z = 30; z >= -30; z--) { let row = String((z * 0.08).toFixed(2)).padStart(6) + ' '; for (let x = -12; x <= 12; x++) { const y = g.get(x + ',' + z); row += y == null ? ' ' : ch[Math.max(1, Math.min(9, Math.round((y - 0.3) / 0.12)))]; } console.log(row); } }
   console.log(cfg.inside ? 'kabin içi ayrıldı' : 'kabin içi atıldı', cfg.inside ? keep.filter(t => t.cls === 'in').length : n0 - keep.length); }
 const pl = {}; for (const k of ['f', 'r']) if (plates[k]) { const b = plates[k]; pl[k] = [+((b[1] + b[4]) / 2).toFixed(3), +(k === 'f' ? b[5] : b[2]).toFixed(3)]; }
 if (cfg.pl) Object.assign(pl, cfg.pl); console.log('S', JSON.stringify(S), 'plaka', JSON.stringify(pl));

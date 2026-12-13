@@ -55,7 +55,15 @@ export const CFG = {
     cls: m => m === "primary" ? "paint" : m === "glass" || m === "glass.001" ? "glass" : m === "glass.002" ? "lens" : ["wheel_rf.4", "wheel_rf.5"].includes(m) ? "wheel" : ["wheel_rf.3", "wheel_rf.6"].includes(m) ? "drop"
       : /^(movsteer|hilux_mb05|hilux_mb07|hilux_seat|hilux_speedometer|hilux_dashboard)/.test(m) ? "drop" : "det" },
   // Peugeot 408 2024 (dannzjs): tek malzeme, parçalar Object_N (her parçayı kırmızı boyayıp bakarak eşlendi). Ön -x, birim ~2.8 cm (len ile ölçeklenir)
-  p408: { toGame: (x, y, z) => [z, y, -x], len: 4.69, wheels: true, /* 21/22 teker değil (iri siyah parçalar): eskiden tekerle birlikte dönüp gövdeden taşıyordu */ belt0: 0.95, lens: "drop", tri: { paint: 40000, detail: 12000, glass: 500, inside: 16000 }, inside: 1, err: 0.004, flags: ["Prune"], crease: 40, noSrcN: 1,
+  // 408 iç mekân bölge renkleri (modelde renk/doku yok): tavan döşemesi açık gri, koltuklar koyu deri, torpido yumuşak siyah, kapı döşemesi, halı, direksiyon
+  p408: { inCol: (c, t) => { const [x, y, z] = c, ax = Math.abs(x), p = t.p, ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, ny1 = Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
+      if (y > 1.3 || (y > 1.24 && ny1 > 0.6)) return L("#8d8f93"); if (y < 0.42) return L("#18181a");
+      if (Math.abs(x - 0.36) < 0.21 && z > 0.02 && z < 0.34 && y > 0.82 && y < 1.2) return L("#121315");
+      if (ax > 0.6) return L("#2e2f33");
+      if (z > 0.2) return y > 1.0 ? L("#1b1c1f") : L("#232427");
+      if (ax < 0.14 && y < 0.85) return L("#141416");
+      return ax > 0.2 && ax < 0.5 && y > 0.55 ? L("#34353a") : L("#2b2c30"); },
+    toGame: (x, y, z) => [z, y, -x], len: 4.69, wheels: true, /* 21/22 teker değil (iri siyah parçalar): eskiden tekerle birlikte dönüp gövdeden taşıyordu */ belt0: 0.95, lens: "drop", tri: { paint: 40000, detail: 12000, glass: 500, inside: 16000 }, inside: 1, err: 0.004, flags: ["Prune"], crease: 40, noSrcN: 1,
     cls: (m, ch) => { const n = +((ch.match(/(?:^|\/)Object_(\d+)(?:\/|$)/) || [])[1] ?? -1);
       if (n === 5 || n === 6) return "paint"; if (n === 20) return "glass"; if ([2, 16, 21, 22].includes(n)) return "wheel"; /* 21/22 içinde lastikler + iri siyah parçalar: refine teker çemberi dışını ayırır */ if (n === 25) return "drop"; return "det"; /* 19: koltuk/torpido, 23: taban → iç mekân */ },
     colOf: (m, ch) => { const n = +((ch.match(/(?:^|\/)Object_(\d+)(?:\/|$)/) || [])[1] ?? -1);
