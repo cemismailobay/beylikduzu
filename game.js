@@ -4672,16 +4672,46 @@ async function pwHash(name, pw) { const txt = 'bdz|' + name.trim().toLocaleLower
   for (let r = 0; r < 400; r++) for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i) + r; h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519) ^ (h2 >>> 13) ^ h1; }
   return 'h' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0'); }
 // giriş: hesap yoksa oluşturur. Eski (hesapsız) kayıt varsa ilk açılan hesaba aktarılır.
+// ---------- BULUT HESAP (Supabase, tools/supabase.sql): telefon ve bilgisayarda aynı nick = aynı kayıt ----------
+// anahtar herkese açık "publishable" anahtardır; tablolara doğrudan erişim kapalı, sadece acc_login/acc_save çağrılabilir
+const CLOUD = { url: 'https://pklinkdqyhfupcpmtlkq.supabase.co', key: 'sb_publishable_Xf7sufto8F_ObFhAiGDYmQ_Zp77PAlG' };
+async function cloudRpc(fn, body, ms = 9000, keepalive = false) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(CLOUD.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal, keepalive }); if (!r.ok) throw new Error('bulut ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+const cloudData = a => { const d = Object.assign({}, a); delete d.ph; return d; }; // şifre karması buluta gitmez
+const accScore = a => [a?.eco?.xp || 0, a?.last || 0]; // iki kayıttan hangisi ileride: önce XP, eşitse en son oynanan
+function accBetter(x, y) { const [p, q] = [accScore(x), accScore(y)]; return p[0] !== q[0] ? p[0] > q[0] : p[1] > q[1]; }
 async function login(name, pw) { const guest = !name; if (!guest && pw.length < 3) return 'Şifre yaz (en az 3 karakter). Yeni nick ise bu şifreyle hesap açılır.';
   const key = guest ? 'bdz_guest' : accKey(name); if (guest) pw = ''; let a = null; try { a = JSON.parse(store.get(key) || 'null'); } catch (e) {}
-  let isNew = false;
-  if (a && !guest) { if (a.ph !== await pwHash(name, pw)) return 'Şifre yanlış: ' + name + ' hesabı bu cihazda başka şifreyle açılmış'; }
-  else if (!a) { isNew = true; a = { name, ph: guest ? '' : await pwHash(name, pw), created: Date.now() }; const old = store.get('bdz_eco'); if (old && !guest && !store.get('bdz_eco_moved')) { try { a.eco = JSON.parse(old); a.pos = JSON.parse(store.get('bdz_pos') || 'null'); store.set('bdz_eco_moved', key); } catch (e) {} } }
+  let isNew = false, cloud = null, push = false; const ph = guest ? '' : await pwHash(name, pw), localOk = a && (guest || a.ph === ph);
+  if (!guest) { // önce bulut: hesap yoksa bu cihazdaki kayıtla açılır, varsa şifre orada kontrol edilir
+    try { const r = await cloudRpc('acc_login', { p_key: key.slice(8), p_name: name, p_pw: pw, p_data: localOk ? cloudData(a) : null });
+      if (r.err === 'pw') return 'Şifre yanlış: ' + name + ' hesabının şifresi bu değil';
+      cloud = { key: key.slice(8), token: r.token }; const cd = r.data && r.data.eco ? r.data : null;
+      if (r.new) { if (!localOk) a = null; } // bulutta yeni açıldı (bu cihazda kayıt varsa onunla)
+      else if (cd && (!localOk || accBetter(cd, a))) { a = Object.assign(cd, { name: cd.name || name }); } // buluttaki daha ileride: onu al
+      else if (localOk) push = true; // bu cihazdaki daha ileride: buluta gönder
+      else a = null; // bulutta boş hesap, bu cihazdaki başka şifreli: sıfırdan başla
+      if (a) a.ph = ph;
+    } catch (e) { console.warn('bulut giriş', e); cloud = false; } } // internet yok / sunucu kapalı: eskisi gibi bu cihazda devam
+  if (a && !guest && cloud === false) { if (a.ph !== ph) return 'Şifre yanlış: ' + name + ' hesabı bu cihazda başka şifreyle açılmış'; }
+  else if (!a) { isNew = true; a = { name, ph, created: Date.now() }; const old = store.get('bdz_eco'); if (old && !guest && !store.get('bdz_eco_moved')) { try { a.eco = JSON.parse(old); a.pos = JSON.parse(store.get('bdz_pos') || 'null'); store.set('bdz_eco_moved', key); push = true; } catch (e) {} } }
+  if (cloud === false) setTimeout(() => toast('⚠ Sunucuya bağlanılamadı: kayıt şimdilik bu cihazda tutuluyor', 4500), 2500);
+  CLOUDS.c = cloud || null; CLOUDS.pw = cloud === false ? pw : null; CLOUDS.dirty = push || isNew;
   const e = a.eco && typeof a.eco.money === 'number' ? a.eco : { money: START_MONEY, biz: {}, t: Date.now(), earned: 0 }; for (const k of Object.keys(ECO)) delete ECO[k]; Object.assign(ECO, e); if (!ECO.biz) ECO.biz = {};
   if (!a.m1m) a.m1m = 1; // (test dönemindeki 1.000.000 tamamlama kaldırıldı; mevcut bakiyeler korunur)
   ECO.guns = ECO.guns || {}; if (ECO.ammo) for (const w of [1, 2, 3]) if (ECO.ammo[w]) gun.ammo[w] = ECO.ammo[w].slice();
   ACC = { key, name, a }; store.set(key, JSON.stringify(a)); return isNew ? 'new' : 'ok'; }
-function saveAcc() { if (!ACC) return; const a = ACC.a; ECO.ammo = { 1: gun.ammo[1], 2: gun.ammo[2], 3: gun.ammo[3] }; a.eco = ECO; a.pos = INT ? INT.out.slice() : [me.x, me.z]; a.last = Date.now(); store.set(ACC.key, JSON.stringify(a)); }
+function saveAcc() { if (!ACC) return; const a = ACC.a; ECO.ammo = { 1: gun.ammo[1], 2: gun.ammo[2], 3: gun.ammo[3] }; a.eco = ECO; a.pos = INT ? INT.out.slice() : [me.x, me.z]; a.last = Date.now(); store.set(ACC.key, JSON.stringify(a)); CLOUDS.dirty = true; cloudSave(); }
+// buluta kayıt: en fazla 20 sn'de bir (ücretsiz sunucuyu yormasın) + sayfa kapanırken/arka plana geçerken hemen
+const CLOUDS = { c: null, pw: null, dirty: false, t: 0, busy: false, retry: 0 };
+async function cloudSave(now) { if (!ACC || ACC.key === 'bdz_guest' || CLOUDS.busy || !CLOUDS.dirty) return; const T = performance.now(); if (!now && T - CLOUDS.t < 20000) return;
+  if (!CLOUDS.c) { if (!CLOUDS.pw || T - CLOUDS.retry < 60000) return; CLOUDS.retry = T; // çevrimdışı girildiyse arada bir yeniden bağlanmayı dene
+    try { const r = await cloudRpc('acc_login', { p_key: ACC.key.slice(8), p_name: ACC.name, p_pw: CLOUDS.pw, p_data: cloudData(ACC.a) }); if (r.err) { CLOUDS.pw = null; return; } CLOUDS.c = { key: ACC.key.slice(8), token: r.token }; CLOUDS.pw = null; toast('☁ Sunucuya bağlandı, kaydın eşitlendi', 2500); } catch (e) { return; } }
+  CLOUDS.busy = true; CLOUDS.t = T; CLOUDS.dirty = false; const body = { p_key: CLOUDS.c.key, p_token: CLOUDS.c.token, p_data: cloudData(ACC.a) };
+  try { const ok = await cloudRpc('acc_save', body, 9000, !!now && JSON.stringify(body).length < 60000); if (ok === false) { CLOUDS.c = null; toast('⚠ Oturum süresi doldu: oyunu yeniden açıp giriş yap', 4000); } }
+  catch (e) { CLOUDS.dirty = true; } finally { CLOUDS.busy = false; } }
+addEventListener('pagehide', () => { if (ACC) { saveAcc(); cloudSave(true); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ACC) { saveAcc(); cloudSave(true); } });
 let ecoDirty = false, ecoSaveT = 0;
 function saveEco(now) { ECO.t = Date.now(); saveAcc(); ecoDirty = false; }
 addEventListener('pagehide', () => { if (ACC) saveEco(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && ACC) saveEco(); });
