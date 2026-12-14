@@ -320,6 +320,16 @@ const cx2 = m => { const p = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => {
 const matFlat = groundTex(worldDetail(MAT({ vertexColors: true, rough: 0.92 }), { ground: 1, grime: 0.5, tag: 'f' })); matFlat.defines = Object.assign(matFlat.defines || {}, { TERR_BASE: '' }); cx2(matFlat);
 // yol çizgisi / zebra / yama katmanı: aynı düzlemde ama polygonOffset ile hep üstte (uzakta titreme yok)
 const matDecal = groundTex(worldDetail(MAT({ vertexColors: true, rough: 0.92 }), { ground: 1, grime: 0.5, tag: 'f' })); matDecal.defines = Object.assign(matDecal.defines || {}, { TERR_BASE: '' }); cx2(matDecal); Object.assign(matDecal, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+// deniz yüzeyi: döşenebilir dalga yükseklik alanı (tam sayı frekanslı sinüsler) → normal dokusu; gölgelendiricide iki ölçekte zıt yönlere kayar
+function seaMat() { const N = 256, H = new Float32Array(N * N); let sd = 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let w = 0; w < 28; w++) { const kx = Math.round((r() * 2 - 1) * (2 + w * 0.6)) || 1, kz = Math.round((r() * 2 - 1) * (1 + w * 0.3)), a = 1 / Math.hypot(kx, kz) ** 1.2, ph = r() * 6.283;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) H[y * N + x] += a * Math.sin(6.2832 * (kx * x + kz * y) / N + ph); }
+  const D = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N], dz = H[((y + 1) % N) * N + x] - H[((y + N - 1) % N) * N + x], l = Math.hypot(dx * 6, dz * 6, 1), i = (y * N + x) * 4;
+    D[i] = 128 - dx * 6 / l * 127; D[i + 1] = 128 - dz * 6 / l * 127; D[i + 2] = 128 + 127 / l; D[i + 3] = 255; }
+  const t = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40000 / 22, 40000 / 22); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
+  const m = new THREE.MeshStandardMaterial({ color: 0x0f4a68, roughness: 0.14, metalness: 0, normalMap: t, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 1.15, depthWrite: !!TERR.H }), T = { value: 0 };
+  m.onBeforeCompile = sh => { sh.uniforms.uSeaT = T; sh.fragmentShader = 'uniform float uSeaT;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP_TANGENTSPACE\nvec3 mapN = texture2D( normalMap, vNormalMapUv + uSeaT * vec2( 0.011, 0.006 ) ).xyz + texture2D( normalMap, vNormalMapUv * 0.41 + uSeaT * vec2( -0.0045, 0.0085 ) ).xyz - 1.0;\nmapN.xy *= normalScale; normal = normalize( tbn * mapN );\n#endif'); };
+  m.userData.tick = () => { T.value = performance.now() / 1000; }; return m; }
 const matWater = PBR ? new THREE.MeshStandardMaterial({ color: 0x1f5f8a, roughness: 0.08, metalness: 0.35 }) : new THREE.MeshPhongMaterial({ color: 0x2f7fb5, shininess: 30, specular: 0x335566 });
 
 // ---------- parça (chunk) geometri birikimi ----------
@@ -1069,7 +1079,7 @@ async function buildWorld() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(bw + 1500, bh + 1500), gMat); ground.receiveShadow = true;
   if (PBR) { const gg = ground.geometry, nv = gg.attributes.position.count; gg.setAttribute('color', new THREE.Float32BufferAttribute(new Array(nv * 3).fill(0.92), 3)); gg.setAttribute('surf', new THREE.Float32BufferAttribute(new Array(nv).fill(S_GND), 1)); }
   ground.rotation.x = -Math.PI / 2; ground.position.set(bx0 + (bw + 1500) / 2, 0, bz0 + bh / 2 - 750); if (!TERR.H) scene.add(ground);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000, 160, 160), /* bölünmüş: dev üçgenlerde derinlik hassasiyeti bozuluyordu */ PBR ? new THREE.MeshStandardMaterial({ color: 0x1c6a98, roughness: 0.2, metalness: 0.12, depthWrite: !!TERR.H }) : new THREE.MeshLambertMaterial({ color: 0x2f7fb5, depthWrite: !!TERR.H })); sea.material.defines = { TERR_SEA: '' }; sea.rotation.x = -Math.PI / 2; sea.position.set(-12000, -0.3, 6000); sea.renderOrder = -10; scene.add(sea); // deniz seviyesi 0 m: arazi gibi kameraya göre kayar
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000, 160, 160), /* bölünmüş: dev üçgenlerde derinlik hassasiyeti bozuluyordu */ PBR ? seaMat() : new THREE.MeshLambertMaterial({ color: 0x2f7fb5, depthWrite: !!TERR.H })); sea.material.defines = { TERR_SEA: '' }; sea.rotation.x = -Math.PI / 2; sea.position.set(-12000, -0.3, 6000); sea.renderOrder = -10; if (sea.material.userData.tick) sea.onBeforeRender = sea.material.userData.tick; scene.add(sea); // deniz seviyesi 0 m: arazi gibi kameraya göre kayar
   ground.renderOrder = -9;
   setLoad('Alanlar…', 0.2); await sleep(0);
   // alanlar
@@ -4038,7 +4048,7 @@ function openStyle(mode) { if (me.ride) leaveRide(); if (!ACC?.a?.look) return; 
   if (!$('crt')) { const d = document.createElement('div'); d.id = 'crt'; document.body.appendChild(d); } $('crt').classList.remove('hidden'); $('hud').classList.add('building'); $('touch')?.classList.add('bhide'); renderStyle(); }
 function sw(list, cur, key, lab) { return `<div class="cs"><b>${lab}</b><div class="sws">${list.map((c, i) => { const v = typeof c === 'string' ? c : i; return `<button class="sw${String(v) === String(cur) ? ' on' : ''}" style="background:${typeof c === 'string' ? c : SKIN[i]}" data-k="${key}" data-v="${v}"></button>`; }).join('')}</div></div>`; }
 function opts(list, cur, key, lab, priced) { return `<div class="cs"><b>${lab}</b><div class="ops">${list.map(([v, n, pk]) => { const own = !priced || !pk || !STYLE_PRICE[pk] || (STYLE.orig.own || {})[pk]; return `<button class="op${String(v) === String(cur) ? ' on' : ''}" data-k="${key}" data-v="${v}">${n}${own ? '' : ' <small>' + fmtTL(STYLE_PRICE[pk]) + '</small>'}</button>`; }).join('')}</div></div>`; }
-function renderStyle() { const S = STYLE, L = S.L, cr = S.mode === 'create', brb = S.mode === 'berber', dol = S.mode === 'dolap', shop = S.mode === 'shop' || brb || dol; let h = `<h3>${cr ? '🧍 Karakterini oluştur' : brb ? '💈 ' + (CUR_SHOP?.name || 'Berber') : dol ? '🚪 Gardırop · aldıkların ücretsiz' : '👕 Perla Moda · Kıyafet mağazası'}</h3>`;
+function renderStyle() { const S = STYLE, L = S.L, cr = S.mode === 'create', brb = S.mode === 'berber', dol = S.mode === 'dolap', shop = S.mode === 'shop' || brb || dol; let h = `<h3><span class="sign">${cr ? 'Karakterini oluştur' : brb ? (CUR_SHOP?.name || 'Berber') : dol ? 'Gardırop' : 'Perla Moda'}</span></h3>${dol ? '<p class="mut">Aldıkların ücretsiz</p>' : !cr && !brb ? '<p class="mut">Kıyafet mağazası</p>' : ''}`;
   if (cr) h += opts([[0, 'Erkek'], [1, 'Kadın']], L.g, 'g', 'Cinsiyet') + sw(SKIN.map((_, i) => i), L.sk, 'sk', 'Ten rengi').replace(/background:\d+/g, '');
   h += opts(HAIRS.map(([n, v]) => [v, n]), L.hs, 'hs', 'Saç' + (shop ? ' <small>(berber ' + fmtTL(STYLE_PRICE.hair) + ')</small>' : '')) + sw(HAIR, HAIR[L.hc], 'hc', 'Saç rengi');
   if (!brb) { h += opts(TOPS.filter(t => cr ? t[0] === 'tee' : true).map(([v, n]) => [v, n, 'top:' + v]), L.top, 'top', 'Üst', shop) + sw(SHIRTC, L.sh, 'sh', 'Üst rengi');
@@ -4047,13 +4057,13 @@ function renderStyle() { const S = STYLE, L = S.L, cr = S.mode === 'create', brb
   if (shop) h += opts([[0, 'Yok'], [1, 'Kep', 'hat:1'], [2, 'Bere', 'hat:2']], L.hat, 'hat', 'Şapka', true) + (L.hat ? sw(SHIRTC, L.hatC || '#1d1f24', 'hatC', 'Şapka rengi') : '') + opts([[0, 'Yok'], [1, 'Güneş gözlüğü', 'gl:1']], L.gl, 'gl', 'Gözlük', true);
   if (cr || shop) h += opts(BODIES.map(([n, v]) => [v, n]), L.bd || 0, 'bd', 'Vücut'); }
   if (cr) h += `<div class="cs"><b>Boy</b><input type="range" id="crH" min="0.92" max="1.08" step="0.01" value="${L.ht}"></div>`;
-  const [cost] = styleCost(S); h += `<div class="cf">${cr ? '<button class="btn" id="crOk">✔ Tamam, oyuna başla</button>' : `<button class="btn" id="crOk">${cost ? 'Satın al · ' + fmtTL(cost) : 'Kaydet'}</button><button class="btn ghost" id="crNo">Vazgeç</button><span class="mut">Paran: ${fmtTL(ECO.money)}</span>`}</div><p class="mut">Sürükle: karakteri döndür</p>`;
+  const [cost] = styleCost(S); h += `<div class="cf">${cr ? '<button class="btn" id="crOk">Tamam, oyuna başla</button>' : `<button class="btn" id="crOk">${cost ? 'Satın al · ' + fmtTL(cost) : 'Kaydet'}</button><button class="btn ghost" id="crNo">Vazgeç</button><span class="mut num">Paran ${fmtTL(ECO.money)}</span>`}</div><p class="mut">Karakteri döndürmek için sürükle</p>`;
   $('crt').innerHTML = h;
   $('crt').querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.k, v = b.dataset.v; L[k] = ['g', 'sk', 'hs', 'hat', 'gl', 'bd'].includes(k) ? +v : k === 'hc' ? HAIR.indexOf(v) : v; if (k === 'g' && cr) L.hs = +v ? 1 : 0; previewStyle(); renderStyle(); });
   const hs = $('crH'); if (hs) hs.oninput = () => { L.ht = +hs.value; previewStyle(); };
   $('crOk').onclick = e => { e.stopPropagation(); styleDone(true); }; const no = $('crNo'); if (no) no.onclick = e => { e.stopPropagation(); styleDone(false); }; }
 function previewStyle() { const old = mesh; mesh = lookChar(STYLE.L); mesh.position.copy(old.position); mesh.rotation.y = old.rotation.y; scene.remove(old); scene.add(mesh); }
-function styleDone(ok) { const S = STYLE; if (!S) return; if (ok && S.mode !== 'create') { const [cost, keysB] = styleCost(S); if (cost && !spend(cost)) return; S.L.own = Object.assign({}, S.orig.own || {}); for (const k of keysB) S.L.own[k] = 1; if (cost) toast('🛍️ Alışveriş tamam: ' + fmtTL(cost), 2500); }
+function styleDone(ok) { const S = STYLE; if (!S) return; if (ok && S.mode !== 'create') { const [cost, keysB] = styleCost(S); if (cost && !spend(cost)) return; S.L.own = Object.assign({}, S.orig.own || {}); for (const k of keysB) S.L.own[k] = 1; if (cost) toast('Alışveriş tamam · ' + fmtTL(cost), 2500); }
   if (ok) { if (!S.L.own) S.L.own = S.orig.own || {}; ACC.a.look = S.L; ACC.needLook = false; saveAcc(); } STYLE = null; rebuildMe(); $('crt').classList.add('hidden'); $('hud').classList.remove('building'); $('touch')?.classList.remove('bhide');
   if (ok && S.mode === 'create') toast('🎉 Hoş geldin ' + me.name + '! Perlavista’daki Perla Moda’dan kıyafet alabilirsin', 5000); if (!IS_TOUCH) canvas.requestPointerLock?.(); }
 let styleDrag = null;
@@ -4500,12 +4510,13 @@ const MUZZLE = { 1: 0.93, 2: 1.15, 3: 0.24 };
 function attachGuns(ch) { const holder = {}; for (const w of [1, 2, 3]) { const m = gunMesh(w); m.scale.setScalar(w === 3 ? 0.9 : 0.8); /* model büyük (AK ~1.23 m); gerçek boya yakın */ m.visible = false; m.position.set(...GUN_AIM[w][0]); ch.userData.chest.add(m); holder[w] = m; } ch.userData.guns = holder; ch.userData.w = 0; }
 function showGun(ch, w) { if (!ch.userData.guns) attachGuns(ch); if (ch.userData.w === w) return; for (const k of [1, 2, 3]) ch.userData.guns[k].visible = +k === w; ch.userData.w = w; }
 /* silah tutuşu: k=1 nişan (silah omuzda), k=0 alçak tutuş (GTA gibi namlu aşağı, gövdeye çapraz). Gerçekçi karakterde eller IK ile kabzaya / el kundağına oturur (rigAimIK) */
-/* tek elle tutulan silahlar: AWP dışında hepsi (sol kol serbest sallanır) */ const ONE_H = w => w !== 2;
+/* tek elle tutulan silah: yalnız tabanca (Desert Eagle); AK ve AWP iki elle */ const ONE_H = w => w === 3;
 const GUN_AIM = { 1: [[-0.21, 0.42, 0.36], [-0.04, 0.17, 0.27, 0.3, 0.6]], 2: [[-0.13, 0.46, 0.06], [-0.04, 0.17, 0.27, 0.3, 0.6]], 3: [[-0.19, 0.47, 0.46], [-0.1, 0.0, 0.3, 1.05, 0.15]] };
-function aimPose(ch, w, pitch = 0, k = 1) { if (!w) return; rigPx(ch, true); const L = ch.userData.limbs; const c = ch.userData.chest; c.rotation.x = -pitch * 0.55 * k; c.rotation.y = 0;
+function aimPose(ch, w, pitch = 0, k = 1, d = 1) { if (!w) return; rigPx(ch, true); const L = ch.userData.limbs; const c = ch.userData.chest; c.rotation.x = -pitch * 0.55 * k; c.rotation.y = 0;
   const gm = ch.userData.guns?.[w]; if (gm) { const [A, B] = GUN_AIM[w], j = 1 - k; gm.position.set(A[0] * k + B[0] * j, A[1] * k + B[1] * j, A[2] * k + B[2] * j); gm.rotation.set(-pitch * 0.45 * k + B[3] * j, B[4] * j, 0); }
   if (ONE_H(w)) { L.aL.rotation.set(0.06, 0, -0.12); L.eL.rotation.x = -0.25; L.aR.rotation.set(-1.45, 0, -0.1); L.eR.rotation.x = -0.1; }
-  else { L.aL.rotation.set(-0.95, 0, -0.05); L.eL.rotation.x = -0.9; L.aR.rotation.set(-1.35, 0, -0.55); L.eR.rotation.x = -0.35; } }
+  else { L.aL.rotation.set(-0.95, 0, -0.05); L.eL.rotation.x = -0.9; L.aR.rotation.set(-1.35, 0, -0.55); L.eR.rotation.x = -0.35; }
+  if (d < 1) { const e = d * d * (3 - 2 * d); for (const p of [L.aL, L.aR]) p.rotation.set(p.rotation.x * e, p.rotation.y * e, p.rotation.z * e); L.eL.rotation.x *= e; L.eR.rotation.x *= e; c.rotation.x *= e; } }
 function fallPose(ch, dead) { ch.userData.eyesShut = !!dead; if (ch.userData.face) ch.userData.face.lid.visible = !!dead; if (dead) rigPx(ch); ch.userData.body.rotation.x = dead ? -1.45 : 0; if (dead) ch.userData.body.position.y = 0.25; }
 // FPS görünüm modeli (kameraya bağlı silah + eller)
 scene.add(camera); const view = new THREE.Group(); vmScene.add(view); const VM = {};
@@ -4755,7 +4766,7 @@ function impact(h) { const p = h.p; if (h.kind === 'wall') { puff(p.x, p.y, p.z,
   else if (h.kind === 'tyre') { puff(p.x, p.y, p.z, FX.smokeD, 4, 0.35, 1.5, 0.5); puff(p.x, p.y, p.z, FX.spark, 3, 0.1, 3, 0.2, true); }
   else if (h.kind === 'player' || h.kind === 'npc' || h.kind === 'driver') { puff(p.x, p.y, p.z, FX.blood, 9, 0.3, 2.2, 0.6); puff(p.x, p.y, p.z, FX.blood, 4, 0.12, 4, 0.35); } }
 function startReload() { const W = WEPS[gun.w]; if (!W) return; const am = gun.ammo[gun.w]; if (gun.rel > 0 || am[0] >= W.mag || am[1] <= 0) return; gun.rel = W.reload; gun.relW = gun.w; setScope(false); click(1500, 0.04, 0.2, 0.1); click(1100, 0.05, 0.25, W.reload * 0.6); click(1900, 0.04, 0.25, W.reload - 0.15); updateAmmo(); }
-function setWeapon(w) { if (me.car || me.ride || me.dead) return; if (w && BB.h === bbMyId()) { toast('Önce topu at 🏀', 900); return; } if (w && w !== gun.w && !ownsGun(w)) { toast('🔫 ' + WEPS[w].name + ' yok. Sanayideki silah dükkanından satın al', 2200); return; } if (w === gun.w) w = 0; gun.wantScope = false; gun.ads = false; gun.bloom = 0; gun.w = w; gun.rel = 0; gun.cd = 0.35; gun.shots = 0; setScope(false); showGun(mesh, w); for (const k of [1, 2, 3]) VM[k].visible = false; click(700, 0.05, 0.15);
+function setWeapon(w) { if (me.car || me.ride || me.dead) return; if (w && BB.h === bbMyId()) { toast('Önce topu at 🏀', 900); return; } if (w && w !== gun.w && !ownsGun(w)) { toast('🔫 ' + WEPS[w].name + ' yok. Sanayideki silah dükkanından satın al', 2200); return; } if (w === gun.w) w = 0; gun.wantScope = false; gun.ads = false; gun.bloom = 0; gun.w = w; gun.drawT = 0; gun.rel = 0; gun.cd = 0.35; gun.shots = 0; setScope(false); showGun(mesh, w); for (const k of [1, 2, 3]) VM[k].visible = false; click(700, 0.05, 0.15);
   $('cross').classList.toggle('hidden', !(fps || w)); $('ammo').classList.toggle('hidden', !w); $('tScope') && $('tScope').classList.toggle('hidden', !w); $('tFire') && $('tFire').classList.toggle('hidden', !w); $('tReload') && $('tReload').classList.toggle('hidden', !w); $('tHol') && $('tHol').classList.toggle('hidden', !w);
   if ($('tWep')) $('tWep').textContent = w ? WEPS[w].name.replace('Desert Eagle', 'DEAGLE') : 'Silah'; if (w) toast(WEPS[w].name + (IS_TOUCH ? '' : ' · Sol tık ateş · R şarjör' + (w === 2 ? ' · Sağ tık dürbün' : '')), 1800); updateAmmo(); }
 function baseFov() { return camera.aspect < 1 ? 82 : SET.fov; }
@@ -4806,7 +4817,8 @@ function updateWeapons(dt) {
   /* nişan: sağ tık, ateş veya son 1.6 sn içinde ateş edildiyse silah kalkar; yoksa alçak tutuş */
   gun.aimHold = Math.max(0, (gun.aimHold || 0) - dt); if (armed && (gun.fire || gun.press)) gun.aimHold = 1.6;
   gun.aimK = (gun.aimK || 0) + ((armed && (gun.ads || gun.scoped || gun.aimHold > 0 || fps) ? 1 : 0) - (gun.aimK || 0)) * Math.min(1, dt * 11);
-  if (mesh && armed) { showGun(mesh, gun.w); aimPose(mesh, gun.w, me.pitch, gun.aimK); } else if (mesh) showGun(mesh, 0);
+  gun.drawT = Math.min(1, (gun.drawT ?? 1) + dt / 0.4);
+  if (mesh && armed) { showGun(mesh, gun.drawT > 0.5 ? gun.w : 0); aimPose(mesh, gun.w, me.pitch, gun.aimK, gun.drawT); } else if (mesh) showGun(mesh, 0);
 }
 // dinamik nişangah: 4 çizgi, açıklığı gerçek yayılmayı gösterir
 function updateCross(dt) { const el = $('cross'); if (!el || el.classList.contains('hidden')) return; const sp = curSpread();

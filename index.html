@@ -261,6 +261,25 @@ html.touch #speed{right:auto;left:calc(22px + env(safe-area-inset-left));bottom:
 html.touch #speed .nos,html.touch #speed .chp{margin-left:0}html.touch #speed .fu{justify-content:flex-start}
 html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 @media (orientation:portrait){#ttop{right:auto}#ttop button{width:40px;height:40px}html.touch #speed{left:auto;right:calc(20px + env(safe-area-inset-right));bottom:340px;text-align:right}}
+/* === karakter paneli: oyunun yüzeyleri, tek vurgu === */
+#crt{left:calc(12px + env(safe-area-inset-left));top:12px;bottom:12px;width:min(340px,44vw);background:rgba(22,24,27,.94);border:1px solid var(--line);border-radius:16px;padding:20px;color:var(--t1);font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#crt h3{margin:0 0 4px;font-size:16px;font-weight:600}#crt h3 .sign{color:#fff}
+#crt h3+.mut{margin:0 0 4px}
+#crt .cs{margin:16px 0 0}
+#crt .cs>b{display:block;margin-bottom:8px;font-size:12px;font-weight:500;color:var(--t2)}#crt .cs>b small{color:var(--t3);font-weight:400}
+#crt .sws,#crt .ops{gap:8px}
+#crt .sw{width:28px;height:28px;border:1px solid rgba(236,238,240,.18);transition:box-shadow .15s var(--ease)}
+#crt .sw.on{border:1px solid transparent;transform:none;box-shadow:0 0 0 2px var(--s1),0 0 0 4px var(--acc)}
+#crt .op{height:32px;padding:0 12px;border-radius:8px;background:var(--s2);border:1px solid var(--line);color:var(--t1);font-weight:500;font-size:12px;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+#crt .op:hover{background:var(--s3)}#crt .op.on{background:var(--s4);border-color:var(--acc);color:var(--t1)}
+#crt .op small{color:var(--t3);opacity:1;font-variant-numeric:tabular-nums}
+#crt .cf{gap:8px;margin-top:24px}
+#crt .btn{height:40px;padding:0 16px;border-radius:10px;font-size:14px;font-weight:600}
+#crt .btn.ghost{background:transparent;border:1px solid rgba(236,238,240,.2);color:var(--t1)}
+#crt .mut{color:var(--t3);font-size:12px}#crt .num{font-variant-numeric:tabular-nums;color:var(--t2)}
+#crt input[type=range]{accent-color:var(--acc)}
+#crt :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-height:520px){#crt{padding:16px;top:8px;bottom:8px}#crt .cs{margin-top:12px}}
 </style>
 </head>
 <body>
@@ -382,6 +401,6 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261214l"></script>
+<script type="module" src="game.js?v=20261214m"></script>
 </body>
 </html>
