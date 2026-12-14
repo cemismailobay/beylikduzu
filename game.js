@@ -3324,6 +3324,8 @@ function hitFoe(id, dmg) { thump(0.18, 110); if (net.mode === 'solo' || id === n
 const PUN = { t: 0, cd: 0 };
 function punch() { if (PUN.cd > 0) return; PUN.cd = 0.5; PUN.t = 0.3; if (!fps) mesh.rotation.y = me.yaw + Math.PI; const fx = Math.sin(mesh.rotation.y), fz = Math.cos(mesh.rotation.y); click(300, 0.06, 0.12);
   let best = null, bd = 1.8; for (const q of peds) { if (q.st === 'dead' || !q.ch.visible) continue; const dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.4) { bd = d; best = q; } }
+  let pl = null; if (net.mode !== 'solo') for (const [id, o] of Object.entries(net.others)) { if (!o.mesh?.visible) continue; const P = o.mesh.position, dx = P.x - me.x, dz = P.z - me.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(P.y - me.y) < 1.5 && (dx * fx + dz * fz) / (d || 1) > 0.4) { bd = d; pl = id; best = null; } }
+  if (pl) { thump(0.25, 120); hitMarker(false); const m = { t: 'hit', to: pl, dmg: 12, w: 13 }; if (net.mode === 'host') hostHit(net.myId, m); else net.send(m); return; }
   if (!best) return; const dmg = 25; thump(0.25, 120); hitMarker(false); puff(best.x, 1.5, best.z, FX.dust, 3, 0.15, 1, 0.3);
   if (net.mode === 'client') { net.send({ t: 'ph', id: best.id, d: dmg, dx: +fx.toFixed(2), dz: +fz.toFixed(2), hs: 0, by: net.myId }); best.flinch = 0.25; } else hurtPed(best, dmg, fx, fz, false, net.mode === 'solo' ? 0 : net.myId); }
 function hurtPed(q, dmg, dx, dz, hs, foe) { if (q.st === 'dead') return; q.hp -= dmg; q.flinch = 0.25; if (q.hp <= 0) killPed(q, dx, dz, hs);
@@ -4809,7 +4811,7 @@ const HP = {}; // host: oyuncu canları
 function netEvent(m) {
   if (m.t === 'sh') { if (m.id === net.myId) return; const a = new THREE.Vector3(...m.a), b = new THREE.Vector3(...m.b); tracer(a, b); const d = a.distanceTo(camera.position); gunSound(m.w, Math.min(1, 25 / (d + 5)) * (m.w === 2 ? 1.2 : 1)); impact({ kind: m.k, p: b, nx: m.n?.[0], nz: m.n?.[1] }); const o = net.others[m.id]; if (o) { flashSpr.position.copy(a); flashSpr.visible = true; gun.flash = 0.05; } }
   else if (m.t === 'hp') { if (m.id === net.myId) { const was = me.hp; me.hp = m.hp; updateHp(); if (m.hp < was) { $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); } if (m.hp > 0 && me.dead) respawn(); } }
-  else if (m.t === 'kill') { killFeed(`<b>${m.k}</b> ${['', '🔫 AK', '🎯 AWP', '🔫 DEAGLE', '', '', '', '', '', '🚗 EZDİ', '💥', '🚑', '🌊'][m.w] || ''}${m.hs ? ' 💀' : ''} <b>${m.v}</b>`); if (m.id === net.myId) { die(m.kid === m.id ? '' : m.k); if (m.kid === m.id) $('deadby').textContent = m.w === 10 ? '💥 Patlamada öldün' : m.w === 12 ? '🌊 Boğuldun' : '🚑 Kazada öldün'; } if (m.kid === net.myId && m.id !== m.kid) { toast('Vurdun: ' + m.v + ' (+1 leş)', 2000); me.kills = (me.kills || 0) + 1; } }
+  else if (m.t === 'kill') { killFeed(`<b>${m.k}</b> ${['', '🔫 AK', '🎯 AWP', '🔫 DEAGLE', '', '', '', '', '', '🚗 EZDİ', '💥', '🚑', '🌊', 'yumruk'][m.w] || ''}${m.hs ? ' 💀' : ''} <b>${m.v}</b>`); if (m.id === net.myId) { die(m.kid === m.id ? '' : m.k); if (m.kid === m.id) $('deadby').textContent = m.w === 10 ? '💥 Patlamada öldün' : m.w === 12 ? '🌊 Boğuldun' : '🚑 Kazada öldün'; } if (m.kid === net.myId && m.id !== m.kid) { toast('Vurdun: ' + m.v + ' (+1 leş)', 2000); me.kills = (me.kills || 0) + 1; } }
 }
 function hostHit(from, m) { // sadece host
   const to = m.to; if (HP[to] === undefined) HP[to] = 100; if (HP[to] <= 0) return;
