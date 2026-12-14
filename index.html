@@ -180,22 +180,90 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
 #phLast{margin-top:8px;font-size:11px;opacity:.85}#phLast img{width:100%;border-radius:8px;display:block;margin-bottom:3px}
 #lbox i{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:55;pointer-events:none}#lbox i:first-child{top:0}#lbox i:last-child{bottom:0}#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:70}#flash.go{animation:fl .45s ease-out}@keyframes fl{0%{opacity:.85}100%{opacity:0}}
 #tLight.on{background:#f9a825cc;color:#111}#tLight.hi{background:#1e88e5cc;color:#fff}
+/* === unslop: E-5 tabelası yeşili imza, dolmuş sarısı tek vurgu, nötr grafit yüzeyler === */
+:root{--bg:#0f1113;--s1:#16181b;--s2:#1f2226;--s3:#2a2e33;--s4:#33373d;--line:rgba(236,238,240,.09);--t1:#eceef0;--t2:#a8adb4;--t3:#7a8088;--acc:#f2b53a;--accH:#f6c55e;--onAcc:#17130a;--sign:#0b6a43;--ok:#5fae6b;--bad:#e0716c;--cool:#8fb8d8;--ease:cubic-bezier(.2,.7,.2,1)}
+.ic{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.sign{display:inline-block;background:var(--sign);color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px var(--sign);border-radius:6px;padding:2px 10px;font-weight:600;letter-spacing:0;line-height:1.3}
+kbd{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--t2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:3px 6px}
+#menu{background:var(--bg) url(assets/ui/menu.jpg) 70% center/cover no-repeat;justify-content:flex-start;padding:24px clamp(16px,7vw,112px)}
+#menu:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,17,19,.9),rgba(15,17,19,.62) 40%,rgba(15,17,19,.08) 72%,rgba(15,17,19,0));pointer-events:none}
+#menu .box{position:relative;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:400px;text-align:left;backdrop-filter:none;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+#menu h1{font-size:28px;font-weight:600;letter-spacing:0;line-height:1.25;margin-bottom:8px;color:var(--t1)}
+#menu h1 .sign,#pause h2 .sign{color:#fff}#menu h1 .sign{font-size:24px;margin:4px 8px 4px 2px}
+#menu p.sub{opacity:1;color:var(--t2);font-size:14px;line-height:1.45;margin-bottom:8px}
+#menu label.f{display:block;font-size:13px;color:var(--t2);margin:12px 0 4px}
+#menu input{height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--t1);font-size:16px;text-align:left;margin:0;transition:border-color .15s var(--ease)}
+#menu input::placeholder{color:var(--t3)}
+#menu input:focus,#menu select:focus{outline:none;border-color:var(--acc)}
+#menu button{height:44px;padding:0 16px;border-radius:10px;font-size:15px;font-weight:500;margin-top:8px;background:var(--acc);color:var(--onAcc);transition:background-color .15s var(--ease),transform .1s var(--ease)}
+#bSolo{margin-top:20px}
+#menu button:hover{background:var(--accH)}#menu button:active{transform:scale(.98)}#menu button:focus-visible,#pause button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#menu button.alt{background:var(--s3);color:var(--t1)}#menu button.alt:hover{background:var(--s4)}
+#menu button.ghost{background:transparent;border:1px solid var(--line);color:var(--t1)}#menu button.ghost:hover{background:var(--s2)}
+#menu .row{gap:8px;align-items:center}#menu .row input{margin:8px 0 0}#menu .row button{margin-top:8px;padding:0 20px}
+#menu .qrow{margin:12px 0 4px}#menu .qrow label.f{margin:0;flex:none}
+#qual{flex:1;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--t1);font-size:14px}
+#menu small{color:var(--t3);opacity:1;font-size:12px;line-height:1.6;margin-top:12px}
+#menu details.credits{opacity:1;color:var(--t3);margin-top:8px}#menu details.credits a{color:var(--t2)}
+#rooms .rh{display:flex;align-items:center;gap:8px;color:var(--t2);opacity:1}#rooms .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+#roomlist button{background:var(--s2);color:var(--t1);height:40px}#roomlist button:hover{background:var(--s3)}
+#loading{background:var(--bg);color:var(--t1);font-size:15px}#loading .bar{height:4px;background:var(--s3)}#loading .bar i{background:var(--acc)}
+#pause{background:rgba(10,11,12,.62)}
+#pause .pbox{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+#pause h2{font-size:18px;font-weight:600;letter-spacing:0;text-align:left;margin-bottom:0}
+#pause .info{text-align:left;color:var(--t2);opacity:1;font-size:13px;margin:12px 0 12px}
+#pause button{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;border-radius:10px;font-size:15px;font-weight:500;margin-top:8px;background:var(--s2);color:var(--t1);transition:background-color .15s var(--ease)}
+#pause button .ic{color:var(--t2)}#pause button:hover{background:var(--s3)}
+#pause button.pri{background:var(--acc);color:var(--onAcc);justify-content:center}#pause button.pri .ic{color:inherit}#pause button.pri:hover{background:var(--accH)}
+#pause button.danger{background:transparent;border:1px solid var(--line);color:var(--bad);justify-content:center}#pause button.danger:hover{background:rgba(224,113,108,.1)}
+#pause label{color:var(--t2);opacity:1}#pause select{height:36px;background:var(--s2);color:var(--t1);border:1px solid var(--line)}#pause .note{color:var(--t3);opacity:1}
+.gfxh{font-weight:500}.gfxh small{color:var(--t3);opacity:1;margin-left:4px}
+#topl{color:var(--t2);font-size:12px}#topl b{color:var(--t1)}
+#area{font-size:15px;font-weight:600;letter-spacing:0;background:var(--sign);border:2px solid #fff;box-shadow:0 0 0 2px var(--sign);border-radius:6px;padding:3px 12px;text-shadow:none;top:16px}#area:empty{display:none}
+#money{display:flex;align-items:center;gap:6px;background:rgba(15,17,19,.74);border:1px solid var(--line);border-radius:12px;padding:6px 12px 8px;font-size:15px;font-weight:600;color:var(--t1);font-variant-numeric:tabular-nums;text-shadow:none}#money .ic{color:var(--acc)}
+#lvB{background:none;color:var(--t2);font-weight:500;font-size:13px;padding:0;margin-left:6px}#xpW{left:12px;right:12px;bottom:3px;height:2px;background:var(--s3)}#xpBar{background:var(--acc)}
+#clock{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:500;font-size:13px;color:var(--t1);font-variant-numeric:tabular-nums}#clock .ic,#speed .fu .ic{color:var(--t1);filter:drop-shadow(0 1px 2px #000)}
+#speed{font-weight:600;font-variant-numeric:tabular-nums}#speed small{font-weight:500;color:var(--t1);opacity:.85}#speed .nos i{background:var(--cool)}#speed .nos.on i{background:#d6e7f3}#speed .fu .ic{width:12px;height:12px;color:var(--t2)}#speed .fu i{background:var(--acc)}#speed .fu.low i{background:var(--bad)}#speed .fu.low .ic{color:var(--bad);animation:ndb 1s infinite}
+.nd{gap:6px}.nd .ic{width:14px;height:14px;color:var(--t1);filter:drop-shadow(0 1px 2px #000)}.nd b{height:6px;border:0;background:rgba(15,17,19,.6);border-radius:3px}.nd i{background:var(--acc)}#nE{background:var(--cool)}.nd b.low{box-shadow:0 0 0 1px var(--bad)}.nd b.low i{background:var(--bad)}
+#hp{height:16px;border:1px solid rgba(236,238,240,.3);background:rgba(15,17,19,.6);border-radius:8px}#hpbar{background:var(--ok)}#hpv{font-weight:600;font-variant-numeric:tabular-nums}
+#help{color:var(--t2);opacity:1;max-width:calc(50% - 150px)}
+#hint{font-weight:500;background:rgba(15,17,19,.82);border:1px solid var(--line)}
+#toast{background:rgba(15,17,19,.86);border:1px solid var(--line);color:var(--t1)}
+#banner{background:var(--s1);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.4)}#banner b{color:var(--acc);font-weight:600;font-size:26px;letter-spacing:0}#banner span{color:var(--t2)}
+#photo .phh b{display:flex;align-items:center;gap:6px;font-weight:600}
+@media (max-height:520px){#menu{align-items:flex-start;overflow:auto;padding:12px 16px}#menu .box{padding:12px 16px}#menu h1{font-size:20px}#menu h1 .sign{font-size:18px}#menu p.sub{margin-bottom:4px}#menu label.f{margin:6px 0 2px}#menu input,#menu button{height:38px}#menu #bSolo{margin-top:10px}#menu small{margin-top:6px;font-size:11px}}
+@media (max-width:560px){#menu{justify-content:center;background-position:65% center}#menu:before{background:rgba(15,17,19,.6)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8.5h4l2-3h6l2 3h4V19H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="i-keys" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M18 21V3c-2.2 0-4 2.5-4 6v4h4"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol>
+<symbol id="i-sliders2" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+</defs></svg>
 
 <div id="menu">
   <div class="box">
-    <h1>BEYLİKDÜZÜ <span>AÇIK DÜNYA</span></h1>
+    <h1><span class="sign">Beylikdüzü</span> Açık Dünya</h1>
     <p class="sub">Gerçek haritada gez, arabaya bin, kankalarınla dolaş</p>
-    <input id="name" maxlength="14" placeholder="Nick (hesap adın)" autocomplete="username">
-    <input id="pass" type="password" maxlength="32" placeholder="Şifre (yeni nick ise hesap açılır)" autocomplete="current-password">
+    <label class="f" for="name">Nick</label><input id="name" maxlength="14" placeholder="Hesap adın" autocomplete="username">
+    <label class="f" for="pass">Şifre</label><input id="pass" type="password" maxlength="32" placeholder="Yeni nick ise hesap açılır" autocomplete="current-password">
     <button id="bSolo">Tek başına gez</button>
-    <button id="bHost" class="alt">Oda kur (4 kişiye kadar)</button>
+    <button id="bHost" class="alt">Oda kur · 4 kişiye kadar</button>
     <div class="row"><input id="code" maxlength="6" placeholder="Oda kodu"><button id="bJoin" class="ghost">Katıl</button></div>
-    <div id="rooms" class="hidden"><div class="rh">🟢 Açık odalar</div><div id="roomlist"></div></div>
-    <div class="row" style="align-items:center;gap:8px;margin:6px 0"><span style="opacity:.85;font-size:14px">Grafik</span><select id="qual" style="flex:1;padding:8px;border-radius:8px;border:0;font-size:15px;background:#ffffffdd"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select></div>
+    <div id="rooms" class="hidden"><div class="rh"><i class="dot"></i>Açık odalar</div><div id="roomlist"></div></div>
+    <div class="row qrow"><label class="f" for="qual">Grafik</label><select id="qual"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select></div>
     <small>Bilgisayar: WASD yürü · Fare bak · Shift koş · Space zıpla · E arabaya bin/in · V kamera (FPS/TPS) · M harita<br>Harita verisi © OpenStreetMap katkıcıları</small>
     <details class="credits"><summary>Emeği geçenler</summary><small>3B araba modelleri (Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; oyun için sadeleştirildi, iç mekân ve jantlar oyunun kendi parçalarıyla değiştirildi):<br>
       Fiat Egea: <a href="https://sketchfab.com/models/c70f3955a9cd442f8c719f8c198ec3df" target="_blank" rel="noopener">"Fiat Tipo Sedan"</a>, niev<br>
@@ -214,7 +282,7 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
 
 <div id="loading" class="hidden"><div id="ltext">Harita yükleniyor…</div><div class="bar"><i id="lbar"></i></div></div>
 
-<div id="photo" class="hidden"><div class="phh"><b>📷 FOTO MODU</b><button id="phOpen" title="Paneli aç/kapat">☰</button></div><div class="pht">Sürükle: bak · WASD: hareket · Q/E: alçal / yüksel · Shift: hızlı · Tekerlek: yakınlaş · Boşluk: çek · ESC: çık</div><div id="phBody"></div></div>
+<div id="photo" class="hidden"><div class="phh"><b><svg class="ic"><use href="#i-cam"/></svg> Foto modu</b><button id="phOpen" title="Paneli aç/kapat">☰</button></div><div class="pht">Sürükle: bak · WASD: hareket · Q/E: alçal / yüksel · Shift: hızlı · Tekerlek: yakınlaş · Boşluk: çek · ESC: çık</div><div id="phBody"></div></div>
 <div id="lbox" class="hidden"><i></i><i></i></div><div id="flash"></div>
 <div id="hud" class="hidden">
   <div id="topl"></div>
@@ -226,11 +294,11 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
   <div id="hint" class="hidden"></div>
   <div id="bbpow" class="hidden"><i id="bbpowf"></i><b></b></div>
   <div id="toast"></div>
-  <div id="money" class="hidden">💰 <b id="moneyV">₺0</b><span id="lvB">⭐ 1</span><i id="xpW"><i id="xpBar"></i></i></div>
+  <div id="money" class="hidden"><svg class="ic"><use href="#i-wallet"/></svg><b id="moneyV">₺0</b><span id="lvB">Sv 1</span><i id="xpW"><i id="xpBar"></i></i></div>
   <div id="help">E: araba · V: kamera · M: harita · Shift: koş · 1 AK · 2 AWP · 3 Deagle · 4 el · R şarjör · B işletme · T sohbet · ESC menü</div>
   <div id="ammo" class="hidden"></div>
   <div id="hp"><div id="hpbar"></div><div id="hpv">100</div></div>
-  <div id="needs"><div class="nd"><span>🍔</span><b><i id="nF"></i></b></div><div class="nd"><span>⚡</span><b><i id="nE"></i></b></div></div>
+  <div id="needs"><div class="nd" title="Açlık"><svg class="ic"><use href="#i-food"/></svg><b><i id="nF"></i></b></div><div class="nd" title="Enerji"><svg class="ic"><use href="#i-zap"/></svg><b><i id="nE"></i></b></div></div>
   <div id="hitm" class="hidden"></div>
   <div id="kills"></div>
   <div id="chatlog"></div>
@@ -248,8 +316,8 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
 </div>
 
 <div id="pause" class="hidden"><div class="pbox">
-  <h2>DURAK<span>LATILDI</span></h2><div class="info" id="pInfo"></div>
-  <div id="pMain"><button class="pri" id="pResume">▶ Devam et</button><button id="pSetB">⚙ Ayarlar</button><button id="pProfB">👤 Profil · başarımlar (J)</button><button id="pPhotoB">📷 Foto modu (K)</button><button id="pKeysB">⌨ Kontroller</button><button id="pCopy" class="hidden">🔗 Oda linkini kopyala</button><button class="danger" id="pLeave">Ana menüye dön</button></div>
+  <h2><span class="sign">Duraklatıldı</span></h2><div class="info" id="pInfo"></div>
+  <div id="pMain"><button class="pri" id="pResume"><svg class="ic"><use href="#i-play"/></svg>Devam et</button><button id="pSetB"><svg class="ic"><use href="#i-sliders"/></svg>Ayarlar</button><button id="pProfB"><svg class="ic"><use href="#i-user"/></svg>Profil ve başarımlar<kbd>J</kbd></button><button id="pPhotoB"><svg class="ic"><use href="#i-cam"/></svg>Foto modu<kbd>K</kbd></button><button id="pKeysB"><svg class="ic"><use href="#i-keys"/></svg>Kontroller</button><button id="pCopy" class="hidden"><svg class="ic"><use href="#i-link"/></svg>Oda linkini kopyala</button><button class="danger" id="pLeave">Ana menüye dön</button></div>
   <div id="pSet" class="hidden">
     <label>Fare / dokunma hassasiyeti <span id="sSensV"></span></label><input type="range" id="sSens" min="0.3" max="3" step="0.05">
     <label>Ses <span id="sVolV"></span></label><input type="range" id="sVol" min="0" max="100" step="1">
@@ -257,7 +325,7 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
     <label>Görüş alanı (FOV) <span id="sFovV"></span></label><input type="range" id="sFov" min="60" max="100" step="1">
     <label>Zaman</label><select id="sTod"><option value="dongu">Gündüz/gece döngüsü (20 dk = 1 gün)</option><option value="gunduz">Hep gündüz</option><option value="gece">Hep gece</option></select>
     <label>Grafik kalitesi</label><select id="sQual"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select><div class="note" id="sQualN"></div>
-    <div id="gfxBox"><div class="gfxh">🎨 Grafik detayları <small>(hemen uygulanır)</small></div>
+    <div id="gfxBox"><div class="gfxh">Grafik detayları <small>hemen uygulanır</small></div>
       <label>Çözünürlük <span id="gResV"></span></label><input type="range" id="gRes" min="50" max="100" step="5">
       <div class="g2"><div><label>Görüş mesafesi</label><select id="gView"></select></div><div><label>FPS sınırı</label><select id="gFps"></select></div></div>
       <div class="g2"><div><label>Trafik</label><select id="gTraf"></select></div><div><label>Yayalar</label><select id="gPed"></select></div></div>
@@ -266,7 +334,7 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
     <button class="pri" id="pSetBack">Geri</button></div>
   <div id="pKeys" class="hidden"><div class="keys"><div><b>W A S D</b><span>Yürü</span></div><div><b>Shift</b><span>Koş</span></div><div><b>Space</b><span>Zıpla</span></div><div><b>Q / N</b><span>Korna (arabada)</span></div><div><b>Fare</b><span>Etrafa bak</span></div><div><b>E</b><span>Arabaya bin / şoförü at / işletmede iş yap</span></div><div><b>B</b><span>İşletme menüsü / arsa al · ortaklar</span></div><div><b>T / Enter</b><span>Sohbet: mesaj yaz (kafanın üstünde balon çıkar)</span></div><div><b>V</b><span>1. / 3. şahıs</span></div><div><b>M</b><span>Harita</span></div><div><b>Arabada Space</b><span>El freni / drift</span></div><div><b>Arabada Shift</b><span>Nitro (NOS)</span></div><div><b>H / L</b><span>Far: kısa → uzun → kapalı</span></div><div><b>1 · 2 · 3</b><span>AK · AWP · Deagle</span></div><div><b>4 / Q</b><span>Silahı indir</span></div><div><b>Sol tık</b><span>Ateş</span></div><div><b>Sağ tık</b><span>Nişan al / dürbün</span></div><div><b>R</b><span>Şarjör</span></div><div><b>ESC</b><span>Bu menü</span></div></div><button class="pri" id="pKeysBack">Geri</button></div>
 </div></div>
-<div id="rotate"><div><div style="font-size:54px">📱↻</div><b>Telefonu yan çevir</b><br><span style="opacity:.75;font-size:15px">Oyun yatay ekranda oynanıyor</span><br><button id="rotOk" style="margin-top:18px;font-size:14px;padding:8px 14px;background:#333;color:#fff;border:1px solid #666;border-radius:8px">Yine de dikey devam et</button></div></div>
+<div id="rotate"><div><b>Telefonu yan çevir</b><br><span style="opacity:.75;font-size:15px">Oyun yatay ekranda oynanıyor</span><br><button id="rotOk" style="margin-top:18px;font-size:14px;padding:8px 14px;background:#333;color:#fff;border:1px solid #666;border-radius:8px">Yine de dikey devam et</button></div></div>
 <div id="scope" class="hidden"></div><div id="dmg"></div><div id="dead" class="hidden">ÖLDÜN<small id="deadby"></small><small>4 saniye sonra yeniden doğacaksın</small></div>
 <div id="touch" class="hidden">
   <div id="lookzone"></div>
@@ -280,6 +348,6 @@ body.photo #hud,body.photo #touch,body.photo #cross{display:none!important}
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261214h"></script>
+<script type="module" src="game.js?v=20261214i"></script>
 </body>
 </html>

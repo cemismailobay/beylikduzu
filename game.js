@@ -61,7 +61,7 @@ const dec = a => { const o = []; let x = 0, z = 0; for (let i = 0; i < a.length;
 const sarea = R => { let a = 0; for (let i = 0, j = R.length - 1; i < R.length; j = i++) a += R[j][0] * R[i][1] - R[i][0] * R[j][1]; return a / 2; };
 function pip(x, z, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1]; if (((zi > z) != (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; }
 const col = c => new THREE.Color(c);
-function toast(t, ms = 2200) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.opacity = 0, ms); }
+function toast(t, ms = 2200) { const e = $('toast'); e.textContent = String(t).replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '').trim().replace(/!+(\s+)(?=\S)/g, '.$1').replace(/!+$/, ''); /* bildirimler sade: emoji ve ünlem tek yerde temizlenir */ e.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.opacity = 0, ms); }
 function setLoad(t, p) { $('ltext').textContent = t; $('lbar').style.width = (p * 100) + '%'; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -3453,7 +3453,7 @@ function stepCar(dt) {
   carAir(c, dt); me.x = c.x; me.z = c.z; me.y = (c.gy || 0) + (c.ah || 0);
   // kamera yavaşça arkaya dönsün
   if (!lookId && document.pointerLockElement !== canvas && Math.abs(c.v) > 2) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); }
-  const chp = carHp(c); c.kmh = Math.round(Math.hypot(c.v, ks) * 3.6); $('speed').innerHTML = c.kmh + ' <small>km/sa</small><div class="nos' + (nos ? ' on' : '') + '"><i style="width:' + Math.round(NOS.v * 100) + '%"></i></div><div class="chp"><i style="width:' + Math.round(chp) + '%;background:' + (chp > 50 ? '#66bb6a' : chp > 25 ? '#ffb300' : '#e53935') + '"></i></div><div class="fu' + (c.fuel < 15 ? ' low' : '') + '"><span>⛽</span><b><i style="width:' + Math.round(c.fuel) + '%"></i></b></div>';
+  const chp = carHp(c); c.kmh = Math.round(Math.hypot(c.v, ks) * 3.6); $('speed').innerHTML = c.kmh + ' <small>km/sa</small><div class="nos' + (nos ? ' on' : '') + '"><i style="width:' + Math.round(NOS.v * 100) + '%"></i></div><div class="chp"><i style="width:' + Math.round(chp) + '%;background:' + (chp > 50 ? '#66bb6a' : chp > 25 ? '#ffb300' : '#e53935') + '"></i></div><div class="fu' + (c.fuel < 15 ? ' low' : '') + '"><svg class="ic"><use href="#i-fuel"/></svg><b><i style="width:' + Math.round(c.fuel) + '%"></i></b></div>';
 }
 // ---------- gündüz / gece: 20 dakikada bir tam gün; saat gerçek saatten hesaplanır, böylece odadaki herkes aynı saati görür ----------
 const DAY_SEC = 1200; SET.tod = store.get('bdz_tod') || 'dongu';
@@ -3477,8 +3477,8 @@ function stepTod(dt) { const h = todHour(), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : 
   if (STARS) { STARS.visible = day < 0.7; STARS.material.opacity = Math.min(1, (0.7 - day) * 2); STARS.position.copy(camera.position); }
   // sokak lambaları akşam yanar
   const on = day < 0.55; if (LAMPI.bulb && LAMPI.on !== on) { LAMPI.on = on; LAMPI.bulb.material.color.set(on ? 0xffb860 : 0x8a8a84).multiplyScalar(on ? 3.2 : 1); LAMPI.pool.visible = on; }
-  stepLights(); const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 5) * 5, clk = (day0 < 0.5 ? '🌙 ' : '☀️ ') + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
-  if (clk !== TOD.clk) { TOD.clk = clk; $('clock').textContent = clk; } }
+  stepLights(); const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 5) * 5, clk = '<svg class="ic"><use href="#i-' + (day0 < 0.5 ? 'moon' : 'sun') + '"/></svg>' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  if (clk !== TOD.clk) { TOD.clk = clk; $('clock').innerHTML = clk; } }
 // farlar: H (dokunmatikte FAR). Kendi arabamızda gerçek spot ışık; diğer arabalarda (arkadaşlar + gece trafik) parlayan far ve stop lambaları
 /* farlar: kapalı → kısa far → uzun far → kapalı (H veya L) */
 function toggleLights() { const c = me.car; if (!c) return; c.hl = ((c.hl | 0) + 1) % 3; click(c.hl ? 700 + c.hl * 150 : 500, 0.04, 0.15); toast(c.hl === 1 ? '💡 Kısa far' : c.hl === 2 ? '🔦 Uzun far' : 'Farlar kapalı', 900); lightBtn(c); }
@@ -4324,7 +4324,7 @@ const stt = () => ECO.st || (ECO.st = {});
 function stat(k, n = 1) { if (!ACC) return; const S = stt(); S[k] = (S[k] || 0) + n; ecoDirty = true; checkAch(); }
 function addXP(n, quiet) { if (!ACC || !(n > 0)) return; ECO.xp = (ECO.xp || 0) + Math.round(n); const L0 = ECO.lv || 1, L = lvOf(ECO.xp); if (L > L0) { ECO.lv = L; stt().lv = L; const bonus = L * 1000; addMoney(bonus); banner('⭐ SEVİYE ' + L, 'Ödül: ' + fmtTL(bonus)); fanfare(); checkAch(); } else ECO.lv = L; ecoDirty = true; drawLv(); }
 function checkAch() { const S = stt(), A = ECO.ach || (ECO.ach = {}); if (ECO.money >= 1e6) S.rich = 1; for (const [id, ic, n, d, xp, f] of ACH) if (!A[id] && f(S)) { A[id] = Date.now(); setTimeout(() => { banner(ic + ' ' + n, 'Başarım açıldı · +' + xp + ' XP'); fanfare(1); addXP(xp); }, 400); } }
-function drawLv() { const b = $('lvB'), x = $('xpBar'); if (!b) return; const xp = ECO.xp || 0, L = lvOf(xp); b.textContent = '⭐ ' + L; x.style.width = Math.round((xp - lvBase(L)) / (L * 100) * 100) + '%'; }
+function drawLv() { const b = $('lvB'), x = $('xpBar'); if (!b) return; const xp = ECO.xp || 0, L = lvOf(xp); b.textContent = 'Sv ' + L; x.style.width = Math.round((xp - lvBase(L)) / (L * 100) * 100) + '%'; }
 function banner(t, sub) { let d = $('banner'); if (!d) { d = document.createElement('div'); d.id = 'banner'; document.body.appendChild(d); } d.innerHTML = `<b>${t}</b><span>${sub || ''}</span>`; d.classList.remove('on'); void d.offsetWidth; d.classList.add('on'); }
 function fanfare(small) { const ac = audio(); if (!ac) return; const t = ac.currentTime, N = small ? [660, 880, 1320] : [523, 659, 784, 1047, 1319]; N.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * 0.09); g.gain.linearRampToValueAtTime(0.055, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.5); o.connect(g); g.connect(masterOut()); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.55); }); }
 const PROG = { dm: 0, lvT: 0 };
