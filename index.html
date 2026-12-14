@@ -280,6 +280,7 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 #crt input[type=range]{accent-color:var(--acc)}
 #crt :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (max-height:520px){#crt{padding:16px;top:8px;bottom:8px}#crt .cs{margin-top:12px}}
+#touch:has(#carBtns:not(.hidden)) #tFire{display:none}
 </style>
 </head>
 <body>
@@ -394,13 +395,13 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
   <div id="stick"><i></i></div>
   <div id="ttop"><button id="tPause" aria-label="Menü"><svg class="ic"><use href="#i-menu"/></svg></button><button id="tMap" aria-label="Harita"><svg class="ic"><use href="#i-map"/></svg></button><button id="tCam" aria-label="Kamera"><svg class="ic"><use href="#i-view"/></svg></button><button id="tBiz" aria-label="İşletme"><svg class="ic"><use href="#i-store"/></svg></button><button id="tChat" aria-label="Sohbet"><svg class="ic"><use href="#i-chat"/></svg></button><button id="tPhoto" aria-label="Foto modu"><svg class="ic"><use href="#i-cam"/></svg></button><button id="tFull" aria-label="Tam ekran"><svg class="ic"><use href="#i-full"/></svg></button></div>
   <div id="carBtns" class="hidden"><div class="cbcol"><button id="tLight">Far</button><button id="tHorn">Korna</button><button id="tNos">NOS</button><button id="tHb">Drift</button></div><button id="tBrake">Fren</button><button id="tGas">Gaz</button></div>
-  <div id="fireb"><button id="tWep">Silah</button><button id="tScope" class="hidden">Dürbün</button><button id="tReload" class="hidden">Şarjör</button><button id="tHol" class="hidden">Bırak</button></div><button id="tFire" class="hidden">Ateş</button>
+  <div id="fireb"><button id="tWep">Silah</button><button id="tScope" class="hidden">Dürbün</button><button id="tReload" class="hidden">Şarjör</button><button id="tHol" class="hidden">Bırak</button></div><button id="tFire">Yumruk</button>
   <div id="tbtns">
     <button id="tRun">Koş</button><button id="tCar">Bin</button><button id="tJump">Zıpla</button>
   </div>
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261214o"></script>
+<script type="module" src="game.js?v=20261214p"></script>
 </body>
 </html>
