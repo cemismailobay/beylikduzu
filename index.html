@@ -233,6 +233,34 @@ kbd{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Consolas,monosp
 #photo .phh b{display:flex;align-items:center;gap:6px;font-weight:600}
 @media (max-height:520px){#menu{align-items:flex-start;overflow:auto;padding:12px 16px}#menu .box{padding:12px 16px}#menu h1{font-size:20px}#menu h1 .sign{font-size:18px}#menu p.sub{margin-bottom:4px}#menu label.f{margin:6px 0 2px}#menu input,#menu button{height:38px}#menu #bSolo{margin-top:10px}#menu small{margin-top:6px;font-size:11px}}
 @media (max-width:560px){#menu{justify-content:center;background-position:65% center}#menu:before{background:rgba(15,17,19,.6)}}
+/* === dokunmatik tuşlar: bölgeler çakışmaz, sakin yüzey, tek vurgu === */
+html.touch #minimap{width:120px;height:120px}
+html.touch #clock{top:calc(138px + env(safe-area-inset-top));width:124px;right:calc(10px + env(safe-area-inset-right))}
+#ttop{right:calc(142px + env(safe-area-inset-right));gap:6px}
+#ttop button,#ttop #tPause{width:40px;height:40px;border-radius:12px;border:1px solid rgba(236,238,240,.22);background:rgba(15,17,19,.6);color:var(--t1);display:grid;place-items:center;font-size:0}
+#ttop button .ic{width:18px;height:18px}#ttop button:active{background:var(--s3)}
+html.touch #area{top:calc(60px + env(safe-area-inset-top))}html.touch #hint{bottom:calc(156px + env(safe-area-inset-bottom))}html.touch #toast{top:calc(98px + env(safe-area-inset-top))}
+#stick{background:rgba(15,17,19,.18);border:1px solid rgba(236,238,240,.3)}#stick i{background:rgba(236,238,240,.45)}
+#tbtns{grid-template-columns:repeat(3,60px);gap:10px}
+#tbtns button{width:60px;height:60px;border-radius:50%;border:1px solid rgba(236,238,240,.25);background:rgba(15,17,19,.55);color:var(--t1);font-size:13px;font-weight:600}
+#tbtns button.on{background:var(--acc);color:var(--onAcc);border-color:transparent}
+#tWep,#tScope,#tReload{height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(236,238,240,.25);background:rgba(15,17,19,.6);color:var(--t1);font-size:13px;font-weight:600}
+#fireb{bottom:calc(100px + env(safe-area-inset-bottom))}
+#tFire{width:80px;height:80px;right:calc(232px + env(safe-area-inset-right));border:1px solid rgba(236,238,240,.3);background:rgba(224,113,108,.5);font-size:14px;font-weight:600}#tFire.on{background:rgba(224,113,108,.8)}
+#carBtns{bottom:calc(20px + env(safe-area-inset-bottom));gap:8px;align-items:flex-end}
+#carBtns button{width:72px;height:96px;border-radius:16px;border:1px solid rgba(236,238,240,.28);color:var(--t1);font-size:15px;font-weight:600}
+#tGas{background:rgba(70,150,84,.78)}#tBrake{background:rgba(196,78,72,.74)}
+#carBtns .cbcol{display:grid;grid-template-columns:48px 48px;gap:6px}
+#carBtns .cbcol button{width:48px;height:44px;border-radius:12px;font-size:12px;background:rgba(15,17,19,.6)}
+#tNos{background:rgba(15,17,19,.6)}#tNos.on,#carBtns button.on{filter:none;background:var(--acc);color:var(--onAcc);border-color:transparent}#tHb{background:rgba(15,17,19,.6)}
+#tLight{background:rgba(15,17,19,.6)}#tLight.on{background:var(--acc);color:var(--onAcc)}#tLight.hi{background:#f6d48a;color:var(--onAcc)}
+#touch:has(#carBtns:not(.hidden)) #tRun,#touch:has(#carBtns:not(.hidden)) #tJump{display:none}
+#touch:has(#carBtns:not(.hidden)) #tbtns{grid-template-columns:60px;bottom:calc(126px + env(safe-area-inset-bottom))}
+#touch:has(#carBtns:not(.hidden)) #fireb{bottom:calc(136px + env(safe-area-inset-bottom));right:calc(82px + env(safe-area-inset-right))}
+html.touch #speed{right:auto;left:calc(22px + env(safe-area-inset-left));bottom:calc(176px + env(safe-area-inset-bottom));font-size:28px;text-align:left}
+html.touch #speed .nos,html.touch #speed .chp{margin-left:0}html.touch #speed .fu{justify-content:flex-start}
+html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
+@media (orientation:portrait){#ttop{right:auto}#ttop button{width:40px;height:40px}html.touch #speed{left:auto;right:calc(20px + env(safe-area-inset-right));bottom:340px;text-align:right}}
 </style>
 </head>
 <body>
@@ -251,6 +279,12 @@ kbd{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Consolas,monosp
 <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
 <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></symbol>
 <symbol id="i-sliders2" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/></symbol>
+<symbol id="i-view" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9.5 4.5 4h15L21 9.5M3 9.5h18M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12.5V20h14v-7.5M10 20v-5h4v5"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 </defs></svg>
 
 <div id="menu">
@@ -339,15 +373,15 @@ kbd{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Consolas,monosp
 <div id="touch" class="hidden">
   <div id="lookzone"></div>
   <div id="stick"><i></i></div>
-  <div id="ttop"><button id="tPause">☰</button><button id="tMap">HARİTA</button><button id="tCam">KAMERA</button><button id="tBiz">İŞLET</button><button id="tChat">💬</button><button id="tPhoto">📷</button><button id="tFull">TAM<br>EKRAN</button></div>
-  <div id="carBtns" class="hidden"><div class="cbcol"><button id="tLight">FAR</button><button id="tHorn">KORNA</button><button id="tNos">NOS</button><button id="tHb">DRIFT</button></div><button id="tBrake">FREN</button><button id="tGas">GAZ</button></div>
-  <div id="fireb"><button id="tWep">SİLAH</button><button id="tScope" class="hidden">DÜRBÜN</button><button id="tReload" class="hidden">ŞARJÖR</button></div><button id="tFire" class="hidden">ATEŞ</button>
+  <div id="ttop"><button id="tPause" aria-label="Menü"><svg class="ic"><use href="#i-menu"/></svg></button><button id="tMap" aria-label="Harita"><svg class="ic"><use href="#i-map"/></svg></button><button id="tCam" aria-label="Kamera"><svg class="ic"><use href="#i-view"/></svg></button><button id="tBiz" aria-label="İşletme"><svg class="ic"><use href="#i-store"/></svg></button><button id="tChat" aria-label="Sohbet"><svg class="ic"><use href="#i-chat"/></svg></button><button id="tPhoto" aria-label="Foto modu"><svg class="ic"><use href="#i-cam"/></svg></button><button id="tFull" aria-label="Tam ekran"><svg class="ic"><use href="#i-full"/></svg></button></div>
+  <div id="carBtns" class="hidden"><div class="cbcol"><button id="tLight">Far</button><button id="tHorn">Korna</button><button id="tNos">NOS</button><button id="tHb">Drift</button></div><button id="tBrake">Fren</button><button id="tGas">Gaz</button></div>
+  <div id="fireb"><button id="tWep">Silah</button><button id="tScope" class="hidden">Dürbün</button><button id="tReload" class="hidden">Şarjör</button></div><button id="tFire" class="hidden">Ateş</button>
   <div id="tbtns">
-    <button id="tRun">KOŞ</button><button id="tCar">BİN</button><button id="tJump">ZIPLA</button>
+    <button id="tRun">Koş</button><button id="tCar">Bin</button><button id="tJump">Zıpla</button>
   </div>
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261214i"></script>
+<script type="module" src="game.js?v=20261214j"></script>
 </body>
 </html>
