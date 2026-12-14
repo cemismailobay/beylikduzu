@@ -139,7 +139,8 @@ function terrH(x, z) { const H = TERR.H; if (!H) return 0; const W = TERR.w; let
 // arazi eğimi (x ve z yönünde metre/metre)
 // arazi: bir alanı düzleştir (basket sahası gibi düz olması gereken yerler); dikdörtgen + yumuşak geçiş
 function terrFlat(x, z, hx, hz, bl = 40) { const H = TERR.H; if (!H) return; const h0 = terrH(x, z), W = TERR.w;
-  for (let j = 0; j < TERR.h; j++) for (let i = 0; i < W; i++) { const px = TERR.x0 + i * TERR.c, pz = TERR.z0 + j * TERR.c, dx = Math.max(0, Math.abs(px - x) - hx), dz = Math.max(0, Math.abs(pz - z) - hz), d = Math.hypot(dx, dz); if (d >= bl) continue;
+  const i0 = Math.max(0, Math.floor((x - hx - bl - TERR.x0) / TERR.c)), i1 = Math.min(W - 1, Math.ceil((x + hx + bl - TERR.x0) / TERR.c)), j0 = Math.max(0, Math.floor((z - hz - bl - TERR.z0) / TERR.c)), j1 = Math.min(TERR.h - 1, Math.ceil((z + hz + bl - TERR.z0) / TERR.c));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = TERR.x0 + i * TERR.c, pz = TERR.z0 + j * TERR.c, dx = Math.max(0, Math.abs(px - x) - hx), dz = Math.max(0, Math.abs(pz - z) - hz), d = Math.hypot(dx, dz); if (d >= bl) continue;
     const t = d / bl, w = 1 - t * t * (3 - 2 * t); H[j * W + i] = H[j * W + i] * (1 - w) + h0 * w; }
   if (TERR.tex) TERR.tex.needsUpdate = true; }
 // görüntü odak yüksekliği: oyuncu (ya da arabası) hep aynı yerde görünür, kamera ona göre kayar (yokuşta titreme olmaz)
@@ -1430,7 +1431,7 @@ const GEN_CLEARS = [];
 // satılık arsalar [x, z, yön]: sanayi + sahil (tools/biz/plots.js ile OSM'deki boş, yola bakan yerlerden seçildi)
 const PLOT_RAW = [[2115.4, -1212.5, -1.168], [2167.8, -1069, -1.224], [2174.9, -914.3, 1.883], [2266.4, -685, -1.608], [2260.8, -533.1, -1.608], [2253.9, -380.2, -1.623], [2032.6, -195.4, 3.069], [2388.7, -225, -0.011], [2567.3, -179, 3.123], [1890.4, -298.9, 0.006], [2007.8, -394.2, 1.562], [2402, -753.2, 0.207], [2551.7, -740.7, -2.935], [2716.4, -682.2, 1.528], [2186.7, 31.6, -1.588], [2303.1, 283.9, 3.137], [1771.9, -19.6, 2.811], [2388.8, -451.2, -1.611], [2657.4, -364.7, 3.123], [2383.2, -32, 3.14],
   // Büyükçekmece sahili: denize ~20 m, ön yüz sahil yoluna (4. değer: deniz manzarası, sanayiden bağımsız değerli konum)
-  [-4348, -2506, -3.124, 0.9], [-3708, -2354, 2.546, 0.9], [-3596, -2306, -2.833, 0.9], [-3492, -2250, -2.423, 0.9], [-3364, -2170, -2.284, 0.85], [-3284, -2114, 1.283, 0.9], [-3188, -2010, 1.597, 0.9]];
+  [-4348, -2506, 0.164, 0.9], [-3708, -2350, -0.362, 0.9], [-3608, -2298, -0.587, 0.9], [-3488, -2242, -0.476, 0.9], [-3360, -2166, -0.688, 0.85], [-3296, -2114, -0.597, 0.9], [-3192, -2006, -0.931, 0.9]];
 for (const [x, z] of PLOT_RAW) GEN_CLEARS.push([x, z, 25]);   // sadece otomatik binalar için          // [x, z, r] — bu dairelerdeki sıradan binalar çizilmez
 const PLANS = [];           // inşa edilecek mekanlar
 const EXTRA_CARS = [];      // [x, z, yaw] mekan otoparklarına araba
@@ -5758,7 +5759,7 @@ async function start(mode, code) {
   if (IS_TOUCH) goFull(true);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); lobbyViewStop();
   try {
-    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([fetch('map.json?v=20261214a').then(r => r.json()), loadTerrain()]); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
+    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([fetch('map.json?v=20261214a').then(r => r.json()), loadTerrain()]); for (const p of PLOTS) terrFlat(p.x, p.z, 24 + TGS, 24 + TGS, 24); /* arsa zemini eğimli arazide çimen/karo arasından titriyordu */ K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
     if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; lobbyHostStart(); history.replaceState(null, '', '?oda=' + code); unplaceAll(); }
     if (mode === 'join') { setLoad('Odaya bağlanılıyor…', 0.95); await net.startClient(code); net.code = code; unplaceAll(); }
   } catch (e) { console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); net.mode = 'solo'; starting = false; setTimeout(lobbyView, 500); return; }
