@@ -606,11 +606,21 @@ function rnBuild() {
   const ends = new Map(); RN.ways.forEach((w, wi) => { w.ring = w.R.length > 3 && rnK(w.R[0]) === rnK(w.R[w.R.length - 1]); for (const [i, ee] of [[0, 0], [w.R.length - 1, 1]]) { const k = rnK(w.R[i]); let l = ends.get(k); if (!l) ends.set(k, l = []); l.push([wi, ee]); } });
   const innerCnt = new Map(); for (const w of RN.ways) for (let i = 1; i < w.R.length - 1; i++) { const k = rnK(w.R[i]); innerCnt.set(k, (innerCnt.get(k) || 0) + 1); }
   for (const w of RN.ways) if (w.br || w.tn) { [w.R, w.e] = resample(w.R, null, 4); w.e.fill(w.tn ? TN_H : BR_H * (w.cls === 'tertiary' || w.cls === 'minor' ? 0.8 : 1)); }
-  const ramp = (w, fromEnd, H, d0) => { if (!w.e) [w.R, w.e] = resample(w.R, null, 4); const n = w.R.length, RL = Math.min(95, Math.abs(H) * 14); let d = d0;
-    for (let s = 0; s < n; s++) { const i = fromEnd ? n - 1 - s : s; if (s) d += Math.hypot(w.R[i][0] - w.R[fromEnd ? i + 1 : i - 1][0], w.R[i][1] - w.R[fromEnd ? i + 1 : i - 1][1]); if (d >= RL) return; const v = H * sm01(1 - d / RL); w.e[i] = H > 0 ? Math.max(w.e[i], v) : Math.min(w.e[i], v); }
-    const k = rnK(w.R[fromEnd ? 0 : n - 1]), l = (ends.get(k) || []).filter(([wi]) => RN.ways[wi] !== w); if (l.length === 1 && !innerCnt.get(k)) { const [wi, ee] = l[0]; const o = RN.ways[wi]; if (!o.br && !o.tn) ramp(o, ee === 1, H, d); } };
+  /* RL: rampa boyu, sh: rampanın köprü/tünelin kendi içinde kalan kısmı (devam yolu kısaysa) */
+  const ramp = (w, fromEnd, H, d0, RL = Math.min(95, Math.abs(H) * 14), sh = 0) => { if (!w.e) [w.R, w.e] = resample(w.R, null, 4); const n = w.R.length; let d = d0;
+    for (let s = 0; s < n; s++) { const i = fromEnd ? n - 1 - s : s; if (s) d += Math.hypot(w.R[i][0] - w.R[fromEnd ? i + 1 : i - 1][0], w.R[i][1] - w.R[fromEnd ? i + 1 : i - 1][1]); if (d + sh >= RL) return; const v = H * sm01(1 - (d + sh) / RL); w.e[i] = H > 0 ? Math.max(w.e[i], v) : Math.min(w.e[i], v); }
+    const k = rnK(w.R[fromEnd ? 0 : n - 1]), l = (ends.get(k) || []).filter(([wi]) => RN.ways[wi] !== w); if (l.length === 1 && !innerCnt.get(k)) { const [wi, ee] = l[0]; const o = RN.ways[wi]; if (!o.br && !o.tn) ramp(o, ee === 1, H, d, RL, sh); } };
+  /* rampanın kullanabileceği yol boyu: kavşağa/çıkmaza kadar devam zinciri (ramp ile aynı yürüyüş) */
+  const chainLen = (w, fromEnd, seen = new Set()) => { seen.add(w); let L = plen(w.R); const k = rnK(w.R[fromEnd ? 0 : w.R.length - 1]), l = (ends.get(k) || []).filter(([wi]) => RN.ways[wi] !== w);
+    if (l.length === 1 && !innerCnt.get(k)) { const [wi, ee] = l[0], o = RN.ways[wi]; if (!o.br && !o.tn && !seen.has(o)) L += chainLen(o, ee === 1, seen); } return L; };
   for (const w of RN.ways) if (w.br || w.tn) { const H = w.e[0]; for (const [i, ee] of [[0, 0], [w.R.length - 1, 1]]) { const k = rnK(w.R[i]), l = (ends.get(k) || []).filter(([wi]) => RN.ways[wi] !== w);
-      if (l.length === 1 && !innerCnt.get(k)) { const [wi, oe] = l[0], o = RN.ways[wi]; if (!o.br && !o.tn) { ramp(o, oe === 1, H, 0); continue; } continue; }
+      if (l.length === 1 && !innerCnt.get(k)) { const [wi, oe] = l[0], o = RN.ways[wi]; if (!o.br && !o.tn) {
+          /* devam yolu rampaya yetmeyecek kadar kısa (hemen kavşağa varıyor): eskiden rampa yarıda kalıyor, kavşakta 6 m uçurum + gökyüzü boşluğu + yola taşan duvar oluşuyordu.
+             Rampa kavşakta tam sıfıra inecek şekilde geri kayar; eksik kısmı köprü/tünelin kendi ucunda başlar (en fazla boyunun %45'i) */
+          const RL0 = Math.min(95, Math.abs(H) * 14), Lc = chainLen(o, oe === 1); let RL = RL0, sh = 0;
+          if (Lc < RL0) { sh = Math.min(RL0 - Lc, plen(w.R) * 0.45); RL = Lc + sh;
+            const n = w.R.length; let t = 0; for (let s = 0; s < n; s++) { const j = ee ? n - 1 - s : s; if (s) t += Math.hypot(w.R[j][0] - w.R[ee ? j + 1 : j - 1][0], w.R[j][1] - w.R[ee ? j + 1 : j - 1][1]); if (t >= sh) break; const v = H * sm01(1 - (sh - t) / RL); w.e[j] = H > 0 ? Math.min(w.e[j], v) : Math.max(w.e[j], v); } }
+          ramp(o, oe === 1, H, 0, RL, sh); continue; } continue; }
       // köprü ucu kavşak ya da çıkmaz: rampa köprünün kendi içinde
       const n = w.R.length; let d = 0; for (let s = 0; s < n; s++) { const j = ee ? n - 1 - s : s; if (s) d += Math.hypot(w.R[j][0] - w.R[ee ? j + 1 : j - 1][0], w.R[j][1] - w.R[ee ? j + 1 : j - 1][1]); { const v = H * sm01(d / Math.min(60, plen(w.R) * 0.45)); w.e[j] = H > 0 ? Math.min(w.e[j], v) : Math.max(w.e[j], v); } } } }
   // 3) düğümler: ≥3 kol = kavşak
@@ -5661,7 +5671,7 @@ async function start(mode, code) {
   if (IS_TOUCH) goFull(true);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); lobbyViewStop();
   try {
-    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([fetch('map.json?v=20261212j').then(r => r.json()), loadTerrain()]); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
+    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([fetch('map.json?v=20261214a').then(r => r.json()), loadTerrain()]); K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
     if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; lobbyHostStart(); history.replaceState(null, '', '?oda=' + code); unplaceAll(); }
     if (mode === 'join') { setLoad('Odaya bağlanılıyor…', 0.95); await net.startClient(code); net.code = code; unplaceAll(); }
   } catch (e) { console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); net.mode = 'solo'; starting = false; setTimeout(lobbyView, 500); return; }

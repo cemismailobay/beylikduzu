@@ -67,7 +67,9 @@ for r in S:
     lv = frac_parts(r['level_rules'], lambda x: (x['value'] or 0) >= 1); bb = frac_parts(r['road_flags'], lambda x: 'is_bridge' in x['values'])
     # dere üstü kısa köprüler zeminde kalır: yükseltme yalnız kat (level ≥ 1) ya da 60 m'den uzun köprü
     br = lv + [p for p in bb if (p[1] - p[0]) * L.length > 60]
-    tn = frac_parts(r['level_rules'], lambda x: (x['value'] or 0) <= -1) + frac_parts(r['road_flags'], lambda x: 'is_tunnel' in x['values'])  # alt geçit / tünel
+    # alt geçit / tünel. Servis yolunda yalnız gerçek tünel bayrağı: OSM'de benzinlik tentesi altı "covered=yes + layer=-1" diye işaretli,
+    # yalnız kata bakınca 6,7 m derin sahte alt geçit oluyordu (Petrol Ofisi, D-100 kuzey yanyolu)
+    tn = (frac_parts(r['level_rules'], lambda x: (x['value'] or 0) <= -1) if cls != 'service' else []) + frac_parts(r['road_flags'], lambda x: 'is_tunnel' in x['values'])
     sp = 0
     for s in r['speed_limits'] or []:
         if s.get('max_speed') and not s.get('when'): sp = s['max_speed']['value']
