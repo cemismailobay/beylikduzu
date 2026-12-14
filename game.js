@@ -402,7 +402,7 @@ function building(R, h, wallCol, roofCol, y0 = 0, plain = false, variant = 0, ro
 }
 // arazi: bina köşeleri yerel zemine, üst kısımlar bina merkezinin yüksekliğine otursun (yokuşta binalar eğilmesin)
 function tbMark(T, from, cx, cz) { if (!TERR.H || T.p.length === from) return; (T.tb || (T.tb = [])).push(from / 3, T.p.length / 3, cx, cz); }
-function tbAttr(geo, T) { if (!T.tb) return; const P = T.p.a || T.p, n = P.length / 3, a = new Int16Array(n * 3); /* Int16, 0.25 m adım: Float32'nin yarısı; işaretsiz köşeler 0 (gölgelendirici kendi konumunu kullanır) */
+function tbAttr(geo, T) { if (!T.tb) return; const n = T.p.length / 3, a = new Int16Array(n * 3); /* Int16, 0.25 m adım: Float32'nin yarısı; işaretsiz köşeler 0 (gölgelendirici kendi konumunu kullanır) */
   const q = v => Math.max(-32767, Math.min(32767, Math.round(v * 4)));
   for (let k = 0; k < T.tb.length; k += 4) { const bx = q(T.tb[k + 2]), bz = q(T.tb[k + 3]); for (let i = T.tb[k]; i < T.tb[k + 1]; i++) { a[i * 3] = bx; a[i * 3 + 1] = bz; a[i * 3 + 2] = 1; } }
   geo.setAttribute('tb', new THREE.BufferAttribute(a, 3)); }
@@ -491,7 +491,18 @@ function addGeo(type, x, y, z, sx, sy, sz, ry, color, cx, cz) {
 function rectSegs(x, z, w, d, ry, poly = false) { const c = Math.cos(ry), s = Math.sin(ry); const pts = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]);
   for (let i = 0; i < 4; i++) addSeg(pts[i][0], pts[i][1], pts[(i + 1) % 4][0], pts[(i + 1) % 4][1]); if (poly) addBuildingPoly(pts); return pts; }
 const BLD_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); BLD_DEPTH.defines = { TERR_BASE: '' };
-function dropArr() { this.array = null; } /* GPU'ya yüklenince CPU kopyası silinir (telefon belleği) */
+function dropArr() { this.array = null; }
+// aynı köşeleri birleştirip indeksli çiz: zemin/dekal üçgenleri komşularıyla köşe paylaşır, bellek ~yarıya iner (telefonda harita GPU'ya doldukça sayfa çöküyordu)
+function indexGeo(geo) { const A = Object.values(geo.attributes), n = A[0].count; if (geo.index || n < 64) return;
+  const B = A.map(a => new Uint8Array(a.array.buffer, a.array.byteOffset, a.array.byteLength)), S = A.map(a => a.itemSize * a.array.BYTES_PER_ELEMENT);
+  let cap = 1; while (cap < n * 2) cap <<= 1; const tab = new Int32Array(cap).fill(-1), remap = new Uint32Array(n), first = new Uint32Array(n); let m = 0;
+  for (let v = 0; v < n; v++) { let h = 2166136261; for (let a = 0; a < B.length; a++) { const b = B[a], s = S[a], o = v * s; for (let i = 0; i < s; i++) h = Math.imul(h ^ b[o + i], 16777619); }
+    for (let slot = (h >>> 0) & (cap - 1); ; slot = (slot + 1) & (cap - 1)) { const u = tab[slot]; if (u < 0) { tab[slot] = m; first[m] = v; remap[v] = m++; break; }
+      let eq = true; for (let a = 0; a < B.length && eq; a++) { const b = B[a], s = S[a], o = first[u] * s, p = v * s; for (let i = 0; i < s; i++) if (b[o + i] !== b[p + i]) { eq = false; break; } }
+      if (eq) { remap[v] = u; break; } } }
+  if (m > n * 0.75) return; // az kazanç: indeks dizisi kazancı yer
+  for (const k in geo.attributes) { const a = geo.attributes[k], s = a.itemSize, src = a.array, dst = new src.constructor(m * s); for (let u = 0; u < m; u++) for (let i = 0, o = first[u] * s; i < s; i++) dst[u * s + i] = src[o + i]; geo.setAttribute(k, new THREE.BufferAttribute(dst, s, a.normalized)); }
+  geo.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(remap) : remap, 1)); } /* GPU'ya yüklenince CPU kopyası silinir (telefon belleği) */
 function finishChunks() {
   for (const c of chunks.values()) {
     const g = new THREE.Group(); g.position.set(0, 0, 0);
@@ -516,7 +527,7 @@ function finishChunks() {
       const n = new Float32Array(c.wa.p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; geo.setAttribute('normal', new THREE.BufferAttribute(n, 3));
       geo.computeBoundingSphere(); g.add(new THREE.Mesh(geo, matWater));
     }
-    for (const m of g.children) for (const k in m.geometry.attributes) m.geometry.attributes[k].onUpload(dropArr);
+    for (const m of g.children) { indexGeo(m.geometry); for (const k in m.geometry.attributes) m.geometry.attributes[k].onUpload(dropArr); if (m.geometry.index) m.geometry.index.onUpload(dropArr); }
     c.w = c.w1 = c.w2 = c.f = c.d = c.wa = null; c.group = g; scene.add(g);
   }
 }
@@ -3120,7 +3131,7 @@ function setPause(on) { paused = on; $('pause').classList.toggle('hidden', !on);
     $('pCopy').classList.toggle('hidden', net.mode === 'solo'); }
   else if (!IS_TOUCH) canvas.requestPointerLock?.(); }
 function leaveGame() { const b = $('pLeave'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = net.mode === 'solo' ? 'Emin misin? (konumun kaydedildi)' : 'Emin misin? Odadan çıkacaksın'; return; }
-  saveEco(); try { for (const c of net.conns) c.close(); net.host?.close(); net.peer?.destroy(); } catch (e) {}
+  saveEco(); try { sessionStorage.removeItem('bdz_resume'); } catch (e) {} try { for (const c of net.conns) c.close(); net.host?.close(); net.peer?.destroy(); } catch (e) {}
   const u = new URL(location.href); u.searchParams.delete('oda'); location.href = u.toString(); }
 function setupPause() {
   const on = (id, f) => { const e = $(id); e.addEventListener('click', ev => { ev.stopPropagation(); f(); }); };
@@ -5502,7 +5513,7 @@ function loop(now) { if (window.__top) return;
     if (upd) { updateSun(me.x, me.z); window.__sP3 = terrFocus(); } else sky.position.copy(camera.position); if (SHADOWS) renderer.shadowMap.needsUpdate = upd; } if (RIG.ready) { RIG.f++; RIG.t = (RIG.t || 0) + Math.min(dt, 0.1); const t0r = performance.now(); stepRigs(dt); RIG.ms = (RIG.ms || 0) * 0.9 + (performance.now() - t0r) * 0.1; } if (gtao) { const hi = camera.position.y - (me.y || 0) > 30; if (hi && gtao.enabled) { gtao.enabled = false; gtao._hiOff = true; } else if (!hi && gtao._hiOff) { gtao.enabled = true; gtao._hiOff = false; } } if (gtao?.enabled) syncAoCam(); /* yüksek kamerada (foto modu/havadan) GTAO derinlik hassasiyeti bozulup dev siyah kare çiziyordu */ if (SHOW) { TERR.P[0] = 0; renderShowFrame(dt); } else { TERR.P[0] = TERR.H ? 1 : 0; TERR.P[3] = terrFocus(); if (composer) composer.render(dt); else { renderer.render(scene, camera); if (VMON) { renderer.autoClear = false; renderer.state.buffers.depth.setMask(true); renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; } } }
 }
 // FPS çok düşükse ağır efektleri canlı kapat, bir dahaki açılış için kaliteyi düşür
-let slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || autoDone > 1 || !GFX.auto) return; slowN = fpsV < 22 ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
+let slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || autoDone > 1 || !GFX.auto) return; slowN = fpsV < (IS_TOUCH ? Math.min(45, (GFX.fps || 60) * 0.75) : 22) ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
   if (autoDone === 0 && gtao && gtao.enabled) { gtao.enabled = false; autoDone = 1; toast('FPS düşük: ortam gölgesi kapatıldı', 2500); return; }
   autoDone = 2; GFX.res = Math.max(50, Math.round(100 / BASE_PR / 5) * 5); applyGfx(); saveGfx(); if (QUAL === 'yuksek') store.set('bdz_q', 'orta'); toast('FPS düşük: çözünürlük düşürüldü (ayarlardan değiştirebilirsin)', 3000); }
 function updateTopL() {
@@ -5702,7 +5713,7 @@ let starting = false;
 async function start(mode, code) {
   if (starting || started) return; starting = true;
   const nm0 = $('name').value.trim().slice(0, 14), lr = await login(nm0, $('pass').value); const nm = nm0 || 'Misafir' + Math.floor(Math.random() * 100); if (lr !== 'ok' && lr !== 'new') { alertBox(lr); starting = false; return; }
-  me.name = nm; store.set('bdz_name', me.name);
+  me.name = nm; store.set('bdz_name', me.name); if (mode === 'solo') try { sessionStorage.setItem('bdz_resume', JSON.stringify({ n: nm0, p: $('pass').value, t: Date.now() })); } catch (e) {}
   me.color = '#' + new THREE.Color().setHSL(Math.random(), 0.7, 0.5).getHexString();
   if (IS_TOUCH) goFull(true);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); lobbyViewStop();
@@ -5757,6 +5768,7 @@ function alertBox(t) { const s = document.querySelector('#menu small'); s.innerH
 $('name').value = store.get('bdz_name') || '';
 $('qual').value = QUAL; $('qual').onchange = e => { store.set('bdz_q', e.target.value); location.reload(); };
 $('bSolo').onclick = () => start('solo');
+try { const r = JSON.parse(sessionStorage.getItem('bdz_resume') || 'null'); if (r && Date.now() - r.t > 45000 && !/[?&]oda=/.test(location.search)) { $('name').value = r.n; $('pass').value = r.p; setTimeout(() => start('solo'), 0); } } catch (e) {}
 const NO_RTC = typeof RTCPeerConnection === 'undefined';
 const rtcMsg = 'Online oyun bu önizleme penceresinde çalışmıyor (tarayıcı burada WebRTC bağlantısını engelliyor). Online için oyunun tek dosya halini (BEYLIKDUZU-ACIK-DUNYA.html) bilgisayarına indirip Chrome ile aç, ya da GitHub linkinden gir. Tek başına gez burada da çalışır.';
 $('bHost').onclick = () => NO_RTC ? alertBox(rtcMsg) : start('host');
