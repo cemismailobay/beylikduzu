@@ -2335,7 +2335,7 @@ function rigHair(ch, key, color, bones, curly) { const src = RIG.hair[key]; if (
     const sm = new THREE.SkinnedMesh(o.geometry, curly ? curlyMat(color) : new THREE.MeshStandardMaterial({ color, roughness: 0.75 })); sm.castShadow = SHADOWS; sm.frustumCulled = false;
     sm.bind(new THREE.Skeleton(o.skeleton.bones.map(b => bones[b.name]), o.skeleton.boneInverses), o.bindMatrix); ch.add(sm); }); }
 function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return; const base = RIG.base[o.female ? 'f' : 'm']; o.y0 = base.y0; o.bh = base.h;
-  const sc = SkeletonUtils.clone(base.sc), s = 1.78 / base.h; sc.scale.setScalar(s); sc.position.y = -base.y0 * s;
+  const sc = SkeletonUtils.clone(base.sc), s = 1.78 / base.h; sc.scale.setScalar(s); sc.position.y = -base.y0 * s + 0.06; /* ayak bileği yerden ~2 cm'deydi, ayakkabı zemine gömülüyordu */
   const bones = {}; sc.traverse(b => { if (b.isBone) bones[b.name] = b; });
   sc.traverse(m => { if (!m.isSkinnedMesh) return; m.castShadow = SHADOWS; m.receiveShadow = false; m.frustumCulled = false;
     if (/Superhero|Retopology/.test(m.name) || m.material.name?.startsWith('MI_Superhero')) m.material = rigBodyMat(m.material, o, o.skin);
@@ -3135,6 +3135,7 @@ addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyQ' || 
 canvas.addEventListener('click', () => { if (!IS_TOUCH && started && !paused && !uiBlock() && $('bigmap').classList.contains('hidden')) canvas.requestPointerLock?.(); });
 // ---------- duraklatma / oyundan ayrılma menüsü ----------
 let paused = false;
+document.addEventListener('pointerlockerror', () => { if (started && !IS_TOUCH) toast('Kamerayı döndürmek için ekrana bir kez tıkla', 2500); }); // tarayıcı fare kilidini vermediyse kamera sabit kalıyordu, sessizce
 let unlockT = 0; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) unlockT = performance.now(); if (!document.pointerLockElement && started && !paused && !uiBlock() && !CHAT.open && $('bigmap').classList.contains('hidden') && !me.dead) setPause(true); });
 function togglePause() { setPause(!paused); }
 function setPause(on) { paused = on; $('pause').classList.toggle('hidden', !on); gun.fire = false; for (const k in keys) keys[k] = false; input.mx = input.mz = input.gas = input.brake = input.hb = input.nos = 0;
@@ -5743,7 +5744,7 @@ async function start(mode, code) {
   if (mesh) scene.remove(mesh);
   { const sv = [...me.name].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) | 0; if (!ACC.a.look) { ACC.a.look = defLook(sv); ACC.needLook = true; } ACC.a.look.own = ACC.a.look.own || {}; me.color = ACC.a.look.sh; mesh = lookChar(ACC.a.look); } scene.add(mesh);
   const sp = ACC.a.pos; const [px, pz] = LM.perla;
-  if (sp && !blocked(sp[0], sp[1])) { me.x = sp[0]; me.z = sp[1]; } else { me.x = px; me.z = pz + 40; }
+  if (sp && !blocked(sp[0], sp[1]) && mode !== 'join') { me.x = sp[0]; me.z = sp[1]; } else { me.x = px; me.z = pz + 40; } // yeni oyuncu ve odaya katılan: Perlavista'da (arkadaşlar aynı yerde buluşsun)
   teleport(me.x, me.z);
   $('loading').classList.add('hidden'); $('hud').classList.remove('hidden'); if (IS_TOUCH) setupTouch(); fitView(); updateHp(); audio();
   started = true; applyGfx(); updateChunks(me.x, me.z); updateCarVis(me.x, me.z); updateTopL(); $('money').classList.remove('hidden'); offlineEarnings(); updateMoney(); { const S = stt(); if (Object.keys(ECO.biz || {}).length) S.biz = Math.max(S.biz || 0, 1); if ((ECO.garage || []).length) S.carbuy = Math.max(S.carbuy || 0, 1); if ((ECO.homes || []).length) S.home = Math.max(S.home || 0, 1); S.lv = lvOf(ECO.xp || 0); ECO.lv = S.lv; drawLv(); setTimeout(checkAch, 4000); } updateBizVis(me.x, me.z);
