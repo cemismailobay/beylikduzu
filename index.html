@@ -108,7 +108,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #tFire{position:absolute;right:calc(240px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));pointer-events:auto}
 html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px;bottom:auto;text-align:left;font-size:18px}html.touch #ammo b{font-size:26px}html.touch #hp{width:150px;left:calc(50% - 70px);bottom:8px}html.touch #kills{top:120px}
 #tFire{width:86px;height:86px;border-radius:50%;background:#d32f2fcc;border:3px solid #fff8;color:#fff;font-weight:900;font-size:15px}
-#tWep,#tScope,#tReload{padding:8px 10px;border-radius:10px;background:#000a;border:2px solid #fff6;color:#fff;font-weight:800;font-size:12px}
+#tWep,#tScope,#tReload,#tHol{padding:8px 10px;border-radius:10px;background:#000a;border:2px solid #fff6;color:#fff;font-weight:800;font-size:12px}
 #tFire.on{background:#ff5252}
 
 #lvB{margin-left:8px;color:#fff;font-size:13px;background:#ffb63633;padding:1px 7px;border-radius:10px}#xpW{position:absolute;left:12px;right:12px;bottom:2px;height:3px;background:#0006;border-radius:2px;overflow:hidden}#xpBar{display:block;height:100%;width:0;background:#ffd54f;transition:width .6s}
@@ -244,7 +244,7 @@ html.touch #area{top:calc(60px + env(safe-area-inset-top))}html.touch #hint{bott
 #tbtns{grid-template-columns:repeat(3,60px);gap:10px}
 #tbtns button{width:60px;height:60px;border-radius:50%;border:1px solid rgba(236,238,240,.25);background:rgba(15,17,19,.55);color:var(--t1);font-size:13px;font-weight:600}
 #tbtns button.on{background:var(--acc);color:var(--onAcc);border-color:transparent}
-#tWep,#tScope,#tReload{height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(236,238,240,.25);background:rgba(15,17,19,.6);color:var(--t1);font-size:13px;font-weight:600}
+#tWep,#tScope,#tReload,#tHol{height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(236,238,240,.25);background:rgba(15,17,19,.6);color:var(--t1);font-size:13px;font-weight:600}
 #fireb{bottom:calc(100px + env(safe-area-inset-bottom))}
 #tFire{width:80px;height:80px;right:calc(232px + env(safe-area-inset-right));border:1px solid rgba(236,238,240,.3);background:rgba(224,113,108,.5);font-size:14px;font-weight:600}#tFire.on{background:rgba(224,113,108,.8)}
 #carBtns{bottom:calc(20px + env(safe-area-inset-bottom));gap:8px;align-items:flex-end}
@@ -375,13 +375,13 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
   <div id="stick"><i></i></div>
   <div id="ttop"><button id="tPause" aria-label="Menü"><svg class="ic"><use href="#i-menu"/></svg></button><button id="tMap" aria-label="Harita"><svg class="ic"><use href="#i-map"/></svg></button><button id="tCam" aria-label="Kamera"><svg class="ic"><use href="#i-view"/></svg></button><button id="tBiz" aria-label="İşletme"><svg class="ic"><use href="#i-store"/></svg></button><button id="tChat" aria-label="Sohbet"><svg class="ic"><use href="#i-chat"/></svg></button><button id="tPhoto" aria-label="Foto modu"><svg class="ic"><use href="#i-cam"/></svg></button><button id="tFull" aria-label="Tam ekran"><svg class="ic"><use href="#i-full"/></svg></button></div>
   <div id="carBtns" class="hidden"><div class="cbcol"><button id="tLight">Far</button><button id="tHorn">Korna</button><button id="tNos">NOS</button><button id="tHb">Drift</button></div><button id="tBrake">Fren</button><button id="tGas">Gaz</button></div>
-  <div id="fireb"><button id="tWep">Silah</button><button id="tScope" class="hidden">Dürbün</button><button id="tReload" class="hidden">Şarjör</button></div><button id="tFire" class="hidden">Ateş</button>
+  <div id="fireb"><button id="tWep">Silah</button><button id="tScope" class="hidden">Dürbün</button><button id="tReload" class="hidden">Şarjör</button><button id="tHol" class="hidden">Bırak</button></div><button id="tFire" class="hidden">Ateş</button>
   <div id="tbtns">
     <button id="tRun">Koş</button><button id="tCar">Bin</button><button id="tJump">Zıpla</button>
   </div>
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261214k"></script>
+<script type="module" src="game.js?v=20261214l"></script>
 </body>
 </html>
