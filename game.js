@@ -10,7 +10,7 @@ const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in win
 // grafik kalitesi: dusuk / orta / yuksek (menüden seçilir)
 // ekran kartı: zayıf/entegre kartlarda PC'de de 'orta' ile başla (yüksek ayar bazı PC'lerde oyunu açtırmıyordu)
 const GPU = (() => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return { none: true, name: '' }; const e = g.getExtension('WEBGL_debug_renderer_info'); const name = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); return { name: String(name), webgl2: !!c.getContext && g instanceof (window.WebGL2RenderingContext || Object) }; } catch (e) { return { name: '' }; } })();
-const WEAK_GPU = /intel|uhd|hd graphics|iris|mali|adreno|powervr|swiftshader|llvmpipe|basic render|microsoft|vega [0-9] |radeon\(tm\) graphics|apple gpu/i.test(GPU.name);
+const WEAK_GPU = /intel|uhd|hd graphics|iris|mali|adreno|powervr|swiftshader|llvmpipe|basic render|microsoft|vega [0-9] |radeon\(tm\) graphics|apple gpu|geforce (gtx? )?\d{3,4}m\b|geforce mx|geforce gt |radeon r[579] m/i.test(GPU.name); /* eski dizüstü kartları (ör. GT 840M) Yüksek'te 16-20 FPS: varsayılan Orta */
 const QUAL = ['dusuk', 'orta', 'yuksek'].includes(store.get('bdz_q')) ? store.get('bdz_q') : (IS_TOUCH ? 'orta' : GPU.none ? 'dusuk' : WEAK_GPU || !GPU.webgl2 ? 'orta' : 'yuksek');
 const LOW = QUAL === 'dusuk' || (QUAL === 'orta' && (IS_TOUCH || (navigator.hardwareConcurrency || 4) <= 4));
 const PBR = QUAL !== 'dusuk', SHADOWS = QUAL === 'yuksek';
@@ -442,7 +442,7 @@ const detM = MAT({ vertexColors: true, rough: 0.62, metal: 0.05 }), detGlassM = 
 for (const m of [detM, detGlassM]) m.defines = Object.assign(m.defines || {}, { TERR_BASE: '' });
 const FRAME_COLS = ['#efefea', '#efefea', '#efefea', '#3b3d40', '#6b4a32', '#d9d6cf'];
 function buildDetailCell(list) {
-  const A = { p: [], n: [], c: [] }, Gl = { p: [], n: [], c: [] }, tmp = new THREE.Color();
+  /* tipli diziler (GA): düz JS dizisi hücre başına yüzlerce MB geçici bellek yapıyor, telefonda sürerken sekme çöküyordu */ const A = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, Gl = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, tmp = new THREE.Color();
   // duvara hizalı kutu: s (kenar boyunca), y, o (duvardan dışarı) merkez; w, hh, d boyutlar; arka yüz çizilmez
   let ex, ez, ux, uz, nx, nz;
   const quad = (T, a, b, c, d, n, cc) => { T.p.push(...a, ...b, ...c, ...a, ...c, ...d); for (let k = 0; k < 6; k++) { T.n.push(...n); T.c.push(cc.r, cc.g, cc.b); } };
@@ -495,14 +495,14 @@ function buildDetailCell(list) {
       if (b.v !== 1) box(A, L / 2, b.h + 0.72, 0.03, L + 0.06, 0.08, 0.16, sill); }
   } finally { tbMark(A, ta0, b.cx, b.cz); tbMark(Gl, tg0, b.cx, b.cz); } }
   const g = new THREE.Group();
-  for (const [T, M] of [[A, detM], [Gl, detGlassM]]) if (T.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(T.p, 3)); tbAttr(geo, T); geo.setAttribute('normal', new THREE.Float32BufferAttribute(T.n, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(T.c, 3)); geo.computeBoundingSphere();
+  for (const [T, M] of [[A, detM], [Gl, detGlassM]]) if (T.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', T.p.attr(3)); tbAttr(geo, T); geo.setAttribute('normal', T.n.attr(3)); geo.setAttribute('color', T.c.attr(3)); geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, M); m.castShadow = SHADOWS && M === detM; m.receiveShadow = SHADOWS; if (M === detGlassM) m.renderOrder = 1; g.add(m); }
   return g; }
 let detBusy = 0;
 function updateDetail(px, pz) { if (!DET_R) return; const r = Math.ceil(DET_R / DG), ci = Math.floor(px / DG), cj = Math.floor(pz / DG); let built = 0;
   for (const [k, c] of dCells) { const dx = c.x - px, dz = c.z - pz; if (dx * dx + dz * dz > (DET_R + 60) ** 2) { scene.remove(c.g); c.g.traverse(o => o.geometry && o.geometry.dispose()); dCells.delete(k); } }
   const todo = []; for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const k = i * 100000 + j; if (dCells.has(k) || !dGrid.has(k)) continue; const x = (i + .5) * DG, z = (j + .5) * DG, d2 = (x - px) ** 2 + (z - pz) ** 2; if (d2 < DET_R * DET_R) todo.push([d2, k, x, z]); }
-  todo.sort((a, b) => a[0] - b[0]); for (const [, k, x, z] of todo) { if (built++ >= 3) break; const g = buildDetailCell(dGrid.get(k)); scene.add(g); dCells.set(k, { g, x, z }); } }
+  todo.sort((a, b) => a[0] - b[0]); for (const [, k, x, z] of todo) { if (built++ >= (IS_TOUCH ? 1 : 3)) break; /* telefonda karede tek hücre: bellek tepe noktası düşük kalsın */ const g = buildDetailCell(dGrid.get(k)); scene.add(g); dCells.set(k, { g, x, z }); } }
 function triN(A, ax, ay, az, bx, by, bz, cx, cy, cz, c) { // normalli üçgen, yukarı bakar
   let ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1;
   if (ny < 0) { A.p.push(ax, ay, az, cx, cy, cz, bx, by, bz); nx = -nx; ny = -ny; nz = -nz; } else A.p.push(ax, ay, az, bx, by, bz, cx, cy, cz); if (A.s) A.s.push(0, 0, 0);
