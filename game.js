@@ -174,6 +174,11 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
 if (SHADOWS) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 const scene = new THREE.Scene(); scene.userData.world = 1;
+/* sahnede ~13 bin nesne var, çoğu gizli (uzak dükkan/arsa grupları, gizli karakter iskeletleri); three.js gizlileri de her karede hesaplıyordu.
+   Yalnız ana sahne güncellemesinde gizli alt ağaç atlanır, görünür olunca ilk karede yeniden hesaplanır. Elle çağrılan updateMatrixWorld(true) etkilenmez. */
+let _hidSkip = false; const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+THREE.Object3D.prototype.updateMatrixWorld = function (force) { if (_hidSkip && !this.visible) { this.matrixWorldNeedsUpdate = true; return; } _umw.call(this, force); };
+scene.updateMatrixWorld = function (force) { _hidSkip = true; try { _umw.call(this, force); } finally { _hidSkip = false; } };
 const SKY = 0xc9dff0; scene.fog = new THREE.Fog(SKY, VIEW * 0.3, VIEW * 1.02);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, VIEW + 400);
 const SUN_DIR = new THREE.Vector3(0.555, 0.742, 0.377).normalize(); // HDRI'deki güneşin yönü
@@ -4223,7 +4228,7 @@ function openShopMenu(kind) { const D = SHOP_DEF[kind]; talk(INT?.keeper, 1.6); 
   openUI(`<p class="bi">${CUR_SHOP?.name || D.ad}<br><span class="mut">🍔 Açlık ${Math.round(N.f)} · ⚡ Enerji ${Math.round(N.e)} · ❤️ Can ${me.hp}</span></p><div class="list">${D.items.map((it, i) => `<div class="row"><div><b>${it[0]}</b><span>${[it[2].f && '🍔 +' + it[2].f, it[2].e && '⚡ +' + it[2].e, it[2].h && '❤️ +' + it[2].h, it[2].sleep && '⚡ enerji dolar, ❤️ +30'].filter(Boolean).join(' · ')}</span></div><button class="btn" data-si="${i}">${fmtTL(it[1])}</button></div>`).join('')}</div><p class="mut">Paran: ${fmtTL(ECO.money)}</p>`, D.ic + ' ' + D.ad);
   onClicks({ '[data-si]': d => { if (consume(D.items[+d.si]) && !D.items[+d.si][2].sleep) openShopMenu(kind); } }); }
 function addShopPlaces() { for (const S of SHOPS) PLACES.push({ x: S.x, z: S.z, r: 2.4, t: SHOP_DEF[S.kind].ic + ' ' + S.name + ' · gir', use: () => enterShop(S) }); }
-function placeTarget(inCar) { const ins = !!INT; let best = null, bd = 1e9; for (const P of PLACES) { if (!!P.inside !== ins || (inCar && !P.car) || !P.t) continue; const d = (me.x - P.x) ** 2 + (me.z - P.z) ** 2; if (d < P.r * P.r && d < bd) { bd = d; best = P; } }
+function placeTarget(inCar) { const ins = !!INT; let best = null, bd = 1e9; for (const P of PLACES) { if (!!P.inside !== ins || (inCar && !P.car)) continue; const d = (me.x - P.x) ** 2 + (me.z - P.z) ** 2; if (d < P.r * P.r && d < bd && P.t /* t yazısı pahalı (para biçimi): yalnız menzildekilerde hesaplanır */) { bd = d; best = P; } }
   return best ? { k: 'place', t: (IS_TOUCH ? 'Bin tuşu: ' : 'E: ') + best.t, use: best.use } : null; }
 // ---------- iç mekânlar: dünyanın 400 m üstünde kurulur, içerideyken görünür ----------
 let INT = null; const INTS = {};
@@ -5583,7 +5588,7 @@ function loop(now) { if (window.__top) return;
   saveT -= dt; if (saveT <= 0) { saveT = 5; saveAcc(); }
   // ipucu
   const hint = $('hint'); const bt = !uiBlock() && bizTarget(); if (bt) { hint.textContent = IS_TOUCH ? bt.t.replace(/^E: /, 'Bin tuşu: ') : bt.t; hint.classList.remove('hidden'); } else if (!me.car && !me.ride && rideHint()) { hint.textContent = rideHint(); hint.classList.remove('hidden'); } else if (!me.car && !me.ride && nearestCar(4.5)) { const nc = nearestCar(4.5); hint.textContent = Math.abs(nc.fr || 0) > 0.6 ? (IS_TOUCH ? 'Bin tuşu' : 'E') + ': arabayı çevir' : nc.traffic ? (IS_TOUCH ? 'Bin tuşu: şoförü at, arabayı al' : 'E: şoförü at, arabayı al') : (IS_TOUCH ? 'Bin tuşu: arabaya bin' : 'E: arabaya bin') + ' (' + CAR_SPECS[nc.ty].ad + ')'; hint.classList.remove('hidden'); } else hint.classList.add('hidden');
-  drawMinimap();
+  if (fpsC & 1) drawMinimap(); // mini harita iki karede bir (her karede tam yeniden çizim pahalıydı)
   fpsC++; fpsT += (now - (window.__lastNow || now)) / 1000; window.__lastNow = now; if (fpsT > 1) { fpsV = Math.round(fpsC / fpsT); fpsC = 0; fpsT = 0; updateTopL(); autoQual(); }
   drawCars(); stepTod(dt);
   // gölge haritası: hareket varken her karede, dururken 2 karede bir. Güneş/gölge kamerası sadece harita yenilenirken kayar (yoksa gölgeler ve üstündekiler titriyordu)
