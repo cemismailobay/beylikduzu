@@ -1548,13 +1548,13 @@ class Model {
     const S = 1024, H = Math.max(64, Math.round(S * d / w)), c = document.createElement('canvas'); c.width = S; c.height = H; const k = c.getContext('2d'); k.fillStyle = '#5b5d62'; k.fillRect(0, 0, S, H); // gerçek en-boy: çizgi her yönde ~13 cm
     for (let i = 0; i < 2600; i++) { const v = 70 + hash(i, 3) * 50 | 0; k.fillStyle = `rgba(${v},${v},${v + 3},0.5)`; k.fillRect(hash(i, 1) * S, hash(i, 2) * H, 2, 2); } // asfalt dokusu
     for (let i = 0; i < 6; i++) { k.fillStyle = 'rgba(20,20,22,0.18)'; k.beginPath(); k.ellipse(hash(i, 7) * S, hash(i, 8) * H, 20 + hash(i, 9) * 25, 9, 0, 0, 7); k.fill(); } // yağ lekesi
-    k.strokeStyle = '#e4e4dc'; k.lineWidth = 2.5; const sw = 2.6, n = Math.floor(w / sw);
-    for (let r = 0; r < rows; r++) { const y0 = r ? H - H * 5.2 / d : 0, y1 = r ? H : H * 5.2 / d; for (let i = 0; i <= n; i++) { const xx = i * sw / w * S; k.beginPath(); k.moveTo(xx, y0); k.lineTo(xx, y1); k.stroke(); }
+    k.strokeStyle = '#e4e4dc'; k.lineWidth = 3.5; const sw = 2.6, n = Math.floor(w / sw);
+    for (let r = 0; r < rows; r++) { const rd = Math.min(5.2, d / 2), y0 = r ? H - H * rd / d : 0, y1 = r ? H : H * rd / d; /* sıralar ortada buluşur, üst üste binmez */ for (let i = 0; i <= n; i++) { const xx = i * sw / w * S; k.beginPath(); k.moveTo(xx, y0); k.lineTo(xx, y1); k.stroke(); }
       k.beginPath(); k.moveTo(0, r ? y0 : y1); k.lineTo(n * sw / w * S, r ? y0 : y1); k.stroke(); } // sıra başı çizgisi
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     // yer seviyesinde (0.17'de ayaklar gömülüyordu); polygonOffset ile zeminin üstünde titremeden çizilir
     this.plane(w, d, x, z, 0.02, new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -12 }));
-    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) if (hash(i * 7 + r, Math.round(x + z)) < 0.35) { const lx = x - w / 2 + (i + .5) * sw, lz = z + (r ? d / 2 - 2.6 : -d / 2 + 2.6); const [wx, wz] = this.w(lx, lz); EXTRA_CARS.push([wx, wz, this.g.rotation.y + (r ? 0 : Math.PI)]); }
+    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) if (hash(i * 7 + r, Math.round(x + z)) < 0.35) { const lx = x - w / 2 + (i + .5) * sw, ci = Math.min(2.6, d / 4), lz = z + (r ? d / 2 - ci : -d / 2 + ci); const [wx, wz] = this.w(lx, lz); EXTRA_CARS.push([wx, wz, this.g.rotation.y + (r ? 0 : Math.PI)]); }
   }
   umbrella(x, z, color = '#fff') { this.cyl(0.05, 2.4, x, 1.2, z, '#888', 5); const m = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.6, 8), lam(color)); m.position.set(x, 2.5, z); this.g.add(m); this.box(0.8, 0.06, 0.8, x, 0.75, z, '#ddd', false); this.cyl(0.05, 0.75, x, 0.37, z, '#666', 5); }
   bench(x, z, ry = 0) { { const [a, b] = this.w(x, z), c = Math.cos(this.g.rotation.y + ry), sn = Math.sin(this.g.rotation.y + ry); addSeg(a - c * 0.9, b + sn * 0.9, a + c * 0.9, b - sn * 0.9); } this.box(1.8, 0.1, 0.5, x, 0.45, z, '#8d6e4e', false, ry); this.box(1.8, 0.5, 0.08, x - Math.sin(ry) * 0.22, 0.75, z - Math.cos(ry) * 0.22, '#8d6e4e', false, ry); }
@@ -1757,7 +1757,7 @@ const B = {
     signOn(e, 'MediaMarkt', '#df0000', '#fff', 8.5, Math.min(e.L * 0.6, 32), 4.5, 0);
     let f = e; const bey = Math.hypot(p.b.cx - 2985, p.b.cz + 1380) < 60;
     if (bey) { /* Beylikdüzü şubesi: giriş otoparka (+z) bakan cephede, doğu ucundaki Köfteci Yusuf'tan batıya */
-      const n = longestEdge(R, p.b.cx, p.b.cz + 300), [A, Bv] = n.a[0] > n.b[0] ? [n.a, n.b] : [n.b, n.a], k = Math.min(31, n.L * 0.55) / n.L;
+      const n = longestEdge(R, p.b.cx, p.b.cz + 300), [A, Bv] = n.a[0] > n.b[0] ? [n.a, n.b] : [n.b, n.a], k = Math.min(42, n.L * 0.7) / n.L; // Köfteci'den (doğu ucu, 0-20 m) uzak dursun
       f = Object.assign({}, n, { mx: A[0] + (Bv[0] - A[0]) * k, mz: A[1] + (Bv[1] - A[1]) * k }); signOn(f, 'MediaMarkt', '#df0000', '#fff', 8.5, Math.min(n.L * 0.35, 20), 3.6, 0); }
     viewFrom(p, f, 34);
     const ent = new Model(f.mx + f.nx * 4, f.mz + f.nz * 4, f.ry); ent.box(10, 0.6, 5, 0, 4.4, -0.5, '#222', false); ent.sign('Hadi bakalım!', '#222', '#fff', 6, 0.9, 0, 3.6, 2.05);
