@@ -1465,7 +1465,9 @@ const GEN_CLEARS = [];
 // satılık arsalar [x, z, yön]: sanayi + sahil (tools/biz/plots.js ile OSM'deki boş, yola bakan yerlerden seçildi)
 const PLOT_RAW = [[2115.4, -1212.5, -1.168], [2167.8, -1069, -1.224], [2174.9, -914.3, 1.883], [2266.4, -685, -1.608], [2260.8, -533.1, -1.608], [2253.9, -380.2, -1.623], [2032.6, -195.4, 3.069], [2388.7, -225, -0.011], [2567.3, -179, 3.123], [1890.4, -298.9, 0.006], [2007.8, -394.2, 1.562], [2402, -753.2, 0.207], [2551.7, -740.7, -2.935], [2716.4, -682.2, 1.528], [2186.7, 31.6, -1.588], [2303.1, 283.9, 3.137], [1771.9, -19.6, 2.811], [2388.8, -451.2, -1.611], [2657.4, -364.7, 3.123], [2383.2, -32, 3.14],
   // Büyükçekmece sahili: denize ~20 m, ön yüz sahil yoluna (4. değer: deniz manzarası, sanayiden bağımsız değerli konum)
-  [-4348, -2506, 0.164, 0.9], [-3708, -2350, -0.362, 0.9], [-3608, -2298, -0.587, 0.9], [-3488, -2242, -0.476, 0.9], [-3360, -2166, -0.688, 0.85], [-3296, -2114, -0.597, 0.9], [-3192, -2006, -0.931, 0.9]];
+  [-4348, -2506, 0.164, 0.9], [-3708, -2350, -0.362, 0.9], [-3608, -2298, -0.587, 0.9], [-3488, -2242, -0.476, 0.9], [-3360, -2166, -0.688, 0.85], [-3296, -2114, -0.597, 0.9], [-3192, -2006, -0.931, 0.9],
+  // eski uydurma Köfteci Yusuf yeri (MediaMarkt'ın doğusu, Haramidere): özel arsa, konum 1.6 → en yüksek müşteri (listenin sonunda: eski arsa numaraları kaymasın)
+  [3054.1, -1381.6, -1.452, 1.6]];
 for (const [x, z] of PLOT_RAW) GEN_CLEARS.push([x, z, 25]);   // sadece otomatik binalar için          // [x, z, r] — bu dairelerdeki sıradan binalar çizilmez
 const PLANS = [];           // inşa edilecek mekanlar
 const EXTRA_CARS = [];      // [x, z, yaw] mekan otoparklarına araba
@@ -1617,7 +1619,10 @@ function planLandmarks(real) {
         const ry = Math.atan2(LM.perla[0] - cx, LM.perla[1] - cz), st = { x: cx, z: cz, ry }, [gx, gz] = local(st, -19, 1), sp = { x: gx, z: gz, ry };
         for (const b of real) if (!b.styled && b.a < 900 && (Math.hypot(b.cx - cx, b.cz - cz) < 16 || Math.hypot(b.cx - gx, b.cz - gz) < 12)) b.styled = true;
         CLEARS.push([cx, cz, 16], [gx, gz, 12]); GEN_CLEARS.push([cx, cz, 45]); LM.gloria = [gx, gz]; P(l, { sp, st, size: [17, 15] }); break; }
-      case 'mcd': case 'kofteci': case 'tuyap': case 'balik': case 'yasam': case 'sahil': case 'sahil2': case 'galeri': case 'sanayi': case 'silah': case 'kargo': case 'getir': {
+      case 'kofteci': { /* gerçekte MediaMarkt'la aynı bina: o binanın yola bakan cephesinin kuzey ucunda dükkân (eskiden yolun karşısına uydurma bina konuyordu) */
+        const b = real.find(b => b.a > 1500 && pip(x, z, b.R)); if (!b) { P(l, { totem: 1 }); break; } const e = longestEdge(b.R), [A, Bv] = e.a[1] > e.b[1] ? [e.a, e.b] : [e.b, e.a];
+        const cx = A[0] + (Bv[0] - A[0]) / e.L * 10.5 + e.nx * 0.05, cz = A[1] + (Bv[1] - A[1]) / e.L * 10.5 + e.nz * 0.05; LM.kofteci = [cx, cz]; P(l, { kb: { e, cx, cz } }); break; }
+      case 'mcd': case 'tuyap': case 'balik': case 'yasam': case 'sahil': case 'sahil2': case 'galeri': case 'sanayi': case 'silah': case 'kargo': case 'getir': {
         const size = { silah: [20, 16], kargo: [50, 40], getir: [26, 20], galeri: [46, 36], sanayi: [44, 34], mcd: [38, 34], gloria: [17, 15], kofteci: [40, 36], tuyap: [150, 90], balik: [60, 44], yasam: [24, 12], sahil: [60, 10], sahil2: [40, 10] }[l.m];
         let sx = x, sz = z, sr = l.m === 'tuyap' ? 260 : 220;
         let sp = findSpot(sx, sz, size[0], size[1], real, sr, l.m === 'tuyap' ? 6 : 2.5, ['galeri', 'sanayi', 'silah', 'kargo', 'getir'].includes(l.m));
@@ -1745,19 +1750,18 @@ const B = {
     const top = styled(R, [[0, 4.5, CURTAIN, 4, 4.5], [4.5, 12, panelMat('#df0000', '#b80000'), 5, 4]], '#9e9e9e');
     signOn(e, 'MediaMarkt', '#df0000', '#fff', 8.5, Math.min(e.L * 0.6, 32), 4.5, 0); viewFrom(p, e, 34);
     const ent = new Model(e.mx + e.nx * 4, e.mz + e.nz * 4, e.ry); ent.box(10, 0.6, 5, 0, 4.4, -0.5, '#222', false); ent.sign('Hadi bakalım!', '#222', '#fff', 6, 0.9, 0, 3.6, 2.05);
+    /* gerçek otopark: binanın E-5 tarafında, haritadaki paralel servis yolları (otopark koridorları) arasındaki iki park sırası */
+    if (Math.hypot(p.b.cx - 2985, p.b.cz + 1380) < 60) { const pk = new Model(2990.5, -1328.3, 0.1); pk.parking(54, 9, 0, 0, 2); pk.parking(54, 10, 0, 15.3, 2); CLEARS.push([2991, -1321, 30]); }
     p.hh = top;
   },
-  kofteci(p) { const m = new Model(p.sp.x, p.sp.z, p.sp.ry);
-    m.plane(40, 36, 0, 0, 0.16, '#55585e');
-    m.box(26, 7, 16, 0, 3.5, -7, panelMat('#f4efe6', '#ddd3c2'));      // krem bina
-    m.box(26.3, 1.6, 16.3, 0, 7.6, -7, '#c8102e', false);              // kırmızı çatı bandı
-    m.box(20, 3.4, 0.2, -2, 1.9, 1.05, glassM, false); m.box(4, 2.8, 0.3, 10, 1.4, 1.05, glassDark, false);
-    for (let i = -12; i <= 12; i += 2) m.box(1, 0.5, 2.6, i, 3.9, 2.3, i % 4 ? '#ffffff' : '#c8102e', false, 0); // tente
-    m.sign('KÖFTECİ YUSUF', '#c8102e', '#fff', 18, 2.6, 0, 5.6, 1.3, 0, 190);
-    m.cyl(0.35, 11, -17, 5.5, 14, '#9e9e9e', 8, true); m.sign('KÖFTECİ YUSUF', '#c8102e', '#fff', 7, 2.2, -17, 11.5, 14, 0, 0, 0.6);
-    m.parking(30, 12, 3, 11);
-    m.person(-6, 3, 0.2); m.person(4, 4.5, -2.5); m.person(10, 3.2, 3.1, '#c8102e');
-    m.tree(18, -14, 1); m.tree(-18, -14, 1);
+  kofteci(p) { const { e, cx, cz } = p.kb, m = new Model(cx, cz, e.ry); // MediaMarkt binasının cephesine yapışık dükkân
+    m.box(18, 8, 0.5, 0, 4, 0.25, panelMat('#f4efe6', '#ddd3c2'));      // krem cephe
+    m.box(18.2, 1.4, 0.8, 0, 8.6, 0.4, '#c8102e', false);              // kırmızı bant
+    m.box(13, 3.2, 0.2, -1.5, 1.8, 0.6, glassM, false); m.box(3, 2.8, 0.3, 6.5, 1.4, 0.6, glassDark, false);
+    for (let i = -8; i <= 8; i += 2) m.box(1, 0.5, 2.6, i, 3.9, 1.8, i % 4 ? '#ffffff' : '#c8102e', false, 0); // tente
+    m.sign('KÖFTECİ YUSUF', '#c8102e', '#fff', 14, 2.2, 0, 6, 0.75, 0, 190);
+    m.person(-4, 3, 0.2); m.person(3, 4.5, -2.5); m.person(7, 3.2, 3.1, '#c8102e');
+    p.view = [cx, cz, e.nx, e.nz, e.ry, 26]; p.hh = 12;
   },
   galeri(p) { const m = new Model(p.sp.x, p.sp.z, p.sp.ry);
     m.plane(46, 36, 0, 0, 0.16, '#3d4046');
@@ -4990,7 +4994,7 @@ const BSPEC = { rest: { W: 24, D: 16, cv: -2, h: 4.4, price: 6000, door: 3 }, fa
 const RL = k => k === 'rest' || k === 'cafe', FL = k => k === 'fab' || k === 'farm', KIC = { rest: '🍽️', cafe: '☕', fab: '🏭', farm: '🚜' };
 const inCat = (k, I) => k === 'rest' ? !I.only : k === 'fab' ? !I.only : k === 'cafe' ? (I.only === 'cafe' || I.cafe) : (I.only === 'farm' || I.farm);
 const itName = (k, I) => (k === 'farm' && I.nf) || I.n;
-const stars = l => '★'.repeat(Math.max(1, Math.round(l * 5))) + '☆'.repeat(5 - Math.max(1, Math.round(l * 5)));
+const stars = l => { const n = Math.max(1, Math.min(5, Math.round(l * 5))); return '★'.repeat(n) + '☆'.repeat(5 - n) + (l > 1 ? ' ÖZEL' : ''); };
 
 // ---------- eşya kataloğu ----------
 const BIZI = {
@@ -5196,7 +5200,7 @@ function buildPV(p) { const old = PV[p.id]; const key = plotKey(p.id); if (old &
   if (keepSim) { keepSim.npcs = []; keepSim.cust = []; keepSim.staff = []; keepSim.orders = []; keepSim.carry = null; keepSim.G = keepSim.seats = keepSim.sts = null; }
   const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; scene.add(g); const v = { key, g, segs: [], items: [], roof: null, sim: null };
   buildPlotBase(p, g); const o = plotOwner(p.id);
-  if (!o) buildSaleSign(p, g, 'SATILIK ARSA', fmtTL(p.price) + ' · Konum ' + stars(p.loc));
+  if (!o) buildSaleSign(p, g, p.loc > 1 ? 'ÖZEL ARSA' : 'SATILIK ARSA', fmtTL(p.price) + ' · Konum ' + stars(p.loc));
   else { const b = o === 'me' ? ECO.biz[p.id] : o; v.roof = buildShell(p, b.k, b.nm, g, v.segs);
     if (o !== 'me') buildSaleSign(p, g, (o.n || '?') + "'in arsası", null, '#0d47a1');
     for (const it of b.it || []) { if (!BIZI[b.k][it[0]]) continue; const m = itemMesh(b.k, it[0]); const [cx, cz] = itemCenter(b.k, it); m.position.set(cx, 0.11, cz); m.rotation.y = -it[3] * Math.PI / 2; g.add(m);
