@@ -1543,11 +1543,17 @@ class Model {
     const m = new THREE.MeshBasicMaterial({ map: textTex(text, bg, fg, 1024, Math.max(64, Math.round(1024 * h / w)), font || Math.round(1024 * h / w * 0.6)) });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), [lam(bg), lam(bg), lam(bg), lam(bg), m, m]); mesh.position.set(x, y, z); mesh.rotation.y = ry; this.g.add(mesh); return mesh;
   }
-  plane(w, d, x, z, y, mat) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), typeof mat === 'string' ? lam(mat) : mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); this.g.add(m); return m; }
+  plane(w, d, x, z, y, mat) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d, Math.ceil(w / 4), Math.ceil(d / 4)), /* arazi köşelerde kaydırılıyor: bölünmezse geniş düzlem eğimde havada kalıp ayakları/arabaları örtüyordu */typeof mat === 'string' ? lam(mat) : mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); this.g.add(m); return m; }
   parking(w, d, x, z, rows = 2) { // çizgili otopark + araba yerleri
-    const c = document.createElement('canvas'); c.width = 256; c.height = 256; const k = c.getContext('2d'); k.fillStyle = '#3c3e43'; k.fillRect(0, 0, 256, 256); k.strokeStyle = '#e8e8e8'; k.lineWidth = 3;
-    const sw = 2.6, n = Math.floor(w / sw); for (let r = 0; r < rows; r++) { const y0 = r ? 256 - 256 * 5.2 / d : 0, y1 = r ? 256 : 256 * 5.2 / d; for (let i = 0; i <= n; i++) { const xx = i * sw / w * 256; k.beginPath(); k.moveTo(xx, y0); k.lineTo(xx, y1); k.stroke(); } }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.plane(w, d, x, z, 0.17, new THREE.MeshLambertMaterial({ map: t }));
+    const S = 1024, H = Math.max(64, Math.round(S * d / w)), c = document.createElement('canvas'); c.width = S; c.height = H; const k = c.getContext('2d'); k.fillStyle = '#5b5d62'; k.fillRect(0, 0, S, H); // gerçek en-boy: çizgi her yönde ~13 cm
+    for (let i = 0; i < 2600; i++) { const v = 70 + hash(i, 3) * 50 | 0; k.fillStyle = `rgba(${v},${v},${v + 3},0.5)`; k.fillRect(hash(i, 1) * S, hash(i, 2) * H, 2, 2); } // asfalt dokusu
+    for (let i = 0; i < 6; i++) { k.fillStyle = 'rgba(20,20,22,0.18)'; k.beginPath(); k.ellipse(hash(i, 7) * S, hash(i, 8) * H, 20 + hash(i, 9) * 25, 9, 0, 0, 7); k.fill(); } // yağ lekesi
+    k.strokeStyle = '#e4e4dc'; k.lineWidth = 2.5; const sw = 2.6, n = Math.floor(w / sw);
+    for (let r = 0; r < rows; r++) { const y0 = r ? H - H * 5.2 / d : 0, y1 = r ? H : H * 5.2 / d; for (let i = 0; i <= n; i++) { const xx = i * sw / w * S; k.beginPath(); k.moveTo(xx, y0); k.lineTo(xx, y1); k.stroke(); }
+      k.beginPath(); k.moveTo(0, r ? y0 : y1); k.lineTo(n * sw / w * S, r ? y0 : y1); k.stroke(); } // sıra başı çizgisi
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    // yer seviyesinde (0.17'de ayaklar gömülüyordu); polygonOffset ile zeminin üstünde titremeden çizilir
+    this.plane(w, d, x, z, 0.02, new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -12 }));
     for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) if (hash(i * 7 + r, Math.round(x + z)) < 0.35) { const lx = x - w / 2 + (i + .5) * sw, lz = z + (r ? d / 2 - 2.6 : -d / 2 + 2.6); const [wx, wz] = this.w(lx, lz); EXTRA_CARS.push([wx, wz, this.g.rotation.y + (r ? 0 : Math.PI)]); }
   }
   umbrella(x, z, color = '#fff') { this.cyl(0.05, 2.4, x, 1.2, z, '#888', 5); const m = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.6, 8), lam(color)); m.position.set(x, 2.5, z); this.g.add(m); this.box(0.8, 0.06, 0.8, x, 0.75, z, '#ddd', false); this.cyl(0.05, 0.75, x, 0.37, z, '#666', 5); }
@@ -1619,8 +1625,8 @@ function planLandmarks(real) {
         const ry = Math.atan2(LM.perla[0] - cx, LM.perla[1] - cz), st = { x: cx, z: cz, ry }, [gx, gz] = local(st, -19, 1), sp = { x: gx, z: gz, ry };
         for (const b of real) if (!b.styled && b.a < 900 && (Math.hypot(b.cx - cx, b.cz - cz) < 16 || Math.hypot(b.cx - gx, b.cz - gz) < 12)) b.styled = true;
         CLEARS.push([cx, cz, 16], [gx, gz, 12]); GEN_CLEARS.push([cx, cz, 45]); LM.gloria = [gx, gz]; P(l, { sp, st, size: [17, 15] }); break; }
-      case 'kofteci': { /* gerçekte MediaMarkt'la aynı bina: o binanın yola bakan cephesinin kuzey ucunda dükkân (eskiden yolun karşısına uydurma bina konuyordu) */
-        const b = real.find(b => b.a > 1500 && pip(x, z, b.R)); if (!b) { P(l, { totem: 1 }); break; } const e = longestEdge(b.R), [A, Bv] = e.a[1] > e.b[1] ? [e.a, e.b] : [e.b, e.a];
+      case 'kofteci': { /* gerçekte MediaMarkt'la aynı bina: girişi otoparka (kuzey/+z) bakan cephenin doğu ucunda dükkân */
+        const b = real.find(b => b.a > 1500 && pip(x, z, b.R)); if (!b) { P(l, { totem: 1 }); break; } const e = longestEdge(b.R, b.cx, b.cz + 300), [A, Bv] = e.a[0] > e.b[0] ? [e.a, e.b] : [e.b, e.a];
         const cx = A[0] + (Bv[0] - A[0]) / e.L * 10.5 + e.nx * 0.05, cz = A[1] + (Bv[1] - A[1]) / e.L * 10.5 + e.nz * 0.05; LM.kofteci = [cx, cz]; P(l, { kb: { e, cx, cz } }); break; }
       case 'mcd': case 'tuyap': case 'balik': case 'yasam': case 'sahil': case 'sahil2': case 'galeri': case 'sanayi': case 'silah': case 'kargo': case 'getir': {
         const size = { silah: [20, 16], kargo: [50, 40], getir: [26, 20], galeri: [46, 36], sanayi: [44, 34], mcd: [38, 34], gloria: [17, 15], kofteci: [40, 36], tuyap: [150, 90], balik: [60, 44], yasam: [24, 12], sahil: [60, 10], sahil2: [40, 10] }[l.m];
@@ -1748,10 +1754,17 @@ const B = {
     viewFrom(p, e, 40); p.hh = top; },
   media(p) { const R = p.b.R; const e = longestEdge(R);
     const top = styled(R, [[0, 4.5, CURTAIN, 4, 4.5], [4.5, 12, panelMat('#df0000', '#b80000'), 5, 4]], '#9e9e9e');
-    signOn(e, 'MediaMarkt', '#df0000', '#fff', 8.5, Math.min(e.L * 0.6, 32), 4.5, 0); viewFrom(p, e, 34);
-    const ent = new Model(e.mx + e.nx * 4, e.mz + e.nz * 4, e.ry); ent.box(10, 0.6, 5, 0, 4.4, -0.5, '#222', false); ent.sign('Hadi bakalım!', '#222', '#fff', 6, 0.9, 0, 3.6, 2.05);
+    signOn(e, 'MediaMarkt', '#df0000', '#fff', 8.5, Math.min(e.L * 0.6, 32), 4.5, 0);
+    let f = e; const bey = Math.hypot(p.b.cx - 2985, p.b.cz + 1380) < 60;
+    if (bey) { /* Beylikdüzü şubesi: giriş otoparka (+z) bakan cephede, doğu ucundaki Köfteci Yusuf'tan batıya */
+      const n = longestEdge(R, p.b.cx, p.b.cz + 300), [A, Bv] = n.a[0] > n.b[0] ? [n.a, n.b] : [n.b, n.a], k = Math.min(31, n.L * 0.55) / n.L;
+      f = Object.assign({}, n, { mx: A[0] + (Bv[0] - A[0]) * k, mz: A[1] + (Bv[1] - A[1]) * k }); signOn(f, 'MediaMarkt', '#df0000', '#fff', 8.5, Math.min(n.L * 0.35, 20), 3.6, 0); }
+    viewFrom(p, f, 34);
+    const ent = new Model(f.mx + f.nx * 4, f.mz + f.nz * 4, f.ry); ent.box(10, 0.6, 5, 0, 4.4, -0.5, '#222', false); ent.sign('Hadi bakalım!', '#222', '#fff', 6, 0.9, 0, 3.6, 2.05);
+    ent.box(9, 3.6, 0.15, 0, 1.8, -3.85, glassM, false); for (const x of [-4.6, 4.6]) ent.box(0.35, 4.1, 0.35, x, 2.05, 1.8, '#333', false); // cam giriş + direkler
     /* gerçek otopark: binanın E-5 tarafında, haritadaki paralel servis yolları (otopark koridorları) arasındaki iki park sırası */
-    if (Math.hypot(p.b.cx - 2985, p.b.cz + 1380) < 60) { const pk = new Model(2990.5, -1328.3, 0.1); pk.parking(54, 9, 0, 0, 2); pk.parking(54, 10, 0, 15.3, 2); CLEARS.push([2991, -1321, 30]); }
+    if (bey) { const pk = new Model(2990.5, -1328.3, 0.1); pk.parking(54, 9, 0, 0, 2); pk.parking(54, 10, 0, 15.3, 2); CLEARS.push([2991, -1321, 30]);
+      for (const x of [-28, 28]) for (const z of [0, 15.3]) pk.lamp(x, z); } // park sıralarının uçlarında aydınlatma direkleri
     p.hh = top;
   },
   kofteci(p) { const { e, cx, cz } = p.kb, m = new Model(cx, cz, e.ry); // MediaMarkt binasının cephesine yapışık dükkân
