@@ -1128,6 +1128,7 @@ async function buildWorld() {
   setLoad('Binalar…', 0.5); await sleep(0);
   const real = MAP.b.map(b => { const R = dec(b[3]); let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } return { h: b[0], m: b[1], a: b[2], R, cx: cx / R.length, cz: cz / R.length }; });
   for (let k = real.length - 1; k >= 0; k--) if (plotPolyHit(real[k].R)) real.splice(k, 1);
+  console.log('çift bina', dedupeBuildings(real));
   planLandmarks(real);
   prePOIs(real);
   const cleared = (x, z, rad = 0) => { for (const c of CLEARS) { const dx = x - c[0], dz = z - c[1], r = c[2] + rad; if (dx * dx + dz * dz < r * r) return true; } return false; };
@@ -1569,6 +1570,18 @@ function findSpot(x, z, w, d, real, maxR = 140, minHw = 2.5, avoidPlots = false)
 function footprintAt(real, x, z, minA = 300, maxD = 140) { let best = null, bd = 1e18;
   for (const b of real) { if (b.styled || b.a < minA) continue; if (pip(x, z, b.R)) return b; const d = (b.cx - x) ** 2 + (b.cz - z) ** 2; if (d < bd && d < maxD * maxD) { bd = d; best = b; } } return best; }
 
+/* haritada ~40 bina iki kaynaktan iki kez gelmiş: duvarları aynı yere düşüp titriyor. Küçük kopyanın yarısından çoğu büyüğün içindeyse atılır;
+   ikisinin de gerçek yüksekliği varsa ve küçük olan daha uzunsa (kaide üstünde kule) atılmaz, kaidenin tepesinden başlatılır */
+function dedupeBuildings(real) { const C = 60, grid = new Map();
+  real.forEach((b, k) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of b.R) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } b.k = k; b.bb = [x0, x1, z0, z1];
+    for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) { const q = i * 100000 + j; (grid.get(q) || grid.set(q, []).get(q)).push(b); } });
+  const drop = new Set();
+  for (const S of real) { if (S.m > 0) continue; const [x0, x1, z0, z1] = S.bb, st = Math.max(0.7, Math.sqrt(S.a) / 10), seen = new Set(); let done = false;
+    for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C) && !done; i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C) && !done; j++) for (const L of grid.get(i * 100000 + j)) {
+      if (L === S || seen.has(L) || drop.has(L) || L.m > 0 || L.a < S.a || (L.a === S.a && L.k > S.k)) continue; seen.add(L); const B = L.bb; if (B[1] <= x0 || x1 <= B[0] || B[3] <= z0 || z1 <= B[2]) continue;
+      let n = 0, t = 0; for (let x = x0 + st / 2; x < x1; x += st) for (let z = z0 + st / 2; z < z1; z += st) if (pip(x, z, S.R)) { t++; if (pip(x, z, L.R)) n++; }
+      if (!t || n < t * 0.5) continue; if (S.h > L.h && L.h > 6 && n >= t * 0.9) S.m = L.h; else drop.add(S); done = true; break; } }
+  for (let k = real.length - 1; k >= 0; k--) { delete real[k].bb; delete real[k].k; if (drop.has(real[k])) real.splice(k, 1); } return drop.size; }
 function planLandmarks(real) {
   for (const l of LANDMARKS) LM[l.id] = ll2xz(l.lon, l.lat);
   const P = (l, extra) => PLANS.push(Object.assign({ l, x: LM[l.id][0], z: LM[l.id][1] }, extra));
@@ -5101,7 +5114,7 @@ function buildFarmShell(p, name, g, segs, S) { const W = S.W, D = S.D, cv = S.cv
   const W2 = (u0, v0, u1, v1) => { const a = p2w(p, u0, v0), b = p2w(p, u1, v1); segs.push(addSeg(a[0], a[1], b[0], b[1])); };
   W2(-W / 2, bk, W / 2, bk); W2(-W / 2, bk, -W / 2, fr); W2(W / 2, bk, W / 2, fr); W2(-W / 2, fr, -dw / 2, fr); W2(dw / 2, fr, W / 2, fr);
   return roof; }
-function buildPlotBase(p, g) { fbx(g, PW, 0.5, PD, '#9e9e9e', 0, -0.2, 0).receiveShadow = true; for (const [w, d, x, z] of [[PW, 0.3, 0, -PD / 2], [0.3, PD, -PW / 2, 0], [0.3, PD, PW / 2, 0]]) bx(g, w, 0.25, d, '#cfd8dc', x, 0.12, z); }
+function buildPlotBase(p, g) { fbx(g, PW, 0.5, PD, '#9e9e9e', 0, -0.165, 0) /* üst yüz 0.085: çimen/park katmanlarının (≤0.06) üstünde, içerideki dükkan zemininin (0.03-0.11) altında; eskiden çimenle aynı (0.05) olup titriyordu */.receiveShadow = true; for (const [w, d, x, z] of [[PW, 0.3, 0, -PD / 2], [0.3, PD, -PW / 2, 0], [0.3, PD, PW / 2, 0]]) bx(g, w, 0.25, d, '#cfd8dc', x, 0.12, z); }
 function buildSaleSign(p, g, text, sub, col = '#2e7d32') { const s = new THREE.Group(); s.position.set(-PW / 2 + 4, 0, PD / 2 - 1.2); g.add(s);
   bx(s, 0.12, 2.4, 0.12, '#555', -1.4, 1.2, 0); bx(s, 0.12, 2.4, 0.12, '#555', 1.4, 1.2, 0);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3), new THREE.MeshBasicMaterial({ map: signTexture(text, col, '#fff') })); m.position.set(0, 2.55, 0.07); s.add(m);
