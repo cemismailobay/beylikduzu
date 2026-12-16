@@ -2288,7 +2288,7 @@ function rigBodyMat(src, o, skin, vm) { const m = src.clone(); const U = { uShir
           + uBody.w * (pec * 0.02 + dlt * 0.022 + uar * 0.01 - wst * 0.008)
           + uBody.y * (hnd * 0.03 + pec * 0.006 + nck * 0.012) - uFem * pec * 0.022 * smoothstep(0.3, 0.7, czA.x);
         transformed += N * d / RIGS + (N * 0.45 + vec3(0.0, -0.1, 0.55)) * bel * 0.17 * uBody.y / RIGS; }
-      { float sm = czA.x + czA.y * step(0.5, uSl) + czA.z * step(1.5, uSl), pm = czA.w + czB.x + czB.y * step(1.5, uLg); float lz = uSt.x > 0.5 ? 0.012 : 0.004; transformed += normal * (smoothstep(0.3, 0.7, sm) * (0.022 + lz) + smoothstep(0.3, 0.7, pm) * (1.0 - smoothstep(0.3, 0.7, sm)) * (0.02 + czB.x * 0.006) + smoothstep(0.3, 0.7, czB.z) * 0.01) / RIGS; }`);
+      { float sm = czA.x + czA.y * step(0.5, uSl) + czA.z * step(1.5, uSl), pm = czA.w + czB.x + czB.y * step(1.5, uLg); float lz = uSt.x > 0.5 ? 0.012 : 0.004; float su = czA.y * step(0.5, uSl) / max(sm, 0.001), sf = czA.z * step(1.5, uSl) / max(sm, 0.001); /* kol inceldikçe kumaş da incelir: sabit 3 cm bileği pazudan kalın gösteriyordu */ float sth = (0.022 + lz) * (1.0 - su - sf) + (0.015 + lz * 0.75) * su + (0.006 + lz * 0.4) * sf; transformed += normal * (smoothstep(0.3, 0.7, sm) * sth + smoothstep(0.3, 0.7, pm) * (1.0 - smoothstep(0.3, 0.7, sm)) * (0.02 + czB.x * 0.006) + smoothstep(0.3, 0.7, czB.z) * 0.01) / RIGS; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform vec3 uShirt, uPants, uShoe, uSkin, uInner; uniform float uSl, uLg; uniform vec4 uSt; uniform vec2 uYH; varying vec4 vA; varying vec4 vB; varying vec3 vRp; varying vec3 vRn;
       float lnA(float d, float w) { float f = fwidth(d) + 1e-5; return 1.0 - smoothstep(w, w + f, abs(d)); }
@@ -2431,7 +2431,7 @@ function rigAnim(g, amt, air, dt = 0.016) { const R = g.userData.rig; if (!R) re
 function rigPx(g, upper) { const R = g.userData.rig; if (!R) return; R.px = RIG.f; R.pxU = upper ? 1 : 0; if (!R.inL) { R.inL = true; RIG.list.push(g); } }
 /* karakter mesafe kademesi: uzakta (birkaç piksel) karakter hiç çizilmez ve canlandırılmaz, orta mesafede göz/kaş çizilmez. Gizleme kamera katmanıyla: oyunun visible mantığına dokunmaz */
 const RIG_FAR = (LOW ? 55 : 110) ** 2, RIG_EYE = 25 * 25, LOD_HIDE = 5;
-function rigLod(g, U) { const e = (g.parent || g).matrixWorld.elements /* üst nesne: iskelet donukken de güncel */, d2 = (e[12] - camera.position.x) ** 2 + (e[14] - camera.position.z) ** 2, lv = d2 > RIG_FAR ? 2 : d2 > RIG_EYE ? 1 : 0; if (U.lod === lv) return lv; U.lod = lv; U.lodFreeze = lv === 2; /* uzak karakterin kemik matrisleri hesaplanmaz */
+function rigLod(g, U) { g.updateWorldMatrix(true, false); /* iskelet donukken de konum güncel kalsın (yalnız kök, kemikler değil) */ const e = g.matrixWorld.elements, d2 = (e[12] - camera.position.x) ** 2 + (e[14] - camera.position.z) ** 2, lv = d2 > RIG_FAR ? 2 : d2 > RIG_EYE ? 1 : 0; if (U.lod === lv) return lv; U.lod = lv; U.lodFreeze = lv === 2; /* uzak karakterin kemik matrisleri hesaplanmaz */
   g.traverse(m => { if (m.isMesh) m.layers.set(lv === 2 || (lv === 1 && /^Eye/.test(m.name)) ? LOD_HIDE : 0); }); return lv; }
 function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >= 0; i--) { const g = RIG.list[i], U = g.userData, R = U.rig;
     if (!g.parent) { RIG.list.splice(i, 1); R.inL = false; continue; } if (rigLod(g, U) === 2 || !g.visible) continue;
