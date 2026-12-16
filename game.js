@@ -976,7 +976,8 @@ function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y =
   const sA = s0 + Z[0].clr, sB = s1 - Z[1].clr; if (sB - sA < 1) return;
   const hlM = E.HL ? Math.min(...E.HL) : hw, hrM = E.HR ? Math.min(...E.HR) : hw; const inHalf = end => w.ow ? [-hrM + 0.3, hlM - 0.3] : end ? [-hrM + 0.3, -0.12] : [0.12, hlM - 0.3];
   for (const end of [0, 1]) { const z = Z[end]; if (!z.nd) continue; const sg = end ? -1 : 1, base = end ? s1 : s0;
-    if (z.zeb) for (let o = -hw + 0.45; o < hw - 0.3; o += 1.0) { const p = rnAt(E, base + sg * 2.0); decQe(p.x + p.lx * (o + 0.25), p.z + p.lz * (o + 0.25), p.ux, p.uz, 1.5, 0.25, y, paint, p.e); }
+    if (z.zeb) { /* zebra asfaltın o noktadaki gerçek yarı genişliğinde (HL/HR kavşak yakınında daralır; hw ile çizilince toprağa taşıyordu) */ const S = rnFrame(E).S, sz = base + sg * 2.0; let i = 0; while (i < S.length - 2 && S[i + 1] < sz) i++; const t = Math.max(0, Math.min(1, (sz - S[i]) / (S[i + 1] - S[i] || 1))), at = H => { if (!H) return hw; const v = H[i] + (H[i + 1] - H[i]) * t; return v < hw - 0.05 ? v - 0.45 : hw; }, /* daralan kenar çapraz: 3 m boyundaki çizginin ucu taşmasın diye pay */ zl = at(E.HL), zr = at(E.HR);
+      for (let o = -zr + 0.45; o < zl - 0.3; o += 1.0) { const p = rnAt(E, sz); decQe(p.x + p.lx * (o + 0.25), p.z + p.lz * (o + 0.25), p.ux, p.uz, 1.5, 0.25, y, paint, p.e); } }
     if (z.stop) { const [o1, o2] = inHalf(end), p = rnAt(E, base + sg * z.dStop), oc = (o1 + o2) / 2;
       if (z.yieldR) for (let o = o1 + 0.3; o < o2; o += 0.9) { const x = p.x + p.lx * o, zz = p.z + p.lz * o; decPolyE([[x - p.lx * 0.3, zz - p.lz * 0.3], [x + p.lx * 0.3, zz + p.lz * 0.3], [x - p.ux * sg * 0.6, zz - p.uz * sg * 0.6]], y, paint, p.e); }
       else decQe(p.x + p.lx * oc, p.z + p.lz * oc, p.lx, p.lz, (o2 - o1) / 2, 0.22, y, paint, p.e);
