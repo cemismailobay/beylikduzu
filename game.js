@@ -3571,8 +3571,8 @@ function stepTod(dt) { const h = todHour(), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : 
   // güneş: sabah doğudan alçak, öğlen tepede, akşam batıda alçak; gece ay ışığı
   if (day > 0.03) { const t = Math.max(0, Math.min(1, (h - 5.6) / 14.8)), el = Math.max(0.07, Math.sin(Math.PI * t)) * Math.asin(SUN0.y), az = Math.atan2(SUN0.x, SUN0.z) + (h - 13) * 0.13; SUN_DIR.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); }
   else SUN_DIR.set(-0.38, 0.78, -0.5).normalize();
-  sun.color.copy(_moon).lerp(_sunDay, day).lerp(_sunDusk, dusk * 0.7); sun.intensity = (PBR ? 2.4 : 1.8) * day ** 1.4 + 0.45 * (1 - day);
-  hemi.intensity = HEMI0 * (0.32 + 0.68 * day); hemi.color.copy(_hemiNight).lerp(_hemiDay, day);
+  sun.color.copy(_moon).lerp(_sunDay, day).lerp(_sunDusk, dusk * 0.7); sun.intensity = (PBR ? 2.4 : 1.8) * day ** 1.4 + 0.7 * (1 - day); // gece ay ışığı (0.45 çok karanlıktı)
+  hemi.intensity = HEMI0 * (0.5 + 0.5 * day); hemi.color.copy(_hemiNight).lerp(_hemiDay, day);
   scene.fog.color.copy(_fogNight).lerp(_fogDay, day).lerp(_fogDusk, dusk * 0.45); scene.backgroundIntensity = 0.06 + 0.94 * day ** 1.6;
   if (PBR) { const ek = 0.2 + 0.8 * day; TOD.envT -= dt; if (Math.abs(ek - TOD.ek) > 0.04 || TOD.envT <= 0 && ek < 0.98) { TOD.ek = ek; TOD.envT = 15; setEnvI(ek); } }
   // yıldızlar
@@ -3599,7 +3599,9 @@ function stepLights() { if (!HL) { const N = 4 * (TRAF_MAX + 60), g = new THREE.
     const mk = (geo, size) => { const q = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: radTex('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); q.frustumCulled = false; q.renderOrder = 3; scene.add(q); return q; };
     const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g2.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     const pts = mk(g, 0.42), rear = mk(g2, 0.26);
-    const sp = LOW ? null : new THREE.SpotLight(0xfff4e0, 0, 60, 0.38, 0.6, 1.2); if (sp) { scene.add(sp, sp.target); } HL = { pts, rear, sp, N }; }
+    /* far halesi: aynı noktalar büyük ve soluk, lamba tek nokta gibi durmasın. Spot ışık her ayarda: Düşük/zayıf Orta'da yoktu, kısa/uzun far yolu aydınlatmıyordu */
+    const halo = mk(g, 1.9), haloR = mk(g2, 0.9); halo.material.opacity = 0.32; haloR.material.opacity = 0.35;
+    const sp = new THREE.SpotLight(0xfff4e0, 0, 60, 0.38, 0.6, 1.2); scene.add(sp, sp.target); HL = { pts, rear, halo, haloR, sp, N }; }
   const P = HL.pts.geometry.attributes.position.array, C = HL.pts.geometry.attributes.color.array, P2 = HL.rear.geometry.attributes.position.array, C2 = HL.rear.geometry.attributes.color.array, night = TOD.night; let n = 0, n2 = 0;
   const remoteHl = new Map(); for (const o of Object.values(net.others)) if (o.target.car != null && o.target.hl) remoteHl.set(o.target.car, o.target.hl);
   const add = (c, k) => { const S = CAR_SPECS[c.ty]; if (!S || n + 4 > HL.N) return; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw), y0 = (c.gy || 0), moto = S.moto;
@@ -3608,7 +3610,7 @@ function stepLights() { if (!HL) { const N = 4 * (TRAF_MAX + 60), g = new THREE.
   const kk = 0.25 + 0.5 * night;
   for (const c of cars) { const m = !c || c.vis === false ? 0 : c === me.car ? c.hl | 0 : remoteHl.get(c.id) | 0; if (m) add(c, kk * (m === 2 ? 1.3 : 1)); }
   if (night > 0.4) for (const c of traffic) if (c.vis && c.npc && !c.drvDead && !c.knocked && (c.x - me.x) ** 2 + (c.z - me.z) ** 2 < 260 * 260) add(c, kk * 0.85);
-  for (const [q, m] of [[HL.pts, n], [HL.rear, n2]]) { q.geometry.setDrawRange(0, m); q.geometry.attributes.position.needsUpdate = q.geometry.attributes.color.needsUpdate = true; q.visible = m > 0; }
+  for (const [q, m] of [[HL.pts, n], [HL.rear, n2], [HL.halo, n], [HL.haloR, n2]]) { q.geometry.setDrawRange(0, m); q.geometry.attributes.position.needsUpdate = q.geometry.attributes.color.needsUpdate = true; q.visible = m > 0; }
   const c = me.car, sp = HL.sp; if (sp) { if (c && c.hl) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), S = CAR_SPECS[c.ty]; sp.position.set(c.x + fx * S.f, (c.gy || 0) + S.hood, c.z + fz * S.f); const hi = c.hl === 2, ah = hi ? 70 : 24; sp.target.position.set(c.x + fx * (S.f + ah), (c.gy || 0) + (hi ? -0.4 : -1.9), c.z + fz * (S.f + ah));
       sp.distance = hi ? 150 : 58; sp.angle = hi ? 0.44 : 0.36; sp.penumbra = hi ? 0.45 : 0.65; sp.intensity = (hi ? 50 + 300 * night : 25 + 160 * night) * (S.moto ? 1 : (((c.pm || 0) >> 8 & 1) ? 0 : 0.5) + (((c.pm || 0) >> 9 & 1) ? 0 : 0.5)); } else sp.intensity = 0; } }
 // lastik cızlaması: döngüde çalan filtreli gürültü, sesi kaymaya göre
