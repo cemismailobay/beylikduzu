@@ -177,7 +177,7 @@ const scene = new THREE.Scene(); scene.userData.world = 1;
 /* sahnede ~13 bin nesne var, çoğu gizli (uzak dükkan/arsa grupları, gizli karakter iskeletleri); three.js gizlileri de her karede hesaplıyordu.
    Yalnız ana sahne güncellemesinde gizli alt ağaç atlanır, görünür olunca ilk karede yeniden hesaplanır. Elle çağrılan updateMatrixWorld(true) etkilenmez. */
 let _hidSkip = false; const _umw = THREE.Object3D.prototype.updateMatrixWorld;
-THREE.Object3D.prototype.updateMatrixWorld = function (force) { if (_hidSkip && !this.visible) { this.matrixWorldNeedsUpdate = true; return; } _umw.call(this, force); };
+THREE.Object3D.prototype.updateMatrixWorld = function (force) { if (_hidSkip && (!this.visible || this.userData.lodFreeze)) { this.matrixWorldNeedsUpdate = true; return; } _umw.call(this, force); };
 scene.updateMatrixWorld = function (force) { _hidSkip = true; try { _umw.call(this, force); } finally { _hidSkip = false; } };
 const SKY = 0xc9dff0; scene.fog = new THREE.Fog(SKY, VIEW * 0.3, VIEW * 1.02);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, VIEW + 400);
@@ -2431,7 +2431,7 @@ function rigAnim(g, amt, air, dt = 0.016) { const R = g.userData.rig; if (!R) re
 function rigPx(g, upper) { const R = g.userData.rig; if (!R) return; R.px = RIG.f; R.pxU = upper ? 1 : 0; if (!R.inL) { R.inL = true; RIG.list.push(g); } }
 /* karakter mesafe kademesi: uzakta (birkaç piksel) karakter hiç çizilmez ve canlandırılmaz, orta mesafede göz/kaş çizilmez. Gizleme kamera katmanıyla: oyunun visible mantığına dokunmaz */
 const RIG_FAR = (LOW ? 55 : 110) ** 2, RIG_EYE = 25 * 25, LOD_HIDE = 5;
-function rigLod(g, U) { const e = g.matrixWorld.elements, d2 = (e[12] - camera.position.x) ** 2 + (e[14] - camera.position.z) ** 2, lv = d2 > RIG_FAR ? 2 : d2 > RIG_EYE ? 1 : 0; if (U.lod === lv) return lv; U.lod = lv;
+function rigLod(g, U) { const e = (g.parent || g).matrixWorld.elements /* üst nesne: iskelet donukken de güncel */, d2 = (e[12] - camera.position.x) ** 2 + (e[14] - camera.position.z) ** 2, lv = d2 > RIG_FAR ? 2 : d2 > RIG_EYE ? 1 : 0; if (U.lod === lv) return lv; U.lod = lv; U.lodFreeze = lv === 2; /* uzak karakterin kemik matrisleri hesaplanmaz */
   g.traverse(m => { if (m.isMesh) m.layers.set(lv === 2 || (lv === 1 && /^Eye/.test(m.name)) ? LOD_HIDE : 0); }); return lv; }
 function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >= 0; i--) { const g = RIG.list[i], U = g.userData, R = U.rig;
     if (!g.parent) { RIG.list.splice(i, 1); R.inL = false; continue; } if (rigLod(g, U) === 2 || !g.visible) continue;
@@ -3905,7 +3905,7 @@ function drawMinimap() {
   drawPlotMarks(mm, x => (x - me.x) * MS, z => (z - me.z) * MS, 1 / zoom, false); jobMinimap(mm, x => (x - me.x) * MS, z => (z - me.z) * MS, 1 / zoom, false);
   mm.restore();
   mm.fillStyle = '#ffb636'; mm.beginPath(); mm.moveTo(S / 2, S / 2 - 8); mm.lineTo(S / 2 - 6, S / 2 + 6); mm.lineTo(S / 2 + 6, S / 2 + 6); mm.fill();
-  mm.fillStyle = '#fff'; mm.font = 'bold 12px system-ui'; mm.textAlign = 'center'; mm.fillText('K', S / 2 + Math.sin(me.yaw) * -(S / 2 - 13), S / 2 - Math.cos(me.yaw) * (S / 2 - 13) + 4);
+  mm.fillStyle = '#fff'; if (mm.font !== 'bold 12px system-ui') mm.font = 'bold 12px system-ui'; /* font atamak sayfa stilini yeniden hesaplatıyordu (~2 ms) */ mm.textAlign = 'center'; mm.fillText('K', S / 2 + Math.sin(me.yaw) * -(S / 2 - 13), S / 2 - Math.cos(me.yaw) * (S / 2 - 13) + 4);
 }
 function toggleMap() {
   const bm = $('bigmap'); const show = bm.classList.contains('hidden'); bm.classList.toggle('hidden', !show);
