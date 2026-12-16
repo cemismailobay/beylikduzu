@@ -561,10 +561,14 @@ function finishChunks() {
     c.w = c.w1 = c.w2 = c.f = c.d = c.wa = null; c.group = g; scene.add(g);
   }
 }
+/* ilk kez görünen parça o karede GPU'ya yüklenir: ışınlanınca ~15 parça aynı karede yükleniyor, telefonda bellek taşıp sayfa yenileniyordu. Yeniler en yakından başlayıp karede birkaç tane açılır. */
+const chunkQ = [];
 function updateChunks(px, pz) {
-  const lim = (VIEW + CHUNK * 0.75) ** 2;
-  for (const c of chunks.values()) { const dx = c.cx - px, dz = c.cz - pz; c.group.visible = dx * dx + dz * dz < lim; }
+  const lim = (VIEW + CHUNK * 0.75) ** 2; chunkQ.length = 0;
+  for (const c of chunks.values()) { const dx = c.cx - px, dz = c.cz - pz, d2 = dx * dx + dz * dz, on = d2 < lim; if (on && !c.seen) chunkQ.push([d2, c]); else c.group.visible = on; }
+  chunkQ.sort((a, b) => a[0] - b[0]);
 }
+function stepChunks() { for (let k = 0; k < (IS_TOUCH ? 1 : 3) && chunkQ.length; k++) { const c = chunkQ.shift()[1]; c.group.visible = c.seen = true; } }
 
 // ---------- dünya inşası ----------
 const AREA_COL = {
@@ -5583,7 +5587,7 @@ function loop(now) { if (window.__top) return;
   if (SCR && (!me.car || paused || me.dead)) screech(0);
   mesh.position.set(me.x, me.y, me.z); mesh.userData.vy = me.vy; animChar(mesh, me.phase, me.car || me.ride ? 0 : walkAmt(me.moving ? me.spS || me.moving : 0), dt, me.y > floorY() + 0.08); if (me.dead) fallPose(mesh, true); if (STEAL?.pose) workPose(mesh, STEAL.t, 1.6); if (NEED.eatT > 0 && !me.car) eatPose(mesh, performance.now() / 1000);
   updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPushed(dt); stepCarFx(dt); stepDebris(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); stepRoadSigns(dt); if (INT) intCam(); if (PHOTO.on) photoCam(dt); if (BLOOM) BLOOM.enabled = !INT && !!GFX.bloom; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); stepProg(dt); stepKeeper(dt); stepSound(dt); if (DOORS.length) stepDoors(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
-  stepDetailJob(); visT -= dt; if (visT <= 0) { visT = 0.5; updateChunks(me.x, me.z); updateDetail(me.x, me.z); updateTreeVis(me.x, me.z); updateLampVis(me.x, me.z); updateSignVis(me.x, me.z); updateGroundVis(me.x, me.z); updateCarVis(me.x, me.z); updatePeds(me.x, me.z); updateLandmarkVis(me.x, me.z); updateSigns(me.x, me.z); updateBizVis(me.x, me.z); for (const s of labels) { const d2 = (s.position.x - me.x) ** 2 + (s.position.z - me.z) ** 2; s.visible = d2 < 320 * 320 && d2 > 45 * 45; }
+  stepChunks(); stepDetailJob(); visT -= dt; if (visT <= 0) { visT = 0.5; updateChunks(me.x, me.z); updateDetail(me.x, me.z); updateTreeVis(me.x, me.z); updateLampVis(me.x, me.z); updateSignVis(me.x, me.z); updateGroundVis(me.x, me.z); updateCarVis(me.x, me.z); updatePeds(me.x, me.z); updateLandmarkVis(me.x, me.z); updateSigns(me.x, me.z); updateBizVis(me.x, me.z); for (const s of labels) { const d2 = (s.position.x - me.x) ** 2 + (s.position.z - me.z) ** 2; s.visible = d2 < 320 * 320 && d2 > 45 * 45; }
     const a = areaName(); if (a && a !== lastArea) { lastArea = a; $('area').textContent = a; $('area').style.opacity = 1; areaT = 3; } }
   areaT -= dt; if (areaT < 0) $('area').style.opacity = 0;
   netT -= dt; if (netT <= 0) { netT = 0.08; net.tick(); }
