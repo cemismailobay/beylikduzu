@@ -1549,12 +1549,12 @@ class Model {
     for (let i = 0; i < 2600; i++) { const v = 70 + hash(i, 3) * 50 | 0; k.fillStyle = `rgba(${v},${v},${v + 3},0.5)`; k.fillRect(hash(i, 1) * S, hash(i, 2) * H, 2, 2); } // asfalt dokusu
     for (let i = 0; i < 6; i++) { k.fillStyle = 'rgba(20,20,22,0.18)'; k.beginPath(); k.ellipse(hash(i, 7) * S, hash(i, 8) * H, 20 + hash(i, 9) * 25, 9, 0, 0, 7); k.fill(); } // yağ lekesi
     k.strokeStyle = '#e4e4dc'; k.lineWidth = 3.5; const sw = 2.6, n = Math.floor(w / sw);
-    for (let r = 0; r < rows; r++) { const rd = Math.min(5.2, d / 2), y0 = r ? H - H * rd / d : 0, y1 = r ? H : H * rd / d; /* sıralar ortada buluşur, üst üste binmez */ for (let i = 0; i <= n; i++) { const xx = i * sw / w * S; k.beginPath(); k.moveTo(xx, y0); k.lineTo(xx, y1); k.stroke(); }
+    for (let r = 0; r < rows; r++) { const rd = rows === 1 ? d : Math.min(5.2, d / 2), y0 = r ? H - H * rd / d : 0, y1 = r ? H : H * rd / d; /* sıralar ortada buluşur, üst üste binmez */ for (let i = 0; i <= n; i++) { const xx = i * sw / w * S; k.beginPath(); k.moveTo(xx, y0); k.lineTo(xx, y1); k.stroke(); }
       k.beginPath(); k.moveTo(0, r ? y0 : y1); k.lineTo(n * sw / w * S, r ? y0 : y1); k.stroke(); } // sıra başı çizgisi
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    // yer seviyesinde (0.17'de ayaklar gömülüyordu); polygonOffset ile zeminin üstünde titremeden çizilir
-    this.plane(w, d, x, z, 0.02, new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -12 }));
-    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) if (hash(i * 7 + r, Math.round(x + z)) < 0.35) { const lx = x - w / 2 + (i + .5) * sw, ci = Math.min(2.6, d / 4), lz = z + (r ? d / 2 - ci : -d / 2 + ci); const [wx, wz] = this.w(lx, lz); EXTRA_CARS.push([wx, wz, this.g.rotation.y + (r ? 0 : Math.PI)]); }
+    /* arazi katmanlarının (≤0.05) üstünde, servis yolunun (0.12) altında: güçlü polygonOffset otoparkı yolun önüne geçirip yamalı titretiyordu */
+    this.plane(w, d, x, z, 0.07, new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) if (hash(i * 7 + r, Math.round(x + z)) < 0.35) { const lx = x - w / 2 + (i + .5) * sw, ci = rows === 1 ? d / 2 : Math.min(2.6, d / 4), lz = z + (r ? d / 2 - ci : -d / 2 + ci); const [wx, wz] = this.w(lx, lz); EXTRA_CARS.push([wx, wz, this.g.rotation.y + (r ? 0 : Math.PI)]); }
   }
   umbrella(x, z, color = '#fff') { this.cyl(0.05, 2.4, x, 1.2, z, '#888', 5); const m = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.6, 8), lam(color)); m.position.set(x, 2.5, z); this.g.add(m); this.box(0.8, 0.06, 0.8, x, 0.75, z, '#ddd', false); this.cyl(0.05, 0.75, x, 0.37, z, '#666', 5); }
   bench(x, z, ry = 0) { { const [a, b] = this.w(x, z), c = Math.cos(this.g.rotation.y + ry), sn = Math.sin(this.g.rotation.y + ry); addSeg(a - c * 0.9, b + sn * 0.9, a + c * 0.9, b - sn * 0.9); } this.box(1.8, 0.1, 0.5, x, 0.45, z, '#8d6e4e', false, ry); this.box(1.8, 0.5, 0.08, x - Math.sin(ry) * 0.22, 0.75, z - Math.cos(ry) * 0.22, '#8d6e4e', false, ry); }
@@ -1763,8 +1763,8 @@ const B = {
     const ent = new Model(f.mx + f.nx * 4, f.mz + f.nz * 4, f.ry); ent.box(10, 0.6, 5, 0, 4.4, -0.5, '#222', false); ent.sign('Hadi bakalım!', '#222', '#fff', 6, 0.9, 0, 3.6, 2.05);
     ent.box(9, 3.6, 0.15, 0, 1.8, -3.85, glassM, false); for (const x of [-4.6, 4.6]) ent.box(0.35, 4.1, 0.35, x, 2.05, 1.8, '#333', false); // cam giriş + direkler
     /* gerçek otopark: binanın E-5 tarafında, haritadaki paralel servis yolları (otopark koridorları) arasındaki iki park sırası */
-    if (bey) { const pk = new Model(2990.5, -1328.3, 0.1); pk.parking(54, 9, 0, 0, 2); pk.parking(54, 10, 0, 15.3, 2); CLEARS.push([2991, -1321, 30]);
-      for (const x of [-28, 28]) for (const z of [0, 15.3]) pk.lamp(x, z); } // park sıralarının uçlarında aydınlatma direkleri
+    if (bey) { const pk = new Model(2990.5, -1328.3, 0.1); /* sıralar servis yollarının (koridor) arasındaki boşluğa sığdırıldı: yolla üst üste binen otopark zemini titreşip yamalı görünüyordu */ pk.parking(48, 4.25, 0, 0.625, 1); pk.parking(42, 5.25, 1, 15.125, 1); CLEARS.push([2991, -1321, 30]);
+      for (const [x, z] of [[-23.7, 0.6], [23.7, 0.6], [-19.7, 15.1], [21.7, 15.1]]) pk.lamp(x, z); } // park sıralarının uçlarında aydınlatma direkleri
     p.hh = top;
   },
   kofteci(p) { const { e, cx, cz } = p.kb, m = new Model(cx, cz, e.ry); // MediaMarkt binasının cephesine yapışık dükkân
