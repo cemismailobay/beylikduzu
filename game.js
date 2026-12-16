@@ -557,7 +557,7 @@ function finishChunks() {
     if (c.d.p.length) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(c.d.p.arr(), 3)); geo.setAttribute('normal', c.d.n.attr(3));
-      geo.setAttribute('color', c.d.c.attr(3)); geo.setAttribute('surf', c.d.s.attr(1)); geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, matDecal); ms.receiveShadow = SHADOWS; ms.renderOrder = 1; g.add(ms);
+      geo.setAttribute('color', c.d.c.attr(3)); geo.setAttribute('surf', c.d.s.attr(1)); geo.translate(0, 0.003, 0); /* 3 mm yukarı: harita merkezden ~3 km uzakta float hatası (~0.5 mm) yakında polygonOffset'i (~0.2 mm) yeniyor, çizgiler üçgen üçgen yırtılıyordu */ geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, matDecal); ms.receiveShadow = SHADOWS; ms.renderOrder = 1; g.add(ms);
     }
     if (c.wa.p.length) {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(c.wa.p.arr(), 3));
@@ -5911,13 +5911,13 @@ const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').
 const ZS = { hits: [], k: 0, mk: null };
 function zScan(cx = me.x, cz = me.z, R = 250, show = true) {
   const t0 = performance.now(), cells = new Map(), x0 = cx - R, z0 = cz - R, N = 2 * R, v = new THREE.Vector3(), wx = [0, 0, 0], wy = [0, 0, 0], wz = [0, 0, 0], wd = [0, 0, 0], co = [0, 0, 0];
-  let mid = 0, tris = 0, skipped = 0; scene.updateMatrixWorld(); ZS.ms = []; ZS.cells = cells; ZS.o = [x0, z0]; // incelemek için (__game.ZS)
+  let mid = 0, tris = 0, skipped = 0; const DEC = []; scene.updateMatrixWorld(); ZS.ms = []; ZS.cells = cells; ZS.o = [x0, z0]; // incelemek için (__game.ZS)
   scene.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || Array.isArray(o.material)) return; for (let q = o.parent; q && q !== scene; q = q.parent) if (!q.visible && !q.userData.chunk) return; /* gizli gruptaki (iç mekân, hazır model) şeyler sayılmaz */ const m = o.material, df = m.defines || {};
-    if ('NOTERR' in df || 'TERR_SEA' in df || m.transparent || m === matDecal) return; /* deniz araziyle kaymaz, kıyı ayrı konu */ const G = o.geometry, P = G.attributes.position; if (!P) return; if (!P.array) { skipped++; return; }
+    if ('NOTERR' in df || 'TERR_SEA' in df || m.transparent) return; /* deniz araziyle kaymaz, kıyı ayrı konu */ const G = o.geometry, P = G.attributes.position; if (!P) return; if (!P.array) { skipped++; return; }
     if (!G.boundingSphere) G.computeBoundingSphere(); v.copy(G.boundingSphere.center).applyMatrix4(o.matrixWorld); const br = G.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis();
     if (Math.abs(v.x - cx) > R + br || Math.abs(v.z - cz) > R + br || v.y - br > 0.6) return;
-    const id = ++mid; ZS.ms[id] = o; const E = o.matrixWorld.elements, TB = 'TERR_BASE' in df && G.attributes.tb?.array ? G.attributes.tb : null, C = G.attributes.color?.array ? G.attributes.color : null, I = G.index?.array, n = I ? I.length : P.count, DT = G.attributes.dtag?.array, cs = C && !(C.array instanceof Float32Array) ? 1 / 127.5 : 1, mc = m.color ? m.color.r * 7 + m.color.g * 3 + m.color.b : 0; // renk: Uint8 (0..2 aralığı) ya da Float32
+    const id = ++mid; ZS.ms[id] = o; DEC[id] = m === matDecal; /* çizgi katmanı: yalnız altındaki asfaltın üstüne çıkıp çıkmadığına bakılır (yırtık) */ const E = o.matrixWorld.elements, TB = 'TERR_BASE' in df && G.attributes.tb?.array ? G.attributes.tb : null, C = G.attributes.color?.array ? G.attributes.color : null, I = G.index?.array, n = I ? I.length : P.count, DT = G.attributes.dtag?.array, cs = C && !(C.array instanceof Float32Array) ? 1 / 127.5 : 1, mc = m.color ? m.color.r * 7 + m.color.g * 3 + m.color.b : 0; // renk: Uint8 (0..2 aralığı) ya da Float32
     for (let t = 0; t + 2 < n; t += 3) {
       for (let k = 0; k < 3; k++) { const i = I ? I[t + k] : t + k, x = P.getX(i), y = P.getY(i), z = P.getZ(i);
         wx[k] = E[0] * x + E[4] * y + E[8] * z + E[12]; wy[k] = E[1] * x + E[5] * y + E[9] * z + E[13]; wz[k] = E[2] * x + E[6] * y + E[10] * z + E[14];
@@ -5930,20 +5930,23 @@ function zScan(cx = me.x, cz = me.z, R = 250, show = true) {
         const u = (dx * qz - dz * qx) / det, w = (bx * dz - bz * dx) / det; if (u < 0 || w < 0 || u + w > 1) continue;
         const key = gx * 100000 + gz; let L = cells.get(key); if (!L) cells.set(key, L = []);
         L.push(wd[0] + u * (wd[1] - wd[0]) + w * (wd[2] - wd[0]), wy[0] + u * (wy[1] - wy[0]) + w * (wy[2] - wy[0]), co[0] + u * (co[1] - co[0]) + w * (co[2] - co[0]), id * 65536 + (DT ? DT[I ? I[t] : t] : 65535)); } } }); // id·65536 + kaynak etiketi
-  const B = new Map(); let pts = 0;
-  for (const [key, L] of cells) { if (L.length < 8) continue; let worst = null;
+  const B = new Map(); let pts = 0, tears = 0;
+  for (const [key, L] of cells) { if (L.length < 8) continue; let worst = null, tear = 0;
     for (let a = 0; a < L.length; a += 4) for (let b = a + 4; b < L.length; b += 4) { const dn = L[b + 1] - L[a + 1], dd = L[b] - L[a]; let bad;
+      const da = DEC[L[a + 3] / 65536 | 0], db = DEC[L[b + 3] / 65536 | 0];
+      if (da || db) { if (da === db) continue; const d = da ? a : b, f = da ? b : a; /* çizginin altındaki (ya da aynı yükseklikteki) zemin görünüşte çizginin üstüne çıkıyorsa çizgi yırtılır */
+        if (L[f + 1] > L[d + 1] + 0.004 || L[f] - L[d] < 0.003) continue; bad = 2 + L[f] - L[d]; tear = 1; if (!worst || bad > worst) worst = bad; continue; }
       if (Math.abs(L[a + 2] - L[b + 2]) < 0.15) continue; // aynı renk: titrese de görünmez
       if (Math.abs(dn) < 0.004) bad = 1; // aynı yükseklikte iki farklı renkli yüzey
       else bad = Math.sign(dn) * dd < 0.01 ? 1 + Math.abs(dn) - Math.sign(dn) * dd : 0; // üstteki katman görünüşte alttakine değiyor / altına geçiyor
       if (bad && (!worst || bad > worst)) worst = bad; }
-    if (!worst) continue; pts++; const gx = Math.floor(key / 100000), gz = key % 100000, x = x0 + gx, z = z0 + gz, bk = Math.floor(x / 8) * 1e5 + Math.floor(z / 8), h = B.get(bk);
+    if (!worst) continue; pts++; tears += tear; const gx = Math.floor(key / 100000), gz = key % 100000, x = x0 + gx, z = z0 + gz, bk = Math.floor(x / 8) * 1e5 + Math.floor(z / 8), h = B.get(bk);
     if (!h || worst > h[2]) B.set(bk, [x, z, worst]); }
   ZS.hits = [...B.values()].sort((a, b) => Math.hypot(a[0] - cx, a[1] - cz) - Math.hypot(b[0] - cx, b[1] - cz)); ZS.k = 0;
   if (show) { if (ZS.mk) { scene.remove(ZS.mk); ZS.mk.dispose(); } const n = ZS.hits.length;
     if (n) { const mk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.25, 4, 0.25), new THREE.MeshBasicMaterial({ color: 0xff1744 }), n), M = new THREE.Matrix4(); ZS.hits.forEach(([x, z], i) => mk.setMatrixAt(i, M.makeTranslation(x, 2, z))); mk.frustumCulled = false; scene.add(mk); ZS.mk = mk; }
-    toast(`🔍 ${tris} yüzey · ${pts} m² çakışma · ${n} yer (${Math.round(performance.now() - t0)} ms) · F9: sıradakine git`, 5000); }
-  return { tris, pts, spots: ZS.hits.length, skipped, ms: Math.round(performance.now() - t0) };
+    toast(`🔍 ${tris} yüzey · ${pts} m² çakışma (${tears} m² çizgi yırtığı) · ${n} yer (${Math.round(performance.now() - t0)} ms) · F9: sıradakine git`, 5000); }
+  return { tris, pts, tears, spots: ZS.hits.length, skipped, ms: Math.round(performance.now() - t0) };
 }
 function zNext() { if (!ZS.hits.length) return toast('Önce F8 ile tara'); if (me.car) return toast('Arabadan in'); const [x, z] = ZS.hits[ZS.k++ % ZS.hits.length];
   me.x = x; me.z = z + 7; me.yaw = 0; me.pitch = -0.35; toast(`Çakışma ${(ZS.k - 1) % ZS.hits.length + 1}/${ZS.hits.length} · (${x | 0}, ${z | 0})`); }
