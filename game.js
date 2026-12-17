@@ -1642,11 +1642,11 @@ function mergeModel(m) { const L = [], keep = []; for (const c of m.g.children) 
 const INV_TX = {}; /* CC0 (ambientCG): havuz fayansı Tiles134A, kapı kaplaması GlazedTerracotta001; 512 px */
 const invTex = (f, rx, ry) => { const t = (INV_TX[f] || (INV_TX[f] = new THREE.TextureLoader().load(ASSET('tex/' + f)))).clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const INV_SIGNS = [];
-const invSign = (x, z, y, ry, text, w, h, bg) => INV_SIGNS.push({ x, z, y, ry, text, w, h, bg });
-function invSignsFlush() { if (!INV_SIGNS.length) return; const T = [...new Set(INV_SIGNS.map(s => s.text + '|' + s.bg))], CW = 512, CH = 96, cols = 2, rows = Math.ceil(T.length / cols), c = document.createElement('canvas'); c.width = CW * cols; c.height = CH * rows; const k = c.getContext('2d');
-  T.forEach((t, i) => { const [txt, bg] = t.split('|'), x = (i % cols) * CW, y = Math.floor(i / cols) * CH; k.fillStyle = bg; k.fillRect(x, y, CW, CH); k.fillStyle = '#fff'; k.textAlign = 'center'; k.textBaseline = 'middle'; let f = 64; k.font = `bold ${f}px sans-serif`; while (k.measureText(txt).width > CW * 0.9 && f > 20) k.font = `bold ${f -= 4}px sans-serif`; k.fillText(txt, x + CW / 2, y + CH / 2 + 2); });
+const invSign = (x, z, y, ry, text, w, h, bg, fg = '#fff') => INV_SIGNS.push({ x, z, y, ry, text, w, h, bg, fg });
+function invSignsFlush() { if (!INV_SIGNS.length) return; const T = [...new Set(INV_SIGNS.map(s => s.text + '|' + s.bg + '|' + s.fg))], CW = 512, CH = 96, cols = 2, rows = Math.ceil(T.length / cols), c = document.createElement('canvas'); c.width = CW * cols; c.height = CH * rows; const k = c.getContext('2d');
+  T.forEach((t, i) => { const [txt, bg, fg] = t.split('|'), x = (i % cols) * CW, y = Math.floor(i / cols) * CH; k.fillStyle = bg; k.fillRect(x, y, CW, CH); k.fillStyle = fg; k.textAlign = 'center'; k.textBaseline = 'middle'; let f = 64; k.font = `bold ${f}px sans-serif`; while (k.measureText(txt).width > CW * 0.9 && f > 20) k.font = `bold ${f -= 4}px sans-serif`; k.fillText(txt, x + CW / 2, y + CH / 2 + 2); });
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const P = [], U = [], N = [], back = [];
-  for (const s of INV_SIGNS) { const i = T.indexOf(s.text + '|' + s.bg), u0 = (i % cols) / cols, u1 = u0 + 1 / cols, v1 = 1 - Math.floor(i / cols) / rows, v0 = v1 - 1 / rows, g = new THREE.PlaneGeometry(s.w, s.h).toNonIndexed(); const fx = Math.sin(s.ry), fz = Math.cos(s.ry);
+  for (const s of INV_SIGNS) { const i = T.indexOf(s.text + '|' + s.bg + '|' + s.fg), u0 = (i % cols) / cols, u1 = u0 + 1 / cols, v1 = 1 - Math.floor(i / cols) / rows, v0 = v1 - 1 / rows, g = new THREE.PlaneGeometry(s.w, s.h).toNonIndexed(); const fx = Math.sin(s.ry), fz = Math.cos(s.ry);
     const uv = g.attributes.uv.array; for (let q = 0; q < uv.length; q += 2) { uv[q] = u0 + uv[q] * (u1 - u0); uv[q + 1] = v0 + uv[q + 1] * (v1 - v0); } g.applyMatrix4(M4(s.x + fx * 0.13, s.y, s.z + fz * 0.13, s.ry));
     P.push(...g.attributes.position.array); U.push(...g.attributes.uv.array); N.push(...g.attributes.normal.array); back.push([new THREE.BoxGeometry(s.w + 0.16, s.h + 0.16, 0.2), s.bg, M4(s.x, s.y, s.z, s.ry)]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.computeBoundingSphere();
@@ -1826,6 +1826,85 @@ function innoviaBuild(p) { const T = p.towers;
   invSignsFlush(); p.hh = top || 30; p.gates = G;
 }
 
+/* ---------- Perlavista kavşağı: Opet + Gloria Jean's, McDonald's (Keleş Plaza), Perlavista köşe girişi ----------
+   Yerleşim uydudan, cephe/renkler Google Sokak Görünümü'nden (2026-12; görüntü kopyalanmadı, yalnız referans). Ayak izleri haritanın kendisi. */
+/* çokgen → uzun kenara hizalı kutu: merkez, açı (yerel +z uzun kenar), yarı boy L / yarı en W */
+function obbR(R) { const e = longestEdge(R), ux = (e.b[0] - e.a[0]) / e.L, uz = (e.b[1] - e.a[1]) / e.L; let z0 = 1e9, z1 = -1e9, x0 = 1e9, x1 = -1e9;
+  for (const [x, z] of R) { const lz = x * ux + z * uz, lx = x * uz - z * ux; z0 = Math.min(z0, lz); z1 = Math.max(z1, lz); x0 = Math.min(x0, lx); x1 = Math.max(x1, lx); }
+  const lzc = (z0 + z1) / 2, lxc = (x0 + x1) / 2; return { cx: lxc * uz + lzc * ux, cz: -lxc * ux + lzc * uz, ry: Math.atan2(ux, uz), L: (z1 - z0) / 2, W: (x1 - x0) / 2 }; }
+/* belli bir yöne en çok bakan kenar (dışa normal) */
+function edgeToward(R, tx, tz) { if (sarea(R) > 0) R = R.slice().reverse(); let best = null;
+  for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 4) continue; const nx = -dz / L, nz = dx / L, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, d = Math.hypot(tx - mx, tz - mz), s = ((tx - mx) * nx + (tz - mz) * nz) / d * Math.min(1, L / 12) - d / 400;
+    if (!best || s > best.s) best = { s, a, b, L, mx, mz, nx, nz, ry: Math.atan2(nx, nz) }; } return best; }
+/* Opet istasyonu + Gloria Jean's: kanopi (mavi, sarı şerit, beyaz alt), pompa adaları, yol kenarında fiyat totemi, Opet sarı-mavi bordürleri; güneyde koyu antrasit tek katlı Gloria (cam cephe, yol tarafında korkuluklu teras); arada kapalı geçit */
+function opetGloria(p) { const OB = '#1565c0', OY = '#ffb300';
+  const c = obbR(p.can.R), m = new Model(c.cx, c.cz, c.ry), W = c.W, L = c.L;
+  m.box(2 * W, 0.9, 2 * L, 0, 5.75, 0, OB, false); m.box(2 * W + 0.05, 0.2, 2 * L + 0.05, 0, 5.42, 0, OY, false); m.box(2 * W - 0.3, 0.08, 2 * L - 0.3, 0, 5.27, 0, '#f3f5f7', false);
+  for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) m.box(0.55, 5.3, 0.55, sx * (W - 3), 2.65, sz * (L - 3), '#eceff1');
+  for (const sz of [-1, 0, 1]) { const z = sz * (L - 3) * 0.66; m.box(6, 0.25, 1.4, 0, 0.13, z, '#bdbdbd'); for (const sx of [-1.6, 1.6]) { m.box(0.9, 1.6, 0.7, sx, 1.05, z, OB); m.box(0.95, 0.16, 0.75, sx, 1.93, z, OY, false); m.box(0.5, 0.35, 0.72, sx, 1.45, z, '#263238', false); } }
+  { const [fx, fz] = m.w(0, 0), name = 'Opet'; PLACES.push({ x: fx, z: fz, r: Math.max(9, W), car: true, get t() { return me.car ? '⛽ ' + name + ' · yakıt al' : ECO.can ? '' : '⛽ Bidonla 10 L benzin al · ' + fmtTL(10 * FUEL_TL); }, use: () => { if (me.car) openFuel(name); else if (spend(10 * FUEL_TL)) { ECO.can = 1; toast('⛽ Bidon dolu · bir arabaya binince depoya boşaltılır', 2800); } } }); FUELS.push({ x: fx, z: fz, name }); }
+  /* yola bakan kanopi kenarı: totem ve bordür oraya */
+  /* istasyon doğuya, Yavuz Sultan Selim'e (Perlavista tarafına) bakar: totem, bordür ve Gloria cephesi o yönde (sokak görünümü) */
+  const [tgx, tgz] = LM.perla || [c.cx + 60, c.cz], ddx = tgx - c.cx, ddz = tgz - c.cz, llx = ddx * Math.cos(c.ry) - ddz * Math.sin(c.ry), llz = ddx * Math.sin(c.ry) + ddz * Math.cos(c.ry), sideX = Math.abs(llx) > Math.abs(llz), sg = Math.sign(sideX ? llx : llz) || 1;
+  const sidePt = (off, along) => sideX ? [sg * off, along] : [along, sg * off];
+  for (const s of [-1, 1]) { const [x, z] = m.w(0, s * (L + 0.06)); invSign(x, z, 5.75, c.ry + (s > 0 ? 0 : Math.PI), 'opet', Math.min(2 * W * 0.4, 9), 0.75, OB, '#ff9800'); } /* kanopi yazısı: mavi üstüne turuncu */
+  { const [tx, tz] = sidePt((sideX ? W : L) + 2.6, -(sideX ? L : W) * 0.35), try_ = c.ry + (sideX ? 0 : Math.PI / 2); /* totem yüzü yolun akışına dik: iki yönden okunur */
+    const tm = new Model(...m.w(tx, tz), try_); tm.box(1.5, 9, 0.7, 0, 4.5, 0, OB); tm.box(1.55, 0.35, 0.75, 0, 0.18, 0, OY, false); for (let i = 0; i < 3; i++) tm.box(1.2, 0.75, 0.74, 0, 5.2 - i * 1.0, 0, '#1b2229', false); mergeModel(tm);
+    const [x, z] = tm.w(0, 0.37); invSign(x, z, 7.9, try_, 'OPET', 1.3, 0.8, OY, OB); const [x2, z2] = tm.w(0, -0.37); invSign(x2, z2, 7.9, try_ + Math.PI, 'OPET', 1.3, 0.8, OY, OB); }
+  /* sarı-mavi bordür + yeşil şerit (yol tarafı, giriş-çıkış ağızları açık) */
+  { const along = sideX ? L : W; for (let q = -along * 0.55, k = 0; q < along * 0.55; q += 1.2, k++) { const [bx, bz] = sidePt((sideX ? W : L) + 4.2, q); m.box(sideX ? 0.3 : 1.18, 0.2, sideX ? 1.18 : 0.3, bx, 0.1, bz, k % 2 ? OB : OY, false); } }
+  /* zemin: istasyon betonu (kanopi + Gloria + geçit) */
+  const all = p.can.R.concat(p.gl.R, p.strip ? p.strip.R : []), A = obbR(all), mA = new Model(A.cx, A.cz, A.ry); scene.remove(mA.g);
+  invFlat([mA.w(-A.W - 5, -A.L - 4), mA.w(A.W + 5, -A.L - 4), mA.w(A.W + 5, A.L + 4), mA.w(-A.W - 5, A.L + 4)], 0.065, S_CON, PBR ? new THREE.Color(1, 1, 1) : col('#9e9e9e'));
+  mergeModel(m);
+  /* kapalı geçit (kanopi ile Gloria arası) */
+  if (p.strip) { const s = obbR(p.strip.R), ms = new Model(s.cx, s.cz, s.ry), r = Math.min(s.W, 4.5); /* kemerli beyaz saçak (sokak görünümü) */
+    const ar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 2 * s.L, 18, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.4, transparent: true, opacity: 0.85, side: THREE.DoubleSide })); ar.rotation.x = -Math.PI / 2; ar.position.set(0, 3.3, 0); ms.g.add(ar);
+    for (const z of [-s.L + 0.3, 0, s.L - 0.3]) { for (const x of [-r, r]) ms.box(0.2, 3.3, 0.2, x, 1.65, z, '#dfe3e6'); const rib = new THREE.Mesh(new THREE.TorusGeometry(r, 0.08, 6, 18, Math.PI), lam('#dfe3e6')); rib.position.set(0, 3.3, z); ms.g.add(rib); } mergeModel(ms); }
+  if (p.arl) invSkeletons([[p.arl.R, 7, 0]]); /* arkadaki yarım beton bina */
+  /* Gloria Jean's: koyu antrasit kutu, yola bakan cam cephe + turuncu yazılı koyu bant, yan cephede ikinci cam, teras */
+  const R = p.gl.R, H = 8.6; building(R, H, col('#3b3e43'), col('#2a2c2f'), 0, true); /* iki katlı koyu antrasit (sokak görünümü) */
+  /* yola bakan cephe tamamen Gloria; Opet market köşeden dönen, kanopiye bakan cephede (sokak görünümü) */
+  const e = edgeToward(R, tgx, tgz) || longestEdge(R), g = new Model(e.mx, e.mz, e.ry), EL = e.L, gw = EL - 0.4, gc = 0;
+  g.box(EL - 0.6, 2.4, 0.14, 0, 6.3, 0.08, glassDark, false); g.box(EL, 0.18, 0.24, 0, 5.0, 0.12, '#1e2023', false); /* üst kat cam bandı */
+  g.box(gw - 0.6, 3.0, 0.14, gc, 1.6, 0.08, glassDark, false); for (let i = 0; i <= 5; i++) g.box(0.12, 3.1, 0.2, gc - gw / 2 + 0.3 + i * (gw - 0.6) / 5, 1.6, 0.12, '#1e2023', false);
+  invSign(...g.w(gc, 0.34), 4.7, e.ry, "Gloria Jean's Coffees", Math.min(gw * 0.8, 11), 0.75, '#2a2c30', '#ff8f1f'); /* pergola çatısının üstünden yoldan görünür yükseklikte */
+  { const w = new THREE.Mesh(new THREE.PlaneGeometry(gw - 1, 2.8), new THREE.MeshBasicMaterial({ color: 0xffc98a, transparent: true, opacity: 0.3, depthWrite: false })); const [a2, b2] = g.w(gc, -0.3); w.position.set(a2, 1.7, b2); w.rotation.y = e.ry; scene.add(w); lmGroups.push(w); } /* içeride sıcak ışık */
+  /* pergolalı teras: siyah çelik dikmeler + çatı, kenarda ahşap saksılarda bitkiler */
+  for (let i = 0; i <= 4; i++) g.box(0.16, 3.05, 0.16, gc - gw / 2 + 0.2 + i * (gw - 0.4) / 4, 1.52, 5.2, '#1c1d1f'); g.box(gw, 0.16, 5.4, gc, 3.1, 2.7, '#2a2b2d', false); g.box(gw, 0.28, 0.2, gc, 3.0, 5.3, '#1c1d1f', false);
+  for (let x = gc - gw / 2 + 0.9; x < gc + gw / 2 - 0.5; x += 1.9) { g.box(1.7, 0.7, 0.6, x, 0.35, 5.75, '#7a5232', false); g.box(1.5, 0.35, 0.45, x, 0.88, 5.75, '#4f7d3a', false); }
+  for (let i = 0; i < 4; i++) { const x = gc - gw / 2 + 1.8 + i * (gw - 3.6) / 3; g.cyl(0.42, 0.05, x, 0.78, 2.6, '#f2f2f2', 12, false); g.cyl(0.05, 0.75, x, 0.4, 2.6, '#333', 6, false); for (const d of [-0.7, 0.7]) g.box(0.42, 0.45, 0.42, x + d, 0.23, 2.6, '#2b2b2b', false); }
+  mergeModel(g);
+  const sh = edgeToward(R, c.cx, c.cz); if (sh) { const mk = new Model(sh.mx, sh.mz, sh.ry), mw = Math.min(sh.L - 1.5, 9); /* Opet market: benzinliğe bakan cephe */
+    mk.box(sh.L - 0.6, 2.4, 0.14, 0, 6.3, 0.08, glassDark, false); mk.box(mw, 3.0, 0.14, 0, 1.6, 0.08, glassM, false); for (let i = 0; i <= 4; i++) mk.box(0.12, 3.1, 0.2, -mw / 2 + i * mw / 4, 1.6, 0.12, '#1e2023', false);
+    mk.box(mw + 0.6, 0.25, 1.8, 0, 3.25, 0.9, '#c47a2c', false); invSign(...mk.w(0, 0.34), 3.95, sh.ry, 'OPET MARKET', Math.min(mw * 0.6, 5.5), 0.55, OB, '#ffffff'); mergeModel(mk); }
+  invSignsFlush(); LM.gloria = [e.mx + e.nx * 6, e.mz + e.nz * 6]; p.hh = 6; p.view = [e.mx, e.mz, e.nx, e.nz, e.ry, 18]; }
+/* McDonald's: Keleş Plaza'nın (kırmızı-kahve çerçeve, mavi cam cephe) batı ucundaki zemin kat dükkânı; koyu saçak, üstünde sarı M, cam vitrin, önünde kurye motorları */
+function mcdPlaza(p) { const R = p.b.R, H = 22, e = edgeToward(R, p.tx, p.tz);
+  styled(R, [[0, 4.6, glassDark, 4, 4.6], [4.6, 5.4, lam('#8a4636')], [5.4, H, CURTAIN_BLUE, 2.2, 3.4]], '#7d7f82');
+  const C = obbR(R), mb = new Model(C.cx, C.cz, C.ry), cr = Math.cos(C.ry), sr = Math.sin(C.ry); /* köşe pilastrları: kahve çerçeve (dünya → yerel) */
+  for (const [x, z] of R) { const dx = x - C.cx, dz = z - C.cz; mb.box(1.4, H + 0.6, 1.4, dx * cr - dz * sr, H / 2 + 0.3, dx * sr + dz * cr, '#8a4636', false); }
+  mb.box(2 * C.W + 0.6, 1.2, 2 * C.L + 0.6, 0, H + 0.4, 0, '#8a4636', false); mergeModel(mb);
+  const m = new Model(e.mx, e.mz, e.ry), w = Math.min(e.L - 2, 14);
+  m.box(w, 0.9, 1.8, 0, 4.0, 0.9, '#2e2f31', false); m.box(w + 0.05, 0.12, 1.85, 0, 3.5, 0.93, '#ffbc0d', false); m.box(w, 3.2, 0.14, 0, 1.75, 0.08, glassM, false);
+  for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 5) m.box(0.12, 3.3, 0.2, x, 1.75, 0.12, '#222', false);
+  m.box(0.5, 4.5, 1.6, -w / 2 - 0.6, 2.6, 0.8, '#d6261c', false); /* dikey tabela gövdesi */
+  invSign(...m.w(0, 1.83), 4.05, e.ry, 'M', 1.6, 0.85, '#2e2f31', '#ffc72c'); invSign(...m.w(w * 0.28, 1.83), 4.05, e.ry, "McDonald's", 4.6, 0.6, '#2e2f31', '#ffffff');
+  for (const s of [-1, 1]) { const [x, z] = m.w(-w / 2 - 0.6 + s * 0.12, 0.8); invSign(x, z, 3.0, e.ry + s * Math.PI / 2, 'M', 1.0, 0.9, '#d6261c', '#ffc72c'); } /* dikey tabelanın iki yüzü */
+  for (let i = 0; i < 6; i++) { const x = -w / 2 + 1 + i * 1.3, z = 3.6; m.box(0.35, 0.5, 1.4, x, 0.45, z, '#2b2b2b', false); m.box(0.55, 0.45, 0.55, x, 0.95, z - 0.45, '#ffc107', false); } /* kurye motorları */
+  invFlat([m.w(-e.L / 2 - 1, 0.3), m.w(e.L / 2 + 1, 0.3), m.w(e.L / 2 + 1, 7.5), m.w(-e.L / 2 - 1, 7.5)], 0.08, S_PLZ, PBR ? new THREE.Color(1.1, 1.06, 1) : col('#cfc8bb')); /* önü döşeme kaldırım/meydan */
+  mergeModel(m); invSignsFlush(); LM.mcd = [e.mx + e.nx * 8, e.mz + e.nz * 8]; p.hh = H; p.view = [e.mx, e.mz, e.nx, e.nz, e.ry, 22]; }
+/* Perlavista köşe girişi (kavşağa bakan cephe): kiremit-kırmızısı yüksek giriş bloğu, tepede PERLAVISTA, LED ekran, cam hol, iki yanda cam silindir, önde meydan ve budanmış ağaçlar */
+function perlaEntrance(R, jx, jz) { const e = edgeToward(R, jx, jz); if (!e) return null; const m = new Model(e.mx, e.mz, e.ry), BR = '#8b4a3c', HB = 19;
+  m.box(14, HB, 2.4, 0, HB / 2, 1.2, BR); m.box(10, 9.5, 0.3, 0, 4.9, 2.3, glassM, false); m.box(10.6, 0.5, 3.6, 0, 9.9, 2.6, BR, false); m.box(9.2, 0.25, 2.6, 0, 4.3, 3.6, '#3b3e42', false); m.box(5, 3.2, 0.2, 0, 1.6, 2.5, glassDark, false);
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const k = c.getContext('2d'), gr = k.createLinearGradient(0, 0, 256, 128); gr.addColorStop(0, '#d81b60'); gr.addColorStop(0.5, '#6a1b9a'); gr.addColorStop(1, '#1e88e5'); k.fillStyle = gr; k.fillRect(0, 0, 256, 128); k.fillStyle = '#fff'; k.font = 'bold 30px sans-serif'; k.textAlign = 'center'; k.fillText('YENİ SEZON', 128, 58); k.font = '20px sans-serif'; k.fillText('PERLAVISTA AVM', 128, 92);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.6), new THREE.MeshBasicMaterial({ map: t })); const [x, z] = m.w(0, 2.45); s.position.set(x, 13.2, z); s.rotation.y = e.ry; scene.add(s); lmGroups.push(s); } /* LED ekran */
+  invSign(...m.w(0, 2.45), 17.6, e.ry, 'PERLAVISTA', 12, 1.8, '#f1efec', '#c62828'); invSign(...m.w(0, 3.75), 4.75, e.ry, 'PERLAVISTA', 4.6, 0.55, '#2a2b2e', '#ffffff');
+  for (const s of [-1, 1]) { const dr = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 11, 18, 1, true, s > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI), glassM); dr.position.set(s * 9.6, 5.5, 0.2); m.g.add(dr); m.box(9.4, 0.5, 9.4, s * 9.6, 11.2, 0.2, BR, false); }
+  const plz = [m.w(-14, 2.4), m.w(14, 2.4), m.w(14, 14), m.w(-14, 14)]; invFlat(plz, 0.08, S_PLZ, PBR ? new THREE.Color(1.15, 1.1, 1.02) : col('#d8cfc2')); /* giriş meydanı */
+  for (const x of [-11, -5.5, 5.5, 11]) { m.box(1.4, 0.5, 1.4, x, 0.25, 9, '#cfc6b8', false); const cn = new THREE.Mesh(new THREE.ConeGeometry(0.9, 3.4, 10), lam('#2e6b2e')); cn.position.set(x, 2.2, 9); m.g.add(cn); } /* külah ağaçlar */
+  for (let i = -2; i <= 2; i++) m.person(i * 3 + hash(i, 3) * 2, 7 + hash(i, 9) * 4, hash(i, 1) * 6);
+  mergeModel(m); invSignsFlush(); return e; }
 function planLandmarks(real) {
   for (const l of LANDMARKS) LM[l.id] = ll2xz(l.lon, l.lat);
   const P = (l, extra) => PLANS.push(Object.assign({ l, x: LM[l.id][0], z: LM[l.id][1] }, extra));
@@ -1842,15 +1921,18 @@ function planLandmarks(real) {
           if (b.a >= 500 && b.R.length <= 8) { b.styled = true; T['t' + k].push(b); } else if (k === 2 && b.a >= 400) { b.styled = true; T.low.push(b); } else if (b.h <= 6) b.h = 6.1; }
         NOGEN.push(INV.I2, INV.I3, INV.I4); P(l, { towers: T, bs: T.t2 }); break; }
       case 'bizimkent': { const bs = real.filter(b => !b.styled && b.a > 300 && Math.hypot(b.cx - x, b.cz - z) < 140); bs.forEach(b => b.styled = true); P(l, { bs }); break; }
-      case 'gloria': { /* gerçek yer: Opet istasyonunun yanında (Overture/OSM); kafe Perlavista'ya (doğu) bakar */
-        const op = MAP.p.find(e => /^opet/i.test(e[0]) && Math.hypot(e[3] - x, e[4] - z) < 60), cx = op ? op[3] : x + 5, cz = op ? op[4] : z + 9;
-        const ry = Math.atan2(LM.perla[0] - cx, LM.perla[1] - cz), st = { x: cx, z: cz, ry }, [gx, gz] = local(st, -19, 1), sp = { x: gx, z: gz, ry };
-        for (const b of real) if (!b.styled && b.a < 900 && (Math.hypot(b.cx - cx, b.cz - cz) < 16 || Math.hypot(b.cx - gx, b.cz - gz) < 12)) b.styled = true;
-        CLEARS.push([cx, cz, 16], [gx, gz, 12]); GEN_CLEARS.push([cx, cz, 45]); LM.gloria = [gx, gz]; P(l, { sp, st, size: [17, 15] }); break; }
+      case 'gloria': { /* Opet + Gloria Jean's (uydu + sokak görünümü): kanopi ve Gloria binası haritadaki gerçek ayak izleri; Opet noktasından bulunur */
+        const op = MAP.p.find(e => /^opet/i.test(e[0]) && Math.hypot(e[3] - x, e[4] - z) < 60), ox = op ? op[3] : x, oz = op ? op[4] : z;
+        const at = (px, pz, a0, a1) => real.find(b => !b.styled && b.a >= a0 && b.a <= a1 && pip(px, pz, b.R));
+        const can = at(ox + 2, oz - 1, 250, 900), gl = at(ox + 2, oz + 22, 200, 700), strip = at(ox + 3, oz + 10.5, 40, 250), arl = at(ox - 55, oz, 2500, 8000); /* arl: arkadaki yarım kalmış beton bina (Arluxia) */
+        for (const b of [can, gl, strip, arl]) if (b) b.styled = true;
+        if (!can || !gl) { P(l, { totem: 1 }); break; } CLEARS.push([ox, oz, 6], [gl.cx, gl.cz, 4]); /* Opet ve market noktaları genel istasyon/dükkân koduna ikinci kez düşmesin */ GEN_CLEARS.push([ox, oz, 45]); P(l, { can, gl, strip, arl, b: gl }); break; }
       case 'kofteci': { /* gerçekte MediaMarkt'la aynı bina: girişi otoparka (kuzey/+z) bakan cephenin doğu ucunda dükkân */
         const b = real.find(b => b.a > 1500 && pip(x, z, b.R)); if (!b) { P(l, { totem: 1 }); break; } const e = longestEdge(b.R, b.cx, b.cz + 300), [A, Bv] = e.a[0] > e.b[0] ? [e.a, e.b] : [e.b, e.a];
         const cx = A[0] + (Bv[0] - A[0]) / e.L * 10.5 + e.nx * 0.05, cz = A[1] + (Bv[1] - A[1]) / e.L * 10.5 + e.nz * 0.05; LM.kofteci = [cx, cz]; P(l, { kb: { e, cx, cz } }); break; }
-      case 'mcd': case 'tuyap': case 'balik': case 'yasam': case 'sahil': case 'sahil2': case 'galeri': case 'sanayi': case 'silah': case 'kargo': case 'getir': {
+      case 'mcd': { /* McDonald's: Keleş Plaza'nın batı ucunda zemin kat (sokak görünümü); ayrı bina değil */
+        const b = real.find(b => !b.styled && b.a > 600 && pip(x, z, b.R)); if (!b) { P(l, { totem: 1 }); break; } b.styled = true; P(l, { b, tx: x - 30, tz: z }); break; }
+      case 'tuyap': case 'balik': case 'yasam': case 'sahil': case 'sahil2': case 'galeri': case 'sanayi': case 'silah': case 'kargo': case 'getir': {
         const size = { silah: [20, 16], kargo: [50, 40], getir: [26, 20], galeri: [46, 36], sanayi: [44, 34], mcd: [38, 34], gloria: [17, 15], kofteci: [40, 36], tuyap: [150, 90], balik: [60, 44], yasam: [24, 12], sahil: [60, 10], sahil2: [40, 10] }[l.m];
         let sx = x, sz = z, sr = l.m === 'tuyap' ? 260 : 220;
         let sp = findSpot(sx, sz, size[0], size[1], real, sr, l.m === 'tuyap' ? 6 : 2.5, ['galeri', 'sanayi', 'silah', 'kargo', 'getir'].includes(l.m));
@@ -1869,50 +1951,14 @@ const B = {
     // podyum üstünde iki konut kulesi
     let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } cx /= R.length; cz /= R.length; const ux = (e.b[0] - e.a[0]) / e.L, uz = (e.b[1] - e.a[1]) / e.L;
     const m = new Model(cx, cz, Math.atan2(e.nx, e.nz));
-    for (const o of [-1, 1]) { const off = Math.min(e.L * 0.22, 22) * o; const tx = off; m.box(17, 52, 17, tx, top + 26, -4, winMat('#f2efe9'), false); m.box(17.4, 3, 17.4, tx, top + 53.5, -4, '#6a2c91', false); m.box(4, 52.2, 17.2, tx, top + 26, -4, CURTAIN, false); }
+    for (const o of [-1, 1]) { const off = Math.min(e.L * 0.22, 22) * o; const tx = off; m.box(17, 52, 17, tx, top + 26, -4, CURTAIN_BLUE, false); m.box(17.4, 3, 17.4, tx, top + 53.5, -4, '#2f3a46', false); m.box(1.2, 52.2, 17.4, tx, top + 26, -4, '#2f3a46', false); /* kuleler: mavi cam cephe (sokak görünümü) */ }
     m.box(26, 0.6, 7, 0, 6.2, e.L ? 0 : 0, '#5a2380', false);
-    // giriş saçağı + otopark
-    let ex = e.mx + e.nx * 5, ez = e.mz + e.nz * 5; const [gx, gz] = LM.gloria; if (Math.hypot(gx - ex, gz - ez) < 26) { const sg = ((gx - ex) * ux + (gz - ez) * uz) > 0 ? -1 : 1; const sh = Math.min(26, e.L * 0.35); ex += ux * sh * sg; ez += uz * sh * sg; }
-    const ent = new Model(ex, ez, e.ry); ent.box(18, 0.6, 8, 0, 5, -1, '#6a2c91', false); ent.cyl(0.25, 5, -8, 2.5, 2.5, '#ddd', 8, true); ent.cyl(0.25, 5, 8, 2.5, 2.5, '#ddd', 8, true);
-    ent.sign('AVM GİRİŞ', '#ffffff', '#6a2c91', 8, 1.2, 0, 4.1, 3.1); for (let i = -2; i <= 2; i++) ent.person(i * 3 + hash(i, 3) * 2, 6 + hash(i, 9) * 4, hash(i, 1) * 6);
+    /* kavşağa bakan köşe yaya girişi (sokak görünümü): Turgut Özal / Yavuz Sultan Selim dörtyolu */
+    perlaEntrance(R, -700, -2387);
     p.hh = top;
   },
-  mcd(p) { const m = new Model(p.sp.x, p.sp.z, p.sp.ry); // +z yola bakar
-    m.plane(38, 34, 0, 0, 0.16, '#55585e');
-    m.box(22, 4.6, 15, 0, 2.3, -4, panelMat('#4a3b33'));            // ana bina (kahverengi kaplama)
-    m.box(22.3, 1.1, 15.3, 0, 5.1, -4, '#d6261c', false);             // kırmızı bant
-    m.box(14, 3.2, 0.2, -3, 1.8, 3.6, glassM, false);                  // ön cam
-    m.box(6, 2.6, 0.3, 6.5, 1.3, 3.6, glassDark, false);               // kapı
-    m.box(8, 0.3, 3, 6.5, 3.4, 4.8, '#ffbc0d', false);                 // kapı saçağı
-    m.sign("McDonald's", '#d6261c', '#ffc72c', 12, 1.6, -3, 5.1, 3.85, 0, 150);
-    // yüksek direk tabela (M)
-    m.cyl(0.35, 14, 16, 7, 13, '#9e9e9e', 8, true); m.sign('M', '#d6261c', '#ffc72c', 4.5, 4, 16, 15.5, 13, 0, 380, 0.8);
-    // arabaya servis (drive-thru) şeridi
-    m.plane(4.5, 30, -14, -2, 0.18, '#2f3136'); m.plane(26, 4.5, -2, -15, 0.18, '#2f3136'); m.box(1.2, 2.2, 1.2, -11.2, 1.1, -6, '#d6261c'); m.sign('DRIVE', '#d6261c', '#fff', 3, 0.8, -14, 3.3, 10, 0, 0, 0.2);
-    m.box(1.2, 3, 0.1, -11.2, 2.2, -6.62, '#222', false);
-    // oturma alanı
-    for (let i = 0; i < 3; i++) m.umbrella(-6 + i * 4.5, 8, i % 2 ? '#ffc72c' : '#d6261c');
-    m.parking(20, 10, 4, 11.5);
-    m.person(-4, 7, 0.5); m.person(6.5, 6, 3.1, '#d6261c'); m.person(1, 9.5, 2);
-    m.tree(-17, 14, 0.9); m.tree(17, -14, 0.9); m.tree(-17, -15, 1);
-  },
-  gloria(p) { if (p.st) fuelStation(p.st, 'Opet'); const m = new Model(p.sp.x, p.sp.z, p.sp.ry); const BR = '#5b1f2a', BR2 = '#3d121b', CR = '#efe3cf';
-    /* zemin: taş döşeme + ahşap teras */ m.plane(17, 15, 0, 0, 0.16, panelMat('#c9bba6', '#a89880')); m.plane(13, 5.2, 0, 4.4, 0.2, panelMat('#8a6240', '#6d4c31'));
-    /* gövde: bordo cephe, krem söve, yan duvarlar tuğla tonu */ m.box(12, 4.6, 7.5, 0, 2.3, -3.2, panelMat(BR, BR2)); m.box(12.2, 0.35, 7.7, 0, 4.75, -3.2, CR, false); m.box(12.4, 0.5, 7.9, 0, 0.25, -3.2, '#4a4a4a', false);
-    /* ön cam cephe: 4 bölme, krem kayıtlar, içeride sıcak ışık */ m.box(11, 3.1, 0.12, 0, 1.95, 0.56, glassM, false); for (const x of [-5.5, -2.75, 0, 2.75, 5.5]) m.box(0.16, 3.3, 0.2, x, 1.95, 0.62, CR, false); m.box(11.2, 0.18, 0.22, 0, 3.55, 0.62, CR, false);
-    { const w = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 2.9), new THREE.MeshBasicMaterial({ color: 0xffc98a, transparent: true, opacity: 0.35 })); const [a, b] = m.w(0, 0.35); w.position.set(a, 1.95, b); w.rotation.y = p.sp.ry; scene.add(w); }
-    /* iç: tezgah, raf, sarkıt lambalar (camdan görünür) */ m.box(5, 1.1, 0.8, 1.5, 0.55, -2.5, '#6d4c41', false); m.box(5.2, 0.08, 0.9, 1.5, 1.14, -2.5, '#d7ccc8', false); m.box(6, 2, 0.3, 1.5, 2.2, -6.6, '#4e342e', false); for (const x of [-3, 0, 3]) { m.cyl(0.02, 1.2, x, 3.9, -1.5, '#222', 4, false); m.cyl(0.22, 0.25, x, 3.2, -1.5, '#ffb74d', 10, false); }
-    /* tente ve tabela */ m.box(12.6, 0.16, 2.2, 0, 3.85, 1.6, BR2, false); m.box(12.6, 0.5, 0.08, 0, 3.6, 2.7, BR, false);
-    m.sign("Gloria Jean's", BR, '#ffffff', 7.6, 1.15, -0.6, 4.35, 0.75, 0, 120); m.sign('COFFEES', CR, BR, 3.2, 0.5, -0.6, 5.2, 0.7, 0, 80, 0.15);
-    { const lg = m.cyl(0.65, 0.12, 4.7, 4.5, 0.75, BR, 20, false); lg.rotation.x = Math.PI / 2; } m.sign('☕', BR, '#ffffff', 0.9, 0.9, 4.7, 4.5, 0.83, 0, 90, 0.05);
-    /* teras: korkuluk, masalar, sandalyeler, şemsiyeler, saksılar */
-    for (const x of [-6.5, 6.5]) m.box(0.08, 0.9, 5, x, 0.65, 4.4, '#3e2723', false); for (const x of [-6.5, -4, 4, 6.5]) m.box(0.08, 0.9, 0.08, x, 0.65, 6.9, '#3e2723', false); m.box(4.6, 0.06, 0.06, -5.25, 1.08, 6.9, '#3e2723', false); m.box(4.6, 0.06, 0.06, 5.25, 1.08, 6.9, '#3e2723', false);
-    for (const [x, z] of [[-4.5, 3.6], [-1.5, 5.4], [1.5, 3.6], [4.5, 5.4]]) { m.cyl(0.45, 0.05, x, 0.95, z, '#eeeeee', 14, false); m.cyl(0.05, 0.75, x, 0.55, z, '#333', 6, false); for (const d of [-0.75, 0.75]) { m.box(0.42, 0.06, 0.42, x + d, 0.65, z, '#5d4037', false); m.box(0.42, 0.5, 0.06, x + d * 1.25, 0.95, z, '#5d4037', false, Math.PI / 2); } }
-    for (const x of [-4.5, 1.5]) m.umbrella(x, 4.5, CR); for (const x of [-6.2, 6.2]) { m.box(0.7, 0.6, 0.7, x, 0.5, 7.4, '#8d6e63', false); m.cyl(0.42, 0.7, x, 1.1, 7.4, '#558b2f', 8, false); }
-    /* menü panosu ve insanlar */ m.box(0.7, 1.1, 0.06, 6.9, 0.75, 2.2, '#212121', false); m.sign('MENÜ', '#212121', '#ffffff', 0.6, 0.3, 6.9, 1.05, 2.24, 0, 60, 0.02);
-    m.person(-4.5, 3.0, 0.3, '#3949ab'); m.person(1.5, 4.3, -2.6, '#ef6c00'); m.person(-1.5, 6.1, 3.1, BR); m.person(4.5, 4.8, 1.2, '#00897b');
-    m.tree(-7.8, 6.5, 0.7); m.tree(7.8, 6.5, 0.7); p.hh = 6;
-  },
+  mcd(p) { mcdPlaza(p); },
+  gloria(p) { opetGloria(p); },
 
   campus(p) { if (!p.bs.length) return;
     let big = p.bs[0]; for (const b of p.bs) { if (b.a > big.a) big = b; let h = b.h > 6 ? b.h : 18 + hash(b.cx | 0, b.cz | 0) * 10;
