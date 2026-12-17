@@ -63,16 +63,27 @@ Sonuçları okurken:
 - Grafik kalitesi: `localStorage.bdz_q` = `orta` / `dusuk`; test bitince eski haline al. Orta ve Düşük'te test et.
 - Uzak landmark grupları (`lmGroups`) oyuncuya uzaksa gizlenir; havadan çekimde görünmeyebilir, yanına ışınlan.
 - `git stash` sonrası dosya CRLF'ye dönebilir; Python ile değiştirirken satır sonlarını normalize et.
+- `game.js` değişti ama oyun eskisi gibi görünüyorsa tarayıcı önbellekten açıyordur: `index.html` içindeki `?v=` sürümünü artır.
+- `zPerf` ışınlar ve en üstteki zemine kondurur: tünel içini ölçmek için `me.x/z/y`'yi elle ver. Önce/sonra karşılaştırması için `git stash` ile eski sürümü aynı bakışlardan ölç.
+- Havadan ya da tünelden bakış için `renderer.render`'ı saran geçici kamera kullan (`window.__cam = [x, y, z, bakılanX, bakılanY, bakılanZ]`, arazi kayması `terrH(x,z) - TERR.P[3]` eklenir); oyuncu yerine bırakılınca düşebilir, `me.y`'yi ver.
+- Oyuncu gibi sürüş testi: `addCar` + `enterCar` + `keys.KeyW = true`, şeritte tutmak için yalnız yön düzeltilir; yükseklik ve hız günlüğü rampada kesinti, duvar ya da uçurum olup olmadığını gösterir.
 
 ## 6. Yapılanlar (kod ve veri nerede)
 - **Zemin titremesi:** kavşak, dolgu, tünel, göbek, patika, su ve mekân zeminleri ayrıldı ve ızgaraya kesildi.
 - **Yol işaretleri:** 3 mm kaldırma; yama, rögar ve çizgi 2 mm arayla (bütün harita 1024 m² → 0); dönüş okları gidiş yönüne göre ve şeride sığar; zebra asfaltın gerçek genişliğinde (`E.HL` / `E.HR`).
 - **Innovia 2/3/4:** `INV` (OSM site sınırları, kapılar, harita sınırı dışındaki kuleler, uydudan ölçülen havuzlar ve spor alanı, blok adları), `innoviaBuild`. Kapılar oyundaki yolların site sınırını kestiği iki noktada.
 - **Perlavista kavşağı:** `opetGloria`, `mcdPlaza`, `perlaEntrance`; arkadaki yarım Arluxia `invSkeletons`.
+- **Belediye E-5 alt geçidi:** `BLT` (kutu: eksen, uçlar, yanlar, kolon sıraları), `bltBuild` (tek aç-kapa kutu: meydan kapağı, tavan + enine kirişler, kolon sırası + boyuna kiriş + bariyer, panel kaplı duvar, lambalar, ağızlar), `bltPlaza` (basket sahası, oyun alanı, yelken gölgelik, WC, saksılı ağaçlar; yerler uydudan).
+  - Kutuya giren paralel D-100 yolları tek profilde iner (kutuda -6.7, ağızdan 94 m rampa). Rampadaki birleşme ve ayrılma düğümleri kavşak sayılmaz (`hi > -0.12` kuralı). Başka bir derin yolun asfaltına giren rampa duvarı çizilmez (`rnDeepIn`).
+  - Metrobüsün tünel içi parçası `map.json`'da yoktu (OSM'de var), `rnBuild` içinde eklenir.
+  - Ders: OSM'de tünel olan bir yolun haritada da tünel olduğunu kontrol et. Kısa devam yollu rampalar eskiden tünelin içinde yüzeye çıkıyordu.
 
 ## 7. Açık işler (bilinen, henüz yapılmadı)
 - Alt geçit kenarında yol katmanları arasında 5 mm var (tünel kapağı 0.130, bant 0.135, kavşak 0.140): uzaktan titreyebilir.
 - Uzak mesafe titremesi (grup 3, derinlik hassasiyeti): `camera.near` 0.3 → 0.5 denenecek; sonra katman aralıkları; en son ters derinlik (three.js güncellemesi gerekir). Logaritmik derinlik telefonda yavaş, kullanma.
 - Innovia blok kapıları tahmini (site içi yola bakan yüz); oyun içi işaretleme aracıyla gerçek yerlerine konacak. Innovia 3'e çevre duvarı yok.
 - Kavşak refüjlerindeki sarı-beyaz bordürler ve budanmış ağaçlar yok.
+- Beylikdüzü Belediyesi binası hâlâ sıradan ofis bloğu. Gerçeği koyu çatılı, güney ucunda beyaz üçgen giriş saçağı var (uydu). Cephe için ağaçsız bir panorama bulunmalı.
+- Belediye alt geçidinde OSM'deki doğu ana yol ile metrobüs şeridi yanlamasına ~3 m üst üste biniyor (tünel dışında da öyle).
+- Alt geçit içinde kapalı alana rağmen şehir çiziliyor (görünmezlik ayıklama yok): içeride 225 çizim / 800k üçgen / 44 FPS (Orta).
 - Harita editörü ve işaretleme aracı (kullanıcı oyunda gezip nokta işaretler, veri dosyaya düşer) konuşuldu, yapılmadı.
