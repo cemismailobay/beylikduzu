@@ -77,6 +77,9 @@ Sonuçları okurken:
   - Kutuya giren paralel D-100 yolları tek profilde iner (kutuda -6.7, ağızdan 94 m rampa). Rampadaki birleşme ve ayrılma düğümleri kavşak sayılmaz (`hi > -0.12` kuralı). Başka bir derin yolun asfaltına giren rampa duvarı çizilmez (`rnDeepIn`).
   - Metrobüsün tünel içi parçası `map.json`'da yoktu (OSM'de var), `rnBuild` içinde eklenir.
   - Ders: OSM'de tünel olan bir yolun haritada da tünel olduğunu kontrol et. Kısa devam yollu rampalar eskiden tünelin içinde yüzeye çıkıyordu.
+  - Ders: çarpışmasız bir duvarı sürüş testi yakalamaz (araba içinden geçer). Her ağızda her şeridin önünde durup gözle bak. Ağız açıklığı döngüsü yolun <1 m'lik son ucunu atlıyordu; üç şerit duvarla kapanmıştı.
+  - Ders: tünel kutusunun tamamı `groundH`'de delik sayılmalı. Sayılmayınca yollar arasında zemin yüzeyde sanılıyor, oyuncu meydana fırlıyor ve kamera sallanıyordu.
+  - Kolon sıralarında tel çit var; çarpışma `hy` değeri zıplayarak geçmeyi de engeller.
 
 ## 7. Açık işler (bilinen, henüz yapılmadı)
 - Alt geçit kenarında yol katmanları arasında 5 mm var (tünel kapağı 0.130, bant 0.135, kavşak 0.140): uzaktan titreyebilir.

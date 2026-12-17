@@ -625,7 +625,7 @@ const HG = 12, hGrid = new Map();
 function addHSeg(a, b, hw, sw, y) { const s = [a[0], a[1], b[0], b[1], hw, sw, y, y, y - 0.03]; const x0 = Math.floor((Math.min(a[0], b[0]) - sw) / HG), x1 = Math.floor((Math.max(a[0], b[0]) + sw) / HG), z0 = Math.floor((Math.min(a[1], b[1]) - sw) / HG), z1 = Math.floor((Math.max(a[1], b[1]) + sw) / HG);
   for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const k = i * 100000 + j; let l = hGrid.get(k); if (!l) hGrid.set(k, l = []); l.push(s); } }
 // katmanlı zemin: ref (mevcut yükseklik) + 1.2 m'ye kadar olan en yüksek yüzey → köprü altındaki yol ile köprü üstü karışmaz
-function groundH(x, z, ref = 0.6, cls) { const l = hGrid.get(Math.floor(x / HG) * 100000 + Math.floor(z / HG)); if (!l) return 0; let h = HOLE.n && inHole(x, z) ? -99 : 0; const lim = ref + 1.2;
+function groundH(x, z, ref = 0.6, cls) { const l = hGrid.get(Math.floor(x / HG) * 100000 + Math.floor(z / HG)); if (!l) return 0; let h = HOLE.n && (inHole(x, z) || (BLT.on && bltIn(x, z))) ? -99 : 0; /* alt geçit kutusu baştan sona delik: yollar arası şeritte zemin yüzeyde sanılıp oyuncu meydana fırlatılıyordu */ const lim = ref + 1.2;
   for (const s of l) { if (s.P) { if (s.y > h && s.y <= lim && !cls && x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && pip(x, z, s.P)) h = s.y; continue; } if (cls && s[9] !== cls) continue;
     const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1; let t = ((x - s[0]) * dx + (z - s[1]) * dz) / L2; if (s[6] !== s[7] && (t < -0.05 || t > 1.05)) continue; t = t < 0 ? 0 : t > 1 ? 1 : t; // eğimli parça yalnız kendi boyunca
     const d = Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t); if (d < s[4]) { const v = s[6] + (s[7] - s[6]) * t; if (v > h && v <= lim) h = v; } else if (d < s[5] && s[8] > h && s[8] <= lim) h = s[8]; }
@@ -854,7 +854,7 @@ function bltBuild(conc, concD) { const B = BLT; if (!RN.edges.some(E => E.E && E
   for (const rn of B.ROWS) { for (let t = B.T0 + 4; t < B.T1 - 2; t += 8) { const [x, z] = bltP(t, rn); addGeo('box', x, (FL + BM) / 2, z, 0.8, BM - FL, 1.4, ry, CC); const [lx, lz] = bltP(t + 4, rn); addGeo('box', lx, BM - 0.03, lz, 0.32, 0.06, 1.4, ry, LT); }
     for (let t = B.T0; t < B.T1 - 0.1; t += 16) { const t2 = Math.min(B.T1, t + 16), [x, z] = bltP((t + t2) / 2, rn); addGeo('box', x, CE - 0.35, z, 1.0, 0.7, t2 - t, ry, CD); addGeo('box', x, FL + 0.2, z, 0.6, 0.4, t2 - t, ry, CC);
       for (const o of [-0.34, 0.34]) { const [rx, rz] = bltP((t + t2) / 2, rn + o); addGeo('box', rx, FL + 0.72, rz, 0.06, 0.3, t2 - t, ry, '#a3aab0'); }
-      const p = bltP(t, rn), q = bltP(t2, rn), g = addSeg(p[0], p[1], q[0], q[1]); g.hy = TN_H + 0.15; } }
+      const p = bltP(t, rn), q = bltP(t2, rn), g = addSeg(p[0], p[1], q[0], q[1]); g.hy = TN_H + 1.45; /* tel çit: zıplayarak da geçilmez (h-2.2 … h+1 arası) */ } }
   /* yan duvarlar: açık renk panel (4 m'de bir derz), üstte lamba sırası */
   for (const [n, sg] of [[B.N0 + 0.45, 1], [B.N1 - 0.45, -1]]) for (let t = B.T0; t < B.T1 - 0.1; t += 8) { const t2 = Math.min(B.T1, t + 8), [x1, z1] = bltP(t, n), [x2, z2] = bltP(t2, n);
     wallQ(chunk((x1 + x2) / 2, (z1 + z2) / 2).f, x1, z1, x2, z2, FL, CE, FL, CE, -B.uz * sg, B.ux * sg, wallC); const g = addSeg(x1, z1, x2, z2); g.hy = TN_H + 0.15;
@@ -862,11 +862,11 @@ function bltBuild(conc, concD) { const B = BLT; if (!RN.edges.some(E => E.E && E
     const [x, z] = bltP(Math.min(t + 4, (t + t2) / 2), n + sg * 0.15); addGeo('box', x, CE - 0.9, z, 0.3, 0.24, 1.4, ry, LT); }
   /* ağızlar: yol açıklıkları dışında taban→kiriş altı dolu yüz; üstte kiriş + meydan korkuluğu (1 m) tek kutu */
   for (const [T, d] of [[B.T0, -1], [B.T1, 1]]) { const ops = [];
-    for (const F of RN.edges) { if (!F.E || !F.E.some(v => v < -0.12)) continue; for (let s = 0; s + 1 <= F.L; s += 1) { const p = rnAt(F, s), q = rnAt(F, s + 1), [tp, np] = bltTN(p.x, p.z), [tq] = bltTN(q.x, q.z); if ((tp - T) * (tq - T) <= 0 && np > B.N0 - 5 && np < B.N1 + 5) { ops.push([np - F.w.hw - 0.9, np + F.w.hw + 0.9]); break; } } }
+    for (const F of RN.edges) { if (!F.E || !F.E.some(v => v < -0.12)) continue; for (let s = 0; s < F.L; s += 1) { const p = rnAt(F, s), q = rnAt(F, Math.min(F.L, s + 1)), /* son kısa parça da (eskiden ağza değen <1 m'lik uç atlanıyor, şerit duvarla kapanıyordu) */ [tp, np] = bltTN(p.x, p.z), [tq] = bltTN(q.x, q.z); if ((tp - T) * (tq - T) <= 0 && np > B.N0 - 5 && np < B.N1 + 5) { ops.push([np - F.w.hw - 0.9, np + F.w.hw + 0.9]); break; } } }
     ops.sort((a, b) => a[0] - b[0]); const solid = []; let c = B.N0; for (const [o0, o1] of ops) { if (o0 > c) solid.push([c, o0]); c = Math.max(c, o1); } if (c < B.N1) solid.push([c, B.N1]);
     for (const [n0, n1] of solid) { const [x1, z1] = bltP(T, n0), [x2, z2] = bltP(T, n1), A = chunk((x1 + x2) / 2, (z1 + z2) / 2).f; wallQ(A, x1, z1, x2, z2, FL, BM, FL, BM, -B.ux * d, -B.uz * d, wallC); wallQ(A, x1, z1, x2, z2, FL, BM, FL, BM, B.ux * d, B.uz * d, concD); }
     for (let n = B.N0; n < B.N1 - 0.1; n += 8) { const n2 = Math.min(B.N1, n + 8), [x, z] = bltP(T - d * 0.3, (n + n2) / 2); addGeo('box', x, (BM + 1.15) / 2, z, n2 - n, 1.15 - BM, 0.6, ry, '#cfc9bd'); const p = bltP(T - d * 0.3, n), q = bltP(T - d * 0.3, n2), g = addSeg(p[0], p[1], q[0], q[1]); g.hy = 0.3; } }
-  console.log('belediye alt geçidi kutusu'); }
+  BLT.on = true; console.log('belediye alt geçidi kutusu'); }
 /* belediye meydanı (tünel kapağı üstü, yerler uydudan): basket sahası, oyun alanı, beyaz yelken gölgelik, WC, saksılı ağaç sıraları + bank + lamba. Model yereli: x = -n, z = t */
 function bltPlaza() { const B = BLT; if (!RN.edges.some(E => E.E && E.E.some(v => v < -6) && bltIn(E.R[0][0], E.R[0][1], 30))) return; const ry = Math.atan2(B.ux, B.uz), m = new Model(B.O[0], B.O[1], ry), Y = 0.135;
   /* katmanlar ≥1.5 cm: kapak .135, renkli zemin .15, saha .165 */
@@ -885,6 +885,11 @@ function bltPlaza() { const B = BLT; if (!RN.edges.some(E => E.E && E.E.some(v =
   const busy = (t, n) => (Math.abs(t + 12.5) < 18 && Math.abs(n + 2.6) < 11.5) || (Math.abs(t - 32) < 11 && Math.abs(n + 3) < 10) || (Math.abs(t - 16) < 13 && Math.abs(n - 31) < 8) || (Math.abs(t - 9.6) < 6 && n > 33);
   let k = 0; for (const n of [-15, 9, 24, 36]) for (let t = B.T0 + 8; t < B.T1 - 6; t += 11) { if (busy(t, n)) continue; m.box(1.8, 0.55, 1.8, -n, Y + 0.275, t, '#9a948a'); m.box(1.5, 0.06, 1.5, -n, Y + 0.56, t, '#4b3b2c', false); m.tree(-n, t, 0.8 + hash(t | 0, n | 0) * 0.3); if (k++ % 2 === 0) m.bench(-n - 1.9, t, Math.PI / 2); }
   for (const n of [-18, 40]) for (let t = B.T0 + 12; t < B.T1 - 6; t += 24) { if (busy(t, n)) continue; const [x, z] = m.w(-n, t); lamps.push([x, z, ry + (n < 0 ? Math.PI / 2 : -Math.PI / 2)]); }
+  /* kolon sıraları arası tel çit (sokak görünümü): bariyer üstünden 1.7 m, tek ağ */
+  { const FL = TN_H + 0.055, y0 = FL + 0.9, FH = 1.7, P = [], U = []; for (const n of B.ROWS) { const x = -n, z0 = B.T0 + 0.6, z1 = B.T1 - 0.6, Lr = z1 - z0, u = Lr / 0.6, v = FH / 0.6;
+      P.push(x, y0, z0, x, y0, z1, x, y0 + FH, z1, x, y0, z0, x, y0 + FH, z1, x, y0 + FH, z0); U.push(0, 0, u, 0, u, v, 0, 0, u, v, 0, v); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+    m.g.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: fenceTex(), transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, color: 0xb0bec5 }))); }
   mergeModel(m); }
 function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOLE.T, B = HOLE.boxes;
   for (const g of S) { const x0 = Math.min(g[0], g[2]) - g[4] - 2, x1 = Math.max(g[0], g[2]) + g[4] + 2, z0 = Math.min(g[1], g[3]) - g[4] - 2, z1 = Math.max(g[1], g[3]) + g[4] + 2;
