@@ -469,7 +469,7 @@ function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDeta
     const th = (b.h - b.y0) / (b.h / 3.2), nF = Math.floor((b.h - b.y0) / th + 0.01);
     for (let i = 0; i < b.R.length; i++) { const a = b.R[i], c = b.R[(i + 1) % b.R.length]; const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz); if (L < 2.5) continue;
       ex = a[0]; ez = a[1]; ux = dx / L; uz = dz / L; nx = -uz; nz = ux; const nT = Math.max(1, Math.round(L / 3.6)), tw = L / nT;
-      for (let f = 0; f < nF; f++) { const fy = b.y0 + f * th;
+      for (let f = 0; f < nF; f++) { const fy = b.y0 + f * th; if (b.hd && fy > b.hd) break; /* hd: yakın detay bu yüksekliğe kadar (gökdelende üst katlar ~40 bin üçgen ediyordu) */
         for (let t = 0; t < nT; t++) { const sc = (t + 0.5) * tw, hs = hash((ex * 7 + t * 13 + f * 31) | 0, (ez * 3 + i) | 0);
           if (b.v === 1) { // ofis bandı: yatay saçaklar + dikey kayıtlar
             const yb = fy + th * (64 - 46) / 64, yt = fy + th * (64 - 16) / 64; box(A, sc, yb - 0.05, 0.09, tw + 0.01, 0.12, 0.18, fc); box(A, sc, yt + 0.04, 0.12, tw + 0.01, 0.1, 0.24, fc);
@@ -1638,12 +1638,23 @@ const INV = {
 const INV_VC = MAT({ vertexColors: true, rough: 0.8 });
 function mergeModel(m) { const L = [], keep = []; for (const c of m.g.children) { const mt = c.material; if (c.isMesh && !Array.isArray(mt) && !mt.map && !mt.transparent && mt !== glassDark && mt !== glassM && mt.color) { c.updateMatrix(); L.push([c.geometry, '#' + mt.color.getHexString(), c.matrix.clone()]); } else keep.push(c); }
   if (L.length < 2) return; m.g.clear(); for (const c of keep) m.g.add(c); const ms = new THREE.Mesh(mergeColored(L), INV_VC); ms.castShadow = ms.receiveShadow = SHADOWS; m.g.add(ms); }
+/* Innovia yazıları tek doku atlasında, tek çizimde (her tabela 6 yüzlü kutu = 6 çizimdi; 24 tabela ~140 çizim ediyordu). Arka levhalar tek renkli ağda */
+const INV_SIGNS = [];
+const invSign = (x, z, y, ry, text, w, h, bg) => INV_SIGNS.push({ x, z, y, ry, text, w, h, bg });
+function invSignsFlush() { if (!INV_SIGNS.length) return; const T = [...new Set(INV_SIGNS.map(s => s.text + '|' + s.bg))], CW = 512, CH = 96, cols = 2, rows = Math.ceil(T.length / cols), c = document.createElement('canvas'); c.width = CW * cols; c.height = CH * rows; const k = c.getContext('2d');
+  T.forEach((t, i) => { const [txt, bg] = t.split('|'), x = (i % cols) * CW, y = Math.floor(i / cols) * CH; k.fillStyle = bg; k.fillRect(x, y, CW, CH); k.fillStyle = '#fff'; k.textAlign = 'center'; k.textBaseline = 'middle'; let f = 64; k.font = `bold ${f}px sans-serif`; while (k.measureText(txt).width > CW * 0.9 && f > 20) k.font = `bold ${f -= 4}px sans-serif`; k.fillText(txt, x + CW / 2, y + CH / 2 + 2); });
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const P = [], U = [], N = [], back = [];
+  for (const s of INV_SIGNS) { const i = T.indexOf(s.text + '|' + s.bg), u0 = (i % cols) / cols, u1 = u0 + 1 / cols, v1 = 1 - Math.floor(i / cols) / rows, v0 = v1 - 1 / rows, g = new THREE.PlaneGeometry(s.w, s.h).toNonIndexed(); const fx = Math.sin(s.ry), fz = Math.cos(s.ry);
+    const uv = g.attributes.uv.array; for (let q = 0; q < uv.length; q += 2) { uv[q] = u0 + uv[q] * (u1 - u0); uv[q + 1] = v0 + uv[q + 1] * (v1 - v0); } g.applyMatrix4(M4(s.x + fx * 0.13, s.y, s.z + fz * 0.13, s.ry));
+    P.push(...g.attributes.position.array); U.push(...g.attributes.uv.array); N.push(...g.attributes.normal.array); back.push([new THREE.BoxGeometry(s.w + 0.16, s.h + 0.16, 0.2), s.bg, M4(s.x, s.y, s.z, s.ry)]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.computeBoundingSphere();
+  for (const ms of [new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex })), new THREE.Mesh(mergeColored(back), INV_VC)]) { scene.add(ms); lmGroups.push(ms); } INV_SIGNS.length = 0; }
 const invC = R => { let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } return [cx / R.length, cz / R.length]; };
 const invArea = R => Math.abs(sarea(R));
 /* bitmiş kule: harita bina sistemi (parçaya gömülü, yokuşta tek noktadan oturur) + Innovia çizgisi: köşe bantları, kaide, tepe çerçevesi, uzun yüzde dikey bant */
 function invTower(R, h, wall, trim, crown, band) {
   if (sarea(R) > 0) R = R.slice().reverse(); const [cx, cz] = invC(R);
-  building(R, h, col(wall), col('#9ea2a6'), 0, false, 1);
+  building(R, h, col(wall), col('#9ea2a6'), 0, false, 1); { const l = dGrid.get(Math.floor(cx / DG) * 100000 + Math.floor(cz / DG)); if (l && l.length) l[l.length - 1].hd = 16; }
   const C = chunk(cx, cz), f0 = C.f.p.length;
   for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 1.5) continue;
     const ry = Math.atan2(dx, dz), nx = -dz / L, nz = dx / L, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
@@ -1705,44 +1716,112 @@ function invGate(x, z) { const rd = nearRoad(x, z, 25); if (!rd) return null; co
   const inn = pip(x + Math.sin(ry) * 9, z + Math.cos(ry) * 9, INV.I2) ? 1 : -1, ox = hw + 0.4, pw = 4.4, W = (ox + pw) * 2, tc = '#a4553b';
   for (const s of [-1, 1]) { const px = s * (ox + pw / 2); m.box(pw, 7.2, 6, px, 3.6, 0, tc); m.box(pw + 0.2, 1.1, 6.2, px, 0.55, 0, '#45484c'); m.box(pw + 0.3, 0.3, 6.3, px, 7.35, 0, '#7f3f2c', false); }
   m.box(W, 2.1, 6.4, 0, 7.15, 0, tc, false); m.box(W + 0.3, 0.25, 6.7, 0, 8.3, 0, '#7f3f2c', false);
-  for (const sz of [-1, 1]) m.sign('INNOVIA', '#2b2d30', '#ffffff', Math.min(W * 0.62, 16), 1.25, 0, 7.15, sz * 3.22, sz > 0 ? 0 : Math.PI, null, 0.2);
+  for (const sz of [-1, 1]) { const [sx, sz2] = m.w(0, sz * 3.22); invSign(sx, sz2, 7.15, ry + (sz > 0 ? 0 : Math.PI), 'INNOVIA', Math.min(W * 0.62, 16), 1.25, '#2b2d30'); }
   for (const s of [-1, 1]) m.box(0.5, 0.12, 0.5, s * (ox - 1.2), 6.04, 0, '#fff6d8', false); /* kemer altı aydınlatma */
   const bx = ox + pw / 2; m.box(2.6, 2.7, 2.6, bx, 1.35, inn * 5.2, '#e9edf0'); m.box(2.7, 0.9, 2.7, bx, 1.9, inn * 5.2, glassDark, false); m.box(3.2, 0.2, 3.2, bx, 2.8, inn * 5.2, '#5d6166', false); /* güvenlik kulübesi */
   for (const s of [-1, 1]) { m.box(0.35, 1.1, 0.35, s * (ox - 0.3), 0.55, inn * 2.2, '#f2c94c', false); /* kalkık bariyer: direkten yola doğru, ~72° yukarı */
     const Lr = Math.max(2, hw - 0.6), ag = new THREE.BoxGeometry(Lr, 0.09, 0.09); ag.translate(Lr / 2, 0, 0); const arm = new THREE.Mesh(ag, lam('#e53935')); arm.position.set(s * (ox - 0.3), 1.12, inn * 2.2); arm.rotation.z = s > 0 ? Math.PI - 1.25 : 1.25; m.g.add(arm); }
   mergeModel(m); return { x, z, r: hw + pw + 1.5, ry, inn };
 }
+/* uydu görüntüsünden ölçülenler (2026-12; görüntü kopyalanmadı, yalnız yer/boyut): açık havuzlar ve E blokları arasındaki spor alanı (iki havuzun ortasında) */
+INV.POOLS = [[[1952.6, -3002.3], [1978.9, -3016.4], [1988.5, -2998.8], [1961.8, -2984.3]], [[2003.5, -2928.0], [2031.8, -2937.8], [2040.6, -2912.4], [2012.3, -2902.6]],
+  [[1815.0, -2970.0], [1822.7, -2972.4], [1837.2, -2946.0], [1828.8, -2943.6]], [[1855.2, -2931.5], [1870.8, -2936.3], [1873.7, -2926.7], [1858.8, -2920.7]]];
+INV.SPORT = [[1962.5, -2974.9], [1997.6, -2993.4], [2026.9, -2946.6], [1991.8, -2924.1]];
+INV.NAMES = [['A1', 1793, -2720], ['A2', 1751, -2780], ['D', 1733, -2830], ['B2', 1883, -2996], ['B3', 1834, -2993], ['B4', 1890, -2802], ['B5', 1843, -2794], ['B6', 1752, -2936], ['B7', 1784, -2986], ['B8', 1943, -2808],
+  ['C1', 1952, -2907], ['C2', 1925, -2954], ['E1', 1918, -3074], ['E2', 1948, -3046], ['E3', 2039, -2953], ['E4', 2040, -2888]]; /* OSM blok adları */
+/* dikdörtgen (4 köşe) → merkez, uzun eksen açısı, yarı boy/en; Model uzun ekseni yerel +z alır */
+function invRect(R) { const [cx, cz] = invC(R); let e1 = [R[1][0] - R[0][0], R[1][1] - R[0][1]], e2 = [R[2][0] - R[1][0], R[2][1] - R[1][1]]; if (Math.hypot(...e2) > Math.hypot(...e1)) [e1, e2] = [e2, e1];
+  return { cx, cz, ry: Math.atan2(e1[0], e1[1]), L: Math.hypot(...e1) / 2, W: Math.hypot(...e2) / 2 }; }
+const invFlat = (R, y, surf, c) => { const [cx, cz] = invC(R); SURF = PBR ? surf : 0; polyFlat(chunk(cx, cz).f, R, y, c); SURF = 0; };
+const DECK_C = () => PBR ? new THREE.Color(1.18, 1.14, 1.06) : col('#e9e3d6');
+/* havuz: döşeme (0.08) + su (0.1) + beyaz bordür + merdiven + şezlong/şemsiye; parçalar tek ağ */
+function invPool(R, dw) { const q = invRect(R), m = new Model(q.cx, q.cz, q.ry), L = q.L, W = q.W;
+  const deck = [m.w(-W - dw, -L - dw), m.w(W + dw, -L - dw), m.w(W + dw, L + dw), m.w(-W - dw, L + dw)]; invFlat(deck, 0.08, S_PLZ, DECK_C());
+  polyFlat(chunk(q.cx, q.cz).f, [m.w(-W, -L), m.w(W, -L), m.w(W, L), m.w(-W, L)], 0.1, col('#4fc3e8'));
+  for (const s of [-1, 1]) { m.box(0.45, 0.14, 2 * L + 0.9, s * (W + 0.22), 0.13, 0, '#f2f2ef', false); m.box(2 * W, 0.14, 0.45, 0, 0.13, s * (L + 0.22), '#f2f2ef', false); }
+  for (const s of [-1, 1]) { const z = s * (L - 1.5); for (const o of [-0.3, 0.3]) m.box(0.05, 1.0, 0.05, -W - 0.15, 0.6, z + o, '#cfd8dc', false); m.box(0.05, 0.05, 0.65, -W - 0.15, 1.08, z, '#cfd8dc', false); }
+  if (dw >= 4) for (const s of [-1, 1]) for (let z = -L + 1.4, j = 0; z < L - 1; z += 2.4, j++) { const lx = s * (W + 2.3); m.box(1.9, 0.3, 0.7, lx, 0.35, z, '#f5f5f3', false); m.box(0.5, 0.45, 0.7, lx + s * 0.72, 0.58, z, '#f5f5f3', false); if (j % 3 === 1) m.umbrella(s * (W + dw - 0.9), z, j % 2 ? '#1e88e5' : '#ffffff'); }
+  mergeModel(m); return deck; }
+/* saha dokusu: m başına 20 px; çizgiler gerçek ölçüde */
+function invCourtTex(kind, w, d) { const S = Math.min(20, 1024 / Math.max(w, d)), c = document.createElement('canvas'); c.width = Math.round(w * S); c.height = Math.round(d * S); const k = c.getContext('2d'), X = v => v * S;
+  const line = (x0, z0, x1, z1) => { k.beginPath(); k.moveTo(X(x0), X(z0)); k.lineTo(X(x1), X(z1)); k.stroke(); }; k.strokeStyle = '#f4f4f0'; k.lineWidth = Math.max(2, 0.08 * S);
+  if (kind === 'futsal') { k.fillStyle = '#3f8f4a'; k.fillRect(0, 0, c.width, c.height); for (let i = 0; i < w; i += 4) { k.fillStyle = 'rgba(255,255,255,0.05)'; k.fillRect(X(i), 0, X(2), c.height); }
+    k.strokeRect(X(1), X(1), X(w - 2), X(d - 2)); line(w / 2, 1, w / 2, d - 1); k.beginPath(); k.arc(X(w / 2), X(d / 2), X(3), 0, 7); k.stroke(); for (const s of [0, 1]) { const x = s ? w - 1 : 1, dx = s ? -1 : 1; k.strokeRect(X(Math.min(x, x + dx * 5)), X(d / 2 - 4), X(5), X(8)); } }
+  else if (kind === 'tennis') { k.fillStyle = '#4c8a54'; k.fillRect(0, 0, c.width, c.height); const cw = 10.97, cl = 23.77, x0 = (w - cw) / 2, z0 = (d - cl) / 2; k.fillStyle = '#2f6fa3'; k.fillRect(X(x0), X(z0), X(cw), X(cl));
+    k.strokeRect(X(x0), X(z0), X(cw), X(cl)); line(x0 + 1.37, z0, x0 + 1.37, z0 + cl); line(x0 + cw - 1.37, z0, x0 + cw - 1.37, z0 + cl); line(x0 + 1.37, d / 2 - 6.4, x0 + cw - 1.37, d / 2 - 6.4); line(x0 + 1.37, d / 2 + 6.4, x0 + cw - 1.37, d / 2 + 6.4); line(w / 2, d / 2 - 6.4, w / 2, d / 2 + 6.4); line(x0, d / 2, x0 + cw, d / 2); }
+  else { k.fillStyle = '#2d5f8c'; k.fillRect(0, 0, c.width, c.height); const cw = 15, cl = 28, x0 = (w - cw) / 2, z0 = (d - cl) / 2; k.fillStyle = '#c4572f'; k.fillRect(X(x0), X(z0), X(cw), X(cl)); k.strokeRect(X(x0), X(z0), X(cw), X(cl)); line(x0, d / 2, x0 + cw, d / 2);
+    k.beginPath(); k.arc(X(w / 2), X(d / 2), X(1.8), 0, 7); k.stroke(); for (const s of [0, 1]) { const zb = s ? z0 + cl : z0, dz = s ? -1 : 1; k.fillStyle = '#2d5f8c'; k.fillRect(X(w / 2 - 2.45), X(Math.min(zb, zb + dz * 5.8)), X(4.9), X(5.8)); k.strokeRect(X(w / 2 - 2.45), X(Math.min(zb, zb + dz * 5.8)), X(4.9), X(5.8));
+      k.beginPath(); k.arc(X(w / 2), X(zb + dz * 1.575), X(6.75), s ? Math.PI + 0.22 : 0.22, s ? 2 * Math.PI - 0.22 : Math.PI - 0.22); k.stroke(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); }
+/* spor alanı (uydudaki yeşil alan, iki havuzun arasında): futsal + tenis + basket, 4 m tel çit (havuz tarafında kapı), aydınlatma direkleri */
+function invSport(R) { const TL = R[0], TR = R[1], BR = R[2], W = Math.hypot(TR[0] - TL[0], TR[1] - TL[1]), Lg = Math.hypot(BR[0] - TR[0], BR[1] - TR[1]), [cx, cz] = invC(R), ry = Math.atan2(BR[0] - TR[0], BR[1] - TR[1]), m = new Model(cx, cz, ry);
+  invFlat(R, 0.095, 0, col('#3d7a46')); /* katmanlar ≥1.5 cm arayla: çim .05, yol .065, döşeme .08, saha .095, su .10, saha çizgisi .11 (1 cm'de uzaktan titreşiyordu) */
+  const zf = -Lg / 2 + 11, zl0 = -Lg / 2 + 22, Ll = Lg / 2 - 1 - zl0, zl = zl0 + Ll / 2, wt = 16, wb = W - 3 - wt, xt = -W / 2 + 1 + wt / 2, xb = W / 2 - 1 - wb / 2;
+  m.plane(W - 2, 19, 0, zf, 0.11, invCourtTex('futsal', W - 2, 19)); m.plane(wt, Ll, xt, zl, 0.11, invCourtTex('tennis', wt, Ll)); m.plane(wb, Ll, xb, zl, 0.11, invCourtTex('basket', wb, Ll));
+  for (const s of [-1, 1]) { const gx = s * (W / 2 - 1.6); for (const o of [-1.5, 1.5]) m.box(0.1, 2, 0.1, gx, 1, zf + o, '#f5f5f5'); m.box(0.1, 0.1, 3.1, gx, 2, zf, '#f5f5f5', false); m.box(1, 0.06, 0.06, gx + s * 0.5, 2, zf - 1.5, '#e0e0e0', false); m.box(1, 0.06, 0.06, gx + s * 0.5, 2, zf + 1.5, '#e0e0e0', false); } /* kaleler */
+  for (const s of [-1, 1]) { const z = zl + s * (Ll / 2 - 0.6); m.box(0.16, 3.4, 0.16, xb, 1.7, z, '#5f6b73'); m.box(0.12, 0.12, 1.3, xb, 3.35, z - s * 0.6, '#5f6b73', false); m.box(1.8, 1.05, 0.06, xb, 3.5, z - s * 1.25, '#f5f5f5', false);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.02, 6, 16), lam('#ff5a00')); rim.rotation.x = Math.PI / 2; rim.position.set(xb, 3.05, z - s * 1.55); m.g.add(rim); } /* potalar */
+  for (const s of [-1, 1]) m.box(0.1, 1.07, 0.1, xt + s * 6.4, 0.53, zl, '#3c4043'); m.box(12.8, 0.07, 0.03, xt, 1.04, zl, '#ffffff', false);
+  { const net = new THREE.Mesh(new THREE.PlaneGeometry(12.8, 0.95), new THREE.MeshLambertMaterial({ color: 0x1c1c1c, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })); net.position.set(xt, 0.52, zl); m.g.add(net); }
+  /* tel çit: dış çevre + futsal ile kortlar arası; havuz tarafında 3 m kapı */
+  const FH = 4, fz = [[-W / 2, -Lg / 2, -1.5, -Lg / 2], [1.5, -Lg / 2, W / 2, -Lg / 2], [W / 2, -Lg / 2, W / 2, Lg / 2], [W / 2, Lg / 2, -W / 2, Lg / 2], [-W / 2, Lg / 2, -W / 2, -Lg / 2], [-W / 2, zl0 - 0.5, W / 2 - 4, zl0 - 0.5]], P2 = [], U2 = [], N2 = [];
+  for (const [x0, z0, x1, z1] of fz) { const L = Math.hypot(x1 - x0, z1 - z0), g = new THREE.PlaneGeometry(L, FH).toNonIndexed(); g.applyMatrix4(M4((x0 + x1) / 2, FH / 2, (z0 + z1) / 2, Math.atan2(z0 - z1, x1 - x0))); const uv = g.attributes.uv.array; for (let i = 0; i < uv.length; i += 2) { uv[i] *= L / 0.6; uv[i + 1] *= FH / 0.6; }
+    P2.push(...g.attributes.position.array); U2.push(...g.attributes.uv.array); N2.push(...g.attributes.normal.array); const [ax, az] = m.w(x0, z0), [bx, bz] = m.w(x1, z1); addSeg(ax, az, bx, bz);
+    for (let t = 0; t <= L + 0.01; t += 3) m.box(0.08, FH, 0.08, x0 + (x1 - x0) * t / L, FH / 2, z0 + (z1 - z0) * t / L, '#556169', false); m.box(L, 0.06, 0.06, (x0 + x1) / 2, FH, (z0 + z1) / 2, '#556169', false, Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2); }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U2, 2)); const ft = fenceTex(); m.g.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: ft, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, color: 0xb0bec5 }))); }
+  for (const [x, z] of [[-W / 2, -Lg / 2], [W / 2, -Lg / 2], [W / 2, Lg / 2], [-W / 2, Lg / 2], [-W / 2, zl0], [W / 2, zl0]]) { m.box(0.22, 9, 0.22, x, 4.5, z, '#9aa3a9'); m.box(1.2, 0.35, 0.5, x - Math.sign(x) * 0.5, 9, z, '#eef3f6', false); }
+  mergeModel(m); }
+/* blok girişi: kapı site içi yola en yakın yüzde (uydudan görünmüyor; oyuncu işaretleriyle düzeltilecek). Cam kapı, saçak, tabela, basamak ve yürüme yolu yerel zemine oturur */
+function invDoor(R, name, paths) { if (sarea(R) > 0) R = R.slice().reverse(); const [cx, cz] = invC(R); let best = null;
+  for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 7) continue; const nx = -dz / L, nz = dx / L, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    const rd = nearRoad(mx + nx * 3, mz + nz * 3, 80); const d = rd ? Math.hypot(rd.px - mx, rd.pz - mz) + (pip(rd.px, rd.pz, INV.I2) ? 0 : 1000) : 1e9; /* site içi yol öncelikli */ if (!best || d < best.d) best = { d, mx, mz, nx, nz, ry: Math.atan2(dx, dz), rd, L }; }
+  if (!best) return; const { mx, mz, nx, nz, ry } = best;
+  addGeo('box', mx + nx * 0.12, 0.6, mz + nz * 0.12, 0.14, 4.0, 3.2, ry, '#22303a', cx, cz); addGeo('box', mx + nx * 0.16, 2.75, mz + nz * 0.16, 0.2, 0.26, 3.8, ry, '#6b7177', cx, cz);
+  addGeo('box', mx + nx * 1.15, 3.35, mz + nz * 1.15, 2.3, 0.24, 4.8, ry, '#5f656b', cx, cz); /* kapı takımı yerel zemine oturur (binaya bağlanınca yokuşta saçak tabelanın üstünde asılı kalıyordu) */
+  addGeo('box', mx + nx * 1.3, 0.08, mz + nz * 1.3, 2.6, 0.16, 4.4, ry, '#cfc8bb', cx, cz); /* basamak: yerel zemine */
+  if (name) invSign(mx + nx * 0.25, mz + nz * 0.25, 4.1, Math.atan2(nx, nz), name, 1.7, 0.85, '#37474f');
+  const rd = best.rd, sx = mx + nx * 2.6, sz = mz + nz * 2.6; if (rd && pip(rd.px, rd.pz, INV.I2)) { const ex = rd.px, ez = rd.pz, L = Math.hypot(ex - sx, ez - sz); if (L > 1 && L < 45) { const ux = (ex - sx) / L, uz = (ez - sz) / L, px = -uz * 1.25, pz = ux * 1.25;
+    invFlat([[sx + px, sz + pz], [ex + px, ez + pz], [ex - px, ez - pz], [sx - px, sz - pz]], 0.065, S_PLZ, DECK_C()); paths.push([sx, sz, ex, ez]); } } }
+/* market/çarşı: alçak, cam vitrinli */
+function invShop(R, h, sign) { if (sarea(R) > 0) R = R.slice().reverse(); const [cx, cz] = invC(R); building(R, h, col('#e8e2d6'), col('#8d8d8d'), 0, false, 2); const C = chunk(cx, cz), f0 = C.f.p.length;
+  for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 6) continue; const nx = -dz / L, nz = dx / L, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    addGeo('box', mx + nx * 0.1, 1.7, mz + nz * 0.1, 0.12, 3.0, L - 1.2, Math.atan2(dx, dz), '#2a3a46', cx, cz); addGeo('box', mx + nx * 0.6, 3.5, mz + nz * 0.6, 1.2, 0.18, L - 0.6, Math.atan2(dx, dz), '#a9aeb3', cx, cz); }
+  tbMark(C.f, f0, cx, cz); if (sign) { const e = longestEdge(R); invSign(e.mx + e.nx * 0.3, e.mz + e.nz * 0.3, h - 1.2, e.ry, sign, Math.min(e.L * 0.7, 14), 1.4, '#37474f'); } }
 function innoviaBuild(p) { const T = p.towers;
-  /* Innovia 2 kuleleri */
-  let top = 0;
+  /* Innovia 2 kuleleri + blok kapıları (OSM adlarıyla tabela) */
+  let top = 0; const paths = [];
   for (const b of T.t2) { const hh = hash(Math.round(b.cx), Math.round(b.cz)), h = b.h > 30 ? b.h : 3 * (23 + Math.floor(hh * 5)) + 4; const R = invTower(b.R, h, '#f0eadf', '#c7cbcf', '#d4d7da', '#ddd2bf'); b.hh = h; top = Math.max(top, h);
-    if (b.h > 30) { const e = longestEdge(R); signOn(e, 'INNOVIA', '#37474f', '#fff', h - 2.6, Math.min(e.L * 0.6, 16), 2.6); } }
-  for (const b of T.low) building(b.R, 8, col('#e6e0d4'), col('#8d8d8d'), 0, false, 2);
+    if (b.h > 30) { const e = longestEdge(R); invSign(e.mx + e.nx * 0.3, e.mz + e.nz * 0.3, h - 2.6, e.ry, 'INNOVIA', Math.min(e.L * 0.6, 16), 2.6, '#37474f'); }
+    const nm = INV.NAMES.find(n => pip(n[1], n[2], b.R) || Math.hypot(n[1] - b.cx, n[2] - b.cz) < 8); invDoor(R, nm ? nm[0] : null, paths); }
+  /* alçak yapılar: market (Onur Hipermarket), çarşı; havuz yerine düşen ayak izi (uydu: orası havuz) atlanır */
+  for (const b of T.low) { if (INV.POOLS.some(P => pip(b.cx, b.cz, P))) continue; const shop = MAP.p.find(e => /çarşı|hipermarket/i.test(e[0]) && Math.hypot(e[3] - b.cx, e[4] - b.cz) < 45);
+    invShop(b.R, 7, shop && /çarşı/i.test(shop[0]) ? 'INNOVIA 2 ÇARŞI' : null); }
   /* Innovia 3: bitmiş kuleler (haritada olanlar + harita sınırının dışında kalanlar uzaktan görünsün) */
   for (const R of T.t3.map(b => b.R).concat(INV.T3)) { const [cx, cz] = invC(R), hh = hash(Math.round(cx), Math.round(cz)); invTower(R, 3 * (26 + Math.floor(hh * 3)) + 4, '#f3f0ea', '#c3cdd6', '#3f6f9e', '#dfe4e8'); }
   /* Innovia 4: 2018'de durmuş, yarım kuleler — kimi tepeye kadar beton iskelet, kiminin alt katları örülmüş */
   const sk = T.t4.map(b => b.R).concat(INV.T4).map(R => { const [cx, cz] = invC(R), hh = hash(Math.round(cx), Math.round(cz)); return [R, 16 + Math.floor(hh * 13), hh > 0.35 ? Math.floor(hash(Math.round(cz), Math.round(cx)) * 9) : 0]; });
   invSkeletons(sk);
   if (sk.length > 6) for (const j of [1, 6]) { const [cx, cz] = invC(sk[j][0]); invCrane(cx + 14, cz + 6, 0.6 + j, sk[j][1] * 3 + 12); }
-  /* Innovia 2 çim, havuz çevresi, ağaçlar */
-  const [ix, iz] = invC(INV.I2); SURF = PBR ? S_GRS : 0; polyFlat(chunk(ix, iz).f, INV.I2, 0.05, PBR ? new THREE.Color(1, 1.02, 0.95) : col('#6f9f4f')); SURF = 0;
-  const pool = MAP.w.map(w => [w[0], dec(w[1])]).find(([t, R]) => t === 'swimming_pool' && pip(...invC(R), INV.I2)); let deck = null;
-  if (pool) { const R = pool[1].slice(0, 4), [px, pz] = invC(R); let e1 = [R[1][0] - R[0][0], R[1][1] - R[0][1]], e2 = [R[2][0] - R[1][0], R[2][1] - R[1][1]]; if (Math.hypot(...e2) > Math.hypot(...e1)) [e1, e2] = [e2, e1];
-    const L = Math.hypot(...e1) / 2, Wd = Math.hypot(...e2) / 2, ry = Math.atan2(e1[0], e1[1]), m = new Model(px, pz, ry);
-    deck = [m.w(-Wd - 7, -L - 6), m.w(Wd + 7, -L - 6), m.w(Wd + 7, L + 6), m.w(-Wd - 7, L + 6)]; SURF = PBR ? S_PLZ : 0; polyFlat(chunk(px, pz).f, deck, 0.07, PBR ? new THREE.Color(1.18, 1.14, 1.06) : col('#e9e3d6')); SURF = 0;
-    for (const s of [-1, 1]) for (let q = -L + 1.5, j = 0; q < L - 1; q += 2.3, j++) { const lx = s * (Wd + 2.6); m.box(1.9, 0.32, 0.72, lx, 0.36, q, '#f4f4f2', false); m.box(0.55, 0.5, 0.72, lx + s * 0.75, 0.6, q, '#f4f4f2', false); if (j % 3 === 1) m.umbrella(s * (Wd + 5.2), q, j % 2 ? '#1e88e5' : '#ffffff'); } mergeModel(m); }
+  /* Innovia 2 çim + uydudan ölçülen havuzlar ve spor alanı + haritadaki (OSM) havuzun döşemesi */
+  invFlat(INV.I2, 0.05, S_GRS, PBR ? new THREE.Color(1, 1.02, 0.95) : col('#6f9f4f'));
+  const occ = INV.POOLS.map((P, i) => invPool(P, i < 2 ? 5 : 3)); invSport(INV.SPORT); occ.push(INV.SPORT);
+  const pool = MAP.w.map(w => [w[0], dec(w[1])]).find(([t, R]) => t === 'swimming_pool' && pip(...invC(R), INV.I2));
+  if (pool) { const q = invRect(pool[1].slice(0, 4)), m = new Model(q.cx, q.cz, q.ry), d = [m.w(-q.W - 6, -q.L - 5), m.w(q.W + 6, -q.L - 5), m.w(q.W + 6, q.L + 5), m.w(-q.W - 6, q.L + 5)]; scene.remove(m.g); invFlat(d, 0.08, S_PLZ, DECK_C()); occ.push(d); }
+  /* ağaçlar: binaya, yola, havuza, sahaya ve yürüme yoluna değmeyecek */
   const twR = T.t2.concat(T.low); let nt = 0; const A = invArea(INV.I2); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const v of INV.I2) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); z0 = Math.min(z0, v[1]); z1 = Math.max(z1, v[1]); }
+  const segD = (x, z, s) => { const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / L2)); return Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t); };
   for (let t = 0; t < 2400 && nt < Math.min(220, A / 400); t++) { const x = x0 + hash(t, 11) * (x1 - x0), z = z0 + hash(t, 12) * (z1 - z0); if (!pip(x, z, INV.I2) || insideBuilding(x, z) || blocked(x, z)) continue;
-    if (deck && pip(x, z, deck)) continue; if (twR.some(b => Math.abs(b.cx - x) < 40 && Math.abs(b.cz - z) < 40 && (pip(x + 3, z, b.R) || pip(x - 3, z, b.R) || pip(x, z + 3, b.R) || pip(x, z - 3, b.R)))) continue;
+    if (occ.some(P => pip(x, z, P)) || paths.some(s => segD(x, z, s) < 2.2)) continue; if (twR.some(b => Math.abs(b.cx - x) < 40 && Math.abs(b.cz - z) < 40 && (pip(x + 3, z, b.R) || pip(x - 3, z, b.R) || pip(x, z + 3, b.R) || pip(x, z - 3, b.R)))) continue;
     const rd = nearRoad(x, z, 20); if (rd && rd.d < 1.5) continue; trees.push([x, z, 0.75 + hash(t, 13) * 0.55]); nt++; }
   /* kapılar + çevre duvarı (Innovia 2), inşaat paneli (Innovia 4) */
   const G = INV.G2.map(([x, z]) => invGate(x, z)).filter(Boolean);
   p.nWall = invWall(INV.I2, G.map(g => [g.x, g.z, g.r]), 'wall');
   p.nHoard = invWall(INV.I4, [], 'hoard');
-  { const [cx, cz] = invC(INV.I4); SURF = PBR ? S_GND : 0; polyFlat(chunk(cx, cz).f, INV.I4, 0.05, PBR ? new THREE.Color(1.05, 0.92, 0.78) : col('#9c8a6a')); SURF = 0; } /* inşaat alanı: toprak */
+  invFlat(INV.I4, 0.05, S_GND, PBR ? new THREE.Color(1.05, 0.92, 0.78) : col('#9c8a6a')); /* inşaat alanı: toprak */
   if (G[0]) { const g = G[0]; p.view = [g.x, g.z, -Math.sin(g.ry) * g.inn, -Math.cos(g.ry) * g.inn, g.ry + (g.inn > 0 ? Math.PI : 0), 22]; }
-  p.hh = top || 30;
+  invSignsFlush(); p.hh = top || 30; p.gates = G;
 }
+
 function planLandmarks(real) {
   for (const l of LANDMARKS) LM[l.id] = ll2xz(l.lon, l.lat);
   const P = (l, extra) => PLANS.push(Object.assign({ l, x: LM[l.id][0], z: LM[l.id][1] }, extra));
@@ -6088,7 +6167,26 @@ function zShot({ max = 600, lift: LY = 0.003, w: W = 256, show = true } = {}) {
   if (show) toast(`📷 ${views} bakış · ${out.length} yırtıklı · ${px} piksel (${Math.round(performance.now() - t0)} ms) · F9: sıradakine git`, 5000);
   return { views, torn: out.length, px, ms: Math.round(performance.now() - t0), top: out.slice(0, 8).map(r => r.map(v => Math.round(v))) };
 }
+/* ---------- mimari bulucular ----------
+   zOverlap: bina ayak izi yola/kaldırıma taşıyor mu (m², en kötüden). zPass: kapılardan yürüme/araba hattı çarpışma çizgisine takılıyor mu.
+   zPerf: sabit bakışlardan çizim çağrısı, üçgen, FPS (önce/sonra karşılaştırması için; tarayıcı paneli görünür olmalı). */
+function zOverlap(cx = me.x, cz = me.z, R = 450) { const out = [], seen = new Set();
+  for (const L of bGrid.values()) for (const o of L) { if (seen.has(o)) continue; seen.add(o); const ox = (o.x0 + o.x1) / 2, oz = (o.z0 + o.z1) / 2; if (Math.abs(ox - cx) > R || Math.abs(oz - cz) > R) continue;
+    let n = 0; for (let x = o.x0 + 0.5; x < o.x1; x += 1) for (let z = o.z0 + 0.5; z < o.z1; z += 1) { if (!pip(x, z, o.R)) continue; const rd = nearRoad(x, z, 30); if (rd && rd.d < -0.6) n++; }
+    if (n) out.push([Math.round(ox), Math.round(oz), n]); }
+  return out.sort((a, b) => b[2] - a[2]); }
+function zPass(list = (INV.G2 || []).map(([x, z]) => [x, z])) { const segX = (ax, az, bx, bz, s) => { const d1x = bx - ax, d1z = bz - az, d2x = s[2] - s[0], d2z = s[3] - s[1], den = d1x * d2z - d1z * d2x; if (Math.abs(den) < 1e-9) return false;
+    const t = ((s[0] - ax) * d2z - (s[1] - az) * d2x) / den, u = ((s[0] - ax) * d1z - (s[1] - az) * d1x) / den; return t >= 0 && t <= 1 && u >= 0 && u <= 1; };
+  const hit = (ax, az, bx, bz) => { for (let i = Math.floor(Math.min(ax, bx) / CG); i <= Math.floor(Math.max(ax, bx) / CG); i++) for (let j = Math.floor(Math.min(az, bz) / CG); j <= Math.floor(Math.max(az, bz) / CG); j++) for (const s of colGrid.get(i * 100000 + j) || []) if (segX(ax, az, bx, bz, s)) return true; return false; };
+  return list.map(([x, z, ang]) => { if (ang === undefined) { const rd = nearRoad(x, z, 25); ang = rd ? rd.ang : 0; } const s = Math.sin(ang), c = Math.cos(ang); let bad = 0;
+    for (const o of [-1.5, 0, 1.5]) if (hit(x - s * 16 + c * o, z - c * 16 - s * o, x + s * 16 + c * o, z + c * 16 - s * o)) bad++; return { x: Math.round(x), z: Math.round(z), bloklu: bad }; }); }
+async function zPerf(views, statik = false) { const I = renderer.info, out = []; /* statik: araba ve yayalar ölçümde kameradan gizlenir (yalnız yapıların maliyeti, tekrarlanabilir) */
+  const hideDyn = on => { for (const c of cars) c.mesh?.traverse(o => o.layers.set(on ? 1 : 0)); for (const p of peds) p.ch?.traverse(o => o.layers.set(on ? 1 : 0)); };
+  for (const [x, z, yaw] of views) { teleport(x, z); await new Promise(r => setTimeout(r, 4000)); me.yaw = yaw; me.pitch = 0.1; await new Promise(r => setTimeout(r, 2500)); if (statik) hideDyn(true); I.autoReset = false; I.reset(); let n = 0; const t0 = performance.now();
+    await new Promise(res => { const f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); I.autoReset = true; if (statik) hideDyn(false);
+    out.push({ x, z, cizim: Math.round(I.render.calls / n), ucgen: Math.round(I.render.triangles / n / 1000) + 'k', fps: Math.round(n / ((performance.now() - t0) / 1000)) }); }
+  return out; }
 function zNext() { if (!ZS.hits.length) return toast('Önce F8 ile tara'); if (me.car) return toast('Arabadan in'); const [x, z] = ZS.hits[ZS.k++ % ZS.hits.length];
   me.x = x; me.z = z + 7; me.yaw = 0; me.pitch = -0.35; toast(`Çakışma ${(ZS.k - 1) % ZS.hits.length + 1}/${ZS.hits.length} · (${x | 0}, ${z | 0})`); }
 requestAnimationFrame(loop);
-window.__game = { zScan, zShot, ZS, DTAG, nearRoad, insideBuilding, plotAt, carAir, carGround, exitPhoto, rnAt, nearSegs, colGrid, setCOLY: y => { COLY = y; }, rnE, traceBent, terrFocus, PERLA_PL, perlaR, toggleCam, VMR: () => VMR, camera, vmScene, vmCam, VMP: () => VMPASS, vmDbg: () => ({ on: VMON, pass: VMPASS?.enabled, comp: !!composer, vis: [1, 2, 3].map(k => VM[k].visible), vp: view.position.toArray(), sc: VMR?.sc.visible, kids: vmScene.children.length, passes: composer?.passes.map(p => p.constructor.name + (p.enabled ? 1 : 0)) }),  get fps() { return fps; }, HOLE, HOLEU, inHole, RN, rnAt, hGrid, HG, RSIGN, THREE_B: THREE.Box3, PHOTO, partOff, CARG, DEBRIS, stepDebris, seatDoor, doorFx, enterRide, partHit, enterPhoto, dbgP: () => ({ started, paused, dead: me.dead, ui: uiBlock(), B: !!BUILD, BI: !!BIZUI, ST: !!STYLE, SH: !!SHOW }), trafWant, GFX, SND, get AC() { return AC; }, getDoors: () => DOORS, THREE, talk, get mesh() { return mesh; }, addXP, stat, openProfile, lvOf, ACH, lbRows, checkAch, HOUSES, enterHome, offerHome, homeMenu, homeFridge, respawn, usedOffers, buyUsed, sellCar, carValue, chopCar, chopValue, THREE_MB: THREE.MeshBasicMaterial, modDims, getMODI: () => MODI, openShow, getSHOW: () => SHOW, renderShow, showCar, spawnOwned, cleanMods, TL, tlPhase, tlGroup, tlStop, setHorn, HORN, stepTLights, FUELS, openFuel, stepFuel, tankL, SHOPS, SHOP_DEF, needs, NEED, enterShop, openShopMenu, consume, exitInt, placeTarget, getMeHp: () => me.hp, FILLS, JOB: () => JOB, TERR, terrH, startSteal, getSteal: () => STEAL, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };
+window.__game = { zScan, zShot, zOverlap, zPass, zPerf, INV, ZS, DTAG, nearRoad, insideBuilding, plotAt, carAir, carGround, exitPhoto, rnAt, nearSegs, colGrid, setCOLY: y => { COLY = y; }, rnE, traceBent, terrFocus, PERLA_PL, perlaR, toggleCam, VMR: () => VMR, camera, vmScene, vmCam, VMP: () => VMPASS, vmDbg: () => ({ on: VMON, pass: VMPASS?.enabled, comp: !!composer, vis: [1, 2, 3].map(k => VM[k].visible), vp: view.position.toArray(), sc: VMR?.sc.visible, kids: vmScene.children.length, passes: composer?.passes.map(p => p.constructor.name + (p.enabled ? 1 : 0)) }),  get fps() { return fps; }, HOLE, HOLEU, inHole, RN, rnAt, hGrid, HG, RSIGN, THREE_B: THREE.Box3, PHOTO, partOff, CARG, DEBRIS, stepDebris, seatDoor, doorFx, enterRide, partHit, enterPhoto, dbgP: () => ({ started, paused, dead: me.dead, ui: uiBlock(), B: !!BUILD, BI: !!BIZUI, ST: !!STYLE, SH: !!SHOW }), trafWant, GFX, SND, get AC() { return AC; }, getDoors: () => DOORS, THREE, talk, get mesh() { return mesh; }, addXP, stat, openProfile, lvOf, ACH, lbRows, checkAch, HOUSES, enterHome, offerHome, homeMenu, homeFridge, respawn, usedOffers, buyUsed, sellCar, carValue, chopCar, chopValue, THREE_MB: THREE.MeshBasicMaterial, modDims, getMODI: () => MODI, openShow, getSHOW: () => SHOW, renderShow, showCar, spawnOwned, cleanMods, TL, tlPhase, tlGroup, tlStop, setHorn, HORN, stepTLights, FUELS, openFuel, stepFuel, tankL, SHOPS, SHOP_DEF, needs, NEED, enterShop, openShopMenu, consume, exitInt, placeTarget, getMeHp: () => me.hp, FILLS, JOB: () => JOB, TERR, terrH, startSteal, getSteal: () => STEAL, damageCar, explodeCar, burstTyre, dentCar, carHp, collideCar, lamps, LAMPI, knockLamp, fixCar, stepCarFx, flats, selfHurt, addSeg, carRay, wallHit, drawCars, stepWalk, RIG, makeChar, charLook, SKIN, animChar, scene, aimPose, fallPose, sitPose, showGun, workPose, uiB: () => [!!BUILD, !!BIZUI, !!STYLE, !!SHOW, paused], TOD, toggleLights, stepCar, NOS, keys, blocked, input, PUSHED, toggleCar, RNPC, collideP: (p, r) => collide(p, r), BB, BBC, COURT, CT, stepBasket, bbAct, bbShoot, bbPhys, inCourt, chatOpen, chatClose, chatSend, CHAT, stepOrt, openShow, openGarage, garage, showNav, showBuy, PLACES, INTS, INT: () => INT, openStyle, enterCar, THREE_V: THREE.Vector3, CAR_SPECS, saveEco, poseView, VM, gunS: gun, startReload, setWeapon,  renderer, composer, gtao, sun, perf: () => { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures, progs: i.programs?.length }; }, fire: v => { gun.fire = v; }, shoot1: () => { gun.cd = 0; gun.rel = 0; shoot(); }, scope: v => setScope(v), gun, PRE, SIGNS, which: (x, z) => { const a = bGrid.get(Math.floor(x / BG) * 100000 + Math.floor(z / BG)) || []; return a.filter(o => pip(x, z, o.R)).map(o => [Math.round(o.x1 - o.x0), Math.round(o.z1 - o.z0), o.R.length]); }, dbg: (x, z) => [blocked(x, z), insideBuilding(x, z), collide({ x, z }, 1.2)], goLandmark, LMS: LANDMARKS, me, cars, net, teleport, LM, scene, camera, renderer, chunks, JN, traffic, groundH, addCar, CAR_TYPES, peds, stealCar, nearestCar, traceShot, hurtPed, ECO, PLOTS, PV, PNET: () => PNET, REJ, stepBiz, bizLayoutChanged, refreshPlot, BSPEC, bizUse, bizTarget, bizKey, buyPlot, startBuild, endBuild, buildClick, openBizMenu, closeUI, p2w, w2p, BIZI, plotOwner, sendTruck, isMine, get BUILD() { return BUILD; } };

@@ -26,6 +26,7 @@ Kod neredeyse tamamen tek dosyada: `game.js` (~5.5k uzun satır). `index.html` =
 - Siteler: Innovia 2/3/4 `INV` (OSM site sınırları, kapılar, harita dışı kuleler), `innoviaBuild`: kule `invTower` (building() + Innovia bantları), yarım kule `invSkeletons`, çevre duvarı/inşaat paneli `invWall`, kapı `invGate`, `mergeModel` (Model parçalarını tek ağa birleştirir). `NOGEN` poligonlarına otomatik bina/dolgu konmaz.
 - Hata ayıklama: tarayıcıda `window.__game` çoğu iç fonksiyonu dışa açar.
 - Zemin titremesi bulucu: `?debug=1` ile aç (~3 dk), F8 = `zScan()` (aynı/yakın yükseklikte üst üste binen zeminler, kırmızı direk), F9 = sıradakine git. Kaynak satırı `ZS` + `DTAG` ile bulunur.
+- Mimari bulucular (debug gerekmez): `__game.zOverlap(x,z)` bina yola/kaldırıma taşıyor mu, `__game.zPass()` site kapılarından yürüme/araba hattı takılıyor mu, `await __game.zPerf([[x,z,yaw],...], true)` sabit bakışlardan çizim/üçgen/FPS (true: araba/yaya gizli, tekrarlanabilir; panel görünür olmalı). Yer katmanları en az 1.5 cm arayla (1 cm uzaktan titreşir).
 - Çizgi yırtığı termometresi: `__game.zShot({max:1500})` (debug gerekmez, ~1 dk): kavşak önlerinde her kare iki kez çizilir (çizgi katmanı normal / öne alınmış), fark eden piksel = yırtık. `lift:0` 3 mm yamasız, `w:128` düşük çözünürlük dener. Çizgi katmanı (`matDecal`) asfaltın 3 mm üstündedir; kaldırma, yırtıklar geri gelir.
 
 ## Test (tools/)
