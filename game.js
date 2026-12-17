@@ -1172,7 +1172,7 @@ async function buildWorld() {
   // otomatik doldurulmuş binalar
   for (const g of MAP.g) {
     const cx = g[0] / 4, cz = g[1] / 4, w = g[2] / 4, d = g[3] / 4, a = g[4] / 1000, h = g[5]; const ca = Math.cos(a), sa = Math.sin(a);
-    if (cleared(cx, cz, Math.max(w, d) / 2) || GEN_CLEARS.some(c => (cx - c[0]) ** 2 + (cz - c[1]) ** 2 < c[2] * c[2])) continue;
+    if (cleared(cx, cz, Math.max(w, d) / 2) || GEN_CLEARS.some(c => (cx - c[0]) ** 2 + (cz - c[1]) ** 2 < c[2] * c[2]) || NOGEN.some(P => pip(cx, cz, P))) continue;
     const R = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [cx + u * ca - v * sa, cz + u * sa + v * ca]);
     if (plotPolyHit(R)) continue;
     const hh = hash(g[0], g[1]);
@@ -1199,7 +1199,7 @@ function fillEmpty() { const C = 12, key = (i, j) => i * 100000 + j, t0 = perfor
   const bset = new Set(), occ = new Set(); const rast = (R, S) => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const v of R) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); z0 = Math.min(z0, v[1]); z1 = Math.max(z1, v[1]); }
     for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) { const x = (i + 0.5) * C, z = (j + 0.5) * C; if (pip(x, z, R) || (x1 - x0 < C * 1.5 && z1 - z0 < C * 1.5)) S.add(key(i, j)); } };
   { const seenB = new Set(); for (const a of bGrid.values()) for (const o of a) if (!seenB.has(o)) { seenB.add(o); rast(o.R, bset); } }
-  for (const [c, e] of MAP.a) if (OCC_A.has(c)) rast(dec(e), occ); for (const [, e] of MAP.w) rast(dec(e), occ);
+  for (const [c, e] of MAP.a) if (OCC_A.has(c)) rast(dec(e), occ); for (const [, e] of MAP.w) rast(dec(e), occ); for (const P of NOGEN) rast(P, occ);
   const free = (x, z) => !blocked(x, z) && !insideBuilding(x, z) && !occ.has(key(Math.floor(x / C), Math.floor(z / C))) && !onCarriage(x, z, 6) && !plotAt(x, z, 8);
   const cand = new Map(), I0 = Math.floor(MK.x0 / C), J0 = Math.floor(MK.z0 / C), I1 = Math.floor((MK.x0 + MK.w * MK.c) / C), J1 = Math.floor((MK.z0 + MK.h * MK.c) / C);
   const DIRS = [...Array(8)].map((_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
@@ -1470,6 +1470,7 @@ function fishHall(x, z) {
 // ================= MEKAN MODELLERİ =================
 const CLEARS = [];
 const GEN_CLEARS = [];
+const NOGEN = []; /* bu poligonların içine otomatik bina ve boşluk dolgusu konmaz (site içleri) */
 // satılık arsalar [x, z, yön]: sanayi + sahil (tools/biz/plots.js ile OSM'deki boş, yola bakan yerlerden seçildi)
 const PLOT_RAW = [[2115.4, -1212.5, -1.168], [2167.8, -1069, -1.224], [2174.9, -914.3, 1.883], [2266.4, -685, -1.608], [2260.8, -533.1, -1.608], [2253.9, -380.2, -1.623], [2032.6, -195.4, 3.069], [2388.7, -225, -0.011], [2567.3, -179, 3.123], [1890.4, -298.9, 0.006], [2007.8, -394.2, 1.562], [2402, -753.2, 0.207], [2551.7, -740.7, -2.935], [2716.4, -682.2, 1.528], [2186.7, 31.6, -1.588], [2303.1, 283.9, 3.137], [1771.9, -19.6, 2.811], [2388.8, -451.2, -1.611], [2657.4, -364.7, 3.123], [2383.2, -32, 3.14],
   // Büyükçekmece sahili: denize ~20 m, ön yüz sahil yoluna (4. değer: deniz manzarası, sanayiden bağımsız değerli konum)
@@ -1622,6 +1623,126 @@ function dedupeBuildings(real) { const C = 60, grid = new Map();
       let n = 0, t = 0; for (let x = x0 + st / 2; x < x1; x += st) for (let z = z0 + st / 2; z < z1; z += st) if (pip(x, z, S.R)) { t++; if (pip(x, z, L.R)) n++; }
       if (!t || n < t * 0.5) continue; if (S.h > L.h && L.h > 6 && n >= t * 0.9) S.m = L.h; else drop.add(S); done = true; break; } }
   for (let k = real.length - 1; k >= 0; k--) { delete real[k].bb; delete real[k].k; if (drop.has(real[k])) real.splice(k, 1); } return drop.size; }
+/* ---------- INNOVIA 2 / 3 / 4 (Esenyurt, Yeşil İnşaat) ----------
+   Site sınırları, bloklar ve harita sınırının dışında kalan kuleler OSM'den (2026-12). Innovia 2: 2011'de oturuma açıldı, 23-27 kat, krem cephe;
+   çevre duvarı + OSM'deki iki giriş yolunda ana kapı (terakota kemer, INNOVIA yazısı). Innovia 3: bitmiş kuleler. Innovia 4: 2018'de durdu, yarım beton kuleler. */
+const INV = {
+  I2: [[1920, -3137], [1868, -3095], [1760, -3021], [1694, -2955], [1684, -2935], [1680, -2920], [1682, -2899], [1693, -2855], [1710, -2799], [1725, -2762], [1774, -2680], [1784, -2671], [1832, -2690], [1906, -2730], [1935, -2746], [1935, -2751], [1964, -2773], [2001, -2805], [2090, -2906], [2075, -2933], [2061, -2959], [2119, -2995], [2105, -3048], [2058, -3017], [2017, -3077], [1955, -3175]],
+  I3: [[1963, -3229], [1896, -3158], [1884, -3146], [1850, -3120], [1786, -3399], [1732, -3635], [1798, -3672], [1820, -3676], [1828, -3679], [1848, -3633], [1947, -3434], [1982, -3339], [1978, -3260]],
+  I4: [[1732, -3635], [1671, -3600], [1573, -3575], [1588, -3518], [1611, -3402], [1620, -3360], [1628, -3302], [1624, -3232], [1622, -3208], [1620, -3176], [1620, -3143], [1624, -3117], [1628, -3090], [1633, -3072], [1647, -3029], [1652, -3002], [1656, -2987], [1665, -2975], [1675, -2978], [1713, -3022], [1751, -3055], [1802, -3089], [1806, -3091], [1850, -3120], [1786, -3399]],
+  T3: [[[1765, -3614], [1790, -3620], [1803, -3562], [1777, -3556]], [[1783, -3541], [1806, -3545], [1815, -3487], [1793, -3483]], [[1799, -3467], [1821, -3471], [1830, -3412], [1808, -3408]]],
+  T4: [[[1675, -3588], [1728, -3601], [1737, -3568], [1721, -3564], [1716, -3583], [1679, -3574]], [[1654, -3583], [1601, -3570], [1609, -3537], [1625, -3541], [1620, -3560], [1658, -3569]], [[1640, -3521], [1649, -3486], [1628, -3480], [1619, -3515]], [[1736, -3546], [1745, -3511], [1724, -3505], [1715, -3540]], [[1749, -3493], [1758, -3457], [1737, -3452], [1728, -3487]]],
+  G2: [[1920.9, -2738.0], [1922.5, -3139.3]] /* ana kapılar: oyundaki yolların site sınırını kestiği iki nokta (OSM'deki iki giriş yoluyla aynı) */
+};
+/* Model'in düz renkli parçalarını tek ağda birleştirir (kapı, vinç, şezlong: onlarca çizim çağrısı yerine bir); cam, tabela, dokulu parçalar kalır */
+const INV_VC = MAT({ vertexColors: true, rough: 0.8 });
+function mergeModel(m) { const L = [], keep = []; for (const c of m.g.children) { const mt = c.material; if (c.isMesh && !Array.isArray(mt) && !mt.map && !mt.transparent && mt !== glassDark && mt !== glassM && mt.color) { c.updateMatrix(); L.push([c.geometry, '#' + mt.color.getHexString(), c.matrix.clone()]); } else keep.push(c); }
+  if (L.length < 2) return; m.g.clear(); for (const c of keep) m.g.add(c); const ms = new THREE.Mesh(mergeColored(L), INV_VC); ms.castShadow = ms.receiveShadow = SHADOWS; m.g.add(ms); }
+const invC = R => { let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } return [cx / R.length, cz / R.length]; };
+const invArea = R => Math.abs(sarea(R));
+/* bitmiş kule: harita bina sistemi (parçaya gömülü, yokuşta tek noktadan oturur) + Innovia çizgisi: köşe bantları, kaide, tepe çerçevesi, uzun yüzde dikey bant */
+function invTower(R, h, wall, trim, crown, band) {
+  if (sarea(R) > 0) R = R.slice().reverse(); const [cx, cz] = invC(R);
+  building(R, h, col(wall), col('#9ea2a6'), 0, false, 1);
+  const C = chunk(cx, cz), f0 = C.f.p.length;
+  for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 1.5) continue;
+    const ry = Math.atan2(dx, dz), nx = -dz / L, nz = dx / L, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    addGeo('box', mx + nx * 0.15, 2.2, mz + nz * 0.15, 0.3, 4.4, L, ry, '#80858b', cx, cz); /* kaide (giriş katı) */
+    addGeo('box', mx + nx * 0.2, h + 0.4, mz + nz * 0.2, 0.4, 3.2, L + 0.4, ry, crown, cx, cz); /* tepe çerçevesi */
+    addGeo('box', a[0], (h + 2) / 2, a[1], 1.3, h + 2, 1.3, ry, trim, cx, cz); /* köşe bandı */
+    if (L > 20) addGeo('box', mx + nx * 0.18, (h + 3.2) / 2, mz + nz * 0.18, 0.36, h - 4.4, 2.6, ry, band, cx, cz); /* dikey bant (balkon aksı) */
+  }
+  tbMark(C.f, f0, cx, cz); return R;
+}
+/* yarım kalmış beton kule dokusu: bir göz (6 m) × bir kat (3 m); infill = alt katlarda örülmüş tuğla duvar + pencere boşluğu */
+function skelTex(infill) { const c = document.createElement('canvas'); c.width = 96; c.height = 48; const k = c.getContext('2d');
+  if (infill) { k.fillStyle = '#a3604a'; k.fillRect(0, 0, 96, 48); k.strokeStyle = 'rgba(70,35,25,0.35)'; k.lineWidth = 1; for (let y = 3; y < 40; y += 4) { k.beginPath(); k.moveTo(0, y + 0.5); k.lineTo(96, y + 0.5); k.stroke(); } k.fillStyle = '#18191b'; k.fillRect(30, 10, 38, 26); }
+  else { const g = k.createLinearGradient(0, 0, 0, 48); g.addColorStop(0, '#3c3e40'); g.addColorStop(1, '#56585a'); k.fillStyle = g; k.fillRect(0, 0, 96, 48); k.fillStyle = '#8a8984'; k.fillRect(47, 0, 7, 37); k.fillStyle = '#6c6d6e'; k.fillRect(20, 2, 3, 35); k.fillRect(74, 2, 3, 35); /* iç kolonlar, iskele dikmesi */ }
+  k.fillStyle = '#b4b2ac'; k.fillRect(0, 36, 96, 12); k.fillStyle = '#a9a7a1'; k.fillRect(0, 0, 10, 48); /* döşeme + dış kolon: çıplak beton */
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+/* yarım kuleler tek çizimde (malzeme başına bir ağ); tb: yokuşta kule merkezinden oturur, eğilmez */
+function invSkeletons(list) {
+  const mk = () => ({ p: [], n: [], u: [], t: [] }), S = mk(), F = mk();
+  const quad = (A, a, b, y0, y1, nx, nz, u0, u1, cx, cz) => { A.p.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1]);
+    A.u.push(u0, y0 / 3, u1, y0 / 3, u1, y1 / 3, u0, y0 / 3, u1, y1 / 3, u0, y1 / 3); for (let k = 0; k < 6; k++) { A.n.push(nx, 0, nz); A.t.push(cx * 4, cz * 4, 1); } };
+  for (const [R0, floors, fill] of list) { const R = sarea(R0) > 0 ? R0.slice().reverse() : R0, [cx, cz] = invC(R), h = floors * 3, yf = fill * 3; let u = 0;
+    for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.05) continue;
+      const nx = -dz / L, nz = dx / L, u1 = u + Math.max(1, Math.round(L / 6)); if (yf > 0) quad(F, a, b, 0, yf, nx, nz, u, u1, cx, cz); quad(S, a, b, yf, h, nx, nz, u, u1, cx, cz); u = u1;
+      addSeg(a[0], a[1], b[0], b[1]); }
+    const V = R.map(v => new THREE.Vector2(v[0], v[1])); for (const t of THREE.ShapeUtils.triangulateShape(V, [])) for (const j of [t[0], t[2], t[1]]) { S.p.push(V[j].x, h, V[j].y); S.n.push(0, 1, 0); S.u.push(0.5, 0.05); S.t.push(cx * 4, cz * 4, 1); } /* çatı döşemesi */
+    addBuildingPoly(R); }
+  for (const [A, infill] of [[S, 0], [F, 1]]) { if (!A.p.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.u, 2));
+    if (TERR.H) g.setAttribute('tb', new THREE.BufferAttribute(new Int16Array(A.t.map(Math.round)), 3)); g.computeBoundingSphere();
+    const m = MAT({ map: skelTex(infill), rough: 0.95 }); m.defines = Object.assign(m.defines || {}, { TERR_BASE: '' }); const ms = new THREE.Mesh(g, m); ms.castShadow = ms.receiveShadow = SHADOWS; if (TERR.H) ms.customDepthMaterial = BLD_DEPTH; scene.add(ms); lmGroups.push(ms); } }
+function invCrane(x, z, ry, H) { const m = new Model(x, z, ry), y = '#e8b10c';
+  m.box(2, H, 2, 0, H / 2, 0, y); m.box(1.4, 1.4, 46, 0, H + 0.7, 14, y, false); m.box(1.6, 1.6, 14, 0, H + 0.8, -7, y, false); m.box(2.6, 2.4, 3, 0, H - 1.4, -12, '#8d8d8d', false);
+  m.box(2.2, 2.2, 2.2, 0, H + 2.4, 0, '#d9d9d9', false); m.box(0.4, 7, 0.4, 0, H + 4.9, 0, y, false); m.box(4, 0.6, 4, 0, 0.3, 0, '#8d8d8d'); mergeModel(m); }
+function barsTex() { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const k = c.getContext('2d'); k.fillStyle = '#2f3337';
+  for (let x = 2; x < 64; x += 8) k.fillRect(x, 0, 3, 64); k.fillRect(0, 0, 64, 4); k.fillRect(0, 56, 64, 5);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; }
+/* çevre duvarı: alçak duvar + demir parmaklık + aralıklı kolon; yol/kaldırım, bina ve kapı önünde boşluk bırakır. Tüm parçalar tek ağ (renkli) + tek parmaklık ağı */
+function invWall(P, gates, kind) { const solid = [], bars = []; let k = 0;
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 3)), ry = Math.atan2(dx, dz);
+    let nx = -dz / L, nz = dx / L; if (!pip(a[0] + dx / 2 + nx * 2, a[1] + dz / 2 + nz * 2, P)) { nx = -nx; nz = -nz; } /* site içine bakan normal */
+    for (let s = 0; s < n; s++) { let x0 = a[0] + dx * s / n, z0 = a[1] + dz * s / n, x1 = a[0] + dx * (s + 1) / n, z1 = a[1] + dz * (s + 1) / n, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; const l = L / n;
+      if (gates.some(g => Math.hypot(mx - g[0], mz - g[1]) < g[2])) continue;
+      /* sınır kaldırımın üstünden geçiyorsa duvar kaldırımın hemen içine çekilir (eskiden orada 200 m açık kalıyordu) */
+      let rd = nearRoad(mx, mz, 40), sh = 0; while (rd && rd.d < 0.8 && sh < 14) { sh += Math.max(0.5, 0.9 - rd.d); rd = nearRoad(mx + nx * sh, mz + nz * sh, 40); }
+      if (rd && rd.d < 0.8) continue; if (sh) { x0 += nx * sh; z0 += nz * sh; x1 += nx * sh; z1 += nz * sh; mx += nx * sh; mz += nz * sh; }
+      if (insideBuilding(mx, mz) || blocked(mx, mz)) continue;
+      addSeg(x0, z0, x1, z1); k++;
+      if (kind === 'hoard') { solid.push([new THREE.BoxGeometry(0.08, 2.5, l), '#c5ced4', M4(mx, 1.25, mz, ry)], [new THREE.BoxGeometry(0.14, 2.6, 0.14), '#7b858c', M4(x0, 1.3, z0, ry)]); continue; }
+      solid.push([new THREE.BoxGeometry(0.3, 0.95, l), '#e3d7c2', M4(mx, 0.475, mz, ry)], [new THREE.BoxGeometry(0.42, 0.08, l), '#c9bda6', M4(mx, 0.99, mz, ry)], [new THREE.BoxGeometry(0.06, 0.06, l), '#2f3337', M4(mx, 2.3, mz, ry)]);
+      if (k % 2) solid.push([new THREE.BoxGeometry(0.5, 2.45, 0.5), '#d3c6ae', M4(x0, 1.225, z0, ry)], [new THREE.BoxGeometry(0.62, 0.1, 0.62), '#bfb299', M4(x0, 2.5, z0, ry)]);
+      const pg = new THREE.PlaneGeometry(l, 1.32); pg.applyMatrix4(M4(mx, 1.69, mz, ry + Math.PI / 2)); const uv = pg.attributes.uv.array; for (let q = 0; q < uv.length; q += 2) uv[q] *= l; bars.push(pg); } }
+  if (solid.length) { const ms = new THREE.Mesh(mergeColored(solid), MAT({ vertexColors: true, rough: 0.85 })); ms.receiveShadow = SHADOWS; scene.add(ms); lmGroups.push(ms); }
+  if (bars.length) { const P2 = [], N2 = [], U2 = []; for (const g of bars) { const q = g.index ? g.toNonIndexed() : g; P2.push(...q.attributes.position.array); N2.push(...q.attributes.normal.array); U2.push(...q.attributes.uv.array); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U2, 2)); g.computeBoundingSphere();
+    const ms = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: barsTex(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })); scene.add(ms); lmGroups.push(ms); }
+  return k; }
+/* ana kapı (fotoğraftaki gibi): iki yanda terakota kule, yolun üstünden geçen kemer, koyu bantta INNOVIA, içeride güvenlik kulübesi, kalkık bariyerler */
+function invGate(x, z) { const rd = nearRoad(x, z, 25); if (!rd) return null; const ry = rd.ang, hw = rd.hw, m = new Model(x, z, ry);
+  const inn = pip(x + Math.sin(ry) * 9, z + Math.cos(ry) * 9, INV.I2) ? 1 : -1, ox = hw + 0.4, pw = 4.4, W = (ox + pw) * 2, tc = '#a4553b';
+  for (const s of [-1, 1]) { const px = s * (ox + pw / 2); m.box(pw, 7.2, 6, px, 3.6, 0, tc); m.box(pw + 0.2, 1.1, 6.2, px, 0.55, 0, '#45484c'); m.box(pw + 0.3, 0.3, 6.3, px, 7.35, 0, '#7f3f2c', false); }
+  m.box(W, 2.1, 6.4, 0, 7.15, 0, tc, false); m.box(W + 0.3, 0.25, 6.7, 0, 8.3, 0, '#7f3f2c', false);
+  for (const sz of [-1, 1]) m.sign('INNOVIA', '#2b2d30', '#ffffff', Math.min(W * 0.62, 16), 1.25, 0, 7.15, sz * 3.22, sz > 0 ? 0 : Math.PI, null, 0.2);
+  for (const s of [-1, 1]) m.box(0.5, 0.12, 0.5, s * (ox - 1.2), 6.04, 0, '#fff6d8', false); /* kemer altı aydınlatma */
+  const bx = ox + pw / 2; m.box(2.6, 2.7, 2.6, bx, 1.35, inn * 5.2, '#e9edf0'); m.box(2.7, 0.9, 2.7, bx, 1.9, inn * 5.2, glassDark, false); m.box(3.2, 0.2, 3.2, bx, 2.8, inn * 5.2, '#5d6166', false); /* güvenlik kulübesi */
+  for (const s of [-1, 1]) { m.box(0.35, 1.1, 0.35, s * (ox - 0.3), 0.55, inn * 2.2, '#f2c94c', false); /* kalkık bariyer: direkten yola doğru, ~72° yukarı */
+    const Lr = Math.max(2, hw - 0.6), ag = new THREE.BoxGeometry(Lr, 0.09, 0.09); ag.translate(Lr / 2, 0, 0); const arm = new THREE.Mesh(ag, lam('#e53935')); arm.position.set(s * (ox - 0.3), 1.12, inn * 2.2); arm.rotation.z = s > 0 ? Math.PI - 1.25 : 1.25; m.g.add(arm); }
+  mergeModel(m); return { x, z, r: hw + pw + 1.5, ry, inn };
+}
+function innoviaBuild(p) { const T = p.towers;
+  /* Innovia 2 kuleleri */
+  let top = 0;
+  for (const b of T.t2) { const hh = hash(Math.round(b.cx), Math.round(b.cz)), h = b.h > 30 ? b.h : 3 * (23 + Math.floor(hh * 5)) + 4; const R = invTower(b.R, h, '#f0eadf', '#c7cbcf', '#d4d7da', '#ddd2bf'); b.hh = h; top = Math.max(top, h);
+    if (b.h > 30) { const e = longestEdge(R); signOn(e, 'INNOVIA', '#37474f', '#fff', h - 2.6, Math.min(e.L * 0.6, 16), 2.6); } }
+  for (const b of T.low) building(b.R, 8, col('#e6e0d4'), col('#8d8d8d'), 0, false, 2);
+  /* Innovia 3: bitmiş kuleler (haritada olanlar + harita sınırının dışında kalanlar uzaktan görünsün) */
+  for (const R of T.t3.map(b => b.R).concat(INV.T3)) { const [cx, cz] = invC(R), hh = hash(Math.round(cx), Math.round(cz)); invTower(R, 3 * (26 + Math.floor(hh * 3)) + 4, '#f3f0ea', '#c3cdd6', '#3f6f9e', '#dfe4e8'); }
+  /* Innovia 4: 2018'de durmuş, yarım kuleler — kimi tepeye kadar beton iskelet, kiminin alt katları örülmüş */
+  const sk = T.t4.map(b => b.R).concat(INV.T4).map(R => { const [cx, cz] = invC(R), hh = hash(Math.round(cx), Math.round(cz)); return [R, 16 + Math.floor(hh * 13), hh > 0.35 ? Math.floor(hash(Math.round(cz), Math.round(cx)) * 9) : 0]; });
+  invSkeletons(sk);
+  if (sk.length > 6) for (const j of [1, 6]) { const [cx, cz] = invC(sk[j][0]); invCrane(cx + 14, cz + 6, 0.6 + j, sk[j][1] * 3 + 12); }
+  /* Innovia 2 çim, havuz çevresi, ağaçlar */
+  const [ix, iz] = invC(INV.I2); SURF = PBR ? S_GRS : 0; polyFlat(chunk(ix, iz).f, INV.I2, 0.05, PBR ? new THREE.Color(1, 1.02, 0.95) : col('#6f9f4f')); SURF = 0;
+  const pool = MAP.w.map(w => [w[0], dec(w[1])]).find(([t, R]) => t === 'swimming_pool' && pip(...invC(R), INV.I2)); let deck = null;
+  if (pool) { const R = pool[1].slice(0, 4), [px, pz] = invC(R); let e1 = [R[1][0] - R[0][0], R[1][1] - R[0][1]], e2 = [R[2][0] - R[1][0], R[2][1] - R[1][1]]; if (Math.hypot(...e2) > Math.hypot(...e1)) [e1, e2] = [e2, e1];
+    const L = Math.hypot(...e1) / 2, Wd = Math.hypot(...e2) / 2, ry = Math.atan2(e1[0], e1[1]), m = new Model(px, pz, ry);
+    deck = [m.w(-Wd - 7, -L - 6), m.w(Wd + 7, -L - 6), m.w(Wd + 7, L + 6), m.w(-Wd - 7, L + 6)]; SURF = PBR ? S_PLZ : 0; polyFlat(chunk(px, pz).f, deck, 0.07, PBR ? new THREE.Color(1.18, 1.14, 1.06) : col('#e9e3d6')); SURF = 0;
+    for (const s of [-1, 1]) for (let q = -L + 1.5, j = 0; q < L - 1; q += 2.3, j++) { const lx = s * (Wd + 2.6); m.box(1.9, 0.32, 0.72, lx, 0.36, q, '#f4f4f2', false); m.box(0.55, 0.5, 0.72, lx + s * 0.75, 0.6, q, '#f4f4f2', false); if (j % 3 === 1) m.umbrella(s * (Wd + 5.2), q, j % 2 ? '#1e88e5' : '#ffffff'); } mergeModel(m); }
+  const twR = T.t2.concat(T.low); let nt = 0; const A = invArea(INV.I2); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const v of INV.I2) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); z0 = Math.min(z0, v[1]); z1 = Math.max(z1, v[1]); }
+  for (let t = 0; t < 2400 && nt < Math.min(220, A / 400); t++) { const x = x0 + hash(t, 11) * (x1 - x0), z = z0 + hash(t, 12) * (z1 - z0); if (!pip(x, z, INV.I2) || insideBuilding(x, z) || blocked(x, z)) continue;
+    if (deck && pip(x, z, deck)) continue; if (twR.some(b => Math.abs(b.cx - x) < 40 && Math.abs(b.cz - z) < 40 && (pip(x + 3, z, b.R) || pip(x - 3, z, b.R) || pip(x, z + 3, b.R) || pip(x, z - 3, b.R)))) continue;
+    const rd = nearRoad(x, z, 20); if (rd && rd.d < 1.5) continue; trees.push([x, z, 0.75 + hash(t, 13) * 0.55]); nt++; }
+  /* kapılar + çevre duvarı (Innovia 2), inşaat paneli (Innovia 4) */
+  const G = INV.G2.map(([x, z]) => invGate(x, z)).filter(Boolean);
+  p.nWall = invWall(INV.I2, G.map(g => [g.x, g.z, g.r]), 'wall');
+  p.nHoard = invWall(INV.I4, [], 'hoard');
+  { const [cx, cz] = invC(INV.I4); SURF = PBR ? S_GND : 0; polyFlat(chunk(cx, cz).f, INV.I4, 0.05, PBR ? new THREE.Color(1.05, 0.92, 0.78) : col('#9c8a6a')); SURF = 0; } /* inşaat alanı: toprak */
+  if (G[0]) { const g = G[0]; p.view = [g.x, g.z, -Math.sin(g.ry) * g.inn, -Math.cos(g.ry) * g.inn, g.ry + (g.inn > 0 ? Math.PI : 0), 22]; }
+  p.hh = top || 30;
+}
 function planLandmarks(real) {
   for (const l of LANDMARKS) LM[l.id] = ll2xz(l.lon, l.lat);
   const P = (l, extra) => PLANS.push(Object.assign({ l, x: LM[l.id][0], z: LM[l.id][1] }, extra));
@@ -1633,7 +1754,10 @@ function planLandmarks(real) {
         const minA = l.m === 'marmara' ? 20000 : l.m === 'media' || l.m === 'hastane' ? 1500 : 2000; const b = footprintAt(real, x, z, minA, l.m === 'marmara' ? 200 : 130);
         if (b) { b.styled = true; genAround(b); P(l, { b }); } else P(l, { totem: 1 }); break; }
       case 'campus': { const bs = real.filter(b => !b.styled && b.a > 600 && Math.hypot(b.cx - x, b.cz - z) < 120); bs.forEach(b => b.styled = true); P(l, { bs }); break; }
-      case 'innovia': { const bs = real.filter(b => !b.styled && b.h >= 60 && Math.hypot(b.cx - x, b.cz - z) < 220); bs.forEach(b => b.styled = true); P(l, { bs }); break; }
+      case 'innovia': { const T = { t2: [], t3: [], t4: [], low: [] }; /* Innovia 2/3/4 site poligonlarına göre: büyük ayak izi = kule, Innovia 2'de orta boy = sosyal tesis/çarşı (alçak), küçükler kulübe (rastgele 30 m kutu olmasın) */
+        for (const b of real) { if (b.styled) continue; const k = pip(b.cx, b.cz, INV.I2) ? 2 : pip(b.cx, b.cz, INV.I3) ? 3 : pip(b.cx, b.cz, INV.I4) ? 4 : 0; if (!k) continue;
+          if (b.a >= 500 && b.R.length <= 8) { b.styled = true; T['t' + k].push(b); } else if (k === 2 && b.a >= 400) { b.styled = true; T.low.push(b); } else if (b.h <= 6) b.h = 6.1; }
+        NOGEN.push(INV.I2, INV.I3, INV.I4); P(l, { towers: T, bs: T.t2 }); break; }
       case 'bizimkent': { const bs = real.filter(b => !b.styled && b.a > 300 && Math.hypot(b.cx - x, b.cz - z) < 140); bs.forEach(b => b.styled = true); P(l, { bs }); break; }
       case 'gloria': { /* gerçek yer: Opet istasyonunun yanında (Overture/OSM); kafe Perlavista'ya (doğu) bakar */
         const op = MAP.p.find(e => /^opet/i.test(e[0]) && Math.hypot(e[3] - x, e[4] - z) < 60), cx = op ? op[3] : x + 5, cz = op ? op[4] : z + 9;
@@ -1867,10 +1991,7 @@ const B = {
     p.view = [gx, gz, Math.sin(ry), Math.cos(ry), ry, 12]; const m = new Model(gx, gz, ry); m.box(1, 5, 1, -5, 2.5, 0, '#8d6e63'); m.box(1, 5, 1, 5, 2.5, 0, '#8d6e63'); m.sign('BİZİMKENT', '#00897b', '#fff', 11, 1.5, 0, 5.2, 0, 0); m.box(1.2, 1.8, 1.2, -7, 0.9, -1.5, '#cfd8dc');
     p.hh = 14;
   },
-  innovia(p) { let top = 0; for (const b of p.bs) { styled(b.R, [[0, 6, CURTAIN, 4, 6], [6, b.h, winMat('#eef1f4'), 3, 3.1]], '#b0b4b8'); b.hh = b.h; top = Math.max(top, b.h);
-      const e = longestEdge(b.R); if (!p.view) viewFrom(p, e, 60); signOn(e, 'INNOVIA', '#37474f', '#fff', b.h - 3, Math.min(e.L * 0.7, 18), 3); }
-    p.hh = top || 30;
-  },
+  innovia(p) { innoviaBuild(p); },
   yasam(p) { const m = new Model(p.sp.x, p.sp.z, p.sp.ry);
     m.box(0.8, 6, 0.8, -7, 3, 3, '#6d4c41'); m.box(0.8, 6, 0.8, 7, 3, 3, '#6d4c41'); m.sign('YAŞAM VADİSİ', '#43a047', '#fff', 15, 1.8, 0, 6.3, 3, 0);
     m.plane(5, 30, 0, -10, 0.19, '#cfc3a8'); for (let i = -20; i <= 0; i += 6) { m.bench(-3.5, i, Math.PI / 2); m.lamp(3.5, i); m.tree(-7, i, 1.1); m.tree(7, i + 3, 1.2); }
