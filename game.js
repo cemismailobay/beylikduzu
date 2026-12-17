@@ -739,7 +739,7 @@ function rnBand(A, E, s0, s1, o1, o2, y, c, surf, down) { const F = rnFrame(E), 
   { const p = rnAt(E, s1); const i = Math.min(n - 1, Math.max(0, S.findIndex(v => v >= s1))); push(i, p.x, p.z, p.lx, p.lz, 1, p.e); }
   SURF = surf || 0; const el = down || (!!E.E && pts.some(p => Math.abs(p[4]) > 0.01));
   for (let k = 0; k + 1 < pts.length; k++) { const P = pts[k], Q = pts[k + 1];
-    if (el) { triEmit3(A, P[0], y + P[4], P[1], Q[0], y + Q[4], Q[1], Q[2], y + Q[4], Q[3], c, down); triEmit3(A, P[0], y + P[4], P[1], Q[2], y + Q[4], Q[3], P[2], y + P[4], P[3], c, down); }
+    if (el && (down || Math.abs(P[4]) > 0.01 || Math.abs(Q[4]) > 0.01)) { /* yalnız gerçekten yükselen parça kesilmeden; düz kısım araziye kesilir (yoksa asfalt çizginin üstüne çıkıyordu) */ triEmit3(A, P[0], y + P[4], P[1], Q[0], y + Q[4], Q[1], Q[2], y + Q[4], Q[3], c, down); triEmit3(A, P[0], y + P[4], P[1], Q[2], y + Q[4], Q[3], P[2], y + P[4], P[3], c, down); }
     else { triUp(A, P[0], P[1], Q[0], Q[1], Q[2], Q[3], y, c.r, c.g, c.b); triUp(A, P[0], P[1], Q[2], Q[3], P[2], P[3], y, c.r, c.g, c.b); } }
   SURF = 0; return pts; }
 // eğimli üçgen (köprü/rampa): yukarı bakacak sırayla
@@ -968,7 +968,7 @@ function rnStripF(E, s0, s1, o1, y1, o2, y2, c) { const F = rnFrame(E), R = E.R,
   for (const [P, Q] of sub) { const A = chunk((P[0] + Q[2]) / 2, (P[1] + Q[3]) / 2).f; SURF = 0;
     triEmit3(A, P[0], y1 + P[4], P[1], Q[0], y1 + Q[4], Q[1], Q[2], y2 + Q[4], Q[3], c); triEmit3(A, P[0], y1 + P[4], P[1], Q[2], y2 + Q[4], Q[3], P[2], y2 + P[4], P[3], c); } }
 // yol çizgileri, zebra, dur çizgisi, ok, yama, rögar (dekal katmanı)
-function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y = w.y, rk = RN_RANK[w.cls], s0 = E.ca, s1 = E.L - E.cb, len = s1 - s0; if (len < 3 || hw < 1.9) return;
+function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y = w.y + 0.004 /* katmanlar 2 mm arayla: yama/rögar dışı 0, rögar içi +2, çizgiler +4 mm (aynı yükseklikte birbirini yiyordu) */, rk = RN_RANK[w.cls], s0 = E.ca, s1 = E.L - E.cb, len = s1 - s0; if (len < 3 || hw < 1.9) return;
   const ring = !!E.rg; const nl = w.ow ? Math.max(1, Math.round(w.w / 3.4)) : Math.max(1, Math.round(hw / 3.3));
   // uç bölgeleri: [0]=a ucu (s0), [1]=b ucu (s1)
   const Z = [0, 1].map(end => { const nd = end ? E.b : E.a; if (!nd) return { clr: 0 }; const inc = w.ow ? end === 1 : true; const yieldR = nd.ring && !ring; const zeb = !nd.ring && !ring && w.side && rk >= 1 && rk <= 4 && len > 16 && (rk >= 2 || (nd.A || []).some(a => RN_RANK[a.w.cls] >= 2));
@@ -984,9 +984,9 @@ function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y =
       // şerit okları
       if (rk >= 2 && len > 38 && !z.yieldR) { const dir = end ? 1 : -1, lanes = Math.max(1, Math.round((o2 - o1) / 3.3)), lw = (o2 - o1) / lanes;
         for (let q = 0; q < lanes; q++) { const o = o1 + lw * (q + 0.5), pa = rnAt(E, base + sg * (z.dStop + 9)); const ux = pa.ux * dir, uz = pa.uz * dir, lx = uz, lz = -ux, cx = pa.x + pa.lx * o, cz = pa.z + pa.lz * o;
-          decQe(cx - ux * 1.2, cz - uz * 1.2, ux, uz, 1.3, 0.09, y, paint, pa.e); const tip = (bx, bz, dx, dz) => { const ox = dz, oz = -dx; decPolyE([[bx + ox * 0.45, bz + oz * 0.45], [bx + dx * 1.2, bz + dz * 1.2], [bx - ox * 0.45, bz - oz * 0.45]], y, paint, pa.e); };
-          const turn = lanes > 1 && q === 0 ? -1 : lanes > 1 && q === lanes - 1 ? 1 : 0; // en sol: sola + düz, en sağ: sağa + düz
-          tip(cx + ux * 0.1, cz + uz * 0.1, ux, uz); if (turn) { const tx = turn > 0 ? -lx : lx, tz = turn > 0 ? -lz : lz; const bx = cx - ux * 0.9, bz = cz - uz * 0.9; decQe(bx + tx * 0.35, bz + tz * 0.35, tx, tz, 0.35, 0.08, y, paint, pa.e); tip(bx + tx * 0.7, bz + tz * 0.7, tx, tz); } } } } }
+          decQe(cx - ux * 1.2, cz - uz * 1.2, ux, uz, 1.3, 0.09, y, paint, pa.e); const tip = (bx, bz, dx, dz, L = 1.2, hw2 = 0.45) => { const ox = dz, oz = -dx; decPolyE([[bx + ox * hw2, bz + oz * hw2], [bx + dx * L, bz + dz * L], [bx - ox * hw2, bz - oz * hw2]], y, paint, pa.e); };
+          const qL = dir > 0 ? lanes - 1 : 0, turn = lanes < 2 ? 0 : q === qL ? -1 : q === lanes - 1 - qL ? 1 : 0; // gidiş yönüne göre en sol: sola + düz, en sağ: sağa + düz (o ekseni yönle ters dönüyor; eskiden bir yönde oklar birbirine bakıyordu)
+          tip(cx + ux * 0.1, cz + uz * 0.1, ux, uz); if (turn) { const tx = turn > 0 ? -lx : lx, tz = turn > 0 ? -lz : lz; const bx = cx - ux * 0.9, bz = cz - uz * 0.9; decQe(bx + tx * 0.2, bz + tz * 0.2, tx, tz, 0.2, 0.08, y, paint, pa.e); tip(bx + tx * 0.4, bz + tz * 0.4, tx, tz, 0.6, 0.3); } /* dönüş oku ~1 m: şeridin yarısına sığar */ } } } }
   const sol = (o, a, b) => { if (b - a > 0.3) rnBandL('d', E, a, b, o - 0.065, o + 0.065, y, paint, 0); };
   const dash = (o, a, b, on = 3, per = 9, c = paint) => { for (let s = a + 0.5; s + on < b; s += per) { const p = rnAt(E, s + on / 2); decQe(p.x + p.lx * o, p.z + p.lz * o, p.ux, p.uz, on / 2, 0.065, y, c, p.e); } };
   // kavşağa yaklaşırken kesik çizgiler düz olur
@@ -998,8 +998,8 @@ function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y =
     for (let k = 1; k < nl; k++) { if (hw * k / nl < hlM - 1) lane(hw * k / nl); if (hw * k / nl < hrM - 1) lane(-hw * k / nl); } if (rk >= 3) { if (!E.HL) sol(hw - 0.3, sA, sB); if (!E.HR) sol(-hw + 0.3, sA, sB); } }
   // yama + rögar
   if (PBR && !(RN_LITE && rk < 2)) for (let s = sA + 6 + hash(E.R[0][0] | 0, E.R[0][1] | 0) * 25; s < sB - 4; s += (rk >= 2 ? 1 : 2.2) * (34 + hash(s | 0, E.R[0][0] | 0) * 45)) { const p = rnAt(E, s), off = (hash(s | 0, E.R[0][1] | 0) - 0.5) * hw * 1.1, x = p.x + p.lx * off, z = p.z + p.lz * off;
-    if (hash(x | 0, z | 0) < 0.5) { const P = [], Q = []; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; P.push([x + Math.cos(a) * 0.36, z + Math.sin(a) * 0.36]); Q.push([x + Math.cos(a) * 0.27, z + Math.sin(a) * 0.27]); } decPolyE(P, y, mhC, p.e); decPolyE(Q, y, mhR, p.e); }
-    else { SURF = S_ASF; decQe(x, z, p.ux, p.uz, 0.8 + hash(x | 0, 5) * 2, 0.5 + hash(z | 0, 3) * 1.2, y, patchC, p.e); SURF = 0; } } }
+    if (hash(x | 0, z | 0) < 0.5) { const P = [], Q = []; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; P.push([x + Math.cos(a) * 0.36, z + Math.sin(a) * 0.36]); Q.push([x + Math.cos(a) * 0.27, z + Math.sin(a) * 0.27]); } decPolyE(P, w.y, mhC, p.e); decPolyE(Q, w.y + 0.002, mhR, p.e); }
+    else { SURF = S_ASF; decQe(x, z, p.ux, p.uz, 0.8 + hash(x | 0, 5) * 2, 0.5 + hash(z | 0, 3) * 1.2, w.y, patchC, p.e); SURF = 0; } } }
 
 // ---------- YOL TABELALARI: mavi yön, hız sınırı, mahalle girişi, sokak adı (gerçek OSM adları) ----------
 let NAMES = null, NAMES_P = null; const loadNames = () => (window.__ASSETS?.['names.json'] ? Promise.resolve(JSON.parse(window.__ASSETS['names.json'])) : fetch('assets/names.json?v=2').then(r => r.json())).catch(() => null);
@@ -5930,23 +5930,24 @@ function zScan(cx = me.x, cz = me.z, R = 250, show = true) {
         const u = (dx * qz - dz * qx) / det, w = (bx * dz - bz * dx) / det; if (u < 0 || w < 0 || u + w > 1) continue;
         const key = gx * 100000 + gz; let L = cells.get(key); if (!L) cells.set(key, L = []);
         L.push(wd[0] + u * (wd[1] - wd[0]) + w * (wd[2] - wd[0]), wy[0] + u * (wy[1] - wy[0]) + w * (wy[2] - wy[0]), co[0] + u * (co[1] - co[0]) + w * (co[2] - co[0]), id * 65536 + (DT ? DT[I ? I[t] : t] : 65535)); } } }); // id·65536 + kaynak etiketi
-  const B = new Map(); let pts = 0, tears = 0;
-  for (const [key, L] of cells) { if (L.length < 8) continue; let worst = null, tear = 0;
+  const B = new Map(); let pts = 0, tears = 0, decs = 0;
+  for (const [key, L] of cells) { if (L.length < 8) continue; let worst = null, tear = 0, dec2 = 0;
     for (let a = 0; a < L.length; a += 4) for (let b = a + 4; b < L.length; b += 4) { const dn = L[b + 1] - L[a + 1], dd = L[b] - L[a]; let bad;
       const da = DEC[L[a + 3] / 65536 | 0], db = DEC[L[b + 3] / 65536 | 0];
-      if (da || db) { if (da === db) continue; const d = da ? a : b, f = da ? b : a; /* çizginin altındaki (ya da aynı yükseklikteki) zemin görünüşte çizginin üstüne çıkıyorsa çizgi yırtılır */
+      if (da && db) { if (Math.abs(dn) < 0.0015 && Math.abs(L[a + 2] - L[b + 2]) >= 0.15) { bad = 1.5; dec2 = 1; if (!worst || bad > worst) worst = bad; } continue; } /* iki çizgi (ok/yama/rögar) aynı yükseklikte farklı renkte: birbirini yer */
+      if (da || db) { const d = da ? a : b, f = da ? b : a; /* çizginin altındaki (ya da aynı yükseklikteki) zemin görünüşte çizginin üstüne çıkıyorsa çizgi yırtılır */
         if (L[f + 1] > L[d + 1] + 0.004 || L[f] - L[d] < 0.003) continue; bad = 2 + L[f] - L[d]; tear = 1; if (!worst || bad > worst) worst = bad; continue; }
       if (Math.abs(L[a + 2] - L[b + 2]) < 0.15) continue; // aynı renk: titrese de görünmez
       if (Math.abs(dn) < 0.004) bad = 1; // aynı yükseklikte iki farklı renkli yüzey
       else bad = Math.sign(dn) * dd < 0.01 ? 1 + Math.abs(dn) - Math.sign(dn) * dd : 0; // üstteki katman görünüşte alttakine değiyor / altına geçiyor
       if (bad && (!worst || bad > worst)) worst = bad; }
-    if (!worst) continue; pts++; tears += tear; const gx = Math.floor(key / 100000), gz = key % 100000, x = x0 + gx, z = z0 + gz, bk = Math.floor(x / 8) * 1e5 + Math.floor(z / 8), h = B.get(bk);
+    if (!worst) continue; pts++; tears += tear; decs += dec2; const gx = Math.floor(key / 100000), gz = key % 100000, x = x0 + gx, z = z0 + gz, bk = Math.floor(x / 8) * 1e5 + Math.floor(z / 8), h = B.get(bk);
     if (!h || worst > h[2]) B.set(bk, [x, z, worst]); }
   ZS.hits = [...B.values()].sort((a, b) => Math.hypot(a[0] - cx, a[1] - cz) - Math.hypot(b[0] - cx, b[1] - cz)); ZS.k = 0;
   if (show) { if (ZS.mk) { scene.remove(ZS.mk); ZS.mk.dispose(); } const n = ZS.hits.length;
     if (n) { const mk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.25, 4, 0.25), new THREE.MeshBasicMaterial({ color: 0xff1744 }), n), M = new THREE.Matrix4(); ZS.hits.forEach(([x, z], i) => mk.setMatrixAt(i, M.makeTranslation(x, 2, z))); mk.frustumCulled = false; scene.add(mk); ZS.mk = mk; }
-    toast(`🔍 ${tris} yüzey · ${pts} m² çakışma (${tears} m² çizgi yırtığı) · ${n} yer (${Math.round(performance.now() - t0)} ms) · F9: sıradakine git`, 5000); }
-  return { tris, pts, tears, spots: ZS.hits.length, skipped, ms: Math.round(performance.now() - t0) };
+    toast(`🔍 ${tris} yüzey · ${pts} m² çakışma (${tears} m² çizgi yırtığı, ${decs} m² çizgi üst üste) · ${n} yer (${Math.round(performance.now() - t0)} ms) · F9: sıradakine git`, 5000); }
+  return { tris, pts, tears, decs, spots: ZS.hits.length, skipped, ms: Math.round(performance.now() - t0) };
 }
 /* ekran dedektörü (zShot): kavşak önlerinde oyuncu gözünden bakılır; aynı kare iki kez çizilir (çizgi katmanı normal / güçlü öne alınmış).
    Fark eden piksel = çizginin üstüne çıkan zemin (yırtık). Yalnız 20 m'ye kadar bakılır: güçlü öne alma uzakta bordürü deler. */
