@@ -1639,6 +1639,8 @@ const INV_VC = MAT({ vertexColors: true, rough: 0.8 });
 function mergeModel(m) { const L = [], keep = []; for (const c of m.g.children) { const mt = c.material; if (c.isMesh && !Array.isArray(mt) && !mt.map && !mt.transparent && mt !== glassDark && mt !== glassM && mt.color) { c.updateMatrix(); L.push([c.geometry, '#' + mt.color.getHexString(), c.matrix.clone()]); } else keep.push(c); }
   if (L.length < 2) return; m.g.clear(); for (const c of keep) m.g.add(c); const ms = new THREE.Mesh(mergeColored(L), INV_VC); ms.castShadow = ms.receiveShadow = SHADOWS; m.g.add(ms); }
 /* Innovia yazıları tek doku atlasında, tek çizimde (her tabela 6 yüzlü kutu = 6 çizimdi; 24 tabela ~140 çizim ediyordu). Arka levhalar tek renkli ağda */
+const INV_TX = {}; /* CC0 (ambientCG): havuz fayansı Tiles134A, kapı kaplaması GlazedTerracotta001; 512 px */
+const invTex = (f, rx, ry) => { const t = (INV_TX[f] || (INV_TX[f] = new THREE.TextureLoader().load(ASSET('tex/' + f)))).clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const INV_SIGNS = [];
 const invSign = (x, z, y, ry, text, w, h, bg) => INV_SIGNS.push({ x, z, y, ry, text, w, h, bg });
 function invSignsFlush() { if (!INV_SIGNS.length) return; const T = [...new Set(INV_SIGNS.map(s => s.text + '|' + s.bg))], CW = 512, CH = 96, cols = 2, rows = Math.ceil(T.length / cols), c = document.createElement('canvas'); c.width = CW * cols; c.height = CH * rows; const k = c.getContext('2d');
@@ -1670,7 +1672,7 @@ function skelTex(infill) { const c = document.createElement('canvas'); c.width =
   if (infill) { k.fillStyle = '#a3604a'; k.fillRect(0, 0, 96, 48); k.strokeStyle = 'rgba(70,35,25,0.35)'; k.lineWidth = 1; for (let y = 3; y < 40; y += 4) { k.beginPath(); k.moveTo(0, y + 0.5); k.lineTo(96, y + 0.5); k.stroke(); } k.fillStyle = '#18191b'; k.fillRect(30, 10, 38, 26); }
   else { const g = k.createLinearGradient(0, 0, 0, 48); g.addColorStop(0, '#3c3e40'); g.addColorStop(1, '#56585a'); k.fillStyle = g; k.fillRect(0, 0, 96, 48); k.fillStyle = '#8a8984'; k.fillRect(47, 0, 7, 37); k.fillStyle = '#6c6d6e'; k.fillRect(20, 2, 3, 35); k.fillRect(74, 2, 3, 35); /* iç kolonlar, iskele dikmesi */ }
   k.fillStyle = '#b4b2ac'; k.fillRect(0, 36, 96, 12); k.fillStyle = '#a9a7a1'; k.fillRect(0, 0, 10, 48); /* döşeme + dış kolon: çıplak beton */
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const im = new Image(); im.onload = () => { k.globalCompositeOperation = 'multiply'; k.globalAlpha = 0.75; for (const [x, y, w, h] of [[0, 36, 96, 12], [0, 0, 10, 48]].concat(infill ? [] : [[47, 0, 7, 37]])) k.drawImage(im, x * 4, y * 4, w * 4, h * 4, x, y, w, h); t.needsUpdate = true; }; im.src = ASSET('ground/concrete_c.jpg'); /* döşeme ve kolonlara gerçek beton dokusu (oyundaki mevcut doku) */ return t; }
 /* yarım kuleler tek çizimde (malzeme başına bir ağ); tb: yokuşta kule merkezinden oturur, eğilmez */
 function invSkeletons(list) {
   const mk = () => ({ p: [], n: [], u: [], t: [] }), S = mk(), F = mk();
@@ -1714,8 +1716,8 @@ function invWall(P, gates, kind) { const solid = [], bars = []; let k = 0;
 /* ana kapı (fotoğraftaki gibi): iki yanda terakota kule, yolun üstünden geçen kemer, koyu bantta INNOVIA, içeride güvenlik kulübesi, kalkık bariyerler */
 function invGate(x, z) { const rd = nearRoad(x, z, 25); if (!rd) return null; const ry = rd.ang, hw = rd.hw, m = new Model(x, z, ry);
   const inn = pip(x + Math.sin(ry) * 9, z + Math.cos(ry) * 9, INV.I2) ? 1 : -1, ox = hw + 0.4, pw = 4.4, W = (ox + pw) * 2, tc = '#a4553b';
-  for (const s of [-1, 1]) { const px = s * (ox + pw / 2); m.box(pw, 7.2, 6, px, 3.6, 0, tc); m.box(pw + 0.2, 1.1, 6.2, px, 0.55, 0, '#45484c'); m.box(pw + 0.3, 0.3, 6.3, px, 7.35, 0, '#7f3f2c', false); }
-  m.box(W, 2.1, 6.4, 0, 7.15, 0, tc, false); m.box(W + 0.3, 0.25, 6.7, 0, 8.3, 0, '#7f3f2c', false);
+  const tcM = MAT({ map: invTex('terracotta_c.jpg', 2, 3), color: 0xd89a80, rough: 0.6 }); for (const s of [-1, 1]) { const px = s * (ox + pw / 2); m.box(pw, 7.2, 6, px, 3.6, 0, tcM); m.box(pw + 0.2, 1.1, 6.2, px, 0.55, 0, '#45484c'); m.box(pw + 0.3, 0.3, 6.3, px, 7.35, 0, '#7f3f2c', false); }
+  m.box(W, 2.1, 6.4, 0, 7.15, 0, MAT({ map: invTex('terracotta_c.jpg', W / 3, 1), color: 0xd89a80, rough: 0.6 }), false); m.box(W + 0.3, 0.25, 6.7, 0, 8.3, 0, '#7f3f2c', false);
   for (const sz of [-1, 1]) { const [sx, sz2] = m.w(0, sz * 3.22); invSign(sx, sz2, 7.15, ry + (sz > 0 ? 0 : Math.PI), 'INNOVIA', Math.min(W * 0.62, 16), 1.25, '#2b2d30'); }
   for (const s of [-1, 1]) m.box(0.5, 0.12, 0.5, s * (ox - 1.2), 6.04, 0, '#fff6d8', false); /* kemer altı aydınlatma */
   const bx = ox + pw / 2; m.box(2.6, 2.7, 2.6, bx, 1.35, inn * 5.2, '#e9edf0'); m.box(2.7, 0.9, 2.7, bx, 1.9, inn * 5.2, glassDark, false); m.box(3.2, 0.2, 3.2, bx, 2.8, inn * 5.2, '#5d6166', false); /* güvenlik kulübesi */
@@ -1737,10 +1739,12 @@ const DECK_C = () => PBR ? new THREE.Color(1.18, 1.14, 1.06) : col('#e9e3d6');
 /* havuz: döşeme (0.08) + su (0.1) + beyaz bordür + merdiven + şezlong/şemsiye; parçalar tek ağ */
 function invPool(R, dw) { const q = invRect(R), m = new Model(q.cx, q.cz, q.ry), L = q.L, W = q.W;
   const deck = [m.w(-W - dw, -L - dw), m.w(W + dw, -L - dw), m.w(W + dw, L + dw), m.w(-W - dw, L + dw)]; invFlat(deck, 0.08, S_PLZ, DECK_C());
-  polyFlat(chunk(q.cx, q.cz).f, [m.w(-W, -L), m.w(W, -L), m.w(W, L), m.w(-W, L)], 0.1, col('#4fc3e8'));
+  m.plane(2 * W, 2 * L, 0, 0, 0.1, MAT({ map: invTex('pool_c.jpg', W, L), color: 0xbfeeff, rough: 0.12, metal: 0.05 })); /* su: fayans dokusu (1 tekrar = 2 m) + mavi ton */
   for (const s of [-1, 1]) { m.box(0.45, 0.14, 2 * L + 0.9, s * (W + 0.22), 0.13, 0, '#f2f2ef', false); m.box(2 * W, 0.14, 0.45, 0, 0.13, s * (L + 0.22), '#f2f2ef', false); }
   for (const s of [-1, 1]) { const z = s * (L - 1.5); for (const o of [-0.3, 0.3]) m.box(0.05, 1.0, 0.05, -W - 0.15, 0.6, z + o, '#cfd8dc', false); m.box(0.05, 0.05, 0.65, -W - 0.15, 1.08, z, '#cfd8dc', false); }
   if (dw >= 4) for (const s of [-1, 1]) for (let z = -L + 1.4, j = 0; z < L - 1; z += 2.4, j++) { const lx = s * (W + 2.3); m.box(1.9, 0.3, 0.7, lx, 0.35, z, '#f5f5f3', false); m.box(0.5, 0.45, 0.7, lx + s * 0.72, 0.58, z, '#f5f5f3', false); if (j % 3 === 1) m.umbrella(s * (W + dw - 0.9), z, j % 2 ? '#1e88e5' : '#ffffff'); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { m.lamp(sx * (W + dw - 0.4), sz * (L + dw - 0.4)); m.cyl(0.28, 0.9, sx * (W + dw - 1.4), 0.45, sz * (L + dw - 0.5), '#3e5d3a', 10); } /* köşe lambası + çöp kutusu */
+  for (const sz of [-1, 1]) m.bench(0, sz * (L + dw - 0.9), sz > 0 ? Math.PI : 0); /* uçlarda bank: havuza bakar */
   mergeModel(m); return deck; }
 /* saha dokusu: m başına 20 px; çizgiler gerçek ölçüde */
 function invCourtTex(kind, w, d) { const S = Math.min(20, 1024 / Math.max(w, d)), c = document.createElement('canvas'); c.width = Math.round(w * S); c.height = Math.round(d * S); const k = c.getContext('2d'), X = v => v * S;
