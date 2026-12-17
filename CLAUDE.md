@@ -10,6 +10,15 @@ Kod neredeyse tamamen tek dosyada: `game.js` (~5.5k uzun satır). `index.html` =
 - Birden fazla kişi çalışıyor: kendi dalında (branch) çalış, PR aç. Başlamadan `git pull` ve aşağıdaki kontrol.
 - Her yayında `index.html` içindeki `game.js?v=...` sürümünü artır (önbellek). `map.json` değişirse onun `?v=`'sini de artır.
 
+## KUSURSUZ: hedef ve öğrenilenler (önce bunu oku)
+Proje sahibinin hedefi oyunun **kusursuz** olması. Ayrıntılı rehber, kaynaklar, tuzaklar ve açık işler: **[docs/KUSURSUZ.md](docs/KUSURSUZ.md)**. Yeni bir ders öğrendiğinde oraya ekle. En kritikleri:
+- **Önce ölç, sonra yap, sonra tekrar ölç** (dedektörler + `zPerf`). Tahminle "düzeldi" deme; kök nedeni düzelt. Oyuncu gibi, durulan yerden ileri geri yürüyerek bak.
+- **Gerçek yerler:** haritadaki gerçek ayak izine koy (findSpot değil). Kaynaklar: OSM + uydu (yer ve boyut) + sokak görünümü (cephe ve giriş) + kullanıcının fotoğrafları. Bir binada birden fazla işletme varsa her birinin hangi cepheye baktığını ayrı kontrol et.
+- **Zemin katmanları ≥ 1.5 cm arayla** ve arazi ızgarasına kesilmiş (`triUp` / `polyFlat` / `Model.plane`). Yol işaretleri asfaltın 3 mm üstünde, kendi aralarında 2 mm.
+- **Telefon önce:** yazılar `invSign` atlasında (`signOn` tabela başına 6 çizim yapar), Model parçaları `mergeModel` ile birleşik, gökdelen yakın detayı `hd` ile sınırlı, dokular 512 px.
+- Yokuşta yere değen ekler (kapı, basamak, yol) yerel zemine bağlanır, binaya (`tb`) değil.
+- Tek satırlık kodda satır sonuna `//` koyma (arkasındaki kodu yutar); `/* */` kullan.
+
 ## Başlamadan: başkası çalışıyor mu?
 İki kişi (İsmail ve kardeşi, ikisi de kendi Claude'uyla) aynı repoda çalışıyor; GitHub hesabı aynı olabilir, kimin olduğu daldan anlaşılır.
 1. Çalışmaya başlarken kendi dalını hemen aç ve GitHub'a gönder (`git push -u origin <dal>`), adı işi anlatsın: `calisma/<kisa-konu>`. Bu, "ben bu konudayım" işaretidir.

@@ -1,0 +1,78 @@
+# KUSURSUZ rehberi: bu projede öğrenilenler
+
+Hedef: oyunu **kusursuz** yapmak. Bu dosya, 2026-12'de yapılan zemin, yol işaretleri, Innovia ve Perlavista çalışmalarında öğrenilenlerin hepsi. Yeni gelen (insan ya da Claude) baştan uğraşmasın, aynı hataları yaşamasın diye yazıldı. Yeni bir ders öğrendiğinde buraya ekle.
+
+## 1. Temel ilke: önce ölç, sonra yap, sonra tekrar ölç
+- Tahminle düzeltme yapma. İki kez yanlış teori kuruldu ("suçlu asfalt", "uzak koordinat hassasiyeti"); ikisini de ölçüm çürüttü. Ölçmeden "düzeldi" deme.
+- Her değişiklikten önce ve sonra aynı ölçümü al (dedektör sayısı, `zPerf`). Sayı düşmüyorsa düzelmemiştir.
+- Kök nedeni düzelt: hataları tek tek yamama, onları üreten fonksiyonu düzelt (bir satır, bütün harita).
+- Oyuncu gibi kontrol et: oyuncunun durduğu yerden ileri geri yürü; ışınlanıp tek kare bakmak yetmez. Kullanıcının fotoğrafları ve gösterdiği yer her şeyden değerli.
+
+## 2. Gerçek bir yeri yaparken iş akışı
+1. **Haritadaki veri:** `map.json` → `b` (bina: `[yükseklik, kaide, alan, kodlu ayak izi]`), `a` (alan), `w` (su/havuz), `p` (yerler: `[ad, sınıf, alt sınıf, x, z]`), `r` (yollar). Kod çözme: `dec()` (delta / 4).
+2. **OSM, ayrıntı için:** Overpass `nwr(güney,batı,kuzey,doğu); out geom;` ile çekilir. Sunucu dolu derse (502) bekleyip tekrar dene. OSM'de blok adları, kat sayısı (`building:levels`), site sınırı (`landuse`), kapılar, ışıklı yaya geçitleri olabilir. Ama site içi detay (havuz, saha, kapı) çoğu zaman yoktur.
+3. **Koordinat dönüşümü** (oyun ↔ enlem/boylam): `x = (lon − 28.635) × 84020.64`, `z = −(lat − 40.995) × 110574`. **z eksi = kuzey.**
+4. **Uydu, yer ve boyut için:** Esri World Imagery döşemeleri (`server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`) oyun koordinatlı bir ızgarayla üst üste konup ölçülür. Görüntü oyuna konmaz, sadece referanstır. Kışın çekilmiş görüntüde havuzların üstü mor veya lila örtülü görünebilir.
+5. **Sokak görünümü, cephe ve giriş için:** Google Maps panorama adresi `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=H` açılır, yönlenen adresten panorama kimliği (`!1s<panoid>!`) alınır, düz görüntü `https://streetviewpixels-pa.googleapis.com/v1/thumbnail?cb_client=maps_sv.tactile&w=900&h=600&pitch=0&panoid=<id>&yaw=<derece>` ile bakılır. Arka plan sekmesinde 3B panorama çizilmez ama bu düz görüntü çalışır. Yedek kaynaklar: Yandex panoramaları, İBB Panorama, Isometric Istanbul (İBB 3B modeli). İBB'nin ortofoto ve LOD2/3 bina modelleri ücretli.
+6. **Panoramayla karşılaştır:** Oyun kamerasını panoramanın tam konumuna ve yönüne koy. Oyunda yaw ile Google heading dönüşümü: kamera yönü `−(sin yaw, cos yaw)` = `(sin h, −cos h)`.
+7. **Mimari doğruluk kontrol listesi:**
+   - Bina gerçek ayak izinde mi (findSpot ile "yakında boş yer" değil)?
+   - Kat sayısı doğru mu (OSM `building:levels`, ilanlar, fotoğraf)?
+   - **Bir binada birden fazla işletme varsa her birinin hangi cepheye baktığı ayrı ayrı kontrol edildi mi?** (Gloria yola, Opet market benzinliğe bakıyordu; ilk sürümde ikisi yanlışlıkla aynı cepheye konmuştu.)
+   - Dükkân ayrı bina mı, bir plazanın zemin katı mı? (McDonald's, Keleş Plaza'nın zemin katıydı.)
+   - Girişler doğru cephede mi? Yokuşta yere oturuyor mu?
+   - Tabela yerden görünüyor mu? (Pergola çatısının arkasında kalıyordu; yükseltildi.)
+8. **Telefon önce gelir:** Doku 512 px (CC0, `assets/tex`, emeği geçenlere yaz), parçalar birleşik, önce ve sonra `zPerf`.
+
+## 3. Çizim kuralları (ihlali titreme, yırtık ya da FPS kaybı demek)
+- **Zemin katmanları en az 1.5 cm arayla.** 1 cm uzaktan titreşiyor. Kullanılan değerler:
+  - Alan katmanları 0.02–0.08 (`AREA_Y`).
+  - Innovia çim 0.05, yürüme yolu 0.065, döşeme 0.08, saha zemini 0.095, havuz suyu 0.10, saha çizgisi 0.11.
+  - Yol bandı 0.15 (metrobüs 0.17), kavşak zemini y − 0.01, küme dolgusu y − 0.02, kaldırım y + 0.11.
+  - Patika 0.09 / 0.10 / 0.116 / 0.108.
+- **Zemin üçgenleri arazi ızgarasına kesilmeli** (`triUp`, `polyFlat`, `Model.plane`). Kendi büyük üçgenini çizen bir şey araziden ayrılıp yer yer altına girer.
+- **Yol işaretleri (`matDecal`):** Katman asfaltın 3 mm üstünde (`ms.position.y = 0.003`), alt katmanlar 2 mm arayla: yama ve rögar dışı 0, rögar içi +2 mm, çizgi ve ok +4 mm. Aynı yükseklikteki iki işaret birbirini yer. 3 mm kaldırılırsa yakından üçgen üçgen yırtılır (sebep: köşe noktalarının ekranda piksele yuvarlanması; düşük çözünürlükte daha kötü).
+- **Köprü/rampa bantları:** Sadece gerçekten yükselen parça kesilmeden (`triEmit3`) çizilir; düz kısım araziye kesilir (`rnBand`).
+- **Yazılar tek atlasta:** `invSign(x, z, y, ry, metin, w, h, arka, yazı)` + `invSignsFlush()`. `signOn` / `Model.sign` kutusu her tabelada 6 çizim yapar; 24 tabela yaklaşık 140 çizim ediyordu.
+- **Model parçaları birleşik:** Düz renkli parçalar `mergeModel(m)` ile tek ağ olur; cam, tabela ve dokulu parçalar ayrı kalır.
+- **Gökdelen yakın detayı:** Balkon, pencere çerçevesi gibi detaylar kule başına 40–80 bin üçgen ediyordu. Bina kaydına `hd` (detay yüksekliği, Innovia'da 16 m) verilir.
+- **Yokuş:** `building()` binayı merkez noktasından oturtur (`tb`), eğilmez; altında temel duvarı var. **Yere değen ekler (kapı, basamak, saçak, yol) binaya değil yerel zemine bağlanır**; binaya bağlanınca saçak havada asılı kalıyordu.
+- **Tek satırlık kodda satır sonuna `//` yorum koyma**, arkasındaki kodu yutar (üç kez oldu). Yorumlar `/* */` ile.
+- **Yeni fonksiyon adı vermeden önce ara:** `courtTex` zaten vardı, çakıştı.
+
+## 4. Dedektörler (ne zaman, nasıl)
+| Araç | Ne bulur | Nasıl |
+|---|---|---|
+| `zScan(x, z, R)` | Zemin çakışması (aynı yükseklik / kesişme / 1 cm'den yakın), çizgi yırtığı (zemin çizginin üstüne çıkıyor), çizgi üst üste (aynı yükseklikte farklı renkli işaretler) | `?debug=1` (yaklaşık 3.5 dk yükleme), F8 / F9. Kaynak satırı `ZS.cells` + `DTAG.names[etiket]`. Bütün harita: 500 m'lik 462 kare. |
+| `zShot({max, lift, w})` | Ekran kartı kaynaklı çizgi yırtığı (her kare iki kez çizilir, fark eden piksel) | Debug gerekmez, ~1 dk. `lift:0` yamasız, `w:128` düşük çözünürlük. |
+| `zOverlap(x, z, R)` | Bina yola veya kaldırıma taşıyor mu (m²) | Debug gerekmez. |
+| `zPass(liste)` | Site kapılarından yürüme ve araba hattı çarpışma çizgisine takılıyor mu | Debug gerekmez. |
+| `zPerf(bakışlar, true)` | Sabit bakışlardan çizim / üçgen / FPS | `true`: araba ve yaya gizli, tekrarlanabilir. **Tarayıcı paneli görünür olmalı**, gizliyse FPS yanlış. |
+
+Sonuçları okurken:
+- Çizgi katmanı (`polygonOffsetUnits === −16`) ile asfalt arasındaki "AYNI" sonuçları kasıtlı, hata değil.
+- Yokuşta toprağa gömülen bina detay kaidesi (0.5 m kutunun üstü) görünmez, hata değil.
+- Refüjün metrobüs çizgisinin üstünde olması doğru.
+
+## 5. Tarayıcıda test tuzakları
+- Oyun menüde bekliyorsa ışınlanma hata verir; önce misafir girişi (nick boş + "Tek başına gez").
+- Yükleme bitmeden ışınlanırsan eski yerin görüntüsü kalır; yükleme sonrası birkaç saniye bekle.
+- Gizli veya arka plandaki sekmede oyun döngüsü ve WebGL durur: test sekmesini öne al, bitince kullanıcının sekmesini geri öne getir.
+- **Kullanıcının oynadığı sekmenin üstüne katman (uydu vb.) koyma**; ayrı sekme aç.
+- Saat ayarı: `window.__todH = 13` (öğle); bitince `null`.
+- Grafik kalitesi: `localStorage.bdz_q` = `orta` / `dusuk`; test bitince eski haline al. Orta ve Düşük'te test et.
+- Uzak landmark grupları (`lmGroups`) oyuncuya uzaksa gizlenir; havadan çekimde görünmeyebilir, yanına ışınlan.
+- `git stash` sonrası dosya CRLF'ye dönebilir; Python ile değiştirirken satır sonlarını normalize et.
+
+## 6. Yapılanlar (kod ve veri nerede)
+- **Zemin titremesi:** kavşak, dolgu, tünel, göbek, patika, su ve mekân zeminleri ayrıldı ve ızgaraya kesildi.
+- **Yol işaretleri:** 3 mm kaldırma; yama, rögar ve çizgi 2 mm arayla (bütün harita 1024 m² → 0); dönüş okları gidiş yönüne göre ve şeride sığar; zebra asfaltın gerçek genişliğinde (`E.HL` / `E.HR`).
+- **Innovia 2/3/4:** `INV` (OSM site sınırları, kapılar, harita sınırı dışındaki kuleler, uydudan ölçülen havuzlar ve spor alanı, blok adları), `innoviaBuild`. Kapılar oyundaki yolların site sınırını kestiği iki noktada.
+- **Perlavista kavşağı:** `opetGloria`, `mcdPlaza`, `perlaEntrance`; arkadaki yarım Arluxia `invSkeletons`.
+
+## 7. Açık işler (bilinen, henüz yapılmadı)
+- Alt geçit kenarında yol katmanları arasında 5 mm var (tünel kapağı 0.130, bant 0.135, kavşak 0.140): uzaktan titreyebilir.
+- Uzak mesafe titremesi (grup 3, derinlik hassasiyeti): `camera.near` 0.3 → 0.5 denenecek; sonra katman aralıkları; en son ters derinlik (three.js güncellemesi gerekir). Logaritmik derinlik telefonda yavaş, kullanma.
+- Innovia blok kapıları tahmini (site içi yola bakan yüz); oyun içi işaretleme aracıyla gerçek yerlerine konacak. Innovia 3'e çevre duvarı yok.
+- Kavşak refüjlerindeki sarı-beyaz bordürler ve budanmış ağaçlar yok.
+- Harita editörü ve işaretleme aracı (kullanıcı oyunda gezip nokta işaretler, veri dosyaya düşer) konuşuldu, yapılmadı.
