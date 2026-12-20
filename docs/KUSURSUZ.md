@@ -126,3 +126,11 @@ Sonuçları okurken:
 - Belediye alt geçidinde OSM'deki doğu ana yol ile metrobüs şeridi yanlamasına ~3 m üst üste biniyor (tünel dışında da öyle).
 - Alt geçit içinde kapalı alana rağmen şehir çiziliyor (görünmezlik ayıklama yok): içeride 225 çizim / 800k üçgen / 44 FPS (Orta).
 - Harita editörü ve işaretleme aracı (kullanıcı oyunda gezip nokta işaretler, veri dosyaya düşer) konuşuldu, yapılmadı.
+
+## Karakter ve gerçek kıyafet (Blender)
+- Oyuncunun erkek karakteri `assets/chars/kiyafet.glb` giyer (tişört, siyah bomber, kot, ayakkabı). Dosya elle düzenlenmez: kaynağı `tools/karakter/kiyafet.py`, depo kökünden `blender --python tools/karakter/kiyafet.py` ile yeniden çıkar. Oyunda `rigKiyafet` / `KIY_UST` takar; parçası olmayan üst (kapüşonlu, gömlek), kadın karakter, yayalar ve birinci şahıs kolları boyalı eski kıyafette (`rigBodyMat`).
+- Kumaş gövdeden türetilir, aynı iskelete bağlı kalır. Vücut tipi şekli (`RIG_SEKIL`) kumaşı **alttaki gövdenin yönünde** kaydırmalı (yön, kumaşın uv'sinde yazılı); kumaşın kendi normaliyle kayarsa etek ve fermuar dağılır.
+- Kıyafetin altındaki ten çizilmez (`ten`, `kol`, `el` yalnız görünen yerler): hem delinme olmaz hem üçgen artmaz.
+- Her değişiklikten sonra beş vücut tipini, yürüme/koşma/oturma/nişan pozunu, **önden ve arkadan** oyunda bak; Blender'da düzgün duran parça oyunda vücut tipiyle bozulabilir.
+- Tip ve desen renkten türetilmez (pantolon rengi değişince tipi değişiyordu): oyuncuda `pst`/`pat` sabit. Yeni menü yapılınca seçenek olarak eklenir.
+- Blender MCP güvenli modu: `os`, lambda ve fonksiyonu parametre olarak çağırma yasak; betik buna göre yazıldı.
