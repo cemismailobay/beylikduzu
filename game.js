@@ -891,6 +891,55 @@ function bltPlaza() { const B = BLT; if (!RN.edges.some(E => E.E && E.E.some(v =
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
     m.g.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: fenceTex(), transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, color: 0xb0bec5 }))); }
   mergeModel(m); }
+/* ===== E-5 METROBÜS DURAKLARI (OSM peron noktaları, sokak görünümü: refüjde peron, yeşil çelik çatı, korkuluk, uçta üst geçide merdiven). Peron iki metrobüs şeridinin arasına oyundaki gerçek boşluğa göre oturur ===== */
+const STN_SPOTS = [['Beykent', -340, -2710], ['Cumhuriyet Mahallesi', 554, -2258], ['Beylikdüzü Belediye', 1196, -1935], ['Beylikdüzü', 1842, -1618], ['Güzelyurt', 2535, -1284], ['Haramidere', 3226, -1214]], STNS = [];
+function stnPlan() { for (const [nm, cx, cz] of STN_SPOTS) { const C = [];
+    for (const E of RN.edges) { if (E.w.cls !== 'busway') continue; let b = 1e9, bs = 0; for (let s = 0; s <= E.L; s += 1) { const p = rnAt(E, s), d = Math.hypot(p.x - cx, p.z - cz); if (d < b) { b = d; bs = s; } } if (b < 14) C.push({ E, s: bs, d: b }); }
+    C.sort((a, b) => a.d - b.d); const A = C[0]; if (!A) continue; const pa = rnAt(A.E, A.s), B = C.find(c => { const q = rnAt(c.E, c.s); return q.ux * pa.ux + q.uz * pa.uz < -0.5; }); if (!B) continue;
+    const near = (x, z) => { let b = 1e9, bp = null; for (let s = Math.max(0, B.s - 80); s <= Math.min(B.E.L, B.s + 80); s += 0.5) { const q = rnAt(B.E, s), d = Math.hypot(q.x - x, q.z - z); if (d < b) { b = d; bp = q; } } return [b, bp]; };
+    const pts = []; for (const dir of [-1, 1]) for (let k = dir < 0 ? 1 : 0; k <= 27; k++) { const s = A.s + dir * k * 2; if (s < 0 || s > A.E.L) break; const p = rnAt(A.E, s), [d, q] = near(p.x, p.z), gap = d - A.E.w.hw - B.E.w.hw; if (gap < 2.8 || Math.abs(p.e) > 0.05) break;
+      const o = { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, hw: Math.min(3.2, (gap - 0.3) / 2), nx: (q.x - p.x) / d, nz: (q.z - p.z) / d }; if (dir < 0) pts.unshift(o); else pts.push(o); }
+    if (pts.length >= 12) STNS.push({ nm, pts }); }
+  console.log('metrobüs durağı', STNS.map(s => s.nm + ':' + s.pts.length * 2 + 'm').join(' ')); }
+const stnHit = (x, z) => STNS.some(st => st.pts.some(o => Math.hypot(x - o.x, z - o.z) < o.hw + 1.5));
+/* yukarı bakan dörtgen (sarılma yönü kendiliğinden düzeltilir) */
+function quadUp(A, p0, p1, p2, p3, y0, y1, y2, y3, c) { const ux = p1[0] - p0[0], uz = p1[1] - p0[1], vx = p2[0] - p0[0], vz = p2[1] - p0[1]; if (uz * vx - ux * vz > 0) { triEmit3(A, p0[0], y0, p0[1], p1[0], y1, p1[1], p2[0], y2, p2[1], c); triEmit3(A, p0[0], y0, p0[1], p2[0], y2, p2[1], p3[0], y3, p3[1], c); } else { triEmit3(A, p0[0], y0, p0[1], p2[0], y2, p2[1], p1[0], y1, p1[1], c); triEmit3(A, p0[0], y0, p0[1], p3[0], y3, p3[1], p2[0], y2, p2[1], c); } }
+function stnBuild() { const GR = '#3f7a52', GRD = '#2e5a3c', RL = '#c3cbd0', Y = 0.5, top = col('#bdb9b0'), side = col('#a9a6a0');
+  for (const st of STNS) { const P = st.pts;
+    for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, ry = Math.atan2(ux, uz), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, hw = Math.min(a.hw, b.hw), A = chunk(mx, mz).f;
+      const E = (o, sg) => [o.x + o.nx * o.hw * sg, o.z + o.nz * o.hw * sg]; SURF = PBR ? S_PAV : 0; quadUp(A, E(a, 1), E(b, 1), E(b, -1), E(a, -1), Y, Y, Y, Y, top); SURF = 0;
+      for (const sg of [1, -1]) { const p = E(a, sg), q = E(b, sg); wallQ(A, p[0], p[1], q[0], q[1], 0.1, Y, 0.1, Y, a.nx * sg, a.nz * sg, side);
+        const [fx, fz] = [p[0] - a.nx * sg * 0.15, p[1] - a.nz * sg * 0.15]; addGeo('box', fx, Y + 0.55, fz, 0.05, 1.1, 0.05, ry, RL); if (i % 5 !== 2) addGeo('box', (fx + q[0] - a.nx * sg * 0.15) / 2, Y + 1.1, (fz + q[1] - a.nz * sg * 0.15) / 2, 0.05, 0.05, L, ry, RL); }
+      hSeg(a.x, a.z, b.x, b.z, hw, Y, Y);
+      addGeo('box', mx, 4.25, mz, hw * 2 + 1.6, 0.14, L + 0.04, ry, GR); for (const sg of [1, -1]) addGeo('box', mx + a.nx * sg * (hw + 0.8), 4.12, mz + a.nz * sg * (hw + 0.8), 0.12, 0.4, L + 0.04, ry, GRD);
+      if (i % 3 === 0) { addGeo('box', a.x, (Y + 4.2) / 2, a.z, 0.26, 4.2 - Y, 0.26, ry, GRD); addGeo('box', a.x, 4.0, a.z, hw * 2 + 1.2, 0.18, 0.2, ry, GRD); }
+      if (i % 8 === 4) addGeo('box', mx, Y + 0.45, mz, 0.5, 0.1, 1.8, ry, '#6d7a83'); }
+    for (const o of [P[1], P[P.length - 2]]) addGeo('box', o.x, Y + 1.2, o.z, Math.min(2.4, o.hw * 2 - 0.6), 2.4, 1.6, Math.atan2(-o.nz, o.nx), '#e9e7e1');
+    const m = P[Math.floor(P.length / 2)]; for (const sg of [1, -1]) invSign(m.x + m.nx * sg * 0.05, m.z + m.nz * sg * 0.05, 3.55, Math.atan2(m.nx * sg, m.nz * sg), 'METROBÜS · ' + st.nm.toLocaleUpperCase('tr'), 5.2, 0.7, '#0b4f9c'); }
+  invSignsFlush(); }
+/* ===== YAYA ÜST GEÇİTLERİ: OSM köprü işaretli yaya yolları (eskiden araç yolunun üstüne düz şerit olarak çiziliyordu). 6.8 m güverte, yeşil çatı, cam korkuluk, ara ayaklar; serbest uçta yola girmeyen yöne merdiven + asansör kulesi; metrobüs peronunun üstünden geçerken perona merdiven ===== */
+function fbBuild(L) { const H = 6.8, FW = 1.6, sample = R => { const o = []; for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t < l; t += 2) o.push([a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l]); } o.push(R[R.length - 1]); return o; }, plen = R => { let s = 0; for (let i = 1; i < R.length; i++) s += Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]); return s; };
+  const keep = [], flat = []; for (const R of L) { const S = sample(R), onBr = S.filter(p => groundH(p[0], p[1], 20) > 1.2).length / S.length; if (onBr > 0.4) continue; /* araç köprüsünün kaldırımı */ (S.some(p => onCarriage(p[0], p[1], 0.3)) && plen(R) >= 25 ? keep : flat).push(R); }
+  for (const R of flat.slice()) { const end = [R[0], R[R.length - 1]]; if (plen(R) < 25 && keep.some(K => K.some(v => end.some(e => Math.hypot(v[0] - e[0], v[1] - e[1]) < 3)))) { keep.push(R); flat.splice(flat.indexOf(R), 1); } }
+  for (const R of flat) road('foot', R, 0);
+  const DK = '#8e9399', GL = '#9fb6c0', GRN = '#4b8a5c', ST = '#5d656d', freeAt = (x, z) => !onCarriage(x, z, 0.6) && !insideBuilding(x, z) && !stnHit(x, z), flights = [];
+  const flight = (x0, z0, ux, uz, y0, y1, w) => { const Lf = (y0 - y1) / 0.6, x1 = x0 + ux * Lf, z1 = z0 + uz * Lf, lx = -uz * w / 2, lz = ux * w / 2, A = chunk((x0 + x1) / 2, (z0 + z1) / 2).f, c = col('#a7a49d');
+    quadUp(A, [x0 + lx, z0 + lz], [x1 + lx, z1 + lz], [x1 - lx, z1 - lz], [x0 - lx, z0 - lz], y0, y1, y1, y0, c);
+    for (const sg of [1, -1]) { wallQ(A, x0 + lx * sg, z0 + lz * sg, x1 + lx * sg, z1 + lz * sg, y0 - 0.5, y0 + 1.0, y1 - 0.05, y1 + 1.0, -uz * sg, ux * sg, col(GL)); const g = addSeg(x0 + lx * sg, z0 + lz * sg, x1 + lx * sg, z1 + lz * sg); g.hy = (y0 + y1) / 2; }
+    hSeg(x0, z0, x1, z1, w / 2, y0, y1); flights.push([x0, z0, x1, z1]); };
+  for (const R of keep) { const S = sample(R);
+    for (let i = 1; i < S.length; i++) { const a = S[i - 1], b = S[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.05) continue; const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, ry = Math.atan2(ux, uz), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+      addGeo('box', mx, H - 0.35, mz, FW * 2 + 0.4, 0.7, l + 0.02, ry, DK); for (const sg of [1, -1]) { addGeo('box', mx - uz * sg * FW, H + 0.6, mz + ux * sg * FW, 0.06, 1.2, l + 0.02, ry, GL); const g = addSeg(a[0] - uz * sg * FW, a[1] + ux * sg * FW, b[0] - uz * sg * FW, b[1] + ux * sg * FW); g.hy = H; }
+      addGeo('box', mx, H + 2.9, mz, FW * 2 + 0.9, 0.14, l + 0.02, ry, GRN); if (i % 2 === 0) for (const sg of [1, -1]) addGeo('box', a[0] - uz * sg * (FW + 0.1), H + 1.45, a[1] + ux * sg * (FW + 0.1), 0.12, 2.9, 0.12, ry, ST);
+      hSeg(a[0], a[1], b[0], b[1], FW, H, H); if (i % 11 === 5 && freeAt(a[0], a[1])) addGeo('box', a[0], (H - 0.7) / 2, a[1], 0.9, H - 0.7, 0.9, ry, '#9a9a96'); }
+    /* serbest uç: merdiven + asansör kulesi */
+    for (const [e, o] of [[R[0], R[1]], [R[R.length - 1], R[R.length - 2]]]) { /* peronun üstünde biten kol uç merdiveni almaz (perona durak merdiveni iner) */ if (stnHit(e[0], e[1]) || keep.some(K => K !== R && K.some(v => Math.hypot(v[0] - e[0], v[1] - e[1]) < 2.5))) continue; let dx = e[0] - o[0], dz = e[1] - o[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      const cand = [[-dz, dx], [dz, -dx], [dx, dz]], Lf = H / 0.6, ok = ([cx, cz]) => [0.3, 0.6, 1].every(t => freeAt(e[0] + dx * 1.6 + cx * Lf * t, e[1] + dz * 1.6 + cz * Lf * t)), [fx, fz] = cand.find(ok) || cand[2];
+      const lx = e[0] + dx * 1.6, lz = e[1] + dz * 1.6; addGeo('box', lx, H - 0.35, lz, 3.4, 0.7, 3.4, Math.atan2(dx, dz), DK); hSeg(e[0], e[1], lx, lz, 1.7, H, H); flight(lx + fx * 1.7, lz + fz * 1.7, fx, fz, H, 0.12, 2.4);
+      const tx = lx - fx * 3.2, tz = lz - fz * 3.2; if (freeAt(tx, tz)) { addGeo('box', tx, (H + 3) / 2, tz, 2.8, H + 3, 2.8, Math.atan2(dx, dz), ST); addGeo('box', tx, (H + 3) / 2, tz, 2.9, H * 0.8, 2.2, Math.atan2(dx, dz), GL); for (const [ax, az, bx, bz] of [[-1.4, -1.4, 1.4, -1.4], [1.4, -1.4, 1.4, 1.4], [1.4, 1.4, -1.4, 1.4], [-1.4, 1.4, -1.4, -1.4]]) addSeg(tx + ax, tz + az, tx + bx, tz + bz); } }
+    /* metrobüs peronunun üstünden geçiyorsa perona merdiven */
+    for (const st of STNS) { let best = null; for (const o of st.pts) for (const p of S) { const d = Math.hypot(p[0] - o.x, p[1] - o.z); if (d < 3 && (!best || d < best[0])) best = [d, o, st]; } if (!best) continue; const o = best[1], P = st.pts, k = P.indexOf(o), q = P[Math.min(P.length - 1, k + 1)] === o ? P[k - 1] : P[k + 1]; let ux = q.x - o.x, uz = q.z - o.z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; if (k > P.length / 2) { ux = -ux; uz = -uz; } flight(o.x + ux * 1.7, o.z + uz * 1.7, ux, uz, H, 0.5, Math.min(2.2, o.hw * 2 - 0.5)); } }
+  console.log('yaya üst geçidi', keep.length, 'parça, düz', flat.length); }
 function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOLE.T, B = HOLE.boxes;
   for (const g of S) { const x0 = Math.min(g[0], g[2]) - g[4] - 2, x1 = Math.max(g[0], g[2]) + g[4] + 2, z0 = Math.min(g[1], g[3]) - g[4] - 2, z1 = Math.max(g[1], g[3]) + g[4] + 2;
     let bx = B.find(b => Math.max(b.x1, x1) - Math.min(b.x0, x0) < T - 4 && Math.max(b.z1, z1) - Math.min(b.z0, z0) < T - 4);
@@ -975,7 +1024,7 @@ async function rnDraw() { let nY = 0;
       curveBand(I, M, y, kc, PBR ? S_CON : 0); curveBand(M, O, y, sc, PBR ? S_PAV : 0); curveWall(I, O, nd.y - 0.02, y, curbF); curveWall(O, I, -0.05, y, sideF);
       for (let k = 0; k + 1 < I.length; k++) { const ax = (I[k][0] + O[k][0]) / 2, az = (I[k][1] + O[k][1]) / 2, bx = (I[k + 1][0] + O[k + 1][0]) / 2, bz = (I[k + 1][1] + O[k + 1][1]) / 2; hSeg(ax, az, bx, bz, SWW / 2 + 0.05, y, y); } } }
   // kenarlar
-  let nSw = 0, nMed = 0, nBr = 0;
+  stnPlan(); let nSw = 0, nMed = 0, nBr = 0;
   for (const E of RN.edges) { if (++nY % 600 === 0) { setLoad('Yollar… ' + Math.round(nY / RN.edges.length * 100) + '%', 0.35 + 0.12 * nY / RN.edges.length); await sleep(0); } const w = E.w, hw = w.hw, y = w.y, rk = RN_RANK[w.cls], s0 = E.ca, s1 = E.L - E.cb; const R = E.R;
     for (let i = 0; i + 1 < R.length; i++) hSeg(R[i][0], R[i][1], R[i + 1][0], R[i + 1][1], hw, y + (E.E ? E.E[i] : 0), y + (E.E ? E.E[i + 1] : 0), w.cls);
     if (s1 - s0 < 0.05) continue;
@@ -1001,7 +1050,7 @@ async function rnDraw() { let nY = 0;
       for (const [a, b] of rnRuns(s0, s1, s => low(s) && f1(s))) { const pb = rnBandL('f', E, a, b, -hw, -hw - 1.0, y, rnCol('secondary'), S_ASF); const rl = rnBandL('f', E, a, b, -hw - 0.85, -hw - 0.9, y + 0.8, steel, 0); rnWall(rl, 0, y + 0.42, y + 0.8, steel); rnWall(rl, 1, y + 0.42, y + 0.8, steel); hBand(pb, pb, y); rnColl(E, a, b, () => -hw - 0.87, y);
         for (let s = a + 1; s < b; s += 4) { const p = rnAt(E, s); addGeo('box', p.x - p.lx * (hw + 0.95), y + 0.35, p.z - p.lz * (hw + 0.95), 0.1, 0.7, 0.1, Math.atan2(p.ux, p.uz), '#8d949a'); } } }
     // metrobüs yolu: iki yanda beton bariyer
-    if (w.cls === 'busway') for (const sg of E.pr ? [-1] : [1, -1]) for (const [a, b] of rnRuns(s0, s1, low)) { rnStripF(E, a, b, () => sg * (hw + 0.02), y + 0.02, () => sg * (hw + 0.16), y + 0.32, conc); rnStripF(E, a, b, () => sg * (hw + 0.16), y + 0.32, () => sg * (hw + 0.26), y + 0.86, conc); rnStripF(E, a, b, () => sg * (hw + 0.26), y + 0.86, () => sg * (hw + 0.4), y + 0.86, concD); rnColl(E, a, b, () => sg * (hw + 0.2), y); }
+    if (w.cls === 'busway') for (const sg of E.pr ? [-1] : [1, -1]) for (const [a, b] of rnRuns(s0, s1, s => { if (!low(s)) return false; const p = rnAt(E, s); return !stnHit(p.x + p.lx * sg * (hw + 0.2), p.z + p.lz * sg * (hw + 0.2)); })) { /* durak peronu kenarında bariyer yok */ rnStripF(E, a, b, () => sg * (hw + 0.02), y + 0.02, () => sg * (hw + 0.16), y + 0.32, conc); rnStripF(E, a, b, () => sg * (hw + 0.16), y + 0.32, () => sg * (hw + 0.26), y + 0.86, conc); rnStripF(E, a, b, () => sg * (hw + 0.26), y + 0.86, () => sg * (hw + 0.4), y + 0.86, concD); rnColl(E, a, b, () => sg * (hw + 0.2), y); }
     // köprü / rampa: korkuluk, yan yüz, alt yüz, ayaklar ya da dolgu duvarı
     if (E.E) { const hi = s => rnE(E, s) >= 0.3;
       for (const [a, b] of rnRuns(s0, s1, hi, 1.5)) { nBr++; for (const sg of [1, -1]) {
@@ -1217,7 +1266,8 @@ async function buildWorld() {
   const RVEH = new Set(RN_VEH);
   for (const cls of RN_VEH) for (const [f, e] of (MAP.r[cls] || [])) { const R = dec(e), [w, , side] = roadSpec(cls, f), hw = w / 2; for (let i = 0; i + 1 < R.length; i++) addRoadSeg(R[i], R[i + 1], hw + (side ? 1.8 : 0), hw); }
   rnBuild(); await sleep(0); await rnDraw(); holeBuild(); await sleep(0);
-  for (const cls of order) if (!RVEH.has(cls)) for (const [br, e] of (MAP.r[cls] || [])) road(cls, dec(e), br);
+  const FB = []; for (const cls of order) if (!RVEH.has(cls)) for (const [br, e] of (MAP.r[cls] || [])) { if (cls === 'foot' && br & 1) FB.push(dec(e)); else road(cls, dec(e), br); }
+  stnBuild(); fbBuild(FB);
   setLoad('Binalar…', 0.5); await sleep(0);
   const real = MAP.b.map(b => { const R = dec(b[3]); let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } return { h: b[0], m: b[1], a: b[2], R, cx: cx / R.length, cz: cz / R.length }; });
   for (let k = real.length - 1; k >= 0; k--) if (plotPolyHit(real[k].R)) real.splice(k, 1);
