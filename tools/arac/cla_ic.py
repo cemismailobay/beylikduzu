@@ -162,10 +162,10 @@ yast(S, -.12, .12, RC + .02, RC + .5, -1.4, -1.3, 'deri', .04, -.3, 0, 0, (0, RC
 kutu(S, -.7, .7, .93, .955, -1.84, -1.45, 'tavan', .01)    # arka raf
 for sx in (-1, 1): yast(S, sx * .44 - .07, sx * .44 + .07, .955, .965, -1.7, -1.55, 'izgara', .004)   # raf hoparlor
 # ---------- tavan dosemesi, gunes siperlikleri, dikiz aynasi, tavan lambasi ----------
-TZ = [.02, -.1, -.3, -.6, -1.0, -1.3, -1.55]   # on kenar on camin ust kenarinda (once z .22'deydi: goz hizasinin 3 derece ustunde, camin ustunu kapatiyordu)
+TZ = [.1, .02, -.1, -.3, -.6, -1.0, -1.3, -1.55]   # on kenar on cama degiyor (z .1'de cam ici 1.27): geride kalinca arada bosluk, ileride kalinca gorusu kapatiyor
 TX = [-.6, -.45, -.25, 0, .25, .45, .6]
-yuz(S, [[(x, CAT(z) - .12 * (x / .6) ** 2, z) for x in TX] for z in TZ], 'tavan')
-for sx in (-1, 1): yast(S, sx * .36 - .17, sx * .36 + .17, CAT(.06) - .025, CAT(.06) - .008, -.01, .13, 'tavan', .008)   # gunes siperlikleri (katli, camin ust kenarinda)
+yuz(S, [[(x, CAT(z) - .05 * (x / .6) ** 2, z) for x in TX] for z in TZ], 'tavan')   # kenar yan camin ust kenarina deger (fazla inince arada isik sizar)
+for sx in (-1, 1): yast(S, sx * .36 - .17, sx * .36 + .17, CAT(.06) - .025, CAT(.06) - .008, -.04, .08, 'tavan', .008)   # gunes siperlikleri (katli, camin ust kenarinda)
 yast(S, -.12, .12, 1.205, 1.255, .03, .055, 'piyano', .015)   # cercevesiz ayna
 kutu(S, -.11, .11, 1.21, 1.25, .028, .03, 'cam', 0)
 sil(S, (0, 1.25, .045), (0, CAT(.05), .05), .012, 'alt', None, 6)
