@@ -128,15 +128,21 @@ Sonuçları okurken:
 - Harita editörü ve işaretleme aracı (kullanıcı oyunda gezip nokta işaretler, veri dosyaya düşer) konuşuldu, yapılmadı.
 
 ## Karakter ve gerçek kıyafet (Blender)
-- Oyuncu karakteri `assets/chars/kiyafet.glb` (kadın: `kiyafet_k.glb`) giyer (tişört, siyah bomber, kot, ayakkabı). Dosya elle düzenlenmez: kaynağı `tools/karakter/kiyafet.py`, depo kökünden `blender --python tools/karakter/kiyafet.py` ile yeniden çıkar. Oyunda `rigKiyafet` / `KIY_UST` takar; parçası olmayan üst (kapüşonlu, gömlek; yalnız eski kayıtlarda), yayalar ve birinci şahıs kolları boyalı eski kıyafette (`rigBodyMat`).
+- Oyuncu karakteri `assets/chars/kiyafet.glb` (kadın: `kiyafet_k.glb`) giyer (tişört, siyah bomber, kot, ayakkabı). Dosya elle düzenlenmez: kaynağı `tools/karakter/kiyafet.py` (depo kökünden `blender --python ...`), sonra `py tools/karakter/paketle.py` (yarıya küçültür, `kiyAc` açar). Oyunda `kiyParca` hangi parçaların giyildiğini seçer, `rigKiyafet` takar; yayalar ve birinci şahıs kolları boyalı eski kıyafette (`rigBodyMat`).
 - Kumaş gövdeden türetilir, aynı iskelete bağlı kalır. Vücut tipi şekli (`RIG_SEKIL`) kumaşı **alttaki gövdenin yönünde** kaydırmalı (yön, kumaşın uv'sinde yazılı); kumaşın kendi normaliyle kayarsa etek ve fermuar dağılır. Bu yön komşularla ortalanır; ham gövde yönü kasları taşır ve iri vücutta ceketi buruşturur. Kalın kumaş önce kabartılıp uzun yumuşatılır, ceketin fermuarı ve iç tişörtü ceketin yönünü kullanır.
 - Kıyafetin altındaki ten çizilmez (`ten`, `kol`, `el` yalnız görünen yerler): hem delinme olmaz hem üçgen artmaz.
 - Her değişiklikten sonra beş vücut tipini, yürüme/koşma/oturma/nişan pozunu, **önden ve arkadan** oyunda bak; Blender'da düzgün duran parça oyunda vücut tipiyle bozulabilir.
 - Tip ve desen renkten türetilmez (pantolon rengi değişince tipi değişiyordu): oyuncuda `pst`/`pat` sabit. Yeni menü yapılınca seçenek olarak eklenir.
 - Blender MCP güvenli modu: `os`, lambda ve fonksiyonu parametre olarak çağırma yasak; betik buna göre yazıldı.
 - Kadın kıyafeti ayrı çizilmez: erkek parça `kadin()` ile kadın iskeletine taşınır, gövdenin dışına itilir. Yeni kıyafet yalnız erkek gövdeye yapılır, kadını betik üretir.
-- **Menü** (`renderStyle`, `KIY_KAT`): 1. aşama vücut, 2. aşama kıyafet (dış giyim, iç giyim, pantolon). Yeni kıyafet eklemek: `kiyafet.py`'ye parça + `gorsel.py`'ye çekim + `KIY_UST` + `KIY_KAT` satırı. Resimler açık renk çekilir (`assets/ui/kiyafet`), seçilen renk üstüne çarpılır: her renge ayrı resim gerekmez.
+- **Menü** (`renderStyle`, `KIY_KAT`): 1. aşama vücut, 2. aşama kıyafet (dış giyim, iç giyim, pantolon). Yeni kıyafet eklemek: `kiyafet.py`'ye parça (`KIYAFET`, `KOFF`) + `gorsel.py`'ye çekim (`ISLER`) + `KIY_DIS`/`KIY_IC`/`KIY_PAN` + `KIY_KAT` satırı; satılıksa `pk` ve `STYLE_PRICE`. Resimler açık renk çekilir (`assets/ui/kiyafet`), seçilen renk üstüne çarpılır: her renge ayrı resim gerekmez.
 - Tişört rengi ceket varken `in`, yokken `sh` alanında durur (`icK`); kayıt ve online biçimi değişmedi.
 - İri vücutta kollar `KOL_DIS` kadar dışa açılır; yürürken kolları içeri çeken ayar iri vücutta eli uyluktan geçiriyordu.
 - FPS ölçerken Blender'da animasyon oynatma kapalı olsun: aynı sahne 60 yerine 30 FPS ölçüldü.
 - Gövdeden türetilen parçada `custom_normal` silinir: kalırsa kumaş düz olsa bile ışık altındaki kası gösterir. Şekil düz ama gölge bozuksa önce normale bak.
+- **Giyilen her şey tek ağda birleşir** (`kiyBirles`, renkler paletten): parça parça çizilince 4 oyuncuda 4-7 FPS gidiyordu, birleşince eski boyalı kıyafetten hafif oldu. Yeni malzeme adı `RENK`'e eklenmeli (en çok 16).
+- Ceket altında iç giyimin yalnız görünen önü (`ic_*`) çizilir ve geri çekilir; tamamı çizilirse uç verir.
+- Uzun etek (palto) uyluk kemiklerine bağlı (`ETEK`); kalçaya bağlı kalırsa yürürken bacak kumaştan çıkar. Palto ve takım göğüsten kalçaya düz iner (`DUZ`), yoksa beli sıkıp popoda açılır.
+- Koyu kumaşta yaka aynı renkte kaybolur: `kiyRib` yakaya ayrı ton verir.
+- Blender gizli nesneyi dışa aktarmaz; dosya yarım çıkarsa oyun o parçasız açılır. Aktarımdan sonra dosya boyuna bak.
+- Gardırop: `gardirop()` (U tuşu, ekrandaki askı düğmesi, Esc menüsü). Mağaza/gardırop mantığı: `tools/karakter/menu_sinama.js`.

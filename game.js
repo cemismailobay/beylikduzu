@@ -2793,7 +2793,7 @@ async function loadRig() { if (!RIG.on) return; try {
     const ky = Promise.all(['kiyafet', 'kiyafet_k'].map(n => ld(n).catch(() => null))); /* gelmezse boyalı eski kıyafet kalır */ const [m, f, a1, a2, ...hs] = await Promise.all(['male', 'female', 'anim_ual1', 'anim_ual2', 'hair_simpleparted', 'hair_long', 'hair_buzzed', 'hair_buns', 'hair_buzzedfemale', 'hair_beard'].map(ld));
     const clips = {}; for (const c of [...a1.animations, ...a2.animations]) clips[c.name] = c; RIG.clips = clips;
     RIG.hair = { parted: hs[0], long: hs[1], buzz: hs[2], buns: hs[3], buzzF: hs[4], beard: hs[5] };
-    RIG.base = { m: prepRigBase(m.scene), f: prepRigBase(f.scene) }; RIG.s = 1.78 / RIG.base.m.h; { const [e, k] = await ky; RIG.kiy = { m: e && prepRigBase(e.scene).sc, f: k && prepRigBase(k.scene).sc }; } RIG.ready = true;
+    RIG.base = { m: prepRigBase(m.scene), f: prepRigBase(f.scene) }; RIG.s = 1.78 / RIG.base.m.h; { const [e, k] = await ky; RIG.kiy = { m: e && prepRigBase(kiyAc(e)).sc, f: k && prepRigBase(kiyAc(k)).sc }; } RIG.ready = true;
     for (const g of RIG.pend) upgradeChar(g); RIG.pend.length = 0;
   } catch (e) { console.warn('rig', e); RIG.on = false; } }
 // kemik ağırlıklarından kıyafet bölgeleri: gövde, üst kol, ön kol, kalça | uyluk, baldır, ayak
@@ -2832,18 +2832,35 @@ const RIG_SEKIL = `      { vec3 N = normal, P = position; float yy = (P.y - uYH.
           + uBody.w * (pec * 0.02 + dlt * 0.022 + uar * 0.01 - wst * 0.008)
           + uBody.y * (hnd * 0.03 + pec * 0.006 + nck * 0.012) - uFem * pec * 0.022 * smoothstep(0.3, 0.7, czA.x);
         transformed += N * d / RIGS + (N * 0.45 + vec3(0.0, -0.1, 0.55)) * bel * 0.17 * uBody.y / RIGS; }`;
-/* GERÇEK KIYAFETLER (assets/chars/kiyafet.glb, kaynağı tools/karakter/kiyafet.py): oyuncu karakteri (kadın: kiyafet_k.glb, parça adları k_ ile). Parçası olmayan üstler (kapüşonlu, gömlek) ve yayalar boyalı eski kıyafette kalır */
-const KIY_UST = { tee: ['tisort', 'kol'], jacket: ['bomber', 'ic'] };
-function rigKiyafet(sc, o, bones, body) { const ust = KIY_UST[o.top], bd = new THREE.Vector4(...bodyV(o)), sk = new THREE.Color(o.skin); sk.r /= RIG_SKIN0.r; sk.g /= RIG_SKIN0.g; sk.b /= RIG_SKIN0.b;
-  bd.w *= o.top === 'jacket' ? 0 : 0.4; /* ceketin üstünden kas belli olmaz, omuz balon gibi duruyordu */
-  const sek = o.top === 'jacket' ? RIG_SEKIL.replace(' + hnd * 0.03', '').replace('+ nck * 0.028 + pec * 0.012', '+ nck * 0.028').replace('wst * 0.014 + ', '').replace('(hnd * 0.03 + pec * 0.006 + nck * 0.012)', 'nck * 0.012') : RIG_SEKIL; /* bel simidi ve göğüs kıvrımı cekete çıkmasın */
-  const ayk = new THREE.Color(o.shoe), koyu = ayk.r + ayk.g + ayk.b < 1.2, RENK = { tisort: [o.top === 'tee' ? o.shirt : o.inner, 0.9], ust: [o.shirt, 0.68], rib: [new THREE.Color(o.shirt).multiplyScalar(0.75), 0.95], fermuar: ['#d4d6da', 0.28, 0.9], kot: [o.pants, 0.88], dikis: [new THREE.Color(o.pants).multiplyScalar(0.55), 0.8], ayakkabi: [o.shoe, 0.6], taban: [koyu ? '#e8e8e4' : '#b9b9b4', 0.75] };
-  const KM = sc.userData.kiyM = {}; /* menüde renk yumuşak geçsin diye: malzeme adı -> malzemeler */
-  for (const ad of ['ten', 'el', 'kot', 'ayakkabi', ...ust]) RIG.kiy[o.female ? 'f' : 'm'].getObjectByName((o.female ? 'k_' : '') + ad).traverse(p => { if (!p.isSkinnedMesh) return; const r = RENK[p.material.name], fer = p.material.name === 'fermuar';
-    const m = r ? new THREE.MeshStandardMaterial({ color: r[0], roughness: r[1], metalness: r[2] || 0, side: THREE.DoubleSide, flatShading: fer }) : body.material.clone(); if (!r) { m.color.copy(sk); m.vertexColors = false; } else (KM[p.material.name] ||= []).push(m);
-    m.customProgramCacheKey = () => 'kiyafet' + (r ? (o.top === 'jacket' ? 2 : 1) : 0); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uBody: { value: bd }, uYH: { value: new THREE.Vector2(o.y0, o.bh) }, uFem: { value: o.female && o.top !== 'jacket' ? 1 : 0 } });
-      sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\nattribute vec4 czA; attribute vec4 czB; uniform vec4 uBody; uniform vec2 uYH; uniform float uFem;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (r ? sek.replace('N = normal', 'N = vec3(sin(uv.x * PI) * sqrt(max(0.0, 1.0 - uv.y * uv.y)), uv.y, cos(uv.x * PI) * sqrt(max(0.0, 1.0 - uv.y * uv.y)))') : RIG_SEKIL)); }; /* kumaşın uv'sinde alttaki gövdenin yönü yazılı: kumaş kendi kıvrımına göre şişerse etek ve fermuar dağılıyor */
-    const s = new THREE.SkinnedMesh(p.geometry, m); s.name = 'kiy_' + ad; s.castShadow = SHADOWS; s.frustumCulled = false; s.bind(new THREE.Skeleton(p.skeleton.bones.map(b => bones[b.name]), p.skeleton.boneInverses), p.bindMatrix); sc.add(s); });
+/* GERÇEK KIYAFETLER (assets/chars/kiyafet.glb, kaynağı tools/karakter/kiyafet.py): oyuncu karakteri (kadın: kiyafet_k.glb, parça adları k_ ile). Yayalar boyalı eski kıyafette kalır */
+const KIY_DIS = { jacket: 'bomber', hirka: 'hirka', palto: 'palto', takim: 'takim' }, KIY_IC = ['tisort', 'kazak', 'gomlek'], KIY_PAN = ['kot', 'esofman', 'kumas'];
+/* ceketin ikinci tonu: hırka/bomberde lastik, palto ve takımda yaka. Koyu kumaşta yaka açık ton olur, yoksa seçilmez */
+function kiyRib(top, c) { c = new THREE.Color(c); return top !== 'palto' && top !== 'takim' ? c.multiplyScalar(0.75) : c.r + c.g + c.b < 0.25 ? c.lerp(new THREE.Color('#ffffff'), top === 'takim' ? 0.045 : 0.03) : c.multiplyScalar(0.72); }
+/* giyilen parçalar; ceketin altında iç giyimin yalnız görünen önü (ic_*) çizilir. Değerler online'dan da gelir: bilinmeyen ilk seçenek sayılır */
+function kiyParca(o) { const dis = Object.hasOwn(KIY_DIS, o.top) && KIY_DIS[o.top], ic = KIY_IC.includes(o.ic) ? o.ic : 'tisort', pan = KIY_PAN.includes(o.pt) ? o.pt : 'kot';
+  return ['ten', 'el', 'ayakkabi', pan, ...(dis ? [dis, 'ic_' + ic, ...(dis === 'takim' && ic === 'gomlek' ? ['kravat'] : [])] : [ic, ...(ic === 'tisort' ? ['kol'] : [])])]; }
+/* paketli dosya (tools/karakter/paketle.py): 16 bit konum ve yön gerçek ölçüye açılır */
+function kiyAc(g) { const p = g.asset.extras?.paket; if (p) g.scene.traverse(o => { if (!o.isSkinnedMesh) return; const G = o.geometry; for (const [n, b] of [['position', 3], ['uv', 2]]) { const a = G.attributes[n]; if (!a) continue; const f = new Float32Array(a.count * b); for (let i = 0; i < a.count; i++) { f[i * b] = a.getX(i) * p; f[i * b + 1] = a.getY(i) * p; if (b > 2) f[i * b + 2] = a.getZ(i) * p; } G.setAttribute(n, new THREE.BufferAttribute(f, b)); } G.boundingBox = G.boundingSphere = null; }); return g.scene; }
+const KIY_BOS = Array.from({ length: 16 }, () => new THREE.Color()), KIY_AG = new Map();
+/* aynı kombin bir kez birleştirilir: [kumaş, ten]. Son 12 kombin saklanır (kullanılan silinirse three yeniden yükler) */
+function kiyBirles(o) { const P = kiyParca(o), key = (o.female ? 'k' : 'e') + P.join(); let R = KIY_AG.get(key); if (R) { KIY_AG.delete(key); KIY_AG.set(key, R); return R; }
+  const L = [[], []]; for (const a of P) RIG.kiy[o.female ? 'f' : 'm'].getObjectByName((o.female ? 'k_' : '') + a)?.traverse(p => { if (p.isSkinnedMesh) L[p.material.name.startsWith('MI_') ? 1 : 0].push(p); });
+  R = L.map(l => { const n = l.reduce((a, p) => a + p.geometry.attributes.position.count, 0), g = new THREE.BufferGeometry(), ad = [...new Set(l.map(p => p.material.name))], ix = [], kS = new Float32Array(n); let v0 = 0;
+    for (const [a, b] of [['position', 3], ['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4], ['czA', 4], ['czB', 4]]) { const f = new (a === 'skinIndex' ? Uint8Array : Float32Array)(n * b); let q = 0; for (const p of l) { const A = p.geometry.attributes[a]; for (let i = 0; i < A.count; i++) { f[q++] = A.getX(i); f[q++] = A.getY(i); if (b > 2) f[q++] = A.getZ(i); if (b > 3) f[q++] = A.getW(i); } } g.setAttribute(a, new THREE.BufferAttribute(f, b)); }
+    for (const p of l) { const I = p.geometry.index, c = p.geometry.attributes.position.count; for (let i = 0; i < I.count; i++) ix.push(I.getX(i) + v0); kS.fill(ad.indexOf(p.material.name), v0, v0 + c); v0 += c; }
+    g.setAttribute('kS', new THREE.BufferAttribute(kS, 1)); g.setIndex(ix); return { g, ad, sk: l[0].skeleton, bm: l[0].bindMatrix }; });
+  KIY_AG.set(key, R); if (KIY_AG.size > 12) { const [e, q] = KIY_AG.entries().next().value; KIY_AG.delete(e); for (const x of q) x.g.dispose(); } return R; }
+function rigKiyafet(sc, o, bones, body) { const dis = Object.hasOwn(KIY_DIS, o.top), bd = new THREE.Vector4(...bodyV(o)), sk = new THREE.Color(o.skin); sk.r /= RIG_SKIN0.r; sk.g /= RIG_SKIN0.g; sk.b /= RIG_SKIN0.b;
+  bd.w *= dis ? 0 : 0.4; /* ceketin üstünden kas belli olmaz, omuz balon gibi duruyordu */
+  const sek = dis ? RIG_SEKIL.replace(' + hnd * 0.03', '').replace('+ nck * 0.028 + pec * 0.012', '+ nck * 0.028').replace('wst * 0.014 + ', '').replace('(hnd * 0.03 + pec * 0.006 + nck * 0.012)', 'nck * 0.012') : RIG_SEKIL; /* bel simidi ve göğüs kıvrımı cekete çıkmasın */
+  const ayk = new THREE.Color(o.shoe), koyu = ayk.r + ayk.g + ayk.b < 1.2, RENK = { tisort: [dis ? o.inner : o.shirt, 0.9], ust: [o.shirt, o.top === 'jacket' ? 0.68 : o.top === 'takim' ? 0.82 : 0.95], dugme: o.top === 'takim' ? ['#111113', 0.35] : ['#b58f52', 0.32, 0.85], ip: ['#e9e6df', 0.9], mendil: ['#f4f4f2', 0.8], kravat: ['#5c1628', 0.55], kemer: ['#16120f', 0.5], corap: ['#e8e8e6', 0.95], rib: [kiyRib(o.top, o.shirt), o.top === 'takim' ? 0.42 : 0.95], fermuar: ['#d4d6da', 0.28, 0.9], kot: [o.pants, 0.88], dikis: [new THREE.Color(o.pants).multiplyScalar(0.55), 0.8], ayakkabi: [o.shoe, 0.6], taban: [o.pt === 'kumas' ? '#141315' : koyu ? '#e8e8e4' : '#b9b9b4', 0.75] /* takımla beyaz taban olmaz */ };
+  /* bütün kumaş tek ağ, görünen ten tek ağ: 14 yerine 2 çizim. Renkler paletten okunur (kS: malzeme sırası) */
+  const [K, T] = kiyBirles(o), pal = K.ad.map(n => new THREE.Color(RENK[n][0])), pr = K.ad.map(n => new THREE.Vector2(RENK[n][1], RENK[n][2] || 0)), KM = sc.userData.kiyM = {}; K.ad.forEach((n, i) => KM[n] = [{ color: pal[i] }]); /* menüde renk yumuşak geçsin diye: malzeme adı -> rengi */
+  for (const [G, ten] of [[K, 0], [T, 1]]) { const m = ten ? body.material.clone() : new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); if (ten) { m.color.copy(sk); m.vertexColors = false; }
+    m.customProgramCacheKey = () => 'kiyafet' + (ten ? 0 : dis ? 2 : 1); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uBody: { value: bd }, uYH: { value: new THREE.Vector2(o.y0, o.bh) }, uFem: { value: o.female && !dis ? 1 : 0 }, uPal: { value: KIY_BOS.map((c, i) => pal[i] || c) }, uPr: { value: KIY_BOS.map((c, i) => pr[i] || new THREE.Vector2(0.8, 0)) } });
+      sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\nattribute vec4 czA; attribute vec4 czB; uniform vec4 uBody; uniform vec2 uYH; uniform float uFem;\n' + (ten ? '' : 'attribute float kS; varying float vS;\n') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (ten ? RIG_SEKIL : 'vS = kS;\n' + sek.replace('N = normal', 'N = vec3(sin(uv.x * PI) * sqrt(max(0.0, 1.0 - uv.y * uv.y)), uv.y, cos(uv.x * PI) * sqrt(max(0.0, 1.0 - uv.y * uv.y)))'))); /* kumaşın uv'sinde alttaki gövdenin yönü yazılı: kumaş kendi kıvrımına göre şişerse etek ve fermuar dağılıyor */
+      if (!ten) sh.fragmentShader = 'uniform vec3 uPal[16]; uniform vec2 uPr[16]; varying float vS;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nint ks = int(vS + 0.5); diffuseColor.rgb = uPal[ks];').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = uPr[ks].x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = uPr[ks].y;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (metalnessFactor > 0.88) normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));'); }; /* fermuar dişi düz yüzlü */
+    const s = new THREE.SkinnedMesh(G.g, m); s.name = ten ? 'kiy_ten' : 'kiy_kumas'; s.castShadow = SHADOWS; s.frustumCulled = false; s.bind(new THREE.Skeleton(G.sk.bones.map(b => bones[b.name]), G.sk.boneInverses), G.bm); sc.add(s); }
   body.removeFromParent(); }
 function rigBodyMat(src, o, skin, vm) { const m = src.clone(); const U = { uShirt: { value: new THREE.Color(o.shirt) }, uPants: { value: new THREE.Color(o.pants) }, uShoe: { value: new THREE.Color(o.shoe) }, uInner: { value: new THREE.Color(o.inner || '#f2f2f2') }, uSkin: { value: (() => { const c = new THREE.Color(skin); c.r /= RIG_SKIN0.r; c.g /= RIG_SKIN0.g; c.b /= RIG_SKIN0.b; return c; })() }, uSl: { value: o.sleeve }, uLg: { value: o.legs }, uBody: { value: new THREE.Vector4(...bodyV(o)) }, uYH: { value: new THREE.Vector2(o.y0 || 0, o.bh || 1) }, uSt: { value: clothStyle(o) }, uFem: { value: o.female ? 1 : 0 } };
   m.userData.ru = U; m.customProgramCacheKey = () => vm ? 'rigcloth3vm' : 'rigcloth3'; if (vm) m.defines = Object.assign({}, m.defines, { NOTERR: '' });
@@ -2934,7 +2951,7 @@ function rigHair(ch, key, color, bones, curly) { const src = RIG.hair[key]; if (
     sm.bind(new THREE.Skeleton(o.skeleton.bones.map(b => bones[b.name]), o.skeleton.boneInverses), o.bindMatrix); ch.add(sm); }); }
 function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return; const base = RIG.base[o.female ? 'f' : 'm']; o.y0 = base.y0; o.bh = base.h;
   const sc = SkeletonUtils.clone(base.sc), s = 1.78 / base.h; sc.scale.setScalar(s); sc.position.y = -base.y0 * s + 0.06; /* ayak bileği yerden ~2 cm'deydi, ayakkabı zemine gömülüyordu */
-  const bones = {}; sc.traverse(b => { if (b.isBone) bones[b.name] = b; }); let body = null; const kiy = o.kiy && RIG.kiy?.[o.female ? 'f' : 'm'] && KIY_UST[o.top];
+  const bones = {}; sc.traverse(b => { if (b.isBone) bones[b.name] = b; }); let body = null; const kiy = o.kiy && RIG.kiy?.[o.female ? 'f' : 'm'];
   sc.traverse(m => { if (!m.isSkinnedMesh) return; m.castShadow = SHADOWS; m.receiveShadow = false; m.frustumCulled = false;
     if (/Superhero|Retopology/.test(m.name) || m.material.name?.startsWith('MI_Superhero')) { body = m; if (!kiy) m.material = rigBodyMat(m.material, o, o.skin); }
     else if (/Hair/.test(m.material.name || '')) { m.material = m.material.clone(); m.material.color.set(o.hair).multiplyScalar(1.6); } });
@@ -3764,6 +3781,7 @@ addEventListener('keydown', e => {
   if (PHOTO.on) { if (e.code === 'Space') { keys[e.code] = false; e.preventDefault(); photoShot(); } else if (e.code === 'KeyH') photoPanel(); return; }
   if (uiBlock()) { keys[e.code] = false; if (e.code === 'KeyB') bizKey(); if (BUILD && e.code === 'KeyR') { BUILD.r = (BUILD.r + 1) % 4; updGhost(); } return; }
   if (DBG && (e.code === 'F8' || e.code === 'F9')) { keys[e.code] = false; e.preventDefault(); if (e.code === 'F8') zScan(); else zNext(); return; }
+  if (e.code === 'KeyU') { keys[e.code] = false; gardirop(); return; }
   if (e.code === 'KeyT' || e.code === 'Enter' || e.code === 'NumpadEnter') { keys[e.code] = false; e.preventDefault(); chatOpen(); return; }
   if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyH' || e.code === 'KeyL') toggleLights(); if ((e.code === 'KeyQ' || e.code === 'KeyN') && me.car) setHorn(true); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage(); if (e.code === 'KeyJ') openProfile(); if (e.code === 'KeyK') enterPhoto();
   if (e.code === 'Space') input.jump = true;
@@ -3786,7 +3804,7 @@ function leaveGame() { const b = $('pLeave'); if (!b.dataset.sure) { b.dataset.s
 function setupPause() {
   const on = (id, f) => { const e = $(id); e.addEventListener('click', ev => { ev.stopPropagation(); f(); }); };
   on('pResume', () => setPause(false)); on('pLeave', leaveGame); on('tPause', () => setPause(true));
-  on('pSetB', () => { $('pMain').classList.add('hidden'); $('pSet').classList.remove('hidden'); }); on('pProfB', () => openProfile()); on('pPhotoB', () => { setPause(false); enterPhoto(); }); on('pKeysB', () => { $('pMain').classList.add('hidden'); $('pKeys').classList.remove('hidden'); });
+  on('pSetB', () => { $('pMain').classList.add('hidden'); $('pSet').classList.remove('hidden'); }); on('pProfB', () => openProfile()); on('pGarB', () => { setPause(false); gardirop(); }); on('garB', gardirop); on('pPhotoB', () => { setPause(false); enterPhoto(); }); on('pKeysB', () => { $('pMain').classList.add('hidden'); $('pKeys').classList.remove('hidden'); });
   for (const id of ['pSetBack', 'pKeysBack']) on(id, () => { $('pSet').classList.add('hidden'); $('pKeys').classList.add('hidden'); $('pMain').classList.remove('hidden'); });
   on('pCopy', () => { const l = location.href.split('?')[0] + '?oda=' + net.code; (navigator.clipboard?.writeText(l) || Promise.reject()).then(() => toast('Link kopyalandı', 1500), () => prompt('Oda linki:', l)); });
   const sl = (id, key, fmt, apply) => { const e = $(id), v = $(id + 'V'); e.value = SET[key]; v.textContent = fmt(SET[key]); e.oninput = () => { SET[key] = +e.value; v.textContent = fmt(SET[key]); store.set('bdz_' + key, e.value); apply && apply(); }; };
@@ -4694,83 +4712,110 @@ const SHIRTC = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00'
 const PANTC = ['#283548', '#1f2a3a', '#3b3b3b', '#4b5d73', '#5c4a3a', '#2e3b2e', '#20232a', '#c8b48a', '#7d8a99'];
 const SHOEC = ['#1d1d1f', '#f2f2f2', '#6b4a2b', '#b71c1c', '#1565c0'];
 const HAIRS = [['Kısa', 0], ['Uzun', 1], ['Kel', 2], ['Topuz', 3], ['Kıvırcık', 4], ['Uzun kıvırcık', 5]];
-function defLook(sv) { const L = charLook(sv); /* yeni karakter: siyah bomber, gümüş fermuar */ return { bd: L.body || 0, g: L.female ? 1 : 0, sk: Math.abs(sv) % 5, hs: L.hairStyle, hc: Math.max(0, HAIR.indexOf(L.hair)), sh: '#212121', pa: L.pants, ht: +L.height.toFixed(2), top: 'jacket', hat: 0, gl: 0, so: SHOEC[0], in: '#f2f2f2', own: { 'top:jacket': 1 } }; }
-function lookOpts(L) { return { pants: L.pa, hair: HAIR[L.hc] || HAIR[0], hairStyle: L.hs, female: !!L.g, height: L.ht || 1, top: L.top || 'tee', hat: L.hat || 0, hatC: L.hatC, body: L.bd || 0, glasses: L.gl || 0, shoe: L.so || '#1d1d1f', inner: L.in || '#f2f2f2', kiy: 1, pst: 0, pat: 0 /* tip ve desen renkten türetilmez: renk değişince pantolon tipi değişiyordu */ }; }
+function defLook(sv) { const L = charLook(sv); /* yeni karakter: kapüşonlu hırka, tişört, kot */ return { bd: L.body || 0, g: L.female ? 1 : 0, sk: Math.abs(sv) % 5, hs: L.hairStyle, hc: Math.max(0, HAIR.indexOf(L.hair)), sh: SHIRTC[[6, 7, 9, 11, 1][Math.abs(sv >> 3) % 5]], pa: L.pants, ht: +L.height.toFixed(2), top: 'hirka', hat: 0, gl: 0, so: SHOEC[0], in: '#f2f2f2', own: {} }; }
+function lookOpts(L) { const top = L.top === 'hoodie' ? 'hirka' : L.top === 'shirt' ? 'tee' : L.top || 'tee', ic = L.top === 'shirt' ? 'gomlek' : L.ic || 'tisort'; /* eski kayıtlar yeni modele */ return { ic, pt: L.pt || 'kot', sleeve: top === 'tee' && ic === 'tisort' ? 1 : 2, pants: L.pa, hair: HAIR[L.hc] || HAIR[0], hairStyle: L.hs, female: !!L.g, height: L.ht || 1, top, hat: L.hat || 0, hatC: L.hatC, body: L.bd || 0, glasses: L.gl || 0, shoe: L.so || '#1d1d1f', inner: L.in || '#f2f2f2', kiy: 1, pst: 0, pat: 0 /* tip ve desen renkten türetilmez: renk değişince pantolon tipi değişiyordu */ }; }
 function lookChar(L) { return makeChar(L.sh, SKIN[L.sk] || SKIN[0], lookOpts(L)); }
-const packLook = L => [L.g, L.sk, L.hs, L.hc, L.sh, L.pa, L.ht, L.top, L.hat, L.gl, L.so, L.in, L.hatC || '', L.bd || 0].join('|');
-const unpackLook = s => { const a = String(s).split('|'); return { g: +a[0], sk: +a[1], hs: +a[2], hc: +a[3], sh: a[4], pa: a[5], ht: +a[6], top: a[7], hat: +a[8], gl: +a[9], so: a[10], in: a[11], hatC: a[12] || undefined, bd: +a[13] || 0 }; };
+const packLook = L => [L.g, L.sk, L.hs, L.hc, L.sh, L.pa, L.ht, L.top, L.hat, L.gl, L.so, L.in, L.hatC || '', L.bd || 0, L.ic || '', L.pt || ''].join('|');
+const unpackLook = s => { const a = String(s).split('|'); return { g: +a[0], sk: +a[1], hs: +a[2], hc: +a[3], sh: a[4], pa: a[5], ht: +a[6], top: a[7], hat: +a[8], gl: +a[9], so: a[10], in: a[11], hatC: a[12] || undefined, bd: +a[13] || 0, ic: a[14] || undefined, pt: a[15] || undefined }; };
 function rebuildMe() { const old = mesh, L = ACC.a.look; me.color = L.sh; mesh = lookChar(L); if (old) { mesh.position.copy(old.position); mesh.rotation.y = old.rotation.y; mesh.visible = old.visible; scene.remove(old); } scene.add(mesh); }
 // ---------- karakter oluşturma (ilk hesapta) + kıyafet mağazası (Perlavista) ----------
 let STYLE = null;
-const STYLE_PRICE = { 'top:jacket': 900, 'so': 400, 'pa': 250, 'sh': 120, 'hair': 100 };
-/* Menüdeki kıyafetler: yalnız yeni (Blender) modeller. res: assets/ui/kiyafet/<res>_e|k.webp (tools/karakter/gorsel.py), boya: rengi değişen parça */
+const STYLE_PRICE = { 'top:jacket': 900, 'top:palto': 2400, 'top:takim': 4500, hair: 100 };
+/* Menüdeki kıyafetler (Blender modelleri, tools/karakter). res: assets/ui/kiyafet/<res>_e|k.webp, boyanan yer <res>_e|k_m.webp. renk: seçenekler (yoksa sabit renk), ilk: ilk rengi,
+   pk: mağazada satılır (STYLE_PRICE), ek: takımla birlikte gelen parça (tek başına satılmaz) */
+const PALTOC = ['#1b1b1e', '#c2a67e', '#7c8086', '#5a3e2b'], TAKIMC = ['#17181c', '#1d2a44', '#4a4d54', '#5b5147'];
 const KIY_KAT = [
-  { id: 'dis', ad: 'Dış giyim', l: [{ ad: 'Ceketsiz', alt: 'Yalnız tişört', top: 'tee' }, { ad: 'Bomber', alt: 'Siyah, gümüş fermuar', top: 'jacket', res: 'bomber', pk: 'top:jacket' }] },
-  { id: 'ic', ad: 'İç giyim', l: [{ ad: 'Tişört', alt: 'Düz, kısa kol', res: 'tisort', boya: 1 }] },
-  { id: 'pan', ad: 'Pantolon', l: [{ ad: 'Kot', alt: 'Düz paça', res: 'kot', boya: 1 }] }];
-const icK = L => L.top === 'jacket' ? 'in' : 'sh'; /* tişört rengi: ceket varken in, yokken sh (kayıt ve online biçimi değişmedi) */
-const katK = (c, L) => c === 'pan' ? 'pa' : icK(L);
+  { id: 'dis', ad: 'Dış giyim', l: [
+    { id: 'tee', ad: 'Ceketsiz', alt: 'Yalnız iç giyim' },
+    { id: 'hirka', ad: 'Kapüşonlu hırka', alt: 'Fermuarlı', res: 'hirka', renk: SHIRTC, ilk: '#546e7a' },
+    { id: 'jacket', ad: 'Bomber', alt: 'Siyah, gümüş fermuar', res: 'bomber', ilk: '#212121', pk: 'top:jacket' },
+    { id: 'palto', ad: 'Palto', alt: 'Kruvaze, altı düğmeli', res: 'palto', renk: PALTOC, ilk: PALTOC[1], pk: 'top:palto' },
+    { id: 'takim', ad: 'Takım elbise', alt: 'Gömlek, kravat, pantolon dahil', res: 'takim', renk: TAKIMC, ilk: TAKIMC[0], pk: 'top:takim' }] },
+  { id: 'ic', ad: 'İç giyim', l: [
+    { id: 'tisort', ad: 'Tişört', alt: 'Düz, kısa kol', res: 'tisort', renk: SHIRTC, ilk: '#f5f5f5' },
+    { id: 'kazak', ad: 'Balıkçı kazak', alt: 'Boğazlı, uzun kol', res: 'kazak', renk: SHIRTC, ilk: '#f5f5f5' },
+    { id: 'gomlek', ad: 'Gömlek', alt: 'Takımın parçası', res: 'gomlek', renk: SHIRTC, ilk: '#f5f5f5', pk: 'top:takim', ek: 1 }] },
+  { id: 'pan', ad: 'Pantolon', l: [
+    { id: 'kot', ad: 'Kot', alt: 'Düz paça', res: 'kot', renk: PANTC, ilk: '#283548' },
+    { id: 'esofman', ad: 'Eşofman', alt: 'Lastikli paça', res: 'esofman', renk: PANTC, ilk: '#3b3b3b' },
+    { id: 'kumas', ad: 'Kumaş pantolon', alt: 'Takımın parçası', res: 'kumas', renk: PANTC, ilk: TAKIMC[0], pk: 'top:takim', ek: 1 }] }];
+const icK = L => L.top === 'tee' ? 'sh' : 'in'; /* iç giyim rengi: üstte ceket varken in, yokken sh (kayıt ve online biçimi değişmedi) */
+const katK = (c, L) => c === 'pan' ? 'pa' : c === 'ic' ? icK(L) : 'sh', katSec = (c, L) => c === 'dis' ? L.top : c === 'ic' ? L.ic || 'tisort' : L.pt || 'kot';
+const katUr = (c, L) => { const l = KIY_KAT.find(q => q.id === c).l; return l.find(i => i.id === katSec(c, L)) || l[0]; };
+const kiySahip = (it, own) => !it.pk || !!own[it.pk] || !!own[it.id];
 const STYLE_AZ = matchMedia('(prefers-reduced-motion: reduce)');
-function styleCost(S) { const L = S.L, O = S.orig, own = O.own || {}; if (S.mode === 'create') return [0, []]; let c = 0; const k = [];
-  if (L.top === 'jacket' && !own['top:jacket'] && O.top !== 'jacket') { c += STYLE_PRICE['top:jacket']; k.push('top:jacket'); }
-  if (L[icK(L)] !== O[icK(O)]) c += STYLE_PRICE.sh; if (L.pa !== O.pa) c += STYLE_PRICE.pa; if (L.so !== O.so) c += STYLE_PRICE.so; if (L.hs !== O.hs || L.hc !== O.hc) c += STYLE_PRICE.hair; return [c, k]; }
+/* eski kayıt: kapüşonlu -> hırka, gömlek -> yeni gömlek; üstündeki ceket zaten onundur */
+function stEski(L) { L.own = Object.assign({}, L.own); L.rk = Object.assign({}, L.rk); if (L.top === 'hoodie') L.top = 'hirka'; else if (L.top === 'shirt') { L.top = 'tee'; L.ic = 'gomlek'; L.own.gomlek = 1; } else if (!KIY_DIS[L.top]) L.top = 'tee';
+  for (const q of KIY_KAT) { const it = katUr(q.id, L); if (!kiySahip(it, L.own)) L.own[it.ek ? it.id : it.pk] = 1; } return L; }
+function styleCost(S) { const L = S.L, O = S.orig, own = O.own; if (S.mode === 'create') return [0, []]; const k = [...new Set(KIY_KAT.map(q => katUr(q.id, L)).filter(it => !kiySahip(it, own)).map(it => it.pk))];
+  return [k.reduce((a, p) => a + STYLE_PRICE[p], 0) + (L.hs !== O.hs || L.hc !== O.hc ? STYLE_PRICE.hair : 0), k]; }
+/* ekrandaki gardırop düğmesi ve U tuşu */
+function gardirop() { if (!started || me.dead || uiBlock()) return; if (me.car || me.ride) { toast('Üstünü değiştirmek için önce in', 1800); return; } openStyle('dolap'); }
 function openStyle(mode) { if (me.ride) leaveRide(); if (!ACC?.a?.look) return; document.exitPointerLock?.(); for (const k in keys) keys[k] = false; input.mx = input.mz = 0; if (me.car) toggleCar();
-  const orig = JSON.parse(JSON.stringify(ACC.a.look)); STYLE = { mode, orig, L: JSON.parse(JSON.stringify(orig)), cam: null, step: mode === 'create' || mode === 'berber' ? 0 : 1, kat: 'dis', don: 0 };
+  const orig = stEski(JSON.parse(JSON.stringify(ACC.a.look))); STYLE = { mode, orig, L: JSON.parse(JSON.stringify(orig)), cam: null, step: mode === 'create' || mode === 'berber' ? 0 : 1, kat: 'dis', don: 0 };
   if (!$('crt')) { const d = document.createElement('div'); d.id = 'crt'; document.body.appendChild(d); } $('crt').classList.remove('hidden'); $('hud').classList.add('building'); $('touch')?.classList.add('bhide'); renderStyle(1); }
 const stSec = (ad, ic, say = '') => `<section class="cs"><h4>${ad}<span>${say}</span></h4>${ic}</section>`;
 const stRenk = (list, key, deg, ozel) => `<div class="sws" role="group">${list.map((c, i) => `<button class="sw" style="--c:${c};--n:${i}" data-k="${key}" data-v="${deg ? i : c}" aria-label="Renk ${i + 1}"></button>`).join('')}${ozel ? `<label class="sw ozel" style="--n:${list.length}" title="Kendi rengin"><input type="color" data-oz="${key}" aria-label="Kendi rengin"></label>` : ''}</div>`;
 const stSecim = (list, key) => `<div class="seg" role="group" style="--adet:${list.length}"><i class="kay"></i>${list.map(([n, v]) => `<button data-k="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
 const stCip = (list, key) => `<div class="ops" role="group">${list.map(([n, v]) => `<button class="op" data-k="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
-function stKart(it, i, L) { const u = it.res && ASSET('ui/kiyafet/' + it.res + '_' + (L.g ? 'k' : 'e') + '.webp');
-  return `<button class="kart" data-kart="${i}" style="--n:${i}"><span class="gor">${u ? `<img src="${u}" alt="" draggable="false">${it.boya ? `<span class="boya" style="--m:url('${u}')"><i></i></span>` : ''}` : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>'}<span class="tik" aria-hidden="true">✓</span></span><b>${it.ad}</b><small>${it.alt}</small><em></em></button>`; }
-/* yon: 1 ileri, -1 geri (bölüm o yönden kayarak gelir); 0: yalnız içerik */
-function renderStyle(yon = 0) { const S = STYLE, L = S.L, cr = S.mode === 'create', brb = S.mode === 'berber'; let h;
-  const bas = cr ? ['Karakterini oluştur', 'Kıyafetini seç'][S.step] : brb ? (CUR_SHOP?.name || 'Berber') : S.mode === 'dolap' ? 'Gardırop' : 'Perla Moda';
+function stKart(it, i, L, c) { const u = it.res && ASSET('ui/kiyafet/' + it.res + '_' + (L.g ? 'k' : 'e')), r = katSec(c, L) === it.id ? L[katK(c, L)] : L.rk?.[it.id] || it.ilk;
+  return `<button class="kart" data-kart="${it.id}" style="--n:${i}"><span class="gor">${u ? `<img src="${u}.webp" alt="" draggable="false">${it.renk ? `<span class="boya" style="--m:url('${u}_m.webp');background:${stHex(r)}"><i style="background:${stHex(r)}"></i></span>` : ''}` : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>'}<span class="tik" aria-hidden="true">✓</span></span><b>${it.ad}</b><small>${it.alt}</small><em></em></button>`; }
+const stHex = v => /^#[0-9a-f]{3,6}$/i.test(v) ? v : '#ffffff';
+/* yon: 1 ileri, -1 geri (bölüm o yönden kayarak gelir); 0: yerinde tazelenir */
+function renderStyle(yon = 0) { const S = STYLE, L = S.L, cr = S.mode === 'create', brb = S.mode === 'berber', dol = S.mode === 'dolap'; let h;
+  const bas = cr ? ['Karakterini oluştur', 'Kıyafetini seç'][S.step] : brb ? (CUR_SHOP?.name || 'Berber') : dol ? 'Gardırop' : 'Perla Moda';
   if (!S.step) { const sac = stSec('Saç', stCip(HAIRS, 'hs')) + stSec('Saç rengi', stRenk(HAIR, 'hc', true));
     h = brb ? sac : stSec('Cinsiyet', stSecim([['Erkek', 0], ['Kadın', 1]], 'g')) + stSec('Ten rengi', stRenk(SKIN, 'sk', true)) + stSec('Boy', `<input type="range" id="crH" min="0.92" max="1.08" step="0.01" value="${L.ht || 1}" aria-label="Boy">`, '<output id="crHo"></output>') + stSec('Vücut', stCip(BODIES, 'bd')) + sac; }
-  else { const kat = KIY_KAT.find(q => q.id === S.kat), ki = KIY_KAT.indexOf(kat);
-    h = `<div class="seg kat" role="group" aria-label="Kategori" style="--adet:3;--i:${ki}"><i class="kay"></i>${KIY_KAT.map(q => `<button data-kat="${q.id}" aria-pressed="${q === kat}">${q.ad}</button>`).join('')}</div><div class="kartlar">${kat.l.map((it, i) => stKart(it, i, L)).join('')}</div>`
-      + (kat.id === 'dis' ? '' : stSec(kat.id === 'ic' ? 'Tişört rengi' : 'Pantolon rengi', stRenk(kat.id === 'ic' ? SHIRTC : PANTC, 'renk', false, true)))
-      + (kat.id === 'pan' ? stSec('Ayakkabı rengi', stRenk(SHOEC, 'so')) : '') + (kat.id === 'ic' && L.top === 'jacket' ? '<p class="mut">Ceketin altında giyiliyor. Rengini rahat gör diye ceketi şimdilik gizledim.</p>' : '')
-      + (L.hat || L.gl ? '<button class="op" id="crAk">Şapkayı ve gözlüğü çıkar</button>' : ''); }
+  else { const kat = KIY_KAT.find(q => q.id === S.kat), ki = KIY_KAT.indexOf(kat), it = katUr(S.kat, L), own = S.orig.own;
+    const l = kat.l.filter(q => cr ? !q.pk : dol ? kiySahip(q, own) : !q.ek || kiySahip(q, own) || L.top === 'takim');
+    h = `<div class="seg kat" role="group" aria-label="Kategori" style="--adet:3;--i:${ki}"><i class="kay"></i>${KIY_KAT.map(q => `<button data-kat="${q.id}" aria-pressed="${q === kat}">${q.ad}</button>`).join('')}</div><div class="kartlar">${l.map((q, i) => stKart(q, i, L, S.kat)).join('')}</div>`
+      + (it.renk ? stSec(it.ad + ' rengi', stRenk(it.renk, 'renk', false, it.id !== 'palto' && it.id !== 'takim')) : '')
+      + (kat.id === 'pan' ? stSec('Ayakkabı rengi', stRenk(SHOEC, 'so')) : '') + (stGizli(S) ? '<p class="mut">Rahat gör diye üstündekini şimdilik gizledim, çıkmadı.</p>' : '')
+      + (dol ? '<p class="mut">Yeni kıyafetler Perlavista’daki Perla Moda’da.</p>' : '') + (L.hat || L.gl ? '<button class="op" id="crAk">Şapkayı ve gözlüğü çıkar</button>' : ''); }
   const bot = cr && !S.step ? '<button class="btn" id="crNx">Devam: kıyafet</button>' : `${cr ? '<button class="btn ghost" id="crBk">Geri</button>' : '<button class="btn ghost" id="crNo">Vazgeç</button>'}<button class="btn" id="crOk">${cr ? 'Oyuna başla' : 'Kaydet'}</button>`;
-  const C = $('crt'); C.innerHTML = `<header><h3>${bas}</h3>${cr ? `<div class="adim" role="img" aria-label="Aşama ${S.step + 1} / 2"><i class="on"></i><i class="${S.step ? 'on' : ''}"></i></div>` : `<p class="mut num">Paran ${fmtTL(ECO.money)}</p>`}</header><div class="govde" style="--yon:${yon}">${h}</div><footer class="cf">${bot}</footer>`;
+  const C = $('crt'), kaydir = yon ? 0 : C.querySelector('.govde')?.scrollTop || 0; C.classList.toggle('sakin', !yon); C.innerHTML = `<header><h3>${bas}</h3>${cr ? `<div class="adim" role="img" aria-label="Aşama ${S.step + 1} / 2"><i class="on"></i><i class="${S.step ? 'on' : ''}"></i></div>` : dol ? '<p class="mut">Senin olan kıyafetler</p>' : `<p class="mut num">Paran ${fmtTL(ECO.money)}</p>`}</header><div class="govde" style="--yon:${yon}">${h}</div><footer class="cf">${bot}</footer>`; C.querySelector('.govde').scrollTop = kaydir;
   C.querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); stSet(b.dataset.k, b.dataset.v); });
   C.querySelectorAll('[data-oz]').forEach(b => b.oninput = () => stSet(b.dataset.oz, b.value));
   C.querySelectorAll('[data-kat]').forEach(b => b.onclick = e => { e.stopPropagation(); if (b.dataset.kat === S.kat) return; const a = KIY_KAT.findIndex(q => q.id === S.kat), y = KIY_KAT.findIndex(q => q.id === b.dataset.kat); S.kat = b.dataset.kat; previewStyle(); renderStyle(Math.sign(y - a)); const kay = C.querySelector('.kat .kay'); if (!STYLE_AZ.matches) kay.animate([{ transform: `translateX(${a * 100}%)` }, { transform: `translateX(${y * 100}%)` }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' }); C.querySelector(`[data-kat=${S.kat}]`).focus({ preventScroll: true }); });
-  C.querySelectorAll('[data-kart]').forEach(b => b.onclick = e => { e.stopPropagation(); stKartSec(KIY_KAT.find(q => q.id === S.kat).l[+b.dataset.kart]); });
+  C.querySelectorAll('[data-kart]').forEach(b => b.onclick = e => { e.stopPropagation(); stKartSec(KIY_KAT.find(q => q.id === S.kat).l.find(q => q.id === b.dataset.kart)); });
   const on = (id, f) => { const b = $(id); if (b) b.onclick = e => { e.stopPropagation(); f(); }; };
   on('crNx', () => { S.step = 1; S.kat = 'dis'; renderStyle(1); $('crOk').focus({ preventScroll: true }); }); on('crBk', () => { S.step = 0; previewStyle(); renderStyle(-1); $('crNx').focus({ preventScroll: true }); });
   on('crOk', () => styleDone(true)); on('crNo', () => styleDone(false)); on('crAk', () => { L.hat = L.gl = 0; previewStyle(); renderStyle(); });
   const hs = $('crH'); if (hs) hs.oninput = () => { L.ht = +hs.value; mesh.children[0].scale.setScalar(L.ht); syncStyle(); };
   syncStyle(); }
-function stSet(k, v) { const S = STYLE, L = S.L; if (k === 'renk') k = katK(S.kat, L); v = ['g', 'sk', 'hs', 'bd', 'hc'].includes(k) ? +v : v; if (L[k] === v) return; const ilk = L[k]; L[k] = v;
-  if (k === 'g' && S.mode === 'create') L.hs = v ? 1 : 0;
-  const m = { sh: 'tisort', in: 'tisort', pa: 'kot', so: 'ayakkabi' }[k], M = mesh.userData.rig?.sc.userData.kiyM?.[m]; /* yalnız renk değiştiyse karakter yeniden kurulmaz, rengi akar */
-  if (M) { (S.akan ||= {})[m] = { M, c: new THREE.Color(v) }; if (k === 'pa') { const D = mesh.userData.rig.sc.userData.kiyM.dikis; if (D) S.akan.dikis = { M: D, c: new THREE.Color(v).multiplyScalar(0.55) }; } if (k !== 'so') stBoya(ilk, v); } else { if (k === 'g' || k === 'bd') S.don = 1; previewStyle(); }
+function stSet(k, v) { const S = STYLE, L = S.L, ozel = k === 'renk'; if (ozel) k = katK(S.kat, L); v = ['g', 'sk', 'hs', 'bd', 'hc'].includes(k) ? +v : v; if (L[k] === v) return; const ilk = L[k]; L[k] = v;
+  if (ozel) (L.rk ||= {})[katSec(S.kat, L)] = v; if (k === 'g' && S.mode === 'create') L.hs = v ? 1 : 0;
+  if (k === 'so' || ozel) { const A = k === 'so' ? { ayakkabi: 1 } : S.kat === 'dis' ? { ust: 1, rib: 1 } : S.kat === 'ic' ? { tisort: 1 } : { kot: 1, dikis: 0.55 }; if (S.kat === 'dis' && L.top === 'takim' && L.pt === 'kumas') { L.pa = v; A.kot = 1; }
+    const M = mesh.userData.rig?.sc.userData.kiyM; if (M) for (const a in A) if (M[a]) (S.akan ||= {})[a] = { M: M[a], c: a === 'rib' ? kiyRib(L.top, v) : new THREE.Color(v).multiplyScalar(A[a]) }; if (ozel) stBoya(ilk, v); } /* yalnız renk değiştiyse karakter yeniden kurulmaz, rengi akar */
+  else { if (k === 'g' || k === 'bd') S.don = 1; previewStyle(); }
   syncStyle(); }
 /* karttaki kumaş: yeni renk ortadan daire gibi yayılır */
-function stBoya(ilk, yeni) { const b = $('crt').querySelector('.boya'); if (!b) return; const i = b.firstElementChild; i.getAnimations().forEach(a => a.cancel()); b.style.background = ilk; i.style.background = yeni;
+function stBoya(ilk, yeni) { const b = $('crt').querySelector('.kart[aria-pressed=true] .boya'); if (!b) return; const i = b.firstElementChild; i.getAnimations().forEach(a => a.cancel()); b.style.background = stHex(ilk); i.style.background = stHex(yeni);
   if (!STYLE_AZ.matches) i.animate([{ clipPath: 'circle(0% at 50% 45%)' }, { clipPath: 'circle(80% at 50% 45%)' }], { duration: 480, easing: 'cubic-bezier(.3,.6,.2,1)' }); }
-function stKartSec(it) { const S = STYLE, L = S.L, ust = S.kat === 'dis' ? it.top : S.kat === 'ic' && !KIY_UST[L.top] ? 'tee' : L.top; if (ust === L.top) return;
-  if (ust === 'jacket') { if (L.top === 'tee') L.in = L.sh; L.sh = '#212121'; } else if (L.top === 'jacket') L.sh = L.in || '#f2f2f2'; L.top = ust; S.don = 1; previewStyle(); syncStyle(); }
+function stKartSec(it) { const S = STYLE, L = S.L, rk = L.rk || {}; if (!it || it.id === katSec(S.kat, L)) return;
+  if (S.kat === 'dis') { let ic = L[icK(L)]; if (L.top === 'takim') { if (L.ic === 'gomlek') { L.ic = 'tisort'; ic = rk.tisort || '#f5f5f5'; } if (L.pt === 'kumas') { L.pt = 'kot'; L.pa = rk.kot || '#283548'; } }
+    L.top = it.id; if (it.id === 'tee') L.sh = ic; else { L.in = ic; L.sh = rk[it.id] || it.ilk; } if (it.id === 'takim') { L.ic = 'gomlek'; L.in = rk.gomlek || '#f5f5f5'; L.pt = 'kumas'; L.pa = L.sh; } }
+  else if (S.kat === 'ic') { L.ic = it.id; if (rk[it.id]) L[icK(L)] = rk[it.id]; } else { L.pt = it.id; L.pa = rk[it.id] || it.ilk; }
+  S.don = 1; previewStyle(); renderStyle(); $('crt').querySelector(`[data-kart=${it.id}]`)?.focus({ preventScroll: true }); }
 /* seçili işaretleri, boy yazısı ve ücret: bölümü yeniden kurmadan tazelenir (animasyonlar baştan oynamasın) */
-function syncStyle() { const S = STYLE, L = S.L, C = $('crt'), own = S.orig.own || {};
+function syncStyle() { const S = STYLE, L = S.L, C = $('crt');
   C.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k === 'renk' ? katK(S.kat, L) : b.dataset.k, on = String(L[k] ?? 0) === b.dataset.v; b.setAttribute('aria-pressed', on); if (on && b.parentNode.classList.contains('seg')) b.parentNode.style.setProperty('--i', [...b.parentNode.querySelectorAll('button')].indexOf(b)); });
-  const oz = C.querySelector('[data-oz]'); if (oz) { const v = L[katK(S.kat, L)] || '#ffffff'; oz.value = /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'; const on = !C.querySelector('[data-k=renk][aria-pressed=true]'); oz.parentNode.classList.toggle('on', on); oz.parentNode.style.setProperty('--c', v); const by = C.querySelector('.boya'); if (by && !by.style.background) by.style.background = by.firstElementChild.style.background = v; }
-  const kat = S.step && KIY_KAT.find(q => q.id === S.kat); C.querySelectorAll('[data-kart]').forEach(b => { const it = kat.l[+b.dataset.kart]; b.setAttribute('aria-pressed', kat.id === 'dis' ? it.top === L.top : kat.id === 'ic' ? !!KIY_UST[L.top] : true); b.querySelector('em').textContent = S.mode === 'create' || !it.pk ? '' : own[it.pk] || S.orig.top === it.top ? 'Senin' : fmtTL(STYLE_PRICE[it.pk]); });
+  const oz = C.querySelector('[data-oz]'); if (oz) { const v = stHex(L[katK(S.kat, L)]); oz.value = v.length === 7 ? v : '#ffffff'; const on = !C.querySelector('[data-k=renk][aria-pressed=true]'); oz.parentNode.classList.toggle('on', on); oz.parentNode.style.setProperty('--c', v); }
+  if (S.step) { const l = KIY_KAT.find(q => q.id === S.kat).l; C.querySelectorAll('[data-kart]').forEach(b => { const it = l.find(q => q.id === b.dataset.kart); b.setAttribute('aria-pressed', it.id === katSec(S.kat, L)); b.querySelector('em').textContent = S.mode !== 'shop' || !it.res ? '' : kiySahip(it, S.orig.own) ? 'Senin' : it.ek ? 'Takıma dahil' : fmtTL(STYLE_PRICE[it.pk]); }); }
   const o = $('crHo'); if (o) o.textContent = Math.round(178 * (L.ht || 1)) + ' cm';
   if (S.mode !== 'create') { const [c] = styleCost(S); $('crOk').textContent = c ? 'Satın al · ' + fmtTL(c) : 'Kaydet'; } }
-function previewStyle() { const S = STYLE, old = mesh; S.akan = null; let L = S.L; if (S.step && S.kat === 'ic' && L.top === 'jacket') L = Object.assign({}, L, { top: 'tee', sh: L.in }); /* iç giyimde ceket gizli */ mesh = lookChar(L); mesh.position.copy(old.position); mesh.rotation.y = old.rotation.y; scene.remove(old); scene.add(mesh); }
-function styleDone(ok) { const S = STYLE; if (!S) return; if (ok && S.mode !== 'create') { const [cost, keysB] = styleCost(S); if (cost && !spend(cost)) return; S.L.own = Object.assign({}, S.orig.own || {}); for (const k of keysB) S.L.own[k] = 1; if (cost) toast('Alışveriş tamam · ' + fmtTL(cost), 2500); }
+/* iç giyimde ceket, pantolonda uzun palto/takım ceketi önizlemede gizlenir */
+const stGizli = S => S.step && S.L.top !== 'tee' && (S.kat === 'ic' || S.kat === 'pan' && (S.L.top === 'palto' || S.L.top === 'takim'));
+function previewStyle() { const S = STYLE, old = mesh; S.akan = null; const L = stGizli(S) ? Object.assign({}, S.L, { top: 'tee', sh: S.L.in }) : S.L; mesh = lookChar(L); mesh.position.copy(old.position); mesh.rotation.y = old.rotation.y; scene.remove(old); scene.add(mesh); }
+function styleDone(ok) { const S = STYLE; if (!S) return; if (ok && S.mode !== 'create') { const [cost, keysB] = styleCost(S); if (cost && !spend(cost)) return; S.L.own = Object.assign({}, S.orig.own); for (const k of keysB) S.L.own[k] = 1; if (cost) toast('Alışveriş tamam · ' + fmtTL(cost), 2500); }
   if (ok) { if (!S.L.own) S.L.own = S.orig.own || {}; ACC.a.look = S.L; ACC.needLook = false; saveAcc(); } STYLE = null; rebuildMe(); $('crt').classList.add('hidden'); $('hud').classList.remove('building'); $('touch')?.classList.remove('bhide');
-  if (ok && S.mode === 'create') toast('🎉 Hoş geldin ' + me.name + '! Perlavista’daki Perla Moda’dan kıyafet alabilirsin', 5000); if (!IS_TOUCH) canvas.requestPointerLock?.(); }
+  if (ok && S.mode === 'create') toast('🎉 Hoş geldin ' + me.name + '! Bomber, palto ve takım elbise Perlavista’daki Perla Moda’da', 5000); if (!IS_TOUCH) canvas.requestPointerLock?.(); }
 let styleDrag = null;
 addEventListener('pointerdown', e => { if (STYLE && e.target === canvas) styleDrag = e.clientX; }); addEventListener('pointerup', () => styleDrag = null);
 addEventListener('pointermove', e => { if (STYLE && styleDrag != null) { mesh.rotation.y += (e.clientX - styleDrag) * 0.01; styleDrag = e.clientX; } });
 /* [uzaklık, bakılan yükseklik]: bölüme göre yaklaşır */
-const STYLE_CAM = { vucut: [2.9, 0.92], dis: [2.15, 1.12], ic: [2.0, 1.14], pan: [2.25, 0.66], sac: [1.25, 1.5] };
-function styleCam(dt) { const S = STYLE, H = S.L.ht || 1, h = STYLE_CAM[S.mode === 'berber' ? 'sac' : S.step ? S.kat : 'vucut'], kk = 1 - Math.exp(-dt * 6); mesh.visible = true; if (!S.cam) S.cam = { r: mesh.rotation.y, d: h[0] + 0.6, y: h[1] };
+const STYLE_CAM = { vucut: [2.9, 0.92], dis: [2.15, 1.12], ic: [2.0, 1.14], pan: [2.25, 0.66], boy: [2.75, 0.92], sac: [1.25, 1.5] };
+function styleCam(dt) { const S = STYLE, H = S.L.ht || 1, h = STYLE_CAM[S.mode === 'berber' ? 'sac' : !S.step ? 'vucut' : S.kat === 'dis' && (S.L.top === 'palto' || S.L.top === 'takim') ? 'boy' : S.kat], kk = 1 - Math.exp(-dt * 6); mesh.visible = true; if (!S.cam) S.cam = { r: mesh.rotation.y, d: h[0] + 0.6, y: h[1] };
   const c = S.cam; c.d += (h[0] - c.d) * kk; c.y += (h[1] - c.y) * kk;
   hemi.intensity = Math.max(hemi.intensity, HEMI0); /* gece de renkler seçilsin */
   if (S.akan) for (const n in S.akan) { const q = S.akan[n]; for (const m of q.M) m.color.lerp(q.c, 1 - Math.exp(-dt * 9)); }
@@ -5167,6 +5212,7 @@ function stepChat(dt) { for (const [id, B] of CHAT.bubs) { B.t -= dt; if (B.t <=
     B.d.style.transform = 'translate(-50%,-100%) scale(' + Math.max(0.55, Math.min(1, 1.25 - dist / 70)).toFixed(2) + ')'; } }
 function setupChat() { const i = $('chatin'); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); chatClose(true); } else if (e.key === 'Escape' || (e.code === 'KeyT' && !i.value.trim())) { e.preventDefault(); chatClose(false); } }); // boşken T de kapatır
   $('chatSend').addEventListener('click', e => { e.stopPropagation(); chatClose(true); }); $('chatX').addEventListener('click', e => { e.stopPropagation(); chatClose(false); });
+  const tg = $('tGar'); if (tg) tg.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); gardirop(); });
   const tc = $('tChat'); if (tc) tc.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); chatOpen(); }); }
 function beep() { try { const ac = audio(); if (!ac || !sGate('beep', 250)) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); o.connect(g); g.connect(masterOut()); o.start(t); o.stop(t + 0.16); } catch (e) {} }
 
@@ -6437,7 +6483,7 @@ function jobMinimap(g, tx, tz, s, big) { if (!JOB) return; const P = JOB.list[JO
 let starting = false;
 /* gölgelendiriciler yükleme ekranında derlenir; ilk kez görülünce derlenince sürüşte 50-120 ms takılıyordu. Telefonda yapılmaz (bellek). */
 const warmKeep = []; /* duman malzemeleri silinince gölgelendiricisi de siliniyor, her yeni dumanda baştan derleniyordu: ikisi hep yaşar */
-async function warmUp() { if (IS_TOUCH) return; updateCarVis(me.x, me.z); drawCars(); stepLights(); if (RIG.ready) for (const r of [RIG.base.m.sc, RIG.base.f.sc, RIG.kiy?.m, RIG.kiy?.f, ...Object.values(RIG.hair).map(h => h?.scene)]) r?.traverse(m => { if (m.isSkinnedMesh) loGeo(m.geometry); }); /* far ışığı ve araba ağları ilk karede doğuyor: önce doğsunlar, yoksa ışık sayısı değişip her şey yeniden derleniyor */ const n = parts.length; for (const add of [false, true]) puff(me.x, -50, me.z, FX.tsmoke, 1, 0.01, 0, 0.01, add); const rt = renderer.getRenderTarget(); let p;
+async function warmUp() { if (IS_TOUCH) return; updateCarVis(me.x, me.z); drawCars(); stepLights(); if (RIG.ready) for (const r of [RIG.base.m.sc, RIG.base.f.sc, ...Object.values(RIG.hair).map(h => h?.scene)]) r?.traverse(m => { if (m.isSkinnedMesh) loGeo(m.geometry); }); /* far ışığı ve araba ağları ilk karede doğuyor: önce doğsunlar, yoksa ışık sayısı değişip her şey yeniden derleniyor */ const n = parts.length; for (const add of [false, true]) puff(me.x, -50, me.z, FX.tsmoke, 1, 0.01, 0, 0.01, add); const rt = renderer.getRenderTarget(); let p;
   try { renderer.setRenderTarget(composer ? composer.renderTarget1 : null); p = renderer.compileAsync(scene, camera); } catch (e) { console.warn('derleme', e); } renderer.setRenderTarget(rt); for (const q of parts.splice(n)) { scene.remove(q.s); warmKeep.push(q.s.material); } await Promise.race([p, new Promise(r => setTimeout(r, 8000))]); }
 async function start(mode, code) {
   if (starting || started) return; starting = true;

@@ -215,6 +215,7 @@ kbd{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Consolas,monosp
 .gfxh{font-weight:500}.gfxh small{color:var(--t3);opacity:1;margin-left:4px}
 #topl{color:var(--t2);font-size:12px}#topl b{color:var(--t1)}
 #area{font-size:15px;font-weight:600;letter-spacing:0;background:var(--sign);border:2px solid #fff;box-shadow:0 0 0 2px var(--sign);border-radius:6px;padding:3px 12px;text-shadow:none;top:16px;bottom:auto}#area:empty{display:none}
+#garB{position:absolute;left:12px;top:96px;display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:rgba(15,17,19,.74);color:var(--t1);cursor:pointer;pointer-events:auto;transition:background-color .2s,transform .15s var(--ease)}#garB:hover{background:var(--s3)}#garB:active{transform:scale(.95)}#garB .ic{width:20px;height:20px}#garB kbd{font:600 11px/1 inherit;font-family:inherit;color:var(--t2);border:1px solid var(--line);border-radius:5px;padding:3px 5px}html.touch #garB,#hud.building #garB{display:none}
 #money{display:flex;align-items:center;gap:6px;background:rgba(15,17,19,.74);border:1px solid var(--line);border-radius:12px;padding:6px 12px 8px;font-size:15px;font-weight:600;color:var(--t1);font-variant-numeric:tabular-nums;text-shadow:none}#money .ic{color:var(--acc)}
 #lvB{background:none;color:var(--t2);font-weight:500;font-size:13px;padding:0;margin-left:6px}#xpW{left:12px;right:12px;bottom:3px;height:2px;background:var(--s3)}#xpBar{background:var(--acc)}
 #clock{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:500;font-size:13px;color:var(--t1);font-variant-numeric:tabular-nums}#clock .ic,#speed .fu .ic{color:var(--t1);filter:drop-shadow(0 1px 2px #000)}
@@ -281,6 +282,7 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 #crt .tik{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--onAcc);font-size:13px;font-weight:700;transform:scale(0);transition:transform .28s cubic-bezier(.3,1.5,.5,1)}#crt [aria-pressed=true] .tik{transform:none}
 #crt .cf{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}#crt .btn{width:auto;flex:1;height:46px;margin:0;padding:0 16px;border-radius:12px;font-size:15px;font-weight:600}#crt .btn.ghost{flex:0 0 auto;background:transparent;border:1px solid rgba(236,238,240,.2);color:var(--t1)}
 #crt input[type=range]{width:100%;margin:0;height:28px;accent-color:var(--acc)}
+#crt.sakin .govde>*,#crt.sakin .kart{animation:none}#crt.sakin .kartlar~.cs{animation:crtKay .3s var(--ease)}
 @keyframes crtGel{from{opacity:0;transform:translateX(-24px)}}@keyframes crtDol{from{background-position:100% 0}}@keyframes crtKay{from{opacity:0;transform:translateX(calc(var(--yon)*36px))}}@keyframes crtPat{from{opacity:0;transform:scale(.3)}}@keyframes crtKart{from{opacity:0;transform:translateY(18px) scale(.96)}}
 @media (max-height:520px){#crt{top:8px;bottom:8px}#crt header{display:flex;align-items:center;gap:12px;padding:12px 16px 0}#crt h3{font-size:16px}#crt .adim{flex:1;margin:0}#crt header .mut{margin:0}#crt .govde{padding:0 16px 12px}#crt .cs,#crt .seg.kat{margin-top:12px}#crt .kartlar{margin-top:12px;grid-template-columns:repeat(3,1fr);gap:8px}#crt .kart{padding:6px 6px 8px}#crt .kart b{margin-top:6px;font-size:13px}#crt .kart small{display:none}#crt .sws{gap:10px}#crt .sw{width:30px;height:30px}#crt .cf{padding:8px 16px}#crt .btn{height:40px}}
 @media (max-aspect-ratio:3/4){#crt{left:8px;right:8px;width:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));height:54vh}}
@@ -308,6 +310,7 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/></symbol>
 <symbol id="i-view" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9.5 4.5 4h15L21 9.5M3 9.5h18M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12.5V20h14v-7.5M10 20v-5h4v5"/></symbol>
+<symbol id="i-aski" viewBox="0 0 24 24"><path d="M9.5 7a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8L3 17.2c-.9.6-.5 1.8.6 1.8h16.8c1.1 0 1.5-1.2.6-1.8L12 11"/></symbol>
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
 <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 </defs></svg>
@@ -353,8 +356,9 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
   <div id="hint" class="hidden"></div>
   <div id="bbpow" class="hidden"><i id="bbpowf"></i><b></b></div>
   <div id="toast"></div>
+  <button id="garB" aria-label="Gardırop"><svg class="ic"><use href="#i-aski"/></svg><kbd>U</kbd></button>
   <div id="money" class="hidden"><svg class="ic"><use href="#i-wallet"/></svg><b id="moneyV">₺0</b><span id="lvB">Sv 1</span><i id="xpW"><i id="xpBar"></i></i></div>
-  <div id="help">E: araba · V: kamera · M: harita · Shift: koş · 1 AK · 2 AWP · 3 Deagle · 4 el · R şarjör · B işletme · T sohbet · ESC menü</div>
+  <div id="help">E: araba · V: kamera · M: harita · Shift: koş · 1 AK · 2 AWP · 3 Deagle · 4 el · R şarjör · B işletme · T sohbet · U gardırop · ESC menü</div>
   <div id="ammo" class="hidden"></div>
   <div id="hp"><div id="hpbar"></div><div id="hpv">100</div></div>
   <div id="hitm" class="hidden"></div>
@@ -375,7 +379,7 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 
 <div id="pause" class="hidden"><div class="pbox">
   <h2><span class="sign">Duraklatıldı</span></h2><div class="info" id="pInfo"></div>
-  <div id="pMain"><button class="pri" id="pResume"><svg class="ic"><use href="#i-play"/></svg>Devam et</button><button id="pSetB"><svg class="ic"><use href="#i-sliders"/></svg>Ayarlar</button><button id="pProfB"><svg class="ic"><use href="#i-user"/></svg>Profil ve başarımlar<kbd>J</kbd></button><button id="pPhotoB"><svg class="ic"><use href="#i-cam"/></svg>Foto modu<kbd>K</kbd></button><button id="pKeysB"><svg class="ic"><use href="#i-keys"/></svg>Kontroller</button><button id="pCopy" class="hidden"><svg class="ic"><use href="#i-link"/></svg>Oda linkini kopyala</button><button class="danger" id="pLeave">Ana menüye dön</button></div>
+  <div id="pMain"><button class="pri" id="pResume"><svg class="ic"><use href="#i-play"/></svg>Devam et</button><button id="pSetB"><svg class="ic"><use href="#i-sliders"/></svg>Ayarlar</button><button id="pProfB"><svg class="ic"><use href="#i-user"/></svg>Profil ve başarımlar<kbd>J</kbd></button><button id="pGarB"><svg class="ic"><use href="#i-aski"/></svg>Gardırop<kbd>U</kbd></button><button id="pPhotoB"><svg class="ic"><use href="#i-cam"/></svg>Foto modu<kbd>K</kbd></button><button id="pKeysB"><svg class="ic"><use href="#i-keys"/></svg>Kontroller</button><button id="pCopy" class="hidden"><svg class="ic"><use href="#i-link"/></svg>Oda linkini kopyala</button><button class="danger" id="pLeave">Ana menüye dön</button></div>
   <div id="pSet" class="hidden">
     <label>Fare / dokunma hassasiyeti <span id="sSensV"></span></label><input type="range" id="sSens" min="0.3" max="3" step="0.05">
     <label>Ses <span id="sVolV"></span></label><input type="range" id="sVol" min="0" max="100" step="1">
@@ -398,7 +402,7 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 <div id="touch" class="hidden">
   <div id="lookzone"></div>
   <div id="stick"><i></i></div>
-  <div id="ttop"><button id="tPause" aria-label="Menü"><svg class="ic"><use href="#i-menu"/></svg></button><button id="tMap" aria-label="Harita"><svg class="ic"><use href="#i-map"/></svg></button><button id="tCam" aria-label="Kamera"><svg class="ic"><use href="#i-view"/></svg></button><button id="tBiz" aria-label="İşletme"><svg class="ic"><use href="#i-store"/></svg></button><button id="tChat" aria-label="Sohbet"><svg class="ic"><use href="#i-chat"/></svg></button><button id="tPhoto" aria-label="Foto modu"><svg class="ic"><use href="#i-cam"/></svg></button><button id="tFull" aria-label="Tam ekran"><svg class="ic"><use href="#i-full"/></svg></button></div>
+  <div id="ttop"><button id="tPause" aria-label="Menü"><svg class="ic"><use href="#i-menu"/></svg></button><button id="tMap" aria-label="Harita"><svg class="ic"><use href="#i-map"/></svg></button><button id="tCam" aria-label="Kamera"><svg class="ic"><use href="#i-view"/></svg></button><button id="tBiz" aria-label="İşletme"><svg class="ic"><use href="#i-store"/></svg></button><button id="tGar" aria-label="Gardırop"><svg class="ic"><use href="#i-aski"/></svg></button><button id="tChat" aria-label="Sohbet"><svg class="ic"><use href="#i-chat"/></svg></button><button id="tPhoto" aria-label="Foto modu"><svg class="ic"><use href="#i-cam"/></svg></button><button id="tFull" aria-label="Tam ekran"><svg class="ic"><use href="#i-full"/></svg></button></div>
   <div id="carBtns" class="hidden"><div class="cbcol"><button id="tLight">Far</button><button id="tHorn">Korna</button><button id="tNos">NOS</button><button id="tHb">Drift</button></div><button id="tBrake">Fren</button><button id="tGas">Gaz</button></div>
   <div id="fireb"><button id="tWep">Silah</button><button id="tScope" class="hidden">Dürbün</button><button id="tReload" class="hidden">Şarjör</button><button id="tHol" class="hidden">Bırak</button></div><button id="tFire">Yumruk</button>
   <div id="tbtns">
@@ -407,6 +411,6 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261221g"></script>
+<script type="module" src="game.js?v=20261221h"></script>
 </body>
 </html>
