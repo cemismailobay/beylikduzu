@@ -961,6 +961,12 @@ function e5Gantries() { let n = 0; for (const E of RN.edges) { const w = E.w; if
       const t1 = east ? 'İSTANBUL · AVCILAR' : 'BÜYÜKÇEKMECE · EDİRNE', t2 = east ? 'E-5  D-100' : 'D-100  E-5', fx = -p.ux * 0.2, fz = -p.uz * 0.2, sry = Math.atan2(-p.ux, -p.uz);
       invSign(mx + p.lx * w.hw * 0.4 + fx, mz + p.lz * w.hw * 0.4 + fz, H + 1.0, sry, t1, w.hw * 1.1, 1.3, '#1f4fa0'); invSign(mx - p.lx * w.hw * 0.55 + fx, mz - p.lz * w.hw * 0.55 + fz, H + 1.0, sry, t2, w.hw * 0.7, 1.3, '#1f4fa0'); n++; } }
   invSignsFlush(); console.log('E-5 tabela köprüsü', n); }
+/* Marmarapark / Migros AVM bölgesi (OSM ayak izleri, sokak görünümü): marka cepheli büyük yapılar. Bant: duvarın dışında çevre şeridi; tabela E-5'e (ya da ana yola) bakan cephede */
+function brandBand(R, y0, y1, c) { if (sarea(R) > 0) R = R.slice().reverse(); const cc = col(c); for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.5) continue; const nx = -dz / L, nz = dx / L, o = 0.06; wallQ(chunk((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).f, a[0] + nx * o, a[1] + nz * o, b[0] + nx * o, b[1] + nz * o, y0, y1, y0, y1, nx, nz, cc); } }
+function brandBox(b, h, wall, roof, band, sign, bg, fg, tx, tz, by = h - 2.4) { building(b.R, h, col(wall), col(roof), 0, true); if (band) brandBand(b.R, by, by + 1.8, band); if (sign) { const e = edgeToward(b.R, tx, tz); invSign(e.mx + e.nx * 0.15, e.mz + e.nz * 0.15, by + 0.9, e.ry, sign, Math.min(e.L * 0.6, sign.length * 2.2), 2.2, bg, fg); } return edgeToward(b.R, tx, tz); }
+const AVM_STYLE = [
+  [2003, -1740, 15780, b => { brandBox(b, 11, '#eef1f4', '#8f959a', '#004e9f', 'CarrefourSA', '#ffffff', '#004e9f', 2003, -1560); invSignsFlush(); }],
+  [1809, -1483, 9269, b => { brandBox(b, 11, '#f4f2ee', '#9a9a9a', '#f39200', 'KOÇTAŞ', '#f39200', '#ffffff', 1809, -1620); invSignsFlush(); }]];
 function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOLE.T, B = HOLE.boxes;
   for (const g of S) { const x0 = Math.min(g[0], g[2]) - g[4] - 2, x1 = Math.max(g[0], g[2]) + g[4] + 2, z0 = Math.min(g[1], g[3]) - g[4] - 2, z1 = Math.max(g[1], g[3]) + g[4] + 2;
     let bx = B.find(b => Math.max(b.x1, x1) - Math.min(b.x0, x0) < T - 4 && Math.max(b.z1, z1) - Math.min(b.z0, z0) < T - 4);
@@ -1301,7 +1307,8 @@ async function buildWorld() {
   let i = 0;
   for (const b of real) {
     if (b.styled || cleared(b.cx, b.cz) || b.R.some(v => bltIn(v[0], v[1], -0.5))) continue;
-    if (b.h <= 6 && Math.abs(b.cx + 970) < 40 && Math.abs(b.cz + 3268) < 30) { tuyapFront(b); continue; } /* TÜYAP önü: kat bilgisi yok diye 12-32 m kule oluyordu; gerçekte fuar çadırları ve McDonald's (sokak görünümü) */ /* tünel kutusuna giren yapı (üst geçit çatısı, kulübe) yok: meydanı bltPlaza kurar */
+    if (b.h <= 6 && Math.abs(b.cx + 970) < 40 && Math.abs(b.cz + 3268) < 30) { tuyapFront(b); continue; }
+    { const st = AVM_STYLE.find(q => Math.hypot(b.cx - q[0], b.cz - q[1]) < 35 && b.a > q[2] * 0.7 && b.a < q[2] * 1.3); if (st) { st[3](b); continue; } } /* TÜYAP önü: kat bilgisi yok diye 12-32 m kule oluyordu; gerçekte fuar çadırları ve McDonald's (sokak görünümü) */ /* tünel kutusuna giren yapı (üst geçit çatısı, kulübe) yok: meydanı bltPlaza kurar */
     const hh = hash(Math.round(b.cx), Math.round(b.cz)); let h = b.h;
     if (h <= 6) { if (b.a < 120) h = 6 + hh * 5; else if (b.a < 700) h = (b.cx < -2300 ? 7 + hh * 7 : 12 + hh * 20); else h = 10 + hh * 9; }
     const wc = col(WALL_COLS[Math.floor(hh * WALL_COLS.length)]), rc = col((b.cx < -2300 && b.a < 400 && hh > 0.4) ? TILE_ROOF[Math.floor(hh * 3)] : ROOF_COLS[Math.floor(hh * 5)]);
@@ -2133,14 +2140,15 @@ const B = {
     for (let i = 0; i < 4; i++) m.person(-13 + i * 2.2 + (i > 1 ? 18 : 0), 18.3, Math.PI, CAR_COLS[i]);   // seyirciler
     p.hh = 4;
   },
-  marmara(p) { const R = p.b.R; const e = longestEdge(R);
-    const top = styled(R, [[0, 7, CURTAIN, 4, 7], [7, 8.2, lam('#1b5fa8')], [8.2, 24, panelMat('#e8eaec', '#c3c8cd'), 5, 4]], '#b8bcc0');
-    signOn(e, 'MARMARA PARK', '#1b5fa8', '#fff', 16, Math.min(e.L * 0.4, 50), 7); viewFrom(p, e, 34);
+  marmara(p) { const R = p.b.R; const e = edgeToward(R, 2100, -1480); /* E-5 cephesi (sokak görünümü: gümüş metal panel, mor LED ekran, cam giriş) */
+    const top = styled(R, [[0, 7, CURTAIN, 4, 7], [7, 8.2, lam('#6b2b86')], [8.2, 24, panelMat('#cfd3d7', '#a7acb1'), 5, 4]], '#b8bcc0');
+    signOn(e, 'MARMARA PARK', '#6b2b86', '#fff', 17.5, Math.min(e.L * 0.35, 44), 6); viewFrom(p, e, 34);
+    { const tx = -e.nz, tz = e.nx, k = e.L * 0.32; addGeo('box', e.mx + tx * k + e.nx * 0.5, 15, e.mz + tz * k + e.nz * 0.5, 16, 10, 0.6, e.ry, '#3b1f52'); addGeo('box', e.mx + tx * k + e.nx * 0.85, 15, e.mz + tz * k + e.nz * 0.85, 15, 9, 0.1, e.ry, '#b03a8f'); }
     // cam kubbe / çatı ışıklıkları
     let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } cx /= R.length; cz /= R.length;
     const dome = new THREE.Mesh(new THREE.SphereGeometry(16, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), glassM); dome.scale.y = 0.5; dome.position.set(cx, top, cz); scene.add(dome); lmGroups.push(dome);
     const m = new Model(cx, cz, e.ry); for (const o of [-45, 45]) m.box(10, 2, 60, o, top + 1, 0, glassM, false);
-    const ent = new Model(e.mx + e.nx * 6, e.mz + e.nz * 6, e.ry); ent.box(20, 1, 9, 0, 8, -1.5, '#1b5fa8', false); for (const o of [-9, 9]) ent.cyl(0.3, 8, o, 4, 2.5, '#ddd', 8, true);
+    const ent = new Model(e.mx + e.nx * 6, e.mz + e.nz * 6, e.ry); ent.box(20, 1, 9, 0, 8, -1.5, '#4a5560', false); for (const o of [-9, 9]) ent.cyl(0.3, 8, o, 4, 2.5, '#ddd', 8, true);
     for (let i = -3; i <= 3; i++) ent.person(i * 2.6, 5 + hash(i, 2) * 6, hash(i, 7) * 6);
     p.hh = top;
   },
@@ -2152,8 +2160,8 @@ const B = {
     m.box(30, 2.5, 0.2, e.L * 0.25, 1.25, 4, '#2e7d32', false); m.sign('BAHÇE DÜNYASI', '#2e7d32', '#fff', 10, 1.5, e.L * 0.25, 3.6, 4.1);
     p.hh = top;
   },
-  migros(p) { const R = p.b.R; const e = longestEdge(R);
-    const top = styled(R, [[0, 6, CURTAIN, 4, 6], [6, 7, lam('#ef7d00')], [7, 20, panelMat('#f1ede6', '#d7d0c4'), 4, 3.3]], '#a9a9a9');
+  migros(p) { const R = p.b.R; const e = edgeToward(R, 1890, -1560); /* sokak görünümü: krem duvar, somon-pembe yatay bantlar */
+    const top = styled(R, [[0, 5, CURTAIN, 4, 5], [5, 5.9, lam('#d98b7a')], [5.9, 10.2, lam('#efe6d6')], [10.2, 11.1, lam('#d98b7a')], [11.1, 15.4, lam('#efe6d6')], [15.4, 16.3, lam('#d98b7a')], [16.3, 17, lam('#efe6d6')]], '#a9a9a9');
     signOn(e, 'MİGROS', '#ef7d00', '#fff', 14, Math.min(e.L * 0.35, 30), 6); viewFrom(p, e, 34);
     const ent = new Model(e.mx + e.nx * 5, e.mz + e.nz * 5, e.ry); ent.box(16, 0.8, 7, 0, 6, -1, '#ef7d00', false); for (const o of [-7, 7]) ent.cyl(0.25, 6, o, 3, 2, '#ddd', 8, true);
     p.hh = top;
