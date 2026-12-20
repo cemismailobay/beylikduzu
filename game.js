@@ -17,6 +17,7 @@ const PBR = QUAL !== 'dusuk', SHADOWS = QUAL === 'yuksek', SMK_LO = QUAL !== 'yu
 // oyuncu ayarları (duraklatma menüsünden)
 const SET = { amb: +(store.get('bdz_amb') ?? 70), sens: +(store.get('bdz_sens') || 1), vol: +(store.get('bdz_vol') ?? 80), fov: +(store.get('bdz_fov') || 70) }; if (!(SET.vol >= 0)) SET.vol = 80; if (!(SET.amb >= 0)) SET.amb = 70;
 const GFX = (() => { let o = {}; try { o = JSON.parse(store.get('bdz_gfx') || '{}') || {}; } catch (e) {} return Object.assign({ res: 100, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, traf: 1, ped: 1, fps: 0, auto: 1 }, o); })();
+if (!store.get('bdz_gfx2')) { if (GFX.res < 100) GFX.res = 100; try { store.set('bdz_gfx', JSON.stringify(GFX)); store.set('bdz_gfx2', '1'); } catch (e) {} } /* bir kerelik: otomatik düşürülüp kaydedilmiş çözünürlüğü geri al */
 const PHOTO = { on: false, h: null, frz: 1, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 60, fil: '', lb: 0, wm: 1, hide: 0, mv: {} };
 const VIEW = LOW ? 420 : 750;           // görüş mesafesi (m)
 const CHUNK = 250;                       // parça boyutu (m)
@@ -167,7 +168,7 @@ async function loadTerrain() { if (!TERR.on) return; try {
     TERR.H = A; TERR.tex = tex; TERR.G.set([TERR.x0, TERR.z0, 1 / TGS, 0]); TERR.P.set([1, TERR.nx, TERR.nz, 0]);
     for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (!u) continue; u.uTerr = { value: tex }; u.uTerrG = { value: TERR.G }; u.uTerrP = { value: TERR.P }; }
   } catch (e) { console.warn('arazi yüklenemedi', e); TERR.H = null; } }
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUAL !== 'dusuk', powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); /* Düşük'te de MSAA: yüksek dpi telefonda 1x çözünürlük + kenar yumuşatmasız uzaklar tırtıklı/pikselli görünüyordu (karo GPU'da ucuz) */
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); const nq = QUAL === 'yuksek' ? 'orta' : 'dusuk'; store.set('bdz_q', nq); showErr('Ekran kartı bu ayarı kaldıramadı, grafik "' + nq + '" yapıldı. Sayfa yenileniyor…'); setTimeout(() => location.reload(), 2500); });
 // bilgisayarda yüksek ayar: 4x MSAA zaten keskin, Windows ölçeklemesi (%125-150) yüzünden 1.5-2 kat fazla piksel çizmeyelim
 const BASE_PR = Math.min(devicePixelRatio, QUAL === 'yuksek' ? (IS_TOUCH ? 1.5 : 1) : QUAL === 'orta' ? 1.25 : 1); renderer.setPixelRatio(BASE_PR * GFX.res / 100);
@@ -218,7 +219,7 @@ function syncVm() { vmHemi.color.copy(hemi.color); vmHemi.groundColor.copy(hemi.
   vmSun.position.copy(sun.position).sub(sun.target.position).normalize().applyQuaternion(camera.quaternion.clone().invert()).multiplyScalar(5); vmScene.environment = scene.environment;
   if (vmCam.fov !== camera.fov || vmCam.aspect !== camera.aspect) { vmCam.fov = camera.fov; vmCam.aspect = camera.aspect; vmCam.updateProjectionMatrix(); } }
 if (POST) {
-  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: QUAL === 'yuksek' ? 4 : 0 });
+  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: QUAL === 'yuksek' ? 4 : 2 } /* bilgisayar Orta: efekt yolunda kenar yumuşatma yoktu */);
   composer = new EffectComposer(renderer, rt); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   composer.addPass(new RenderPass(scene, camera));
   // ortam gölgesi: yarım çözünürlük, sadece 170 m içi (uzaktaki binalar ikinci kez çizilmesin)
@@ -917,8 +918,7 @@ function stnBuild() { const GR = '#3f7a52', GRD = '#2e5a3c', RL = '#c3cbd0', Y =
       if (i % 3 === 0) { addGeo('box', a.x, (Y + 4.2) / 2, a.z, 0.26, 4.2 - Y, 0.26, ry, GRD); addGeo('box', a.x, 4.0, a.z, hw * 2 + 1.2, 0.18, 0.2, ry, GRD); }
       if (i % 8 === 4) addGeo('box', mx, Y + 0.45, mz, 0.5, 0.1, 1.8, ry, '#6d7a83'); }
     for (const o of [P[1], P[P.length - 2]]) addGeo('box', o.x, Y + 1.2, o.z, Math.min(2.4, o.hw * 2 - 0.6), 2.4, 1.6, Math.atan2(-o.nz, o.nx), '#e9e7e1');
-    const m = P[Math.floor(P.length / 2)]; for (const sg of [1, -1]) invSign(m.x + m.nx * sg * 0.05, m.z + m.nz * sg * 0.05, 3.55, Math.atan2(m.nx * sg, m.nz * sg), 'METROBÜS · ' + st.nm.toLocaleUpperCase('tr'), 5.2, 0.7, '#0b4f9c'); }
-  invSignsFlush(); }
+    const m = P[Math.floor(P.length / 2)]; for (const sg of [1, -1]) invSign(m.x + m.nx * sg * 0.05, m.z + m.nz * sg * 0.05, 3.55, Math.atan2(m.nx * sg, m.nz * sg), 'METROBÜS · ' + st.nm.toLocaleUpperCase('tr'), 5.2, 0.7, '#0b4f9c'); } }
 /* ===== YAYA ÜST GEÇİTLERİ: OSM köprü işaretli yaya yolları (eskiden araç yolunun üstüne düz şerit olarak çiziliyordu). 6.8 m güverte, yeşil çatı, cam korkuluk, ara ayaklar; serbest uçta yola girmeyen yöne merdiven + asansör kulesi; metrobüs peronunun üstünden geçerken perona merdiven ===== */
 function fbBuild(L) { const H = 6.8, FW = 1.6, sample = R => { const o = []; for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t < l; t += 2) o.push([a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l]); } o.push(R[R.length - 1]); return o; }, plen = R => { let s = 0; for (let i = 1; i < R.length; i++) s += Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]); return s; };
   const BRS = []; for (const E of RN.edges) if (E.w.br) for (let t = 0; t <= E.L; t += 3) { const p = rnAt(E, t); BRS.push([p.x, p.z, p.ux, p.uz]); }
@@ -954,9 +954,9 @@ function tuyapBuild(R) { building(R, 14, col('#3b4045'), col('#54585c'), 0, true
   invSign(...W(0, 0.3), 11.2, e.ry, 'TÜYAP', 16, 3.2, '#c8102e'); invSign(...W(0, 0.3), 8.6, e.ry, 'KONGRE VE FUAR MERKEZİ', 16, 1.4, '#3b4045');
   const FC = ['#c8102e', '#1f4fa0', '#f2f2f2', '#e8b10c', '#1e7a3c', '#c8102e', '#0b3d91', '#f2f2f2'];
   for (let k = 0, a = -40; a <= 40; a += 6, k++) { const [x, z] = W(a, 17); if (!free(x, z)) continue; const lx = (x - e.mx) * Math.cos(ry) - (z - e.mz) * Math.sin(ry), lz = (x - e.mx) * Math.sin(ry) + (z - e.mz) * Math.cos(ry); m.cyl(0.07, 11, lx, 5.5, lz, '#c9ccd0', 6, true); m.box(1.8, 1.2, 0.03, lx + 0.9, 10.2, lz, FC[k % FC.length], false); }
-  mergeModel(m); invSignsFlush(); LM.tuyap = W(0, 25); }
+  mergeModel(m); LM.tuyap = W(0, 25); }
 function tuyapFront(b) { if (b.a > 320) { const [cx, cz] = invC(b.R), e = obbR(b.R), m = new Model(cx, cz, e.ry || 0); building(b.R, 4, col('#eeeeea'), col('#e3e1da'), 0, true); const cone = new THREE.ConeGeometry(5.2, 3.4, 4); cone.rotateY(Math.PI / 4); const n = Math.max(1, Math.round(Math.sqrt(b.a) / 7)); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = new THREE.Mesh(cone, lam('#e0703a')); c.position.set((i - (n - 1) / 2) * 7.2, 5.7, (j - (n - 1) / 2) * 7.2); m.g.add(c); } mergeModel(m); }
-  else { building(b.R, 5, col('#e9e6df'), col('#c8102e'), 0, true); const e = edgeToward(b.R, -980, -3300); invSign(e.mx + e.nx * 0.2, e.mz + e.nz * 0.2, 4.2, e.ry, "McDonald's", 7, 1.2, '#c8102e', '#ffc72c'); invSignsFlush(); } }
+  else { building(b.R, 5, col('#e9e6df'), col('#c8102e'), 0, true); const e = edgeToward(b.R, -980, -3300); invSign(e.mx + e.nx * 0.2, e.mz + e.nz * 0.2, 4.2, e.ry, "McDonald's", 7, 1.2, '#c8102e', '#ffc72c'); } }
 /* E-5 yön tabelası köprüleri (sokak görünümü: yolun üstünde mavi tabela): ana yolun her yönünde ~700 m'de bir, düz kesimde */
 function e5Gantries() { let n = 0; for (const E of RN.edges) { const w = E.w; if (w.cls !== 'trunk' || !w.ow || w.hw < 5.5) continue; const east = (E.R[E.R.length - 1][0] - E.R[0][0]) > 0;
     for (let s = 350 - (E.s0g || 0); s < E.L - 40; s += 700) { if (s < 40) continue; const p = rnAt(E, s); if (p.x < -1250 || p.x > 3300 || p.z > -1100 || p.z < -3450 || Math.abs(p.e) > 0.05 || bltIn(p.x, p.z, 40) || stnHit(p.x, p.z) || [-0.3, 0.3].some(k => Math.abs(rnAt(E, Math.min(E.L, Math.max(0, s + k * 60))).e) > 0.05)) continue;
@@ -964,13 +964,13 @@ function e5Gantries() { let n = 0; for (const E of RN.edges) { const w = E.w; if
       post(-w.hw - 1.4); post(w.hw + 0.6); const mx = p.x - p.lx * 0.4, mz = p.z - p.lz * 0.4; addGeo('box', mx, H + 1.5, mz, w.hw * 2 + 2.0, 0.25, 0.25, ry, '#8f969c'); addGeo('box', mx, H + 0.4, mz, w.hw * 2 + 2.0, 0.2, 0.2, ry, '#8f969c');
       const t1 = east ? 'İSTANBUL · AVCILAR' : 'BÜYÜKÇEKMECE · EDİRNE', t2 = east ? 'E-5  D-100' : 'D-100  E-5', fx = -p.ux * 0.2, fz = -p.uz * 0.2, sry = Math.atan2(-p.ux, -p.uz);
       invSign(mx + p.lx * w.hw * 0.4 + fx, mz + p.lz * w.hw * 0.4 + fz, H + 1.0, sry, t1, w.hw * 1.1, 1.3, '#1f4fa0'); invSign(mx - p.lx * w.hw * 0.55 + fx, mz - p.lz * w.hw * 0.55 + fz, H + 1.0, sry, t2, w.hw * 0.7, 1.3, '#1f4fa0'); n++; } }
-  invSignsFlush(); console.log('E-5 tabela köprüsü', n); }
+  console.log('E-5 tabela köprüsü', n); }
 /* Marmarapark / Migros AVM bölgesi (OSM ayak izleri, sokak görünümü): marka cepheli büyük yapılar. Bant: duvarın dışında çevre şeridi; tabela E-5'e (ya da ana yola) bakan cephede */
 function brandBand(R, y0, y1, c) { if (sarea(R) > 0) R = R.slice().reverse(); const cc = col(c); for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.5) continue; const nx = -dz / L, nz = dx / L, o = 0.06; wallQ(chunk((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).f, a[0] + nx * o, a[1] + nz * o, b[0] + nx * o, b[1] + nz * o, y0, y1, y0, y1, nx, nz, cc); } }
 function brandBox(b, h, wall, roof, band, sign, bg, fg, tx, tz, by = h - 2.4) { building(b.R, h, col(wall), col(roof), 0, true); if (band) brandBand(b.R, by, by + 1.8, band); if (sign) { const e = edgeToward(b.R, tx, tz); invSign(e.mx + e.nx * 0.15, e.mz + e.nz * 0.15, by + 0.9, e.ry, sign, Math.min(e.L * 0.6, sign.length * 2.2), 2.2, bg, fg); } return edgeToward(b.R, tx, tz); }
 const AVM_STYLE = [
-  [2003, -1740, 15780, b => { brandBox(b, 11, '#eef1f4', '#8f959a', '#004e9f', 'CarrefourSA', '#ffffff', '#004e9f', 2003, -1560); invSignsFlush(); }],
-  [1809, -1483, 9269, b => { brandBox(b, 11, '#f4f2ee', '#9a9a9a', '#f39200', 'KOÇTAŞ', '#f39200', '#ffffff', 1809, -1620); invSignsFlush(); }]];
+  [2003, -1740, 15780, b => { brandBox(b, 11, '#eef1f4', '#8f959a', '#004e9f', 'CarrefourSA', '#ffffff', '#004e9f', 2003, -1560); }],
+  [1809, -1483, 9269, b => { brandBox(b, 11, '#f4f2ee', '#9a9a9a', '#f39200', 'KOÇTAŞ', '#f39200', '#ffffff', 1809, -1620); }]];
 function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOLE.T, B = HOLE.boxes;
   for (const g of S) { const x0 = Math.min(g[0], g[2]) - g[4] - 2, x1 = Math.max(g[0], g[2]) + g[4] + 2, z0 = Math.min(g[1], g[3]) - g[4] - 2, z1 = Math.max(g[1], g[3]) + g[4] + 2;
     let bx = B.find(b => Math.max(b.x1, x1) - Math.min(b.x0, x0) < T - 4 && Math.max(b.z1, z1) - Math.min(b.z0, z0) < T - 4);
@@ -1336,7 +1336,7 @@ async function buildWorld() {
     building(R, h, col(WALL_COLS[Math.floor(hh * WALL_COLS.length)]), col(tile ? TILE_ROOF[Math.floor(hh * 3)] : ROOF_COLS[Math.floor(hh * 5)]), 0, false, vr, tile ? 1 : (h > 10 && hh * 13 % 1 < 0.35 ? 2 : 0));
   }
   setLoad('Mekanlar…', 0.85); await sleep(0);
-  fbBuild(FB); buildLandmarks(); bltPlaza(); if (SHADOWS) for (const lg of lmGroups) lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  fbBuild(FB); buildLandmarks(); bltPlaza(); invSignsFlush(); /* bütün tabelalar tek atlas, tek çizim (eskiden her yapı ayrı birleştiriyordu) */ if (SHADOWS) for (const lg of lmGroups) lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   setLoad('Dükkanlar ve tabelalar…', 0.9); await sleep(0);
   const npoi = buildPOIs(); try { buildHouses(); } catch (e) { console.warn('ev', e); } indexSigns(); addShopPlaces(); console.log('vitrin', npoi, 'tabela', SIGNS.length);
   if (!/[?&]bos=0/.test(location.search)) fillEmpty();
@@ -4319,7 +4319,7 @@ function updateCamera(dt) {
     else camera.position.set(me.x, me.y + 1.68, me.z);
     camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); mesh.visible = false; return;
   }
-  mesh.visible = !inCar; setNear(0.3);
+  mesh.visible = !inCar; setNear(0.5); /* üçüncü şahısta kamera 4+ m geride: yakın düzlem 0.5 uzak derinlik hassasiyetini ~1.7 kat artırır (uzak titreme) */
   /* silah elde olsa da kamera aynı kalır (GTA gibi); yalnızca sağ tıkla nişan alınca yumuşakça omuz üstüne yaklaşır */
   const ads = gun.w && !inCar && !me.dead && gun.ads ? 1 : 0; CAMA = CAMA + (ads - CAMA) * Math.min(1, dt * 9);
   const dist = inCar ? (CAR_SPECS[veh.ty]?.cam || 9) : 4.2 - 1.9 * CAMA, hgt = inCar ? 1.6 : 1.55;
@@ -6051,7 +6051,7 @@ function loop(now) { if (window.__top) return;
 // FPS çok düşükse ağır efektleri canlı kapat, bir dahaki açılış için kaliteyi düşür
 let slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || autoDone > 1 || !GFX.auto) return; slowN = fpsV < (IS_TOUCH ? Math.min(45, (GFX.fps || 60) * 0.75) : 22) ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
   if (autoDone === 0 && gtao && gtao.enabled) { gtao.enabled = false; autoDone = 1; toast('FPS düşük: ortam gölgesi kapatıldı', 2500); return; }
-  autoDone = 2; GFX.res = Math.max(50, Math.round(100 / BASE_PR / 5) * 5); applyGfx(); saveGfx(); if (QUAL === 'yuksek') store.set('bdz_q', 'orta'); toast('FPS düşük: çözünürlük düşürüldü (ayarlardan değiştirebilirsin)', 3000); }
+  autoDone = 2; GFX.res = Math.max(70, Math.round(100 / BASE_PR / 5) * 5); applyGfx(); /* yalnız bu oturum: eskiden kaydediliyordu, bir kez takılan oyun hep %50 çözünürlükle (pikselli) açılıyordu */ if (QUAL === 'yuksek') store.set('bdz_q', 'orta'); toast('FPS düşük: çözünürlük düşürüldü (ayarlardan değiştirebilirsin)', 3000); }
 function updateTopL() {
   const room = net.mode === 'solo' ? 'Tek başına' : net.mode === 'host' ? `Oda: <b>${net.code}</b> (sen kurdun)` : `Oda: <b>${net.code}</b>`;
   $('topl').innerHTML = `${room} · ${fpsV} FPS`;

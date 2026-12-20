@@ -81,7 +81,24 @@ Sonuçları okurken:
   - Ders: tünel kutusunun tamamı `groundH`'de delik sayılmalı. Sayılmayınca yollar arasında zemin yüzeyde sanılıyor, oyuncu meydana fırlıyor ve kamera sallanıyordu.
   - Kolon sıralarında tel çit var; çarpışma `hy` değeri zıplayarak geçmeyi de engeller.
 
+- **E-5 (Köfteci Yusuf – TÜYAP, 2026-12-20):**
+  - Metrobüs durakları (`STN_SPOTS`, `stnPlan`, `stnBuild`): peron, iki şerit arasındaki oyundaki gerçek boşluğa oturur.
+  - Yaya üst geçitleri (`fbBuild`): OSM köprü işaretli yaya yolları eskiden yere çiziliyordu. Merdiven yönü boş alana göre seçilir; OSM'deki kısa kol merdivenin yönünü gösterir. Araç köprüsünün üstündeki ya da yanındaki kaldırım çizilmez.
+  - TÜYAP ve harita kaynağında eksik büyük binalar: `EXTRA_B`, `tuyapBuild`, `tuyapFront`.
+  - E-5 kesiti: beton New Jersey bariyer, ağaçsız kenar, `e5Gantries` tabela köprüleri.
+  - Marmara Park, Migros AVM, CarrefourSA ve Koçtaş cepheleri (`B.marmara`, `B.migros`, `AVM_STYLE`).
+  - Zebra ve trafik ışığı yalnız OSM'deki gerçek noktalarda (`assets/crossings.json`, `XING`).
+  - Optimizasyon:
+    - Düşük'te MSAA açık; bilgisayar Orta'da efekt yolunda 2x.
+    - Otomatik çözünürlük düşürme kalıcı değil, en az %70.
+    - Üçüncü şahısta `near` 0.5.
+    - Tabelalar tek atlas.
+  - Ders: büyük yapılar için önce `B`/`LANDMARKS` içinde özel kod var mı bak (Marmara Park, Migros ve Bauhaus'ta vardı; yeni eşleştirme hiç çalışmadı).
+
 ## 7. Açık işler (bilinen, henüz yapılmadı)
+- Sondurak: metrobüsün TÜYAP'ta yer altına inip döndüğü 6 parça haritada yok, metrobüs yolu orada kesiliyor.
+- Beykent durağı: üst geçit peronun ucunun ötesinden geçiyor, perona merdiven inmiyor.
+- E-5 değişikliklerinden sonra FPS ölçülemedi (pencere görünür değildi); çizim ve üçgen sayıları değişiklik öncesine göre aynı ya da daha az.
 - Alt geçit kenarında yol katmanları arasında 5 mm var (tünel kapağı 0.130, bant 0.135, kavşak 0.140): uzaktan titreyebilir.
 - Uzak mesafe titremesi (grup 3, derinlik hassasiyeti): `camera.near` 0.3 → 0.5 denenecek; sonra katman aralıkları; en son ters derinlik (three.js güncellemesi gerekir). Logaritmik derinlik telefonda yavaş, kullanma.
 - Innovia blok kapıları tahmini (site içi yola bakan yüz); oyun içi işaretleme aracıyla gerçek yerlerine konacak. Innovia 3'e çevre duvarı yok.
