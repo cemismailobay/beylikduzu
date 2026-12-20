@@ -933,13 +933,26 @@ function fbBuild(L) { const H = 6.8, FW = 1.6, sample = R => { const o = []; for
       addGeo('box', mx, H + 2.9, mz, FW * 2 + 0.9, 0.14, l + 0.02, ry, GRN); if (i % 2 === 0) for (const sg of [1, -1]) addGeo('box', a[0] - uz * sg * (FW + 0.1), H + 1.45, a[1] + ux * sg * (FW + 0.1), 0.12, 2.9, 0.12, ry, ST);
       hSeg(a[0], a[1], b[0], b[1], FW, H, H); if (i % 11 === 5 && freeAt(a[0], a[1])) addGeo('box', a[0], (H - 0.7) / 2, a[1], 0.9, H - 0.7, 0.9, ry, '#9a9a96'); }
     /* serbest uç: merdiven + asansör kulesi */
-    for (const [e, o] of [[R[0], R[1]], [R[R.length - 1], R[R.length - 2]]]) { /* peronun üstünde biten kol uç merdiveni almaz (perona durak merdiveni iner) */ if (stnHit(e[0], e[1]) || keep.some(K => K !== R && K.some(v => Math.hypot(v[0] - e[0], v[1] - e[1]) < 2.5))) continue; let dx = e[0] - o[0], dz = e[1] - o[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-      const cand = [[-dz, dx], [dz, -dx], [dx, dz]], Lf = H / 0.6, ok = ([cx, cz]) => [0.3, 0.6, 1].every(t => freeAt(e[0] + dx * 1.6 + cx * Lf * t, e[1] + dz * 1.6 + cz * Lf * t)), [fx, fz] = cand.find(ok) || cand[2];
+    for (const [e, o] of [[R[0], R[1]], [R[R.length - 1], R[R.length - 2]]]) { /* peronun üstünde biten kol uç merdiveni almaz (perona durak merdiveni iner) */ if (stnHit(e[0], e[1]) || keep.some(K => K !== R && K.some(v => Math.hypot(v[0] - e[0], v[1] - e[1]) < 4.5))) continue; /* OSM'de kol ucu köprü ucuna 3-4 m mesafede başlayabiliyor */ let dx = e[0] - o[0], dz = e[1] - o[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      const cand = [[-dz, dx], [dz, -dx], [dx, dz]], Lf = H / 0.6, score = ([cx, cz]) => [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05].reduce((n, t) => { const x = e[0] + dx * 1.6 + cx * Lf * t, z = e[1] + dz * 1.6 + cz * Lf * t; return n + (insideBuilding(x, z) ? -3 : freeAt(x, z) ? 1 : 0); }, 0), stub = plen(R) < 25, sc = c => score(c) + (stub && c === cand[2] ? 4 : 0), [fx, fz] = cand.reduce((b, c) => sc(c) > sc(b) ? c : b); /* OSM'de kısa kol merdivenin yönünü gösterir: kısa kolda düz devam önce */ /* yol/bina en az kesen yön (eskiden hepsi doluysa düz yöne iniyordu) */
       const lx = e[0] + dx * 1.6, lz = e[1] + dz * 1.6; addGeo('box', lx, H - 0.35, lz, 3.4, 0.7, 3.4, Math.atan2(dx, dz), DK); hSeg(e[0], e[1], lx, lz, 1.7, H, H); flight(lx + fx * 1.7, lz + fz * 1.7, fx, fz, H, 0.12, 2.4);
       const tx = lx - fx * 3.2, tz = lz - fz * 3.2; if (freeAt(tx, tz)) { addGeo('box', tx, (H + 3) / 2, tz, 2.8, H + 3, 2.8, Math.atan2(dx, dz), ST); addGeo('box', tx, (H + 3) / 2, tz, 2.9, H * 0.8, 2.2, Math.atan2(dx, dz), GL); for (const [ax, az, bx, bz] of [[-1.4, -1.4, 1.4, -1.4], [1.4, -1.4, 1.4, 1.4], [1.4, 1.4, -1.4, 1.4], [-1.4, 1.4, -1.4, -1.4]]) addSeg(tx + ax, tz + az, tx + bx, tz + bz); } }
     /* metrobüs peronunun üstünden geçiyorsa perona merdiven */
     for (const st of STNS) { let best = null; for (const o of st.pts) for (const p of S) { const d = Math.hypot(p[0] - o.x, p[1] - o.z); if (d < 3 && (!best || d < best[0])) best = [d, o, st]; } if (!best) continue; const o = best[1], P = st.pts, k = P.indexOf(o), q = P[Math.min(P.length - 1, k + 1)] === o ? P[k - 1] : P[k + 1]; let ux = q.x - o.x, uz = q.z - o.z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; if (k > P.length / 2) { ux = -ux; uz = -uz; } flight(o.x + ux * 1.7, o.z + uz * 1.7, ux, uz, H, 0.5, Math.min(2.2, o.hw * 2 - 0.5)); } }
   console.log('yaya üst geçidi', keep.length, 'parça, düz', flat.length); }
+const EXTRA_B = [[[[-975.3, -3353.2], [-980.7, -3318.7], [-961.8, -3313.8], [-964.0, -3297.3], [-935.2, -3292.8], [-937.9, -3274.9], [-907.3, -3268.6], [-911.3, -3251.2], [-874.4, -3246.2], [-875.3, -3236.4], [-835.7, -3232.2], [-805.6, -3393.3], [-831.5, -3399.7], [-801.8, -3556.6], [-810.3, -3557.7], [-808.1, -3568.4], [-816.2, -3578.7], [-856.8, -3587.2], [-853.6, -3612.7], [-871.2, -3611.8], [-873.9, -3589.0], [-923.9, -3600.7], [-934.7, -3592.6], [-945.6, -3593.9], [-948.3, -3582.3], [-966.2, -3585.1], [-997.6, -3424.6], [-992.9, -3423.9], [-995.6, -3410.5], [-988.8, -3410.0], [-990.2, -3399.7], [-984.3, -3400.6], [-986.6, -3393.0], [-964.0, -3387.7], [-966.3, -3380.5], [-926.6, -3372.9], [-927.1, -3379.6], [-909.1, -3376.0], [-907.7, -3384.1], [-898.2, -3383.6], [-895.5, -3391.7], [-886.1, -3390.8], [-887.0, -3383.2], [-880.7, -3382.3], [-883.8, -3368.9], [-861.3, -3363.5], [-864.9, -3340.7], [-872.1, -3340.2], [-878.9, -3332.6]], 14, 'tuyap'],
+  [[[-751.5, -3115.0], [-727.7, -3093.1], [-724.4, -3096.7], [-712.1, -3085.5], [-713.5, -3083.9], [-709.9, -3080.7], [-706.8, -3084.2], [-696.8, -3075.2], [-698.7, -3073.2], [-697.3, -3071.9], [-693.9, -3075.8], [-685.4, -3068.5], [-679.4, -3075.2], [-674.6, -3071.0], [-666.2, -3080.5], [-659.5, -3074.7], [-644.4, -3091.9], [-699.9, -3140.0], [-728.6, -3139.5]], 17, 'otel'],
+  [[[-656.9, -2763.7], [-667.0, -2745.5], [-757.3, -2781.3], [-739.2, -2820.6], [-714.6, -2806.4], [-703.5, -2825.4], [-641.7, -2790.5]], 24, ''],
+  [[[-966.2, -3585.1], [-982.0, -3588.1], [-1013.3, -3427.6], [-997.6, -3424.6]], 12, ''], [[[-774.3, -2850.9], [-798.9, -2776.7], [-819.9, -2783.6], [-795.3, -2857.8]], 15, '']];
+/* TÜYAP Kongre ve Fuar Merkezi (OSM ayak izi; sokak görünümü: koyu antrasit alçak salonlar, önde turuncu sivri tepeli beyaz çadırlar, yol boyunca bayrak direkleri) */
+function tuyapBuild(R) { building(R, 14, col('#3b4045'), col('#54585c'), 0, true); const e = edgeToward(R, -960, -3240), tx = -e.nz, tz = e.nx, ry = Math.atan2(tx, tz), m = new Model(e.mx, e.mz, ry), free = (x, z) => !onCarriage(x, z, 0.8) && !insideBuilding(x, z);
+  const W = (a, o) => [e.mx + tx * a + e.nx * o, e.mz + tz * a + e.nz * o]; /* a: cephe boyunca, o: cepheden dışarı */
+  invSign(...W(0, 0.3), 11.2, e.ry, 'TÜYAP', 16, 3.2, '#c8102e'); invSign(...W(0, 0.3), 8.6, e.ry, 'KONGRE VE FUAR MERKEZİ', 16, 1.4, '#3b4045');
+  const FC = ['#c8102e', '#1f4fa0', '#f2f2f2', '#e8b10c', '#1e7a3c', '#c8102e', '#0b3d91', '#f2f2f2'];
+  for (let k = 0, a = -40; a <= 40; a += 6, k++) { const [x, z] = W(a, 17); if (!free(x, z)) continue; const lx = (x - e.mx) * Math.cos(ry) - (z - e.mz) * Math.sin(ry), lz = (x - e.mx) * Math.sin(ry) + (z - e.mz) * Math.cos(ry); m.cyl(0.07, 11, lx, 5.5, lz, '#c9ccd0', 6, true); m.box(1.8, 1.2, 0.03, lx + 0.9, 10.2, lz, FC[k % FC.length], false); }
+  mergeModel(m); invSignsFlush(); LM.tuyap = W(0, 25); }
+function tuyapFront(b) { if (b.a > 320) { const [cx, cz] = invC(b.R), e = obbR(b.R), m = new Model(cx, cz, e.ry || 0); building(b.R, 4, col('#eeeeea'), col('#e3e1da'), 0, true); const cone = new THREE.ConeGeometry(5.2, 3.4, 4); cone.rotateY(Math.PI / 4); const n = Math.max(1, Math.round(Math.sqrt(b.a) / 7)); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = new THREE.Mesh(cone, lam('#e0703a')); c.position.set((i - (n - 1) / 2) * 7.2, 5.7, (j - (n - 1) / 2) * 7.2); m.g.add(c); } mergeModel(m); }
+  else { building(b.R, 5, col('#e9e6df'), col('#c8102e'), 0, true); const e = edgeToward(b.R, -980, -3300); invSign(e.mx + e.nx * 0.2, e.mz + e.nz * 0.2, 4.2, e.ry, "McDonald's", 7, 1.2, '#c8102e', '#ffc72c'); invSignsFlush(); } }
 function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOLE.T, B = HOLE.boxes;
   for (const g of S) { const x0 = Math.min(g[0], g[2]) - g[4] - 2, x1 = Math.max(g[0], g[2]) + g[4] + 2, z0 = Math.min(g[1], g[3]) - g[4] - 2, z1 = Math.max(g[1], g[3]) + g[4] + 2;
     let bx = B.find(b => Math.max(b.x1, x1) - Math.min(b.x0, x0) < T - 4 && Math.max(b.z1, z1) - Math.min(b.z0, z0) < T - 4);
@@ -1267,7 +1280,7 @@ async function buildWorld() {
   for (const cls of RN_VEH) for (const [f, e] of (MAP.r[cls] || [])) { const R = dec(e), [w, , side] = roadSpec(cls, f), hw = w / 2; for (let i = 0; i + 1 < R.length; i++) addRoadSeg(R[i], R[i + 1], hw + (side ? 1.8 : 0), hw); }
   rnBuild(); await sleep(0); await rnDraw(); holeBuild(); await sleep(0);
   const FB = []; for (const cls of order) if (!RVEH.has(cls)) for (const [br, e] of (MAP.r[cls] || [])) { if (cls === 'foot' && br & 1) FB.push(dec(e)); else road(cls, dec(e), br); }
-  stnBuild(); fbBuild(FB);
+  stnBuild(); /* üst geçitler (FB) binalardan sonra kurulur: merdiven binaya inmesin */
   setLoad('Binalar…', 0.5); await sleep(0);
   const real = MAP.b.map(b => { const R = dec(b[3]); let cx = 0, cz = 0; for (const v of R) { cx += v[0]; cz += v[1]; } return { h: b[0], m: b[1], a: b[2], R, cx: cx / R.length, cz: cz / R.length }; });
   for (let k = real.length - 1; k >= 0; k--) if (plotPolyHit(real[k].R)) real.splice(k, 1);
@@ -1277,7 +1290,8 @@ async function buildWorld() {
   const cleared = (x, z, rad = 0) => { for (const c of CLEARS) { const dx = x - c[0], dz = z - c[1], r = c[2] + rad; if (dx * dx + dz * dz < r * r) return true; } return false; };
   let i = 0;
   for (const b of real) {
-    if (b.styled || cleared(b.cx, b.cz) || b.R.some(v => bltIn(v[0], v[1], -0.5))) continue; /* tünel kutusuna giren yapı (üst geçit çatısı, kulübe) yok: meydanı bltPlaza kurar */
+    if (b.styled || cleared(b.cx, b.cz) || b.R.some(v => bltIn(v[0], v[1], -0.5))) continue;
+    if (b.h <= 6 && Math.abs(b.cx + 970) < 40 && Math.abs(b.cz + 3268) < 30) { tuyapFront(b); continue; } /* TÜYAP önü: kat bilgisi yok diye 12-32 m kule oluyordu; gerçekte fuar çadırları ve McDonald's (sokak görünümü) */ /* tünel kutusuna giren yapı (üst geçit çatısı, kulübe) yok: meydanı bltPlaza kurar */
     const hh = hash(Math.round(b.cx), Math.round(b.cz)); let h = b.h;
     if (h <= 6) { if (b.a < 120) h = 6 + hh * 5; else if (b.a < 700) h = (b.cx < -2300 ? 7 + hh * 7 : 12 + hh * 20); else h = 10 + hh * 9; }
     const wc = col(WALL_COLS[Math.floor(hh * WALL_COLS.length)]), rc = col((b.cx < -2300 && b.a < 400 && hh > 0.4) ? TILE_ROOF[Math.floor(hh * 3)] : ROOF_COLS[Math.floor(hh * 5)]);
@@ -1287,6 +1301,8 @@ async function buildWorld() {
     if (h >= 9 && b.a > 150 && b.a < 1400 && !(b.m > 0)) HCAND.push({ R: b.R, cx: b.cx, cz: b.cz, h, a: b.a });
     if (++i % 2000 === 0) { setLoad('Binalar…', 0.5 + 0.3 * i / real.length); await sleep(0); }
   }
+  /* harita kaynağında eksik büyük yapılar (OSM 2026-12): TÜYAP ve çevresi */
+  for (const [R, h, k] of EXTRA_B) { const [cx, cz] = invC(R); NOGEN.push(R); if (insideBuilding(cx, cz)) continue; if (k === 'tuyap') tuyapBuild(R); else { const hh = hash(Math.round(cx), Math.round(cz)); building(R, h, col(WALL_COLS[Math.floor(hh * WALL_COLS.length)]), col(ROOF_COLS[Math.floor(hh * 5)]), 0, false, 1); } }
   // otomatik doldurulmuş binalar
   for (const g of MAP.g) {
     const cx = g[0] / 4, cz = g[1] / 4, w = g[2] / 4, d = g[3] / 4, a = g[4] / 1000, h = g[5]; const ca = Math.cos(a), sa = Math.sin(a);
@@ -1298,7 +1314,7 @@ async function buildWorld() {
     building(R, h, col(WALL_COLS[Math.floor(hh * WALL_COLS.length)]), col(tile ? TILE_ROOF[Math.floor(hh * 3)] : ROOF_COLS[Math.floor(hh * 5)]), 0, false, vr, tile ? 1 : (h > 10 && hh * 13 % 1 < 0.35 ? 2 : 0));
   }
   setLoad('Mekanlar…', 0.85); await sleep(0);
-  buildLandmarks(); bltPlaza(); if (SHADOWS) for (const lg of lmGroups) lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  fbBuild(FB); buildLandmarks(); bltPlaza(); if (SHADOWS) for (const lg of lmGroups) lg.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   setLoad('Dükkanlar ve tabelalar…', 0.9); await sleep(0);
   const npoi = buildPOIs(); try { buildHouses(); } catch (e) { console.warn('ev', e); } indexSigns(); addShopPlaces(); console.log('vitrin', npoi, 'tabela', SIGNS.length);
   if (!/[?&]bos=0/.test(location.search)) fillEmpty();
