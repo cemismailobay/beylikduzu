@@ -1004,6 +1004,36 @@ function marmaraPromenade(R) { const F = [[1917, -1632], [2019, -1586], [2202, -
       if (k === 0) { if (tt >= 8 && tt <= 40 && tt % 16 === 8) { const cx = x + ux * 6 + nx * 3.2, cz = z + uz * 6 + nz * 3.2, ry = Math.atan2(ux, uz); addGeo('box', cx, 1.9, cz, 6, 3.8, 12, ry, '#33404a'); addGeo('box', cx + nx * 3.4, 3.6, cz + nz * 3.4, 1.2, 0.25, 12.4, ry, '#c8102e'); for (const o of [-4, 0, 4]) { addGeo('box', cx + nx * 5.2 + ux * o, 0.85, cz + nz * 5.2 + uz * o, 0.8, 0.05, 0.8, ry, '#e8e4dc'); addGeo('box', cx + nx * 5.2 + ux * o, 0.42, cz + nz * 5.2 + uz * o, 0.08, 0.8, 0.08, ry, '#555'); } }
         if (tt > 44) addGeo('box', x + nx * 0.15 + ux * 2, 3, z + nz * 0.15 + uz * 2, 0.1, 6, 4.1, Math.atan2(ux, uz), '#e6cc2a'); } } }
   for (const [x, z] of [[1909, -1620], [1912, -1616]]) { addGeo('box', x, 1.1, z, 1.1, 2.2, 1.1, 0, '#b9bdc1'); for (const h of [0.5, 0.9, 1.3, 1.7]) addGeo('box', x, h, z, 1.25, 0.08, 1.25, 0, '#8e9398'); } }
+/* ===== Marmara Park ana giriş meydanı (kullanıcının sokak görünümü fotoğrafları + OSM): yoldan ~1.5 m yüksek taş meydan, yol ve E-5 tarafında geniş basamaklar + çelik korkuluk, tek katlı kafeler, çelik koni saksılar, bayraklar, Burger King köşkü; AVM cephesinde kavisli metal giriş saçağı, mor MARMARAPARK ekranı, bayrak afişi, MediaMarkt ===== */
+const MP_PLAZA = [[1832, -1637], [1915, -1636], [1933, -1667], [1952, -1707], [1883, -1733]], MP_PH = 1.5; /* batı kenarı yol kaldırımında (fotoğraf: basamaklar yol kenarından başlıyor) */
+const MP_CAFES = [[1898, -1641, 'KAHVE SARAYI', '#7a1f1f'], [1884, -1699, "HAPPY MOON'S", '#1f3a5f'], [1869, -1672, "GLORIA JEAN'S", '#3b2a22']]; /* haritadaki ayak izi merkezleri */
+function mpCafe(b, name, sc) { building(b.R, MP_PH + 4.4, col('#2f3a42'), col('#6b6f73'), MP_PH, true); brandBand(b.R, MP_PH + 3.3, MP_PH + 4.0, sc); const e = edgeToward(b.R, 1846, -1690); invSign(e.mx + e.nx * 0.2, e.mz + e.nz * 0.2, MP_PH + 3.65, e.ry, name, Math.min(e.L * 0.7, 9), 0.75, sc); }
+function marmaraPlaza() { const P = MP_PLAZA, H = MP_PH, n = P.length, cw = sarea(P) > 0 ? 1 : -1, pav = col('#cfc9be'), stc = col('#bdb7ab'), wc = col('#a9a49b'), A0 = chunk(1900, -1680).f;
+  /* üst yüzey */ { const tr = THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p[0], p[1])), []); SURF = PBR ? S_PAV : 0; for (const [a, b, c] of tr) quadUp(chunk((P[a][0] + P[b][0] + P[c][0]) / 3, (P[a][1] + P[b][1] + P[c][1]) / 3).f, P[a], P[b], P[c], P[c], H, H, H, H, pav); SURF = 0; hPoly(P, H); }
+  const kinds = ['st', 'n', 'n', 'n', 'st']; /* kenar i → i+1: 0 kuzey (E-5 bulvarı) basamak, 1-2 AVM cephesi, 3 Carrefour, 4 batı yol tarafı büyük basamak */
+  for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = uz * cw, nz = -ux * cw; /* dış normal */ if (kinds[i] !== 'st') continue;
+    const NS = 9, rise = H / NS, tread = 0.38; for (let t0 = 0; t0 < L - 0.01; t0 += 8) { const t1 = Math.min(L, t0 + 8), p0 = [a[0] + ux * t0, a[1] + uz * t0], p1 = [a[0] + ux * t1, a[1] + uz * t1], C = chunk((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2).f;
+      for (let k = 0; k < NS; k++) { const o0 = k * tread, o1 = (k + 1) * tread, h = H - (k + 1) * rise + 0.12 * (1 - (k + 1) / NS); quadUp(C, [p0[0] + nx * o0, p0[1] + nz * o0], [p1[0] + nx * o0, p1[1] + nz * o0], [p1[0] + nx * o1, p1[1] + nz * o1], [p0[0] + nx * o1, p0[1] + nz * o1], h, h, h, h, stc); wallQ(C, p0[0] + nx * o0, p0[1] + nz * o0, p1[0] + nx * o0, p1[1] + nz * o0, h, h + rise, h, h + rise, nx, nz, wc); }
+      const D = NS * tread, m0 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]; hSeg(m0[0] + nx * D, m0[1] + nz * D, m0[0] - nx * 0.3, m0[1] - nz * 0.3, (t1 - t0) / 2 + 0.2, 0.12, H);
+      for (const tt of [t0 + 2, t0 + 6]) { if (tt > L - 1) continue; const q = [a[0] + ux * tt, a[1] + uz * tt]; wallQ(C, q[0], q[1], q[0] + nx * D, q[1] + nz * D, H + 0.9, H + 0.96, 0.12 + 0.9, 0.12 + 0.96, ux, uz, col('#c3c8cc')); for (const o of [0.2, D - 0.2]) addGeo('box', q[0] + nx * o, (o < 1 ? H : 0.12) + 0.48, q[1] + nz * o, 0.06, 0.96, 0.06, 0, '#c3c8cc'); } } }
+  for (const i of [3]) { const a = P[i], b = P[(i + 1) % n]; wallQ(A0, a[0], a[1], b[0], b[1], 0, H, 0, H, -(b[1] - a[1]) * cw, (b[0] - a[0]) * cw, wc); }
+  /* meydan eşyası */ const m = new Model(1900, -1680, 0), cone = new THREE.CylinderGeometry(1.15, 0.55, 2.1, 14, 1, true), coneTop = new THREE.CylinderGeometry(1.1, 1.1, 0.08, 14);
+  const W = (t, o) => { const a = P[4], b = P[0], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L; return [a[0] + ux * t * L - uz * cw * o, a[1] + uz * t * L + ux * cw * o]; };
+  for (const t of [0.18, 0.38, 0.62, 0.82]) { const [x, z] = W(t, 7); const c = new THREE.Mesh(cone, lam('#c9ccd0')); c.position.set(x - 1900, H + 1.05, z + 1680); m.g.add(c); const c2 = new THREE.Mesh(coneTop, lam('#4a3b2c')); c2.position.set(x - 1900, H + 2.05, z + 1680); m.g.add(c2); trees.push([x, z, 0.75]); }
+  for (const [k, t] of [[0, 0.9], [1, 0.95], [2, 1.0]]) { const [x, z] = W(t, 4 + k * 2.5); m.cyl(0.07, 10, x - 1900, H + 5, z + 1680, '#c9ccd0', 6, true); m.box(1.6, 1.0, 0.03, x - 1900 + 0.8, H + 9.2, z + 1680, k === 1 ? '#c8102e' : '#f2f2f2', false); }
+  { const [x, z] = W(0.08, 5); m.box(6, 3.2, 4, x - 1900, H + 1.6, z + 1680, '#d32f2f'); m.box(7, 0.25, 5.4, x - 1900, H + 3.1, z + 1680, '#b71c1c', false); invSign(x, z + 2.75, H + 2.6, 0, 'BURGER KING', 4.5, 0.7, '#d32f2f', '#ffcc00'); }
+  { const [x, z] = W(0.9, 13); m.box(3, 2.8, 2.4, x - 1900, H + 1.4, z + 1680, '#e8e2d6'); m.box(3.6, 0.2, 3, x - 1900, H + 2.9, z + 1680, '#c62828', false); }
+  for (const t of [0.25, 0.55, 0.85]) { const [x, z] = W(t, 15); lamps.push([x, z, Math.atan2(0, 1)]); }
+  mergeModel(m);
+  /* AVM batı cephesi: giriş saçağı (kavisli nervürlü metal), mor ekran, bayrak afişi, MediaMarkt, Tech Arena */
+  { const a = P[2], b = P[3], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz * cw, nz = ux * cw, ry = Math.atan2(nx, nz), /* meydana bakan yön (kenarın dış normali AVM'nin içine bakıyor) */ F = (t, o, y) => [a[0] + ux * t + nx * o, a[1] + uz * t + nz * o];
+    const tube = new THREE.CylinderGeometry(4.2, 4.2, 9, 20, 1, false, Math.PI / 2, Math.PI); /* üst yarım (döndükten sonra kemer) */ tube.rotateX(Math.PI / 2); tube.rotateY(ry); const [cx, cz] = F(L * 0.66, 4.5); /* fotoğraf (soldan=kuzeyden sağa): MediaMarkt, bayrak afişi, saçak, MARMARAPARK logosu, Tech Arena */ const tm = new THREE.Mesh(tube, lam('#b4b9be')); tm.position.set(cx, H + 1.0, cz); scene.add(tm); lmGroups.push(tm);
+    for (const k of [-3.6, -1.2, 1.2, 3.6]) { const r = new THREE.Mesh(new THREE.TorusGeometry(4.25, 0.08, 4, 20, Math.PI), lam('#8e9398')); r.rotation.y = ry; r.position.set(cx + nx * k, H + 1.0, cz + nz * k); scene.add(r); lmGroups.push(r); }
+    { const [gx, gz] = F(L * 0.66, 0.4); addGeo('box', gx, H + 2.6, gz, 7.5, 5.2, 0.3, ry, '#1d252c'); }
+    { const [px, pz] = F(L * 0.4, 0.35); addGeo('box', px, H + 12, pz, 26, 10, 0.4, ry, '#4a2763'); invSign(px + nx * 0.25, pz + nz * 0.25, H + 12.5, ry, 'MARMARAPARK', 20, 3.6, '#5d2a7a'); }
+    { const [fx, fz] = F(L * 0.74, 0.4); addGeo('box', fx, H + 12, fz, 5, 9, 0.2, ry, '#d71920'); }
+    { const [mx, mz] = F(L * 0.92, 0.4); invSign(mx, mz, H + 9.5, ry, 'MediaMarkt', 9, 1.6, '#df0000'); }
+    { const [tx, tz] = F(L * 0.42, 0.4); invSign(tx, tz, H + 3.2, ry, 'TECH ARENA', 7, 1.1, '#111111', '#ffffff'); } } }
 function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOLE.T, B = HOLE.boxes;
   for (const g of S) { const x0 = Math.min(g[0], g[2]) - g[4] - 2, x1 = Math.max(g[0], g[2]) + g[4] + 2, z0 = Math.min(g[1], g[3]) - g[4] - 2, z1 = Math.max(g[1], g[3]) + g[4] + 2;
     let bx = B.find(b => Math.max(b.x1, x1) - Math.min(b.x0, x0) < T - 4 && Math.max(b.z1, z1) - Math.min(b.z0, z0) < T - 4);
@@ -1342,10 +1372,11 @@ async function buildWorld() {
   planLandmarks(real);
   prePOIs(real);
   const cleared = (x, z, rad = 0) => { for (const c of CLEARS) { const dx = x - c[0], dz = z - c[1], r = c[2] + rad; if (dx * dx + dz * dz < r * r) return true; } return false; };
-  let i = 0;
+  let i = 0; NOGEN.push(MP_PLAZA); /* Marmara Park giriş meydanına otomatik bina konmaz */
   for (const b of real) {
     if (b.styled || cleared(b.cx, b.cz) || b.R.some(v => bltIn(v[0], v[1], -0.5))) continue;
     if (b.h <= 6 && Math.abs(b.cx + 970) < 40 && Math.abs(b.cz + 3268) < 30) { tuyapFront(b); continue; }
+    { const c = MP_CAFES.find(q => Math.hypot(b.cx - q[0], b.cz - q[1]) < 12); if (c && b.h <= 6) { mpCafe(b, c[2], c[3]); continue; } if (pip(b.cx, b.cz, MP_PLAZA)) continue; } /* meydandaki tek katlı kafeler: kat bilgisi yok diye 4-5 katlı apartman oluyordu */
     { const st = AVM_STYLE.find(q => Math.hypot(b.cx - q[0], b.cz - q[1]) < 35 && b.a > q[2] * 0.7 && b.a < q[2] * 1.3); if (st) { st[3](b); continue; } } /* TÜYAP önü: kat bilgisi yok diye 12-32 m kule oluyordu; gerçekte fuar çadırları ve McDonald's (sokak görünümü) */ /* tünel kutusuna giren yapı (üst geçit çatısı, kulübe) yok: meydanı bltPlaza kurar */
     const hh = hash(Math.round(b.cx), Math.round(b.cz)); let h = b.h;
     if (h <= 6) { if (b.a < 120) h = 6 + hh * 5; else if (b.a < 700) h = (b.cx < -2300 ? 7 + hh * 7 : 12 + hh * 20); else h = 10 + hh * 9; }
@@ -2178,7 +2209,7 @@ const B = {
     for (let i = 0; i < 4; i++) m.person(-13 + i * 2.2 + (i > 1 ? 18 : 0), 18.3, Math.PI, CAR_COLS[i]);   // seyirciler
     p.hh = 4;
   },
-  marmara(p) { const R = p.b.R; const e = edgeToward(R, 2100, -1480); /* E-5 cephesi (sokak görünümü: gümüş metal panel, mor LED ekran, cam giriş) */ marmaraPromenade(R);
+  marmara(p) { const R = p.b.R; const e = edgeToward(R, 2100, -1480); /* E-5 cephesi (sokak görünümü: gümüş metal panel, mor LED ekran, cam giriş) */ marmaraPromenade(R); marmaraPlaza();
     const top = styled(R, [[0, 7, CURTAIN, 4, 7], [7, 8.2, lam('#6b2b86')], [8.2, 24, panelMat('#cfd3d7', '#a7acb1'), 5, 4]], '#b8bcc0');
     signOn(e, 'MARMARA PARK', '#6b2b86', '#fff', 17.5, Math.min(e.L * 0.35, 44), 6); viewFrom(p, e, 34);
     { const tx = -e.nz, tz = e.nx, k = e.L * 0.32; addGeo('box', e.mx + tx * k + e.nx * 0.5, 15, e.mz + tz * k + e.nz * 0.5, 16, 10, 0.6, e.ry, '#3b1f52'); addGeo('box', e.mx + tx * k + e.nx * 0.85, 15, e.mz + tz * k + e.nz * 0.85, 15, 9, 0.1, e.ry, '#b03a8f'); }
