@@ -103,6 +103,13 @@ Sonuçları okurken:
   - `dynQual`: Orta'da 60'ın altında sahne tamponu %5'lik adımlarla en az %75'e iner, rahatlayınca çıkar. "FPS düşünce otomatik ayarla" kapalıysa çalışmaz.
   - Bulanıklık (`stepBlur`, ayar `GFX.blur`) kameranın hareketinden hesaplanır; nişan alırken, foto modunda ve duraklatınca kapalı.
   - Ders: tarayıcının JS profilcisi 16 ms'de bir örnek alıp kareye kilitlenebilir, yanlış suçlu gösterir. Kronometreyle doğrula. Aynı anda iki ölçüm betiği çalıştırma.
+- **Takılma avı + Yüksek hızlandırma (2026-12-20, aynı bilgisayar):** sabit rotada sürüş: `await (await import('./tools/fpsbench.js')).surus()` (merkez → E-5, 130 km/s). Ortalama FPS takılmayı gizler; `gec33` ve `kotu` sayılarına bak.
+  - Orta (otomatik çözünürlük açık): 57,7 → 57,8 FPS, ama çözünürlük %75 yerine %90; 36 ms'yi geçen kare 13 → 4, en kötü kare 100 → 50 ms. Yüksek (tam çözünürlük): 23,6 → 36,3 FPS, en kötü 117 → 67 ms.
+  - `warmUp`: gölgelendiriciler oyuna girerken derlenir. Işık sayısı programın anahtarında olduğu için önce farlar ve arabalar yaratılır.
+  - Hazırlık işleri (`stepIdx`, `stepDetailJob`, yaya, tabela, dükkan içi) küçük dilimlere bölündü ve geç kalan karenin ardına binmez (`lagN`).
+  - Uzak sade modeller: araba 75 m'den sonra iki ağ (`carLo`), karakter 25 m'den sonra (`loGeo`), balkon demirleri 85 m, trafik direkleri 450 m, vitrin arabaları 180 m.
+  - Ders: `GTAOPass` her karede bütün sahneyi iki kez geziyordu (13 bin nesne, 6 ms). Kütüphane geçişlerinin işlemci süresini de ölç.
+  - Ders: tümleşik kartta işlemci ve ekran kartı aynı gücü paylaşır. Eski/yeni karşılaştırmasını aynı fiş durumunda, aynı `bdz_gfx` ayarıyla, arka arkaya yap; koşudan koşuya birkaç FPS oynar.
 
 ## 7. Açık işler (bilinen, henüz yapılmadı)
 - Sondurak: metrobüsün TÜYAP'ta yer altına inip döndüğü 6 parça haritada yok, metrobüs yolu orada kesiliyor.
