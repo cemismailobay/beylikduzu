@@ -96,7 +96,7 @@ Sonuçları okurken:
   - Ders: büyük yapılar için önce `B`/`LANDMARKS` içinde özel kod var mı bak (Marmara Park, Migros ve Bauhaus'ta vardı; yeni eşleştirme hiç çalışmadı).
 
 - **Orta kalitede 60 FPS + hareket bulanıklığı (2026-12-20, AMD Radeon tümleşik, 1920×1080):** `tools/fpsbench.js` ile ölçülür.
-  - Tam çözünürlükte sabit bakış: merkez 34 → 57, E-5 42 → 60, Innovia 49 → 60 FPS. Şehirde 130 km/s sürüş 32–37 → 54–59.
+  - Tam çözünürlükte sabit bakış: merkez 34 → 57, E-5 42 → 60, Innovia 49 → 58 FPS. Şehirde 130 km/s sürüş 32–37 → 54–59.
   - Son işlem tek geçiş (`TONE`): bulanıklık + parlama + ton eşleme + renk. Ders: `EffectComposer` tamponları MSAA'lıysa araya giren her tam ekran geçiş yeniden çözülür; sahne tamponuna geri yazma.
   - Arazi ve deniz en son, `LessDepth` ile çizilir (önce çizilince yol ve binanın altındaki pikseller boşa hesaplanıyordu).
   - Ekran dışındaki karakter donar (`rigOff`, yalnız gölgesiz kalitede): 21 yaya kadrajda olmasa da ~350 bin üçgen ediyordu.
