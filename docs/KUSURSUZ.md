@@ -98,6 +98,7 @@ Sonuçları okurken:
 ## 7. Açık işler (bilinen, henüz yapılmadı)
 - Sondurak: metrobüsün TÜYAP'ta yer altına inip döndüğü 6 parça haritada yok, metrobüs yolu orada kesiliyor.
 - Beykent durağı: üst geçit peronun ucunun ötesinden geçiyor, perona merdiven inmiyor.
+- (Yapıldı, 2026-12-20) Üst geçit merdivenleri ve asansörleri OSM'deki gerçek yerlerinde (`assets/crossings.json` st/el). Migros AVM'ye beton kaide ve iki otopark girişi, Marmara Park E-5 cephesine yaya bulvarı (sokak görünümüne göre), TÜYAP çatısına ışıklık sırtı, salon tonları ve koridor.
 - E-5 değişikliklerinden sonra FPS ölçülemedi (pencere görünür değildi); çizim ve üçgen sayıları değişiklik öncesine göre aynı ya da daha az.
 - Alt geçit kenarında yol katmanları arasında 5 mm var (tünel kapağı 0.130, bant 0.135, kavşak 0.140): uzaktan titreyebilir.
 - Uzak mesafe titremesi (grup 3, derinlik hassasiyeti): `camera.near` 0.3 → 0.5 denenecek; sonra katman aralıkları; en son ters derinlik (three.js güncellemesi gerekir). Logaritmik derinlik telefonda yavaş, kullanma.

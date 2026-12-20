@@ -185,7 +185,7 @@ const SKY = 0xc9dff0; scene.fog = new THREE.Fog(SKY, VIEW * 0.3, VIEW * 1.02);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, VIEW + 400);
 const SUN_DIR = new THREE.Vector3(0.555, 0.742, 0.377).normalize(); // HDRI'deki güneşin yönü
 /* OSM yaya geçidi (c) ve trafik ışığı (s) noktaları: zebra ve ışık yalnız gerçek yerlerinde */
-const XING = { c: new Map(), s: new Map(), on: false }, xingNear = (k, x, z, r) => { const i0 = Math.floor((x - r) / 25), i1 = Math.floor((x + r) / 25), j0 = Math.floor((z - r) / 25), j1 = Math.floor((z + r) / 25); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const p of XING[k].get(i * 100000 + j) || []) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < r * r) return true; return false; };
+const XING = { c: new Map(), s: new Map(), st: [], el: [], on: false }, xingNear = (k, x, z, r) => { const i0 = Math.floor((x - r) / 25), i1 = Math.floor((x + r) / 25), j0 = Math.floor((z - r) / 25), j1 = Math.floor((z + r) / 25); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const p of XING[k].get(i * 100000 + j) || []) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < r * r) return true; return false; };
 const ASSET = n => (window.__ASSETS && window.__ASSETS[n]) || ('assets/' + n);
 // gökyüzü kubbesi (gradyan + güneş parıltısı)
 function skyMat() { return new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
@@ -926,6 +926,7 @@ function fbBuild(L) { const H = 6.8, FW = 1.6, sample = R => { const o = []; for
   const keep = [], flat = []; for (const R of L) { const S = sample(R), onBr = S.filter(p => groundH(p[0], p[1], 20) > 1.2).length / S.length; if (onBr > 0.4 || sideOfBr(S) > 0.5) continue; /* araç köprüsünün üstündeki ya da yanındaki kaldırım (yonca kavşağında ayrı çatılı köprü oluyordu) */ (S.some(p => onCarriage(p[0], p[1], 0.3)) && plen(R) >= 25 ? keep : flat).push(R); }
   for (const R of flat.slice()) { const end = [R[0], R[R.length - 1]]; if (plen(R) < 25 && keep.some(K => K.some(v => end.some(e => Math.hypot(v[0] - e[0], v[1] - e[1]) < 3)))) { keep.push(R); flat.splice(flat.indexOf(R), 1); } }
   for (const R of flat) road('foot', R, 0);
+  const osUsed = [], usedEl = new Set(), tower = (tx, tz, ry) => { addGeo('box', tx, (H + 3) / 2, tz, 2.8, H + 3, 2.8, ry, ST); addGeo('box', tx, (H + 3) / 2, tz, 2.9, H * 0.8, 2.2, ry, GL); for (const [ax, az, bx, bz] of [[-1.4, -1.4, 1.4, -1.4], [1.4, -1.4, 1.4, 1.4], [1.4, 1.4, -1.4, 1.4], [-1.4, 1.4, -1.4, -1.4]]) addSeg(tx + ax, tz + az, tx + bx, tz + bz); };
   const DK = '#8e9399', GL = '#9fb6c0', GRN = '#4b8a5c', ST = '#5d656d', freeAt = (x, z) => !onCarriage(x, z, 0.6) && !insideBuilding(x, z) && !stnHit(x, z), flights = [];
   const flight = (x0, z0, ux, uz, y0, y1, w) => { const Lf = (y0 - y1) / 0.6, x1 = x0 + ux * Lf, z1 = z0 + uz * Lf, lx = -uz * w / 2, lz = ux * w / 2, A = chunk((x0 + x1) / 2, (z0 + z1) / 2).f, c = col('#a7a49d');
     quadUp(A, [x0 + lx, z0 + lz], [x1 + lx, z1 + lz], [x1 - lx, z1 - lz], [x0 - lx, z0 - lz], y0, y1, y1, y0, c);
@@ -937,12 +938,19 @@ function fbBuild(L) { const H = 6.8, FW = 1.6, sample = R => { const o = []; for
       addGeo('box', mx, H + 2.9, mz, FW * 2 + 0.9, 0.14, l + 0.02, ry, GRN); if (i % 2 === 0) for (const sg of [1, -1]) addGeo('box', a[0] - uz * sg * (FW + 0.1), H + 1.45, a[1] + ux * sg * (FW + 0.1), 0.12, 2.9, 0.12, ry, ST);
       hSeg(a[0], a[1], b[0], b[1], FW, H, H); if (i % 11 === 5 && freeAt(a[0], a[1])) addGeo('box', a[0], (H - 0.7) / 2, a[1], 0.9, H - 0.7, 0.9, ry, '#9a9a96'); }
     /* serbest uç: merdiven + asansör kulesi */
-    for (const [e, o] of [[R[0], R[1]], [R[R.length - 1], R[R.length - 2]]]) { /* peronun üstünde biten kol uç merdiveni almaz (perona durak merdiveni iner) */ if (stnHit(e[0], e[1]) || keep.some(K => K !== R && K.some(v => Math.hypot(v[0] - e[0], v[1] - e[1]) < 4.5))) continue; /* OSM'de kol ucu köprü ucuna 3-4 m mesafede başlayabiliyor */ let dx = e[0] - o[0], dz = e[1] - o[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    for (const [e, o] of [[R[0], R[1]], [R[R.length - 1], R[R.length - 2]]]) { if (keep.some(K => K !== R && K.some(v => Math.hypot(v[0] - e[0], v[1] - e[1]) < 4.5))) continue; /* OSM'de kol ucu köprü ucuna 3-4 m mesafede başlayabiliyor */ let dx = e[0] - o[0], dz = e[1] - o[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      /* OSM merdiveni varsa: gerçek yerinde ve yönünde (Marmarapark güney ucu gibi iki kol olabilir); asansör gerçek noktasında */
+      const OS = XING.st.filter(S => Math.hypot(S[0][0] - e[0], S[0][1] - e[1]) < 6);
+      if (OS.length) { for (const S of OS) { const B = S[S.length - 1]; let ux = B[0] - S[0][0], uz = B[1] - S[0][1]; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul; const y1 = stnHit(S[0][0] + ux * H / 0.6, S[0][1] + uz * H / 0.6) ? 0.5 : 0.12, d0 = Math.hypot(S[0][0] - e[0], S[0][1] - e[1]);
+          if (d0 > 0.8) { addGeo('box', (S[0][0] + e[0]) / 2, H - 0.35, (S[0][1] + e[1]) / 2, 2.8, 0.7, d0 + 1.5, Math.atan2(S[0][0] - e[0], S[0][1] - e[1]), DK); hSeg(e[0], e[1], S[0][0], S[0][1], 1.4, H, H); }
+          flight(S[0][0], S[0][1], ux, uz, H, y1, 2.2); osUsed.push([S[0][0], S[0][1]]); }
+        for (const q of XING.el) if (Math.hypot(q[0] - e[0], q[1] - e[1]) < 12 && !usedEl.has(q)) { usedEl.add(q); tower(q[0], q[1], Math.atan2(dx, dz)); } continue; }
+      if (stnHit(e[0], e[1])) continue; /* peronun üstünde biten kol: perona durak merdiveni iner */
       const cand = [[-dz, dx], [dz, -dx], [dx, dz]], Lf = H / 0.6, score = ([cx, cz]) => [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05].reduce((n, t) => { const x = e[0] + dx * 1.6 + cx * Lf * t, z = e[1] + dz * 1.6 + cz * Lf * t; return n + (insideBuilding(x, z) ? -3 : freeAt(x, z) ? 1 : 0); }, 0), stub = plen(R) < 25, sc = c => score(c) + (stub && c === cand[2] ? 4 : 0), [fx, fz] = cand.reduce((b, c) => sc(c) > sc(b) ? c : b); /* OSM'de kısa kol merdivenin yönünü gösterir: kısa kolda düz devam önce */ /* yol/bina en az kesen yön (eskiden hepsi doluysa düz yöne iniyordu) */
       const lx = e[0] + dx * 1.6, lz = e[1] + dz * 1.6; addGeo('box', lx, H - 0.35, lz, 3.4, 0.7, 3.4, Math.atan2(dx, dz), DK); hSeg(e[0], e[1], lx, lz, 1.7, H, H); flight(lx + fx * 1.7, lz + fz * 1.7, fx, fz, H, 0.12, 2.4);
-      const tx = lx - fx * 3.2, tz = lz - fz * 3.2; if (freeAt(tx, tz)) { addGeo('box', tx, (H + 3) / 2, tz, 2.8, H + 3, 2.8, Math.atan2(dx, dz), ST); addGeo('box', tx, (H + 3) / 2, tz, 2.9, H * 0.8, 2.2, Math.atan2(dx, dz), GL); for (const [ax, az, bx, bz] of [[-1.4, -1.4, 1.4, -1.4], [1.4, -1.4, 1.4, 1.4], [1.4, 1.4, -1.4, 1.4], [-1.4, 1.4, -1.4, -1.4]]) addSeg(tx + ax, tz + az, tx + bx, tz + bz); } }
+      const tx = lx - fx * 3.2, tz = lz - fz * 3.2; if (freeAt(tx, tz)) tower(tx, tz, Math.atan2(dx, dz)); }
     /* metrobüs peronunun üstünden geçiyorsa perona merdiven */
-    for (const st of STNS) { let best = null; for (const o of st.pts) for (const p of S) { const d = Math.hypot(p[0] - o.x, p[1] - o.z); if (d < 3 && (!best || d < best[0])) best = [d, o, st]; } if (!best) continue; const o = best[1], P = st.pts, k = P.indexOf(o), q = P[Math.min(P.length - 1, k + 1)] === o ? P[k - 1] : P[k + 1]; let ux = q.x - o.x, uz = q.z - o.z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; if (k > P.length / 2) { ux = -ux; uz = -uz; } flight(o.x + ux * 1.7, o.z + uz * 1.7, ux, uz, H, 0.5, Math.min(2.2, o.hw * 2 - 0.5)); } }
+    for (const st of STNS) { let best = null; for (const o of st.pts) for (const p of S) { const d = Math.hypot(p[0] - o.x, p[1] - o.z); if (d < 3 && (!best || d < best[0])) best = [d, o, st]; } if (!best) continue; const o = best[1], P = st.pts, k = P.indexOf(o), q = P[Math.min(P.length - 1, k + 1)] === o ? P[k - 1] : P[k + 1]; let ux = q.x - o.x, uz = q.z - o.z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; if (k > P.length / 2) { ux = -ux; uz = -uz; } if (osUsed.some(q => Math.hypot(q[0] - o.x, q[1] - o.z) < 25)) continue; /* OSM merdiveni zaten perona iniyor */ flight(o.x + ux * 1.7, o.z + uz * 1.7, ux, uz, H, 0.5, Math.min(2.2, o.hw * 2 - 0.5)); } }
   console.log('yaya üst geçidi', keep.length, 'parça, düz', flat.length); }
 const EXTRA_B = [[[[-975.3, -3353.2], [-980.7, -3318.7], [-961.8, -3313.8], [-964.0, -3297.3], [-935.2, -3292.8], [-937.9, -3274.9], [-907.3, -3268.6], [-911.3, -3251.2], [-874.4, -3246.2], [-875.3, -3236.4], [-835.7, -3232.2], [-805.6, -3393.3], [-831.5, -3399.7], [-801.8, -3556.6], [-810.3, -3557.7], [-808.1, -3568.4], [-816.2, -3578.7], [-856.8, -3587.2], [-853.6, -3612.7], [-871.2, -3611.8], [-873.9, -3589.0], [-923.9, -3600.7], [-934.7, -3592.6], [-945.6, -3593.9], [-948.3, -3582.3], [-966.2, -3585.1], [-997.6, -3424.6], [-992.9, -3423.9], [-995.6, -3410.5], [-988.8, -3410.0], [-990.2, -3399.7], [-984.3, -3400.6], [-986.6, -3393.0], [-964.0, -3387.7], [-966.3, -3380.5], [-926.6, -3372.9], [-927.1, -3379.6], [-909.1, -3376.0], [-907.7, -3384.1], [-898.2, -3383.6], [-895.5, -3391.7], [-886.1, -3390.8], [-887.0, -3383.2], [-880.7, -3382.3], [-883.8, -3368.9], [-861.3, -3363.5], [-864.9, -3340.7], [-872.1, -3340.2], [-878.9, -3332.6]], 14, 'tuyap'],
   [[[-751.5, -3115.0], [-727.7, -3093.1], [-724.4, -3096.7], [-712.1, -3085.5], [-713.5, -3083.9], [-709.9, -3080.7], [-706.8, -3084.2], [-696.8, -3075.2], [-698.7, -3073.2], [-697.3, -3071.9], [-693.9, -3075.8], [-685.4, -3068.5], [-679.4, -3075.2], [-674.6, -3071.0], [-666.2, -3080.5], [-659.5, -3074.7], [-644.4, -3091.9], [-699.9, -3140.0], [-728.6, -3139.5]], 17, 'otel'],
@@ -953,7 +961,10 @@ function tuyapBuild(R) { building(R, 14, col('#3b4045'), col('#54585c'), 0, true
   const W = (a, o) => [e.mx + tx * a + e.nx * o, e.mz + tz * a + e.nz * o]; /* a: cephe boyunca, o: cepheden dışarı */
   invSign(...W(0, 0.3), 11.2, e.ry, 'TÜYAP', 16, 3.2, '#c8102e'); invSign(...W(0, 0.3), 8.6, e.ry, 'KONGRE VE FUAR MERKEZİ', 16, 1.4, '#3b4045');
   const FC = ['#c8102e', '#1f4fa0', '#f2f2f2', '#e8b10c', '#1e7a3c', '#c8102e', '#0b3d91', '#f2f2f2'];
-  for (let k = 0, a = -40; a <= 40; a += 6, k++) { const [x, z] = W(a, 17); if (!free(x, z)) continue; const lx = (x - e.mx) * Math.cos(ry) - (z - e.mz) * Math.sin(ry), lz = (x - e.mx) * Math.sin(ry) + (z - e.mz) * Math.cos(ry); m.cyl(0.07, 11, lx, 5.5, lz, '#c9ccd0', 6, true); m.box(1.8, 1.2, 0.03, lx + 0.9, 10.2, lz, FC[k % FC.length], false); }
+  /* çatı (uydu): batı salonlarında kuzey-güney camlı ışıklık sırtı, doğu salonları açık gri, arada beyaz koridor, kuzeyde gri bağlantı bandı */
+  { const ux = 0.19, uz = -0.98, ry2 = Math.atan2(ux, uz); addGeo('box', -948, 15.1, -3495, 7, 2.2, 190, ry2, '#8fa9b4'); addGeo('box', -948, 16.25, -3495, 3.2, 0.2, 190, ry2, '#c9d6dc'); /* yalnız kuzey blokta (güneyde avlu boşluğu var) */
+    addGeo('box', -840, 14.06, -3545, 56, 0.12, 100, ry2, '#a3a7aa'); addGeo('box', -836, 14.08, -3455, 52, 0.12, 80, ry2, '#5b5a57'); addGeo('box', -870, 14.4, -3497, 6, 0.8, 200, ry2, '#e9e9e6'); addGeo('box', -900, 14.3, -3598, 170, 0.6, 18, ry2, '#9a9c9e'); }
+  for (let k = 0, a = -40; a <= 40; a += 6, k++) { const [x, z] = W(a, 11); if (!free(x, z)) continue; const lx = (x - e.mx) * Math.cos(ry) - (z - e.mz) * Math.sin(ry), lz = (x - e.mx) * Math.sin(ry) + (z - e.mz) * Math.cos(ry); m.cyl(0.07, 11, lx, 5.5, lz, '#c9ccd0', 6, true); m.box(1.8, 1.2, 0.03, lx + 0.9, 10.2, lz, FC[k % FC.length], false); }
   mergeModel(m); LM.tuyap = W(0, 25); }
 function tuyapFront(b) { if (b.a > 320) { const [cx, cz] = invC(b.R), e = obbR(b.R), m = new Model(cx, cz, e.ry || 0); building(b.R, 4, col('#eeeeea'), col('#e3e1da'), 0, true); const cone = new THREE.ConeGeometry(5.2, 3.4, 4); cone.rotateY(Math.PI / 4); const n = Math.max(1, Math.round(Math.sqrt(b.a) / 7)); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = new THREE.Mesh(cone, lam('#e0703a')); c.position.set((i - (n - 1) / 2) * 7.2, 5.7, (j - (n - 1) / 2) * 7.2); m.g.add(c); } mergeModel(m); }
   else { building(b.R, 5, col('#e9e6df'), col('#c8102e'), 0, true); const e = edgeToward(b.R, -980, -3300); invSign(e.mx + e.nx * 0.2, e.mz + e.nz * 0.2, 4.2, e.ry, "McDonald's", 7, 1.2, '#c8102e', '#ffc72c'); } }
@@ -971,6 +982,28 @@ function brandBox(b, h, wall, roof, band, sign, bg, fg, tx, tz, by = h - 2.4) { 
 const AVM_STYLE = [
   [2003, -1740, 15780, b => { brandBox(b, 11, '#eef1f4', '#8f959a', '#004e9f', 'CarrefourSA', '#ffffff', '#004e9f', 2003, -1560); }],
   [1809, -1483, 9269, b => { brandBox(b, 11, '#f4f2ee', '#9a9a9a', '#f39200', 'KOÇTAŞ', '#f39200', '#ffffff', 1809, -1620); }]];
+/* Migros AVM otopark girişleri (OSM parking_entrance; sokak görünümü: beton kaidede koyu açıklık, sarı-siyah dikmeler, bariyer kolu) */
+function migrosParking(R) { if (sarea(R) > 0) R = R.slice().reverse();
+  for (const [px, pz] of [[1872, -1415], [2022, -1238]]) { let best = null; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 6) continue; const t = Math.max(3 / L, Math.min(1 - 3 / L, ((px - a[0]) * dx + (pz - a[1]) * dz) / (L * L))), x = a[0] + dx * t, z = a[1] + dz * t, d = Math.hypot(px - x, pz - z); if (!best || d < best.d) best = { d, x, z, ux: dx / L, uz: dz / L, nx: -dz / L, nz: dx / L }; }
+    if (!best || best.d > 25) continue; const { x, z, ux, uz, nx, nz } = best, ry = Math.atan2(nx, nz), A = (o, a) => [x + nx * o + ux * a, z + nz * o + uz * a];
+    { const [cx, cz] = A(0.12, 0); addGeo('box', cx, 1.8, cz, 7.5, 3.6, 0.3, Math.atan2(ux, uz) + Math.PI / 2, '#16191c'); const [lx, lz] = A(0.2, 0); addGeo('box', lx, 3.85, lz, 8.2, 0.5, 0.4, Math.atan2(ux, uz) + Math.PI / 2, '#9a8c7d'); }
+    { const [sx, sz] = A(0.45, 0); invSign(sx, sz, 4.6, ry, 'P  OTOPARK', 4.5, 0.9, '#1f4fa0'); }
+    for (const a of [-5, -4, 4, 5]) { const [bx, bz] = A(1.2, a); addGeo('box', bx, 0.45, bz, 0.25, 0.9, 0.25, ry, '#e8b60c'); addGeo('box', bx, 0.62, bz, 0.27, 0.12, 0.27, ry, '#1d1d1d'); }
+    { const [gx, gz] = A(3, -3.4); addGeo('box', gx, 0.55, gz, 0.4, 1.1, 0.4, ry, '#d8d8d8'); const [mx, mz] = A(3, -0.6); addGeo('box', mx, 1.0, mz, 5.4, 0.1, 0.1, Math.atan2(ux, uz) + Math.PI / 2, '#d81e1e'); } } }
+/* Marmara Park E-5 cephesi önü (sokak görünümü): taş döşeli bulvar, yol tarafında korkuluk + çit, saksılı ağaç, lamba; batı ucunda kırmızı tenteli cam kafeler, sarı cam paneller; merdiven dibinde nervürlü çelik silindirler */
+function marmaraPromenade(R) { const F = [[1917, -1632], [2019, -1586], [2202, -1503]], Y = 0.1, pav = col('#c9c3b8');
+  for (let k = 0; k + 1 < F.length; k++) { const a = F[k], b = F[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L; let nx = -uz, nz = ux; if (nz < 0) { nx = -nx; nz = -nz; } /* E-5 tarafı (güney) */
+    const W = t => { const x = a[0] + ux * t, z = a[1] + uz * t; let d = 2; for (; d < 28; d += 0.5) { const qx = x + nx * d, qz = z + nz * d; if (onCarriage(qx, qz, 0.4) || stnHit(qx, qz)) break; } return Math.max(3, d - 1.2); };
+    let pw = null; for (let t = 0; t <= L + 0.01; t += 4) { const tt = Math.min(t, L), x = a[0] + ux * tt, z = a[1] + uz * tt, w = W(tt), C = chunk(x, z).f;
+      if (pw) { const [px, pz, w0] = pw; SURF = PBR ? S_PAV : 0; triUp(C, px + nx * 0.2, pz + nz * 0.2, x + nx * 0.2, z + nz * 0.2, x + nx * w, z + nz * w, Y, pav.r, pav.g, pav.b); triUp(C, px + nx * 0.2, pz + nz * 0.2, x + nx * w, z + nz * w, px + nx * w0, pz + nz * w0, Y, pav.r, pav.g, pav.b); SURF = 0;
+        hSeg(px + nx * w0 / 2, pz + nz * w0 / 2, x + nx * w / 2, z + nz * w / 2, Math.max(w0, w) / 2, Y, Y);
+        const ry = Math.atan2(ux, uz), mx = (px + x) / 2, mz = (pz + z) / 2, mw = (w0 + w) / 2; addGeo('box', mx + nx * (mw - 0.5), 0.55, mz + nz * (mw - 0.5), 0.8, 0.9, 4.02, ry, '#4f7d3c'); addGeo('box', mx + nx * (mw - 0.05), 1.05, mz + nz * (mw - 0.05), 0.05, 0.05, 4.02, ry, '#9aa3aa');
+        if (Math.round(tt) % 12 === 0 && mw > 5) { const tx = x + nx * mw * 0.55, tz = z + nz * mw * 0.55; addGeo('box', tx, 0.35, tz, 1.4, 0.5, 1.4, ry, '#8f8a80'); trees.push([tx, tz, 0.8]); }
+        if (Math.round(tt) % 24 === 0) { const [lx, lz] = [x + nx * (mw - 1.2), z + nz * (mw - 1.2)]; lamps.push([lx, lz, Math.atan2(-nx, -nz)]); } }
+      pw = [x, z, w];
+      if (k === 0) { if (tt >= 8 && tt <= 40 && tt % 16 === 8) { const cx = x + ux * 6 + nx * 3.2, cz = z + uz * 6 + nz * 3.2, ry = Math.atan2(ux, uz); addGeo('box', cx, 1.9, cz, 6, 3.8, 12, ry, '#33404a'); addGeo('box', cx + nx * 3.4, 3.6, cz + nz * 3.4, 1.2, 0.25, 12.4, ry, '#c8102e'); for (const o of [-4, 0, 4]) { addGeo('box', cx + nx * 5.2 + ux * o, 0.85, cz + nz * 5.2 + uz * o, 0.8, 0.05, 0.8, ry, '#e8e4dc'); addGeo('box', cx + nx * 5.2 + ux * o, 0.42, cz + nz * 5.2 + uz * o, 0.08, 0.8, 0.08, ry, '#555'); } }
+        if (tt > 44) addGeo('box', x + nx * 0.15 + ux * 2, 3, z + nz * 0.15 + uz * 2, 0.1, 6, 4.1, Math.atan2(ux, uz), '#e6cc2a'); } } }
+  for (const [x, z] of [[1909, -1620], [1912, -1616]]) { addGeo('box', x, 1.1, z, 1.1, 2.2, 1.1, 0, '#b9bdc1'); for (const h of [0.5, 0.9, 1.3, 1.7]) addGeo('box', x, h, z, 1.25, 0.08, 1.25, 0, '#8e9398'); } }
 function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOLE.T, B = HOLE.boxes;
   for (const g of S) { const x0 = Math.min(g[0], g[2]) - g[4] - 2, x1 = Math.max(g[0], g[2]) + g[4] + 2, z0 = Math.min(g[1], g[3]) - g[4] - 2, z1 = Math.max(g[1], g[3]) + g[4] + 2;
     let bx = B.find(b => Math.max(b.x1, x1) - Math.min(b.x0, x0) < T - 4 && Math.max(b.z1, z1) - Math.min(b.z0, z0) < T - 4);
@@ -1298,7 +1331,7 @@ async function buildWorld() {
   // araç yolları: yol ağı v2 (birleşik grafik, tek parça kavşak, kaldırım, refüj, köprü, işaretler); yaya/patika yolları eski basit çizimle
   const RVEH = new Set(RN_VEH);
   for (const cls of RN_VEH) for (const [f, e] of (MAP.r[cls] || [])) { const R = dec(e), [w, , side] = roadSpec(cls, f), hw = w / 2; for (let i = 0; i + 1 < R.length; i++) addRoadSeg(R[i], R[i + 1], hw + (side ? 1.8 : 0), hw); }
-  try { const j = await (await fetch(ASSET('crossings.json'))).json(); for (const [k, a] of [['c', j.c], ['s', j.s]]) for (let i = 0; i < a.length; i += 2) { const x = a[i] / 2, z = a[i + 1] / 2, g = Math.floor(x / 25) * 100000 + Math.floor(z / 25); let l = XING[k].get(g); if (!l) XING[k].set(g, l = []); l.push([x, z]); } XING.on = true; } catch (e) { console.warn('geçit verisi yok', e); }
+  try { const j = await (await fetch(ASSET('crossings.json'))).json(); for (const [k, a] of [['c', j.c], ['s', j.s]]) for (let i = 0; i < a.length; i += 2) { const x = a[i] / 2, z = a[i + 1] / 2, g = Math.floor(x / 25) * 100000 + Math.floor(z / 25); let l = XING[k].get(g); if (!l) XING[k].set(g, l = []); l.push([x, z]); } for (const a of j.st || []) { const P = []; for (let i = 0; i < a.length; i += 2) P.push([a[i] / 2, a[i + 1] / 2]); XING.st.push(P); } for (let i = 0; i < (j.el || []).length; i += 2) XING.el.push([j.el[i] / 2, j.el[i + 1] / 2]); XING.on = true; } catch (e) { console.warn('geçit verisi yok', e); }
   rnBuild(); await sleep(0); await rnDraw(); holeBuild(); await sleep(0);
   const FB = []; for (const cls of order) if (!RVEH.has(cls)) for (const [br, e] of (MAP.r[cls] || [])) { if (cls === 'foot' && br & 1) FB.push(dec(e)); else road(cls, dec(e), br); }
   stnBuild(); /* üst geçitler (FB) binalardan sonra kurulur: merdiven binaya inmesin */
@@ -2145,7 +2178,7 @@ const B = {
     for (let i = 0; i < 4; i++) m.person(-13 + i * 2.2 + (i > 1 ? 18 : 0), 18.3, Math.PI, CAR_COLS[i]);   // seyirciler
     p.hh = 4;
   },
-  marmara(p) { const R = p.b.R; const e = edgeToward(R, 2100, -1480); /* E-5 cephesi (sokak görünümü: gümüş metal panel, mor LED ekran, cam giriş) */
+  marmara(p) { const R = p.b.R; const e = edgeToward(R, 2100, -1480); /* E-5 cephesi (sokak görünümü: gümüş metal panel, mor LED ekran, cam giriş) */ marmaraPromenade(R);
     const top = styled(R, [[0, 7, CURTAIN, 4, 7], [7, 8.2, lam('#6b2b86')], [8.2, 24, panelMat('#cfd3d7', '#a7acb1'), 5, 4]], '#b8bcc0');
     signOn(e, 'MARMARA PARK', '#6b2b86', '#fff', 17.5, Math.min(e.L * 0.35, 44), 6); viewFrom(p, e, 34);
     { const tx = -e.nz, tz = e.nx, k = e.L * 0.32; addGeo('box', e.mx + tx * k + e.nx * 0.5, 15, e.mz + tz * k + e.nz * 0.5, 16, 10, 0.6, e.ry, '#3b1f52'); addGeo('box', e.mx + tx * k + e.nx * 0.85, 15, e.mz + tz * k + e.nz * 0.85, 15, 9, 0.1, e.ry, '#b03a8f'); }
@@ -2165,8 +2198,8 @@ const B = {
     m.box(30, 2.5, 0.2, e.L * 0.25, 1.25, 4, '#2e7d32', false); m.sign('BAHÇE DÜNYASI', '#2e7d32', '#fff', 10, 1.5, e.L * 0.25, 3.6, 4.1);
     p.hh = top;
   },
-  migros(p) { const R = p.b.R; const e = edgeToward(R, 1890, -1560); /* sokak görünümü: krem duvar, somon-pembe yatay bantlar */
-    const top = styled(R, [[0, 5, CURTAIN, 4, 5], [5, 5.9, lam('#d98b7a')], [5.9, 10.2, lam('#efe6d6')], [10.2, 11.1, lam('#d98b7a')], [11.1, 15.4, lam('#efe6d6')], [15.4, 16.3, lam('#d98b7a')], [16.3, 17, lam('#efe6d6')]], '#a9a9a9');
+  migros(p) { const R = p.b.R; const e = edgeToward(R, 1890, -1560); /* sokak görünümü: beton kaide (altı otopark), krem duvar, somon-pembe yatay bantlar */ migrosParking(R);
+    const top = styled(R, [[0, 5, lam('#bfae9c')], [5, 5.9, lam('#d98b7a')], [5.9, 10.2, lam('#efe6d6')], [10.2, 11.1, lam('#d98b7a')], [11.1, 15.4, lam('#efe6d6')], [15.4, 16.3, lam('#d98b7a')], [16.3, 17, lam('#efe6d6')]], '#a9a9a9');
     signOn(e, 'MİGROS', '#ef7d00', '#fff', 14, Math.min(e.L * 0.35, 30), 6); viewFrom(p, e, 34);
     const ent = new Model(e.mx + e.nx * 5, e.mz + e.nz * 5, e.ry); ent.box(16, 0.8, 7, 0, 6, -1, '#ef7d00', false); for (const o of [-7, 7]) ent.cyl(0.25, 6, o, 3, 2, '#ddd', 8, true);
     p.hh = top;
