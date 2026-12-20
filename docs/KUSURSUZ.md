@@ -146,3 +146,9 @@ Sonuçları okurken:
 - Koyu kumaşta yaka aynı renkte kaybolur: `kiyRib` yakaya ayrı ton verir.
 - Blender gizli nesneyi dışa aktarmaz; dosya yarım çıkarsa oyun o parçasız açılır. Aktarımdan sonra dosya boyuna bak.
 - Gardırop: `gardirop()` (U tuşu, ekrandaki askı düğmesi, Esc menüsü). Mağaza/gardırop mantığı: `tools/karakter/menu_sinama.js`.
+## Silah, yumruk ve canlılık
+- Silahlar: `tools/silah/silah.py` (pencere açmadan: `blender -b -P tools/silah/silah.py`), sonra `py tools/karakter/paketle.py assets/chars/guns.glb`. Parçalar: gövde, şarjör, sürgü (`surguAnim` oynatır).
+- Tutuş `GUN_HOLD` (el yeri, yönü, parmak bükülmesi), duruş `GUN_AIM`. İki kamerada aynı eller kullanılır.
+- Yumruk ve darbe yeme gerçek kliplerden (`rigTek`, `klipPoz`), hasar yumruk uzanınca iner (`punchHit`).
+- Ses dosyası yok: `sesBuf` hesaplar. Dururken bakış `stepBakis`, göz kırpma `RIG_GOZ`.
+- Denenmedi: birinci şahıs yumruğun görünüşü, şarjör değişimi, online, telefon, FPS ölçümü, seslerin kulakla kontrolü.
