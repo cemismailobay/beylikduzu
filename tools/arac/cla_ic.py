@@ -82,7 +82,7 @@ def bitir(bm, ad):
 # ---------- olculer (oyundan: CAR_SPECS.cla + carMesh kutusu) ----------
 FL = .19; BELT = .908; ZA = 1.007; CUSH = .488; DZ = -.319; BP = -.175; ZF = .89; ZRK = -1.22
 WS = lambda z: .908 + (1.007 - z) * .40   # on cam ic yuzu yuksekligi
-CAT = lambda z: 1.29 - max(0, z - .1) * .9 - max(0, -.75 - z) * .22  # tavan doseme alt yuzu (orta)
+CAT = lambda z: 1.27 - max(0, z - .1) * .9 - max(0, -.75 - z) * .22  # tavan doseme alt yuzu (orta); modelin tavan ici 1.30: en az 1.5 cm aralik, yoksa titresir
 IW = .775   # kapi dosemesi ic yuzu (bel cizgisi alti)
 S = bmesh.new()   # sabit
 K = bmesh.new()   # kapilar
@@ -145,7 +145,7 @@ def onkoltuk(x):
     yast(S, x - .16, x + .16, CUSH + .05, CUSH + .5, -.375, -.35, 'kirmizi', .02, -t, 0, 0, o)
     for i in range(4): kutu(S, x - .15, x + .15, CUSH + .12 + i * .1, CUSH + .124 + i * .1, -.352, -.346, 'deri', 0) if False else None
     for s in (-1, 1): yast(S, x + s * .21 - .05, x + s * .21 + .05, CUSH + .02, CUSH + .48, -.4, -.33, 'deri', .04, -t, 0, 0, o)  # sirt yan destek
-    yast(S, x - .14, x + .14, CUSH + .58, CUSH + .78, -.47, -.37, 'deri', .05, -t, 0, 0, o)    # kafalik (tek parca)
+    yast(S, x - .14, x + .14, CUSH + .56, CUSH + .74, -.47, -.37, 'deri', .05, -t, 0, 0, o)    # kafalik (tek parca)
     yast(S, x - .06, x + .06, CUSH + .6, CUSH + .62, -.38, -.365, 'kirmizi', .006, -t, 0, 0, o)
     kutu(S, x - .2, x + .2, FL, CUSH - .12, -.32, .1, 'alt', .01)   # ayak / ray kapagi
     kutu(S, x - .265, x - .255, CUSH - .1, CUSH - .02, -.32, .1, 'alt', .004) if x > 0 else None
