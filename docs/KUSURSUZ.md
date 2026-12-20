@@ -155,3 +155,12 @@ Sonuçları okurken:
 - Sesler kulakla değil ölçüyle ayarlandı (süre, şiddet, tizlik zamanla). Ses yapısını değiştirirsen `sesBuf`'u Node'da çalıştırıp ölç: bozuk (NaN) örnek olmamalı.
 - Denenmedi: gerçek iki cihazla online (tarayıcı panelinde WebRTC bağlanmıyor); yumruk mesajı `pn`, eski sürüm bilmezse görmezden gelir.
 - FPS ölçerken arkada ekran kartı kullanan uygulama olmasın (ChatGPT uygulaması %38 kullanıyordu).
+
+## Araba modelleri: Mercedes CLA dersleri (kusursuz araba örneği)
+- **Önce modelin kendi çizgilerini ölç.** Uzaktan dar açılı (fov 7.5) yan çekimde 1 px ≈ 6 mm; kapı çizgileri, kollar ve teker kemeri oradan okunur. CLA'da oyunun kestiği B direği 25 cm yanlıştı (-0.42, gerçek -0.175), arka kapı kemeri izlemiyordu. Artık `CAR_SPECS.<tip>.kapi` = `{zF, bp, zR: [[y, z], ...] basamaklı arka kenar, kol, kolY}`; el modelin kendi koluna gider, eklenen gümüş kollar çizilmez.
+- **Model içinde boya grubuna düşmüş iç parçalar** (eski koltuk, raf, kapı içi) kabin içinde araba renginde görünür: `icKutu` kutularındaki boya üçgenleri atılır (`triAt`). Kapı içi x 0.60-0.80'de; döşeme ancak bu temizlenince görünür.
+- **Izgara/logo boyaya düşmüşse** (renk değişince ızgara da kızarıyordu): `izgara: [[cx, cy, rx, ry, renk, derinlik]]` önden bakışta bölge; üçgenler sabit renkli detaya taşınır (`izgaraAyir`). Bölgeyi önce Python'da önden derinlik haritası çizerek seç (küçük üçgen = ızgara). Logo şekli dokudaysa geometri düz kubbedir: üstüne krom halka + kollar koy (`yildiz`).
+- **Teker izi:** varsayılan `W/2 - 0.2` modelde tekeri 10 cm içeride bırakıyordu; çapraz bakışta arka teker öne kaymış görünür. Kemer merkezi doğruysa (aks yüksekliğinde gövde boşluğunun ortası) sorun izdir: `tekerX` ile çamurluk hizasına al.
+- **İç mekân Blender'da** (`tools/arac/cla_ic.py` -> `assets/cars/cla_ic.glb`, paketle): oyunun koltuk/direksiyon/ekran noktalarına (`G.seats`, `G.sw.M`, `pano.dashP/navP`) göre yapılır, böylece binme animasyonu ve ekranlar değişmeden çalışır. Kapı döşemesi ayrı parça (`ic_kapi`), kapıyla açılır. Döşemenin üst kenarı camın içinde ve bel çizgisinin altında kalmalı, yoksa yandan siyah şerit görünür; C direği gibi gövdenin daraldığı yerleri dışarıdan çapraz çekimle kontrol et.
+- **Blender malzemesi:** dışa aktarım `diffuse_color`'ı değil Principled `Base Color`'ı yazar; ikisini de ver, yoksa parça oyunda beyaz çıkar. Koltuk sırtı eğimi bu eksende eksi açıdır (artı açı öne yatırır).
+- Jant: `tools/arac/jant.py` -> `assets/cars/jant.glb`; `RIMS.amg` seçen her araba bunu kullanır (`wheelGeo` ölçekler).
