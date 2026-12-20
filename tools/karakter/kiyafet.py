@@ -4,6 +4,7 @@
 import bpy, bmesh, math
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 KOK = '.'
 def ss(a, b, x):
     t = max(0.0, min(1.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
@@ -162,7 +163,7 @@ for ad in ('tisort', 'ic'):
             c = f.calc_center_median()
             if c.z < 1.2 or c.y > .03: S.append(f)
         bmesh.ops.delete(b, geom=S, context='FACES')
-        for s in (1, -1): kes(b, (.062 * s, 0, 1.33), (.97 * s, 0, -.25))  # yalniz fermuar acikliginda: genisi ceketten uc veriyordu
+        for s in (1, -1): kes(b, (.03 * s, 0, 1.3), (.972 * s, 0, -.235))  # yalniz fermuar acikliginda: genisi ceketten uc veriyordu
     else:
         uzat(b, E, YK, (.96, .96, 1), (0, 0, -.006)); uzat(b, [e for e, c in K if c.z < .95], (0, AY, 0), (.96, .96, 1), (0, 0, .012))
         for s in (1, -1): uzat(b, [e for e, c in K if c.x * s > .38], (s * .4, KY, KZ), (1, .95, .95), (-s * .012, 0, 0))
@@ -198,21 +199,23 @@ bmesh.ops.recalc_face_normals(b, faces=b.faces); nesne(b, 'ayakkabi', [MAT['ayak
 
 # ---------- BOMBER ----------
 b = temel(); kes(b, (0, 0, BZ0), (0, 0, -1)); kes(b, (.655, 0, 0), (1, 0, 0)); kes(b, (-.655, 0, 0), (-1, 0, 0)); boyun(b, .097, .1, .03)
-yumusat(b, 24); dok(b, [(.98, 1.06), (1.04, 1.15), (1.2, 1.1), (1.3, 1.08)]); kolla(b, [(.2, .1), (.3, .09), (.42, .078), (.56, .077), (.62, .074), (.655, .054)], .9); yumusat(b, 4); disari(b, .013, 2); yumusat(b, 2); disari(b, .012)
+yumusat(b, 24); dok(b, [(.98, 1.06), (1.04, 1.15), (1.2, 1.1), (1.3, 1.08)]); kolla(b, [(.2, .1), (.3, .09), (.42, .078), (.56, .077), (.62, .074), (.655, .054)], .9); disari(b, .03, 2)  # once kabart, sonra uzun yumusat: kaslar cekete cikmasin, kumas gergin dursun
+for _ in range(3): yumusat(b, 10); disari(b, .016)
+yumusat(b, 8); disari(b, .009)
 bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], dist=1e-4, plane_co=(0, 0, 0), plane_no=(1, 0, 0))
 bmesh.ops.subdivide_edges(b, edges=b.edges[:], cuts=1, use_grid_fill=True); yumusat(b, 3, orta_sabit=True); D = []
 for v in b.verts:
     c = v.co; a = abs(c.x); f = math.atan2(c.z - KZ, c.y - KY); n = gur(c, 8); kol = ss(.24, .3, a)
-    r = .0075 * gs(a, .46, .06) * math.sin(a * 135 + math.sin(f) * 1.6 + n * 4) + .009 * gs(a, .62, .04) * math.sin(a * 190 + n * 5) + .005 * gs(a, .3, .05) * math.sin(a * 110 + f * 2 + n * 4)
-    g = .0095 * gs(c.z, 1.04, .05) * math.sin(math.atan2(c.x, c.y) * 17 + n * 5 + c.z * 25) + .005 * gur(c, 10) + .006 * gs(a, .19, .05) * math.sin(c.z * 70 + a * 60) * ss(1.1, 1.25, c.z)
+    r = .0035 * gs(a, .46, .06) * math.sin(a * 135 + math.sin(f) * 1.6 + n * 4) + .004 * gs(a, .62, .03) * math.sin(a * 190 + n * 5)
+    g = .0035 * gs(c.z, 1.02, .03) * math.sin(math.atan2(c.x, c.y) * 17 + n * 3)
     D.append((r * kol + g * (1 - kol)) * ss(0, .035, a))
-ORTA = [v for v in b.verts if abs(v.co.x) < 1e-4]; kirisik(b, D); disari(b, .014); yaka(b, .097, .1, .03)
+ORTA = [v for v in b.verts if abs(v.co.x) < 1e-4]; kirisik(b, D); disari(b, .009); yaka(b, .097, .1, .03)
 for v in ORTA: v.co.x = 0  # kayan kose ayrilmiyor, fermuar acikliginda kumas kopru kaliyordu
 bmesh.ops.split_edges(b, edges=[e for e in b.edges if all(abs(v.co.x) < 1e-4 and v.co.y < 0 for v in e.verts)])  # orta dikis ayrilir, V acilir
 for v in b.verts:
     c = v.co
     if c.y < .02 and abs(c.x) < .13: c.x += isaret(sum(f.calc_center_median().x for f in v.link_faces)) * acik(c.z) * (1 - abs(c.x) / .13)
-disari(b, .014); K = kenar(b); ON = {v for e, c in K for v in e.verts if v.co.y < -.02 and v.co.z > BZ0 - .01 and abs(v.co.x) < acik(v.co.z) + .004}
+disari(b, .009); K = kenar(b); ON = {v for e, c in K for v in e.verts if v.co.y < -.02 and v.co.z > BZ0 - .01 and abs(v.co.x) < acik(v.co.z) + .004}
 YOL = [Vector(p) for p in sorted([(v.co.z, v.co.y, v.co.x) for v in ON if v.co.x > 0])]
 for p in YOL: p.x, p.z = p.z, p.x
 E = [e for e, c in K if c.z < BZ0 + .003]
@@ -221,7 +224,11 @@ for k, dz in ((.75, -.012), (.3, -.03), (0, -.03)):  # bel lastigi: gogus cevres
     for v in {v for e in E for v in e.verts}: cevre(v.co, gogus(math.atan2(v.co.x, v.co.y - AY)) * .97 + .004, k)
     for v in {v for e in E for v in e.verts}:  # kalcada pantolonun disinda kalsin
         c, n, i, m = BVH.find_nearest(v.co); s = (v.co - c).dot(n)
-        if s < .02: v.co.x += n.x * (.02 - s); v.co.y += n.y * (.02 - s)
+        if s < .03: v.co.x += n.x * (.03 - s); v.co.y += n.y * (.03 - s)
+    K2 = {v for e in E for v in e.verts}
+    for _ in range(8):  # lastik kenari dalgalanmasin
+        Q = [(v, [e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in K2]) for v in K2]; Q = [(v, v.co.lerp((N[0] + N[1]) / 2, .5)) for v, N in Q if len(N) == 2]
+        for v, q in Q: v.co.x, v.co.y = q.x, q.y
 uzat(b, E, (0, AY, 0), (.95, .95, 1), (0, 0, .008), 1)
 for s in (1, -1):  # bilek lastigi
     E = [e for e, c in K if c.x * s > .645]
@@ -229,8 +236,8 @@ for s in (1, -1):  # bilek lastigi
 E = [e for e, c in K if c.z > 1.45 and abs(c.x) < .16 and math.hypot(c.x / .097, (c.y - .03) / .1) < 1.25 and not (e.verts[0] in ON and e.verts[1] in ON)]
 for k, dz in ((.95, .014), (.97, .016), (.97, .01), (.93, -.006), (.97, -.03)): E = uzat(b, E, (0, .03, 0), (k, k, 1), (0, 0, dz), 1)  # dik yaka
 bmesh.ops.recalc_face_normals(b, faces=b.faces); o = nesne(b, 'bomber', [MAT['ust'], MAT['rib'], MAT['fermuar']])
-o.modifiers.remove(o.modifiers[0]); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = .38; bpy.context.view_layer.update()  # kirisiklar kalir, duz yerler seyrelir
-b = bmesh.new(); b.from_object(o, bpy.context.evaluated_depsgraph_get()); b.normal_update(); BB = BVHTree.FromBMesh(b); dl = b.verts.layers.deform.verify()
+o.modifiers.remove(o.modifiers[0]); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = .42; bpy.context.view_layer.update()  # kirisiklar kalir, duz yerler seyrelir
+b = bmesh.new(); b.from_object(o, bpy.context.evaluated_depsgraph_get()); b.normal_update(); BB = BVHTree.FromBMesh(b); dl = b.verts.layers.deform.verify(); NK = len(b.verts)  # kumasin kose sayisi, sonrasi fermuar
 # fermuar: iki yanda serit + disler, kulp, cep fermuarlari
 def bagla(v, o=None):  # agirligi en yakin govde kosesinden al (o: dis kutusunun ortasi, dis butun kalsin)
     f = GB.faces[BVH.find_nearest(o or v.co)[2]]; q = f.verts[0]
@@ -277,18 +284,34 @@ for o in bpy.data.objects:
 # ---------- DISA AKTAR ----------
 for o in bpy.data.objects: o.select_set(False)
 ARM.hide_set(False); PARCA = [bpy.data.objects[n] for n in ('ten', 'kol', 'el', 'tisort', 'ic', 'kot', 'ayakkabi', 'bomber')]
-for o in PARCA[3:]:  # kumas duz renk: uv'de doku yerine alttaki govdenin yonu durur (oyunda vucut tipi sekli bu yonde kaydirir, etek/yaka kivrimi ve fermuar dagilmaz)
+def alan(p, T, NN):  # yakin 6 kosenin yon ortalamasi
+    n = Vector()
+    for c, i, m in T.find_n(p, 6): n += NN[i] / max(m, 1e-3)
+    return n.normalized()
+for o in PARCA[:2:-1]:  # bomber once: ic tisort onun yonunu kullanir. Kumas duz renk: uv'de doku yerine alttaki govdenin yonu durur (oyunda vucut tipi sekli bu yonde kaydirir, etek/yaka kivrimi ve fermuar dagilmaz)
     while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
-    uv = o.data.uv_layers.new(name='yon').data; Y0 = []
-    YER = [v.co.copy() for v in o.data.vertices]; DIS = [p.vertices for p in o.data.polygons if p.material_index == 2]
-    for i in range(0, len(DIS), 6):  # 6 yuz = 1 dis: tek yon
-        K = {j for q in DIS[i:i + 6] for j in q}; m = sum((o.data.vertices[j].co for j in K), Vector()) / len(K)
-        for j in K: YER[j] = m
-    for p in YER:
+    uv = o.data.uv_layers.new(name='yon').data
+    V = o.data.vertices; NN = []; KOM = [[] for v in V]; nk = NK if o.name == 'bomber' else len(V)
+    for v in V:
         n = Vector()
-        for w in GB.faces[BVH.find_nearest(p)[2]].verts: n += w.normal / max((w.co - p).length, 1e-4)
-        if p.z < 1.05: n.z = 0  # yukari cekme
-        n.normalize(); Y0.append((math.atan2(n.x, -n.y) / math.pi, 1 - n.z))  # gltf: x, z=-y, y=z; aktarici v'yi 1-v yapar
+        for w in GB.faces[BVH.find_nearest(v.co)[2]].verts: n += w.normal / max((w.co - v.co).length, 1e-4)
+        if v.co.z < 1.05: n.z = 0  # yukari cekme
+        NN.append(n.normalized())
+    for e in o.data.edges: x, y = e.vertices; KOM[x].append(y); KOM[y].append(x)
+    for _ in range(40 if o.name in ('bomber', 'ic') else 8):  # yon komsularla ortalanir: kas girintileri iri vucutta kumasi burusturuyordu
+        NN = [((NN[i] + sum((NN[j] for j in KOM[i]), Vector()) / max(len(KOM[i]), 1)) / 2).normalized() if KOM[i] and i < nk else NN[i] for i in range(len(V))]
+    if o.name == 'bomber':
+        for i in range(nk):  # on ortada iki yari birbirinden ayrilmasin
+            if V[i].co.y < 0: NN[i].x *= ss(0, .07, abs(V[i].co.x)); NN[i].normalize()
+        T = KDTree(nk)
+        for i in range(nk): T.insert(V[i].co, i)
+        T.balance(); BN = NN[:nk]; DIS = [p.vertices for p in o.data.polygons if p.material_index == 2]
+        for i in range(nk, len(V)): NN[i] = alan(V[i].co, T, BN)
+        for i in range(0, len(DIS), 6):  # 6 yuz = 1 dis: tek yon
+            K = {j for q in DIS[i:i + 6] for j in q}; n = alan(sum((V[j].co for j in K), Vector()) / len(K), T, BN)
+            for j in K: NN[j] = n
+    if o.name == 'ic': NN = [alan(v.co, T, BN) for v in V]
+    Y0 = [(math.atan2(n.x, -n.y) / math.pi, 1 - n.z) for n in NN]  # gltf: x, z=-y, y=z; aktarici v'yi 1-v yapar
     for l in o.data.loops: uv[l.index].uv = Y0[l.vertex_index]
 for o in PARCA + [ARM]: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=KOK + '/assets/chars/kiyafet.glb', export_format='GLB', use_selection=True, export_animations=False, export_image_format='NONE', export_vertex_color='NONE', export_yup=True)

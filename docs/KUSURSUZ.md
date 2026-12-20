@@ -129,7 +129,7 @@ Sonuçları okurken:
 
 ## Karakter ve gerçek kıyafet (Blender)
 - Oyuncunun erkek karakteri `assets/chars/kiyafet.glb` giyer (tişört, siyah bomber, kot, ayakkabı). Dosya elle düzenlenmez: kaynağı `tools/karakter/kiyafet.py`, depo kökünden `blender --python tools/karakter/kiyafet.py` ile yeniden çıkar. Oyunda `rigKiyafet` / `KIY_UST` takar; parçası olmayan üst (kapüşonlu, gömlek), kadın karakter, yayalar ve birinci şahıs kolları boyalı eski kıyafette (`rigBodyMat`).
-- Kumaş gövdeden türetilir, aynı iskelete bağlı kalır. Vücut tipi şekli (`RIG_SEKIL`) kumaşı **alttaki gövdenin yönünde** kaydırmalı (yön, kumaşın uv'sinde yazılı); kumaşın kendi normaliyle kayarsa etek ve fermuar dağılır.
+- Kumaş gövdeden türetilir, aynı iskelete bağlı kalır. Vücut tipi şekli (`RIG_SEKIL`) kumaşı **alttaki gövdenin yönünde** kaydırmalı (yön, kumaşın uv'sinde yazılı); kumaşın kendi normaliyle kayarsa etek ve fermuar dağılır. Bu yön komşularla ortalanır; ham gövde yönü kasları taşır ve iri vücutta ceketi buruşturur. Kalın kumaş önce kabartılıp uzun yumuşatılır, ceketin fermuarı ve iç tişörtü ceketin yönünü kullanır.
 - Kıyafetin altındaki ten çizilmez (`ten`, `kol`, `el` yalnız görünen yerler): hem delinme olmaz hem üçgen artmaz.
 - Her değişiklikten sonra beş vücut tipini, yürüme/koşma/oturma/nişan pozunu, **önden ve arkadan** oyunda bak; Blender'da düzgün duran parça oyunda vücut tipiyle bozulabilir.
 - Tip ve desen renkten türetilmez (pantolon rengi değişince tipi değişiyordu): oyuncuda `pst`/`pat` sabit. Yeni menü yapılınca seçenek olarak eklenir.
