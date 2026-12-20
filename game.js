@@ -953,6 +953,14 @@ function tuyapBuild(R) { building(R, 14, col('#3b4045'), col('#54585c'), 0, true
   mergeModel(m); invSignsFlush(); LM.tuyap = W(0, 25); }
 function tuyapFront(b) { if (b.a > 320) { const [cx, cz] = invC(b.R), e = obbR(b.R), m = new Model(cx, cz, e.ry || 0); building(b.R, 4, col('#eeeeea'), col('#e3e1da'), 0, true); const cone = new THREE.ConeGeometry(5.2, 3.4, 4); cone.rotateY(Math.PI / 4); const n = Math.max(1, Math.round(Math.sqrt(b.a) / 7)); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = new THREE.Mesh(cone, lam('#e0703a')); c.position.set((i - (n - 1) / 2) * 7.2, 5.7, (j - (n - 1) / 2) * 7.2); m.g.add(c); } mergeModel(m); }
   else { building(b.R, 5, col('#e9e6df'), col('#c8102e'), 0, true); const e = edgeToward(b.R, -980, -3300); invSign(e.mx + e.nx * 0.2, e.mz + e.nz * 0.2, 4.2, e.ry, "McDonald's", 7, 1.2, '#c8102e', '#ffc72c'); invSignsFlush(); } }
+/* E-5 yön tabelası köprüleri (sokak görünümü: yolun üstünde mavi tabela): ana yolun her yönünde ~700 m'de bir, düz kesimde */
+function e5Gantries() { let n = 0; for (const E of RN.edges) { const w = E.w; if (w.cls !== 'trunk' || !w.ow || w.hw < 5.5) continue; const east = (E.R[E.R.length - 1][0] - E.R[0][0]) > 0;
+    for (let s = 350 - (E.s0g || 0); s < E.L - 40; s += 700) { if (s < 40) continue; const p = rnAt(E, s); if (p.x < -1250 || p.x > 3300 || p.z > -1100 || p.z < -3450 || Math.abs(p.e) > 0.05 || bltIn(p.x, p.z, 40) || stnHit(p.x, p.z) || [-0.3, 0.3].some(k => Math.abs(rnAt(E, Math.min(E.L, Math.max(0, s + k * 60))).e) > 0.05)) continue;
+      const ry = Math.atan2(p.ux, p.uz), H = 6.6, post = (o, x = p.x + p.lx * o, z = p.z + p.lz * o) => { addGeo('box', x, (H + 1.6) / 2, z, 0.45, H + 1.6, 0.45, ry, '#8f969c'); addSeg(x - 0.25, z, x + 0.25, z); };
+      post(-w.hw - 1.4); post(w.hw + 0.6); const mx = p.x - p.lx * 0.4, mz = p.z - p.lz * 0.4; addGeo('box', mx, H + 1.5, mz, w.hw * 2 + 2.0, 0.25, 0.25, ry, '#8f969c'); addGeo('box', mx, H + 0.4, mz, w.hw * 2 + 2.0, 0.2, 0.2, ry, '#8f969c');
+      const t1 = east ? 'İSTANBUL · AVCILAR' : 'BÜYÜKÇEKMECE · EDİRNE', t2 = east ? 'E-5  D-100' : 'D-100  E-5', fx = -p.ux * 0.2, fz = -p.uz * 0.2, sry = Math.atan2(-p.ux, -p.uz);
+      invSign(mx + p.lx * w.hw * 0.4 + fx, mz + p.lz * w.hw * 0.4 + fz, H + 1.0, sry, t1, w.hw * 1.1, 1.3, '#1f4fa0'); invSign(mx - p.lx * w.hw * 0.55 + fx, mz - p.lz * w.hw * 0.55 + fz, H + 1.0, sry, t2, w.hw * 0.7, 1.3, '#1f4fa0'); n++; } }
+  invSignsFlush(); console.log('E-5 tabela köprüsü', n); }
 function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOLE.T, B = HOLE.boxes;
   for (const g of S) { const x0 = Math.min(g[0], g[2]) - g[4] - 2, x1 = Math.max(g[0], g[2]) + g[4] + 2, z0 = Math.min(g[1], g[3]) - g[4] - 2, z1 = Math.max(g[1], g[3]) + g[4] + 2;
     let bx = B.find(b => Math.max(b.x1, x1) - Math.min(b.x0, x0) < T - 4 && Math.max(b.z1, z1) - Math.min(b.z0, z0) < T - 4);
@@ -1058,9 +1066,11 @@ async function rnDraw() { let nY = 0;
           // bariyerin bu yöne bakan yarısı (diğer yarısını karşı şerit çizer)
           rnStripF(E, a, b, i => mo(i) - 0.34, y + 0.02, i => mo(i) - 0.2, y + 0.3, conc); rnStripF(E, a, b, i => mo(i) - 0.2, y + 0.3, i => mo(i) - 0.09, y + 0.86, conc); rnStripF(E, a, b, i => mo(i) - 0.09, y + 0.86, mo, y + 0.86, concD); hBand(pm, pm, y + 0.025 + mOff); rnColl(E, a, b, s => hw + Math.max(0.15, gi(s) / 2) - 0.15, y); continue; }
         const p1 = rnBandL('f', E, a, b, hw, hw + 0.25, yy, kc, PBR ? S_CON : 0), p2 = rnBandL('f', E, a, b, hw + 0.25, i => Math.max(hw + 0.26, half(i)), yy, wide ? grs : conc, PBR ? (wide ? S_GRS : S_CON) : 0); rnWall(p1, 0, y - 0.02, yy, curbF); hBand(p1, p2, yy); } }
-    // E-5 / TEM dış kenar: banket + çelik bariyer
+    // E-5 / TEM dış kenar: banket + bariyer (E-5: beton New Jersey, sokak görünümü; diğerleri çelik)
     if (rk >= 5 && w.ow) { const f1 = free(-1, hw + 0.6);
-      for (const [a, b] of rnRuns(s0, s1, s => low(s) && f1(s))) { const pb = rnBandL('f', E, a, b, -hw, -hw - 1.0, y, rnCol('secondary'), S_ASF); const rl = rnBandL('f', E, a, b, -hw - 0.85, -hw - 0.9, y + 0.8, steel, 0); rnWall(rl, 0, y + 0.42, y + 0.8, steel); rnWall(rl, 1, y + 0.42, y + 0.8, steel); hBand(pb, pb, y); rnColl(E, a, b, () => -hw - 0.87, y);
+      for (const [a, b] of rnRuns(s0, s1, s => low(s) && f1(s))) { const pb = rnBandL('f', E, a, b, -hw, -hw - 1.0, y, rnCol('secondary'), S_ASF); hBand(pb, pb, y); rnColl(E, a, b, () => -hw - 0.87, y);
+        if (w.cls === 'trunk') { const P = [[0.6, 0.02], [0.74, 0.3], [0.85, 0.86], [0.95, 0.86], [1.06, 0.3], [1.2, 0.02]]; for (let k = 0; k + 1 < P.length; k++) { const [o1, h1] = P[k], [o2, h2] = P[k + 1], c = k === 2 ? concD : conc; rnStripF(E, a, b, () => -hw - o1, y + h1, () => -hw - o2, y + h2, c); rnStripF(E, a, b, () => -hw - o2, y + h2, () => -hw - o1, y + h1, c); } continue; }
+        const rl = rnBandL('f', E, a, b, -hw - 0.85, -hw - 0.9, y + 0.8, steel, 0); rnWall(rl, 0, y + 0.42, y + 0.8, steel); rnWall(rl, 1, y + 0.42, y + 0.8, steel);
         for (let s = a + 1; s < b; s += 4) { const p = rnAt(E, s); addGeo('box', p.x - p.lx * (hw + 0.95), y + 0.35, p.z - p.lz * (hw + 0.95), 0.1, 0.7, 0.1, Math.atan2(p.ux, p.uz), '#8d949a'); } } }
     // metrobüs yolu: iki yanda beton bariyer
     if (w.cls === 'busway') for (const sg of E.pr ? [-1] : [1, -1]) for (const [a, b] of rnRuns(s0, s1, s => { if (!low(s)) return false; const p = rnAt(E, s); return !stnHit(p.x + p.lx * sg * (hw + 0.2), p.z + p.lz * sg * (hw + 0.2)); })) { /* durak peronu kenarında bariyer yok */ rnStripF(E, a, b, () => sg * (hw + 0.02), y + 0.02, () => sg * (hw + 0.16), y + 0.32, conc); rnStripF(E, a, b, () => sg * (hw + 0.16), y + 0.32, () => sg * (hw + 0.26), y + 0.86, conc); rnStripF(E, a, b, () => sg * (hw + 0.26), y + 0.86, () => sg * (hw + 0.4), y + 0.86, concD); rnColl(E, a, b, () => sg * (hw + 0.2), y); }
@@ -1076,7 +1086,7 @@ async function rnDraw() { let nY = 0;
     if (E.E && E.E.some(v => v < -0.12)) rnTrench(E, s0, s1, conc, concD);
     rnMark(E, paint, yel, patchC, mhC, mhR); }
   if (!/nojoin/.test(location.search)) rnTrenchJoin(conc, concD);
-  bltBuild(conc, concD);
+  bltBuild(conc, concD); e5Gantries();
   // göbek adaları
   for (const rg of RN.rg) { const ins = rg.r - rg.hw; if (ins < 0.8) continue; const y = rg.y, cx = rg.cx, cz = rg.cz;
     if (ins < 2.2) { const P = []; for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; P.push([cx + Math.cos(a) * ins * 0.9, cz + Math.sin(a) * ins * 0.9]); } decPolyE(P, y, paint, 0); continue; }
@@ -1450,7 +1460,7 @@ function streetFurniture() {
   for (const [cls, step, lampStep] of [['trunk', 16, 34], ['primary', 13, 30], ['secondary', 14, 32], ['tertiary', 17, 0]]) {
     for (const [f, e] of (MAP.r[cls] || [])) { const R = dec(e); const hw = roadSpec(cls, f)[0] / 2; let acc = 0, lacc = 0, side = 1;
       for (let i = 0; i + 1 < R.length; i++) { const a = R[i], b = R[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 1) continue; const ux = dx / L, uz = dz / L;
-        for (let d = (step - acc) % step; d < L; d += step) { if (trees.length >= maxT) break;
+        for (let d = (step - acc) % step; d < L; d += step) { if (trees.length >= maxT || cls === 'trunk') break; /* E-5 kenarında ağaç yok (sokak görünümü) */
           for (const sd of [-1, 1]) { const off = hw + 1.0; const x = a[0] + ux * d - uz * off * sd, z = a[1] + uz * d + ux * off * sd; if (blocked(x, z) || insideBuilding(x, z) || bltIn(x, z, 1)) continue; if (onCarriage(x, z, 0.6)) continue; if (groundH(x, z, 99) > 1 || !rnFree(x, z, null)) continue; trees.push([x, z, 0.75 + hash(x | 0, z | 0) * 0.35]); } }
         acc = (acc + L) % step;
         if (lampStep) for (let d = (lampStep - lacc) % lampStep; d < L; d += lampStep) { side = -side; const off = hw + 0.4; const x = a[0] + ux * d - uz * off * side, z = a[1] + uz * d + ux * off * side; if (blocked(x, z) || insideBuilding(x, z) || bltIn(x, z, 1) || onCarriage(x, z, 0.2) || groundH(x, z, 99) > 1 || !rnFree(x, z, null)) continue; lamps.push([x, z, Math.atan2(ux, uz) + (side > 0 ? -Math.PI / 2 : Math.PI / 2)]); }
