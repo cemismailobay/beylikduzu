@@ -157,7 +157,7 @@ for x in (.36, -.36):
     yast(S, x - .17, x + .17, RC - .03, RC + .012, -1.24, -.79, 'kirmizi', .02, -.05, 0, 0, (0, RC, -1))
     yast(S, x - .28, x + .28, RC, RC + .58, -1.42, -1.27, 'deri', .05, -.3, 0, 0, (x, RC, -1.3))
     yast(S, x - .17, x + .17, RC + .06, RC + .5, -1.29, -1.265, 'kirmizi', .02, -.3, 0, 0, (x, RC, -1.3))
-    yast(S, x - .11, x + .11, RC + .57, RC + .72, -1.48, -1.39, 'deri', .04, -.3, 0, 0, (x, RC, -1.3))
+    yast(S, x - .11, x + .11, RC + .52, RC + .66, -1.46, -1.37, 'deri', .04, -.12, 0, 0, (x, RC, -1.3))   # arka kafalik: dik ve alcak, yoksa arka cami deliyor (cam -1.5'te 1.13)
 yast(S, -.12, .12, RC + .02, RC + .5, -1.4, -1.3, 'deri', .04, -.3, 0, 0, (0, RC, -1.3))  # orta sirt
 kutu(S, -.7, .7, .93, .955, -1.84, -1.45, 'tavan', .01)    # arka raf
 for sx in (-1, 1): yast(S, sx * .44 - .07, sx * .44 + .07, .955, .965, -1.7, -1.55, 'izgara', .004)   # raf hoparlor
