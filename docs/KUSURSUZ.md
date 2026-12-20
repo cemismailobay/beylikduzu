@@ -95,11 +95,19 @@ Sonuçları okurken:
     - Tabelalar tek atlas.
   - Ders: büyük yapılar için önce `B`/`LANDMARKS` içinde özel kod var mı bak (Marmara Park, Migros ve Bauhaus'ta vardı; yeni eşleştirme hiç çalışmadı).
 
+- **Orta kalitede 60 FPS + hareket bulanıklığı (2026-12-20, AMD Radeon tümleşik, 1920×1080):** `tools/fpsbench.js` ile ölçülür.
+  - Tam çözünürlükte sabit bakış: merkez 34 → 57, E-5 42 → 60, Innovia 49 → 58 FPS. Şehirde 130 km/s sürüş 32–37 → 54–59.
+  - Son işlem tek geçiş (`TONE`): bulanıklık + parlama + ton eşleme + renk. Ders: `EffectComposer` tamponları MSAA'lıysa araya giren her tam ekran geçiş yeniden çözülür; sahne tamponuna geri yazma.
+  - Arazi ve deniz en son, `LessDepth` ile çizilir (önce çizilince yol ve binanın altındaki pikseller boşa hesaplanıyordu).
+  - Ekran dışındaki karakter donar (`rigOff`, yalnız gölgesiz kalitede): 21 yaya kadrajda olmasa da ~350 bin üçgen ediyordu.
+  - `dynQual`: Orta'da 60'ın altında sahne tamponu %5'lik adımlarla en az %75'e iner, rahatlayınca çıkar. "FPS düşünce otomatik ayarla" kapalıysa çalışmaz.
+  - Bulanıklık (`stepBlur`, ayar `GFX.blur`) kameranın hareketinden hesaplanır; nişan alırken, foto modunda ve duraklatınca kapalı.
+  - Ders: tarayıcının JS profilcisi 16 ms'de bir örnek alıp kareye kilitlenebilir, yanlış suçlu gösterir. Kronometreyle doğrula. Aynı anda iki ölçüm betiği çalıştırma.
+
 ## 7. Açık işler (bilinen, henüz yapılmadı)
 - Sondurak: metrobüsün TÜYAP'ta yer altına inip döndüğü 6 parça haritada yok, metrobüs yolu orada kesiliyor.
 - Beykent durağı: üst geçit peronun ucunun ötesinden geçiyor, perona merdiven inmiyor.
 - (Yapıldı, 2026-12-20) Üst geçit merdivenleri ve asansörleri OSM'deki gerçek yerlerinde (`assets/crossings.json` st/el). Migros AVM'ye beton kaide ve iki otopark girişi, Marmara Park E-5 cephesine yaya bulvarı (sokak görünümüne göre), TÜYAP çatısına ışıklık sırtı, salon tonları ve koridor.
-- E-5 değişikliklerinden sonra FPS ölçülemedi (pencere görünür değildi); çizim ve üçgen sayıları değişiklik öncesine göre aynı ya da daha az.
 - Alt geçit kenarında yol katmanları arasında 5 mm var (tünel kapağı 0.130, bant 0.135, kavşak 0.140): uzaktan titreyebilir.
 - Uzak mesafe titremesi (grup 3, derinlik hassasiyeti): `camera.near` 0.3 → 0.5 denenecek; sonra katman aralıkları; en son ters derinlik (three.js güncellemesi gerekir). Logaritmik derinlik telefonda yavaş, kullanma.
 - Innovia blok kapıları tahmini (site içi yola bakan yüz); oyun içi işaretleme aracıyla gerçek yerlerine konacak. Innovia 3'e çevre duvarı yok.
