@@ -162,14 +162,14 @@ yast(S, -.12, .12, RC + .02, RC + .5, -1.4, -1.3, 'deri', .04, -.3, 0, 0, (0, RC
 kutu(S, -.7, .7, .93, .955, -1.84, -1.45, 'tavan', .01)    # arka raf
 for sx in (-1, 1): yast(S, sx * .44 - .07, sx * .44 + .07, .955, .965, -1.7, -1.55, 'izgara', .004)   # raf hoparlor
 # ---------- tavan dosemesi, gunes siperlikleri, dikiz aynasi, tavan lambasi ----------
-TZ = [.22, .1, -.2, -.6, -1.0, -1.3, -1.55]
+TZ = [.02, -.1, -.3, -.6, -1.0, -1.3, -1.55]   # on kenar on camin ust kenarinda (once z .22'deydi: goz hizasinin 3 derece ustunde, camin ustunu kapatiyordu)
 TX = [-.6, -.45, -.25, 0, .25, .45, .6]
 yuz(S, [[(x, CAT(z) - .12 * (x / .6) ** 2, z) for x in TX] for z in TZ], 'tavan')
-for sx in (-1, 1): yast(S, sx * .36 - .17, sx * .36 + .17, CAT(.12) - .03, CAT(.12) - .01, .06, .22, 'tavan', .008, .25, 0, 0, (sx * .36, CAT(.12), .14))
-yast(S, -.13, .13, 1.17, 1.225, .06, .085, 'piyano', .015)   # cercevesiz ayna
-kutu(S, -.12, .12, 1.175, 1.22, .058, .06, 'cam', 0)
-sil(S, (0, 1.22, .075), (0, CAT(.1), .1), .012, 'alt', None, 6)
-yast(S, -.1, .1, CAT(.03) - .03, CAT(.03), -.05, .05, 'alt', .01)   # tavan konsolu
+for sx in (-1, 1): yast(S, sx * .36 - .17, sx * .36 + .17, CAT(.06) - .025, CAT(.06) - .008, -.01, .13, 'tavan', .008)   # gunes siperlikleri (katli, camin ust kenarinda)
+yast(S, -.12, .12, 1.205, 1.255, .03, .055, 'piyano', .015)   # cercevesiz ayna
+kutu(S, -.11, .11, 1.21, 1.25, .028, .03, 'cam', 0)
+sil(S, (0, 1.25, .045), (0, CAT(.05), .05), .012, 'alt', None, 6)
+yast(S, -.1, .1, CAT(-.1) - .03, CAT(-.1), -.2, -.05, 'alt', .01)   # tavan konsolu
 # ---------- direk kaplamalari (A, B, C) ----------
 for sx in (-1, 1):
     yuz(S, [[(sx * .73, .92, .98), (sx * .73, .92, .9)], [(sx * .6, 1.24, .2), (sx * .6, 1.24, .1)]], 'tavan')
