@@ -183,6 +183,8 @@ scene.updateMatrixWorld = function (force) { _hidSkip = true; try { _umw.call(th
 const SKY = 0xc9dff0; scene.fog = new THREE.Fog(SKY, VIEW * 0.3, VIEW * 1.02);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, VIEW + 400);
 const SUN_DIR = new THREE.Vector3(0.555, 0.742, 0.377).normalize(); // HDRI'deki güneşin yönü
+/* OSM yaya geçidi (c) ve trafik ışığı (s) noktaları: zebra ve ışık yalnız gerçek yerlerinde */
+const XING = { c: new Map(), s: new Map(), on: false }, xingNear = (k, x, z, r) => { const i0 = Math.floor((x - r) / 25), i1 = Math.floor((x + r) / 25), j0 = Math.floor((z - r) / 25), j1 = Math.floor((z + r) / 25); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const p of XING[k].get(i * 100000 + j) || []) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < r * r) return true; return false; };
 const ASSET = n => (window.__ASSETS && window.__ASSETS[n]) || ('assets/' + n);
 // gökyüzü kubbesi (gradyan + güneş parıltısı)
 function skyMat() { return new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
@@ -919,7 +921,9 @@ function stnBuild() { const GR = '#3f7a52', GRD = '#2e5a3c', RL = '#c3cbd0', Y =
   invSignsFlush(); }
 /* ===== YAYA ÜST GEÇİTLERİ: OSM köprü işaretli yaya yolları (eskiden araç yolunun üstüne düz şerit olarak çiziliyordu). 6.8 m güverte, yeşil çatı, cam korkuluk, ara ayaklar; serbest uçta yola girmeyen yöne merdiven + asansör kulesi; metrobüs peronunun üstünden geçerken perona merdiven ===== */
 function fbBuild(L) { const H = 6.8, FW = 1.6, sample = R => { const o = []; for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t < l; t += 2) o.push([a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l]); } o.push(R[R.length - 1]); return o; }, plen = R => { let s = 0; for (let i = 1; i < R.length; i++) s += Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]); return s; };
-  const keep = [], flat = []; for (const R of L) { const S = sample(R), onBr = S.filter(p => groundH(p[0], p[1], 20) > 1.2).length / S.length; if (onBr > 0.4) continue; /* araç köprüsünün kaldırımı */ (S.some(p => onCarriage(p[0], p[1], 0.3)) && plen(R) >= 25 ? keep : flat).push(R); }
+  const BRS = []; for (const E of RN.edges) if (E.w.br) for (let t = 0; t <= E.L; t += 3) { const p = rnAt(E, t); BRS.push([p.x, p.z, p.ux, p.uz]); }
+  const sideOfBr = S => { let n = 0; for (let i = 1; i < S.length; i++) { const dx = S[i][0] - S[i - 1][0], dz = S[i][1] - S[i - 1][1], l = Math.hypot(dx, dz) || 1; if (BRS.some(q => (q[0] - S[i][0]) ** 2 + (q[1] - S[i][1]) ** 2 < 144 && Math.abs((dx * q[2] + dz * q[3]) / l) > 0.8)) n++; } return n / Math.max(1, S.length - 1); };
+  const keep = [], flat = []; for (const R of L) { const S = sample(R), onBr = S.filter(p => groundH(p[0], p[1], 20) > 1.2).length / S.length; if (onBr > 0.4 || sideOfBr(S) > 0.5) continue; /* araç köprüsünün üstündeki ya da yanındaki kaldırım (yonca kavşağında ayrı çatılı köprü oluyordu) */ (S.some(p => onCarriage(p[0], p[1], 0.3)) && plen(R) >= 25 ? keep : flat).push(R); }
   for (const R of flat.slice()) { const end = [R[0], R[R.length - 1]]; if (plen(R) < 25 && keep.some(K => K.some(v => end.some(e => Math.hypot(v[0] - e[0], v[1] - e[1]) < 3)))) { keep.push(R); flat.splice(flat.indexOf(R), 1); } }
   for (const R of flat) road('foot', R, 0);
   const DK = '#8e9399', GL = '#9fb6c0', GRN = '#4b8a5c', ST = '#5d656d', freeAt = (x, z) => !onCarriage(x, z, 0.6) && !insideBuilding(x, z) && !stnHit(x, z), flights = [];
@@ -1117,7 +1121,7 @@ function rnStripF(E, s0, s1, o1, y1, o2, y2, c) { const F = rnFrame(E), R = E.R,
 function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y = w.y + 0.004 /* katmanlar 2 mm arayla: yama/rögar dışı 0, rögar içi +2, çizgiler +4 mm (aynı yükseklikte birbirini yiyordu) */, rk = RN_RANK[w.cls], s0 = E.ca, s1 = E.L - E.cb, len = s1 - s0; if (len < 3 || hw < 1.9) return;
   const ring = !!E.rg; const nl = w.ow ? Math.max(1, Math.round(w.w / 3.4)) : Math.max(1, Math.round(hw / 3.3));
   // uç bölgeleri: [0]=a ucu (s0), [1]=b ucu (s1)
-  const Z = [0, 1].map(end => { const nd = end ? E.b : E.a; if (!nd) return { clr: 0 }; const inc = w.ow ? end === 1 : true; const yieldR = nd.ring && !ring; const zeb = !nd.ring && !ring && w.side && rk >= 1 && rk <= 4 && len > 16 && (rk >= 2 || (nd.A || []).some(a => RN_RANK[a.w.cls] >= 2));
+  const Z = [0, 1].map(end => { const nd = end ? E.b : E.a; if (!nd) return { clr: 0 }; const inc = w.ow ? end === 1 : true; const yieldR = nd.ring && !ring; const zeb = !nd.ring && !ring && w.side && rk >= 1 && rk <= 4 && len > 16 && (rk >= 2 || (nd.A || []).some(a => RN_RANK[a.w.cls] >= 2)) && (!XING.on || (() => { const p = rnAt(E, end ? E.L - E.cb - 2 : E.ca + 2); return xingNear('c', p.x, p.z, 14); })()); /* yalnız OSM'de geçit olan kolda (eskiden her kavşak kolunda zebra vardı) */
     const stop = inc && !ring && hw >= 2.5; const dStop = zeb ? 4.3 : 0.7; return { nd, inc, zeb, stop, yieldR, dStop, clr: stop ? dStop + 0.5 : zeb ? 3.8 : 0.5 }; });
   const sA = s0 + Z[0].clr, sB = s1 - Z[1].clr; if (sB - sA < 1) return;
   const hlM = E.HL ? Math.min(...E.HL) : hw, hrM = E.HR ? Math.min(...E.HR) : hw; const inHalf = end => w.ow ? [-hrM + 0.3, hlM - 0.3] : end ? [-hrM + 0.3, -0.12] : [0.12, hlM - 0.3];
@@ -1294,6 +1298,7 @@ async function buildWorld() {
   // araç yolları: yol ağı v2 (birleşik grafik, tek parça kavşak, kaldırım, refüj, köprü, işaretler); yaya/patika yolları eski basit çizimle
   const RVEH = new Set(RN_VEH);
   for (const cls of RN_VEH) for (const [f, e] of (MAP.r[cls] || [])) { const R = dec(e), [w, , side] = roadSpec(cls, f), hw = w / 2; for (let i = 0; i + 1 < R.length; i++) addRoadSeg(R[i], R[i + 1], hw + (side ? 1.8 : 0), hw); }
+  try { const j = await (await fetch(ASSET('crossings.json'))).json(); for (const [k, a] of [['c', j.c], ['s', j.s]]) for (let i = 0; i < a.length; i += 2) { const x = a[i] / 2, z = a[i + 1] / 2, g = Math.floor(x / 25) * 100000 + Math.floor(z / 25); let l = XING[k].get(g); if (!l) XING[k].set(g, l = []); l.push([x, z]); } XING.on = true; } catch (e) { console.warn('geçit verisi yok', e); }
   rnBuild(); await sleep(0); await rnDraw(); holeBuild(); await sleep(0);
   const FB = []; for (const cls of order) if (!RVEH.has(cls)) for (const [br, e] of (MAP.r[cls] || [])) { if (cls === 'foot' && br & 1) FB.push(dec(e)); else road(cls, dec(e), br); }
   stnBuild(); /* üst geçitler (FB) binalardan sonra kurulur: merdiven binaya inmesin */
@@ -3481,12 +3486,12 @@ function buildTLights() { if (!TG) buildTrafficGraph(); const OK = new Set(['pri
   // birbirine yakın düğümleri (çift yönlü yollar) tek kavşak say
   cand.sort((a, b) => b.n - a.n); const used = new Set(), MAXL = LOW ? 110 : 240;
   for (const c of cand) { if (used.has(c.k)) continue; const mem = cand.filter(o => !used.has(o.k) && (o.x - c.x) ** 2 + (o.z - c.z) ** 2 < 24 * 24); if (TL.list.some(L => (L.x - c.x) ** 2 + (L.z - c.z) ** 2 < 70 * 70)) { for (const o of mem) used.add(o.k); continue; }
-    for (const o of mem) used.add(o.k); let x = 0, z = 0; for (const o of mem) { x += o.x; z += o.z; } x /= mem.length; z /= mem.length;
+    for (const o of mem) used.add(o.k); let x = 0, z = 0; for (const o of mem) { x += o.x; z += o.z; } x /= mem.length; z /= mem.length; if (XING.on && !xingNear('s', x, z, 40)) continue; /* yalnız OSM'de ışık olan kavşak */
     const L = { x, z, ax: 0, off: hash(x | 0, z | 0) * TL.C, poles: [], keys: new Set(mem.map(o => o.k)) }; let best = 0;
     for (const o of mem) for (const [wi, vi] of o.arr) { const w = TG.ways[wi]; if (!OK.has(w.cls)) continue; for (const d of [-1, 1]) { const nv = w.R[vi + d]; if (!nv || L.keys.has(tKey(nv))) continue;
       if (w.ow && w.ow !== -d) continue; // tek yön: sadece kavşağa gelen yön
       const ux = nv[0] - o.x, uz = nv[1] - o.z, ul = Math.hypot(ux, uz) || 1, ex = ux / ul, ez = uz / ul; if (w.hw > best) { best = w.hw; L.ax = Math.atan2(-ex, -ez); }
-      const px = o.x + ex * 5 + ez * (w.hw + 0.9), pz = o.z + ez * 5 - ex * (w.hw + 0.9); if (blocked(px, pz) || insideBuilding(px, pz) || L.poles.some(q => (q[0] - px) ** 2 + (q[1] - pz) ** 2 < 9)) continue; L.poles.push([px, pz, Math.atan2(ex, ez), -1]); } }
+      const px = o.x + ex * 5 + ez * (w.hw + 0.9), pz = o.z + ez * 5 - ex * (w.hw + 0.9); if (blocked(px, pz) || insideBuilding(px, pz) || onCarriage(px, pz, 0.4) || L.poles.some(q => (q[0] - px) ** 2 + (q[1] - pz) ** 2 < 9)) continue; L.poles.push([px, pz, Math.atan2(ex, ez), -1]); } }
     if (L.poles.length < 2) continue; for (const q of L.poles) q[3] = tlGroup(L, q[2] + Math.PI); TL.list.push(L); for (const k of L.keys) TL.byNode.set(k, L); if (TL.list.length >= MAXL) break; }
   const N = TL.list.reduce((a, L) => a + L.poles.length, 0); if (!N) return;
   const pole = mergeColored([[new THREE.CylinderGeometry(0.08, 0.1, 3.4, 8), '#3d4146', M4(0, 1.7, 0)], [new THREE.BoxGeometry(0.4, 1.1, 0.3), '#1f2225', M4(0, 3.85, 0)], [new THREE.BoxGeometry(0.46, 1.16, 0.04), '#f2c200', M4(0, 3.85, -0.17)],
