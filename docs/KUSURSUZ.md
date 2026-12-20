@@ -14,6 +14,9 @@ Hedef: oyunu **kusursuz** yapmak. Bu dosya, 2026-12'de yapılan zemin, yol işar
 3. **Koordinat dönüşümü** (oyun ↔ enlem/boylam): `x = (lon − 28.635) × 84020.64`, `z = −(lat − 40.995) × 110574`. **z eksi = kuzey.**
 4. **Uydu, yer ve boyut için:** Esri World Imagery döşemeleri (`server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`) oyun koordinatlı bir ızgarayla üst üste konup ölçülür. Görüntü oyuna konmaz, sadece referanstır. Kışın çekilmiş görüntüde havuzların üstü mor veya lila örtülü görünebilir.
 5. **Sokak görünümü, cephe ve giriş için:** Google Maps panorama adresi `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=H` açılır, yönlenen adresten panorama kimliği (`!1s<panoid>!`) alınır, düz görüntü `https://streetviewpixels-pa.googleapis.com/v1/thumbnail?cb_client=maps_sv.tactile&w=900&h=600&pitch=0&panoid=<id>&yaw=<derece>` ile bakılır. Arka plan sekmesinde 3B panorama çizilmez ama bu düz görüntü çalışır. Yedek kaynaklar: Yandex panoramaları, İBB Panorama, Isometric Istanbul (İBB 3B modeli). İBB'nin ortofoto ve LOD2/3 bina modelleri ücretli.
+   - **Yeri kullanıcıdan ekran görüntüsü bekleyerek değil, sokakta gezerek bul** (proje sahibinin isteği): tarayıcıda Google Street View'ı aç, oklarla sokak sokak ilerle, binayı bulunca her cephesine ayrı noktalardan bak.
+   - Google Maps yetmezse ya da açılmazsa Instant Street View: `https://www.instantstreetview.com/@LAT,LON,<yön>h,<eğim>p,1z` (çerezleri reddet). Enlem/boylam 3. maddedeki formülün tersiyle bulunur. Bazen sokak yerine bir işletmenin iç fotoğrafını açar: küçük haritadaki sarı adamı yola sürükle. Köşedeki çekim tarihine bak, görüntü eski olabilir.
+   - Görüntüler yalnız referanstır; oyuna konmaz, toplu indirilmez.
 6. **Panoramayla karşılaştır:** Oyun kamerasını panoramanın tam konumuna ve yönüne koy. Oyunda yaw ile Google heading dönüşümü: kamera yönü `−(sin yaw, cos yaw)` = `(sin h, −cos h)`.
 7. **Mimari doğruluk kontrol listesi:**
    - Bina gerçek ayak izinde mi (findSpot ile "yakında boş yer" değil)?
@@ -123,3 +126,32 @@ Sonuçları okurken:
 - Belediye alt geçidinde OSM'deki doğu ana yol ile metrobüs şeridi yanlamasına ~3 m üst üste biniyor (tünel dışında da öyle).
 - Alt geçit içinde kapalı alana rağmen şehir çiziliyor (görünmezlik ayıklama yok): içeride 225 çizim / 800k üçgen / 44 FPS (Orta).
 - Harita editörü ve işaretleme aracı (kullanıcı oyunda gezip nokta işaretler, veri dosyaya düşer) konuşuldu, yapılmadı.
+
+## Karakter ve gerçek kıyafet (Blender)
+- Oyuncu karakteri `assets/chars/kiyafet.glb` (kadın: `kiyafet_k.glb`) giyer (tişört, siyah bomber, kot, ayakkabı). Dosya elle düzenlenmez: kaynağı `tools/karakter/kiyafet.py` (depo kökünden `blender --python ...`), sonra `py tools/karakter/paketle.py` (yarıya küçültür, `kiyAc` açar). Oyunda `kiyParca` hangi parçaların giyildiğini seçer, `rigKiyafet` takar; yayalar ve birinci şahıs kolları boyalı eski kıyafette (`rigBodyMat`).
+- Kumaş gövdeden türetilir, aynı iskelete bağlı kalır. Vücut tipi şekli (`RIG_SEKIL`) kumaşı **alttaki gövdenin yönünde** kaydırmalı (yön, kumaşın uv'sinde yazılı); kumaşın kendi normaliyle kayarsa etek ve fermuar dağılır. Bu yön komşularla ortalanır; ham gövde yönü kasları taşır ve iri vücutta ceketi buruşturur. Kalın kumaş önce kabartılıp uzun yumuşatılır, ceketin fermuarı ve iç tişörtü ceketin yönünü kullanır.
+- Kıyafetin altındaki ten çizilmez (`ten`, `kol`, `el` yalnız görünen yerler): hem delinme olmaz hem üçgen artmaz.
+- Her değişiklikten sonra beş vücut tipini, yürüme/koşma/oturma/nişan pozunu, **önden ve arkadan** oyunda bak; Blender'da düzgün duran parça oyunda vücut tipiyle bozulabilir.
+- Tip ve desen renkten türetilmez (pantolon rengi değişince tipi değişiyordu): oyuncuda `pst`/`pat` sabit. Yeni menü yapılınca seçenek olarak eklenir.
+- Blender MCP güvenli modu: `os`, lambda ve fonksiyonu parametre olarak çağırma yasak; betik buna göre yazıldı.
+- Kadın kıyafeti ayrı çizilmez: erkek parça `kadin()` ile kadın iskeletine taşınır, gövdenin dışına itilir. Yeni kıyafet yalnız erkek gövdeye yapılır, kadını betik üretir.
+- **Menü** (`renderStyle`, `KIY_KAT`): 1. aşama vücut, 2. aşama kıyafet (dış giyim, iç giyim, pantolon). Yeni kıyafet eklemek: `kiyafet.py`'ye parça (`KIYAFET`, `KOFF`) + `gorsel.py`'ye çekim (`ISLER`) + `KIY_DIS`/`KIY_IC`/`KIY_PAN` + `KIY_KAT` satırı; satılıksa `pk` ve `STYLE_PRICE`. Resimler açık renk çekilir (`assets/ui/kiyafet`), seçilen renk üstüne çarpılır: her renge ayrı resim gerekmez.
+- Tişört rengi ceket varken `in`, yokken `sh` alanında durur (`icK`); kayıt ve online biçimi değişmedi.
+- İri vücutta kollar `KOL_DIS` kadar dışa açılır; yürürken kolları içeri çeken ayar iri vücutta eli uyluktan geçiriyordu.
+- FPS ölçerken Blender'da animasyon oynatma kapalı olsun: aynı sahne 60 yerine 30 FPS ölçüldü.
+- Gövdeden türetilen parçada `custom_normal` silinir: kalırsa kumaş düz olsa bile ışık altındaki kası gösterir. Şekil düz ama gölge bozuksa önce normale bak.
+- **Giyilen her şey tek ağda birleşir** (`kiyBirles`, renkler paletten): parça parça çizilince 4 oyuncuda 4-7 FPS gidiyordu, birleşince eski boyalı kıyafetten hafif oldu. Yeni malzeme adı `RENK`'e eklenmeli (en çok 16).
+- Ceket altında iç giyimin yalnız görünen önü (`ic_*`) çizilir ve geri çekilir; tamamı çizilirse uç verir.
+- Uzun etek (palto) uyluk kemiklerine bağlı (`ETEK`); kalçaya bağlı kalırsa yürürken bacak kumaştan çıkar. Palto ve takım göğüsten kalçaya düz iner (`DUZ`), yoksa beli sıkıp popoda açılır.
+- Koyu kumaşta yaka aynı renkte kaybolur: `kiyRib` yakaya ayrı ton verir.
+- Blender gizli nesneyi dışa aktarmaz; dosya yarım çıkarsa oyun o parçasız açılır. Aktarımdan sonra dosya boyuna bak.
+- Gardırop: `gardirop()` (U tuşu, ekrandaki askı düğmesi, Esc menüsü). Mağaza/gardırop mantığı: `tools/karakter/menu_sinama.js`.
+## Silah, yumruk ve canlılık
+- Silahlar: `tools/silah/silah.py` (pencere açmadan: `blender -b -P tools/silah/silah.py`), sonra `py tools/karakter/paketle.py assets/chars/guns.glb`. Parçalar: gövde, şarjör, sürgü (`surguAnim` oynatır).
+- Tutuş `GUN_HOLD` (el yeri, yönü, parmak bükülmesi), duruş `GUN_AIM`. İki kamerada aynı eller kullanılır.
+- Yumruk ve darbe yeme gerçek kliplerden (`rigTek`, `klipPoz`), hasar yumruk uzanınca iner (`punchHit`).
+- Ses dosyası yok: `sesBuf` hesaplar. Dururken bakış `stepBakis`, göz kırpma `RIG_GOZ`.
+- Şarjör değişimi `RELK` (silahın ekseninde); el, yatan silahla birlikte döner. Nişan çizgisi `gez` (silah üstündeki yükseklik).
+- Sesler kulakla değil ölçüyle ayarlandı (süre, şiddet, tizlik zamanla). Ses yapısını değiştirirsen `sesBuf`'u Node'da çalıştırıp ölç: bozuk (NaN) örnek olmamalı.
+- Denenmedi: gerçek iki cihazla online (tarayıcı panelinde WebRTC bağlanmıyor); yumruk mesajı `pn`, eski sürüm bilmezse görmezden gelir.
+- FPS ölçerken arkada ekran kartı kullanan uygulama olmasın (ChatGPT uygulaması %38 kullanıyordu).
