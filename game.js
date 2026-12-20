@@ -2835,9 +2835,9 @@ const RIG_SEKIL = `      { vec3 N = normal, P = position; float yy = (P.y - uYH.
 /* GERÇEK KIYAFETLER (assets/chars/kiyafet.glb, kaynağı tools/karakter/kiyafet.py): oyuncu karakteri (kadın: kiyafet_k.glb, parça adları k_ ile). Parçası olmayan üstler (kapüşonlu, gömlek) ve yayalar boyalı eski kıyafette kalır */
 const KIY_UST = { tee: ['tisort', 'kol'], jacket: ['bomber', 'ic'] };
 function rigKiyafet(sc, o, bones, body) { const ust = KIY_UST[o.top], bd = new THREE.Vector4(...bodyV(o)), sk = new THREE.Color(o.skin); sk.r /= RIG_SKIN0.r; sk.g /= RIG_SKIN0.g; sk.b /= RIG_SKIN0.b;
-  if (o.top === 'jacket') bd.w = 0; /* ceketin üstünden kas belli olmaz, omuz balon gibi duruyordu */
+  bd.w *= o.top === 'jacket' ? 0 : 0.4; /* ceketin üstünden kas belli olmaz, omuz balon gibi duruyordu */
   const sek = o.top === 'jacket' ? RIG_SEKIL.replace(' + hnd * 0.03', '').replace('+ nck * 0.028 + pec * 0.012', '+ nck * 0.028').replace('wst * 0.014 + ', '').replace('(hnd * 0.03 + pec * 0.006 + nck * 0.012)', 'nck * 0.012') : RIG_SEKIL; /* bel simidi ve göğüs kıvrımı cekete çıkmasın */
-  const ayk = new THREE.Color(o.shoe), koyu = ayk.r + ayk.g + ayk.b < 1.2, RENK = { tisort: [o.top === 'tee' ? o.shirt : o.inner, 0.9], ust: [o.shirt, 0.68], rib: [new THREE.Color(o.shirt).multiplyScalar(0.75), 0.95], fermuar: ['#d4d6da', 0.28, 0.9], kot: [o.pants, 0.88], dikis: ['#b98a4a', 0.8], ayakkabi: [o.shoe, 0.6], taban: [koyu ? '#e8e8e4' : '#b9b9b4', 0.75] };
+  const ayk = new THREE.Color(o.shoe), koyu = ayk.r + ayk.g + ayk.b < 1.2, RENK = { tisort: [o.top === 'tee' ? o.shirt : o.inner, 0.9], ust: [o.shirt, 0.68], rib: [new THREE.Color(o.shirt).multiplyScalar(0.75), 0.95], fermuar: ['#d4d6da', 0.28, 0.9], kot: [o.pants, 0.88], dikis: [new THREE.Color(o.pants).multiplyScalar(0.55), 0.8], ayakkabi: [o.shoe, 0.6], taban: [koyu ? '#e8e8e4' : '#b9b9b4', 0.75] };
   const KM = sc.userData.kiyM = {}; /* menüde renk yumuşak geçsin diye: malzeme adı -> malzemeler */
   for (const ad of ['ten', 'el', 'kot', 'ayakkabi', ...ust]) RIG.kiy[o.female ? 'f' : 'm'].getObjectByName((o.female ? 'k_' : '') + ad).traverse(p => { if (!p.isSkinnedMesh) return; const r = RENK[p.material.name], fer = p.material.name === 'fermuar';
     const m = r ? new THREE.MeshStandardMaterial({ color: r[0], roughness: r[1], metalness: r[2] || 0, side: THREE.DoubleSide, flatShading: fer }) : body.material.clone(); if (!r) { m.color.copy(sk); m.vertexColors = false; } else (KM[p.material.name] ||= []).push(m);
@@ -4747,7 +4747,7 @@ function renderStyle(yon = 0) { const S = STYLE, L = S.L, cr = S.mode === 'creat
 function stSet(k, v) { const S = STYLE, L = S.L; if (k === 'renk') k = katK(S.kat, L); v = ['g', 'sk', 'hs', 'bd', 'hc'].includes(k) ? +v : v; if (L[k] === v) return; const ilk = L[k]; L[k] = v;
   if (k === 'g' && S.mode === 'create') L.hs = v ? 1 : 0;
   const m = { sh: 'tisort', in: 'tisort', pa: 'kot', so: 'ayakkabi' }[k], M = mesh.userData.rig?.sc.userData.kiyM?.[m]; /* yalnız renk değiştiyse karakter yeniden kurulmaz, rengi akar */
-  if (M) { (S.akan ||= {})[m] = { M, c: new THREE.Color(v) }; if (k !== 'so') stBoya(ilk, v); } else { if (k === 'g' || k === 'bd') S.don = 1; previewStyle(); }
+  if (M) { (S.akan ||= {})[m] = { M, c: new THREE.Color(v) }; if (k === 'pa') { const D = mesh.userData.rig.sc.userData.kiyM.dikis; if (D) S.akan.dikis = { M: D, c: new THREE.Color(v).multiplyScalar(0.55) }; } if (k !== 'so') stBoya(ilk, v); } else { if (k === 'g' || k === 'bd') S.don = 1; previewStyle(); }
   syncStyle(); }
 /* karttaki kumaş: yeni renk ortadan daire gibi yayılır */
 function stBoya(ilk, yeni) { const b = $('crt').querySelector('.boya'); if (!b) return; const i = b.firstElementChild; i.getAnimations().forEach(a => a.cancel()); b.style.background = ilk; i.style.background = yeni;

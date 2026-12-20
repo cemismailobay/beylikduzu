@@ -139,3 +139,4 @@ Sonuçları okurken:
 - Tişört rengi ceket varken `in`, yokken `sh` alanında durur (`icK`); kayıt ve online biçimi değişmedi.
 - İri vücutta kollar `KOL_DIS` kadar dışa açılır; yürürken kolları içeri çeken ayar iri vücutta eli uyluktan geçiriyordu.
 - FPS ölçerken Blender'da animasyon oynatma kapalı olsun: aynı sahne 60 yerine 30 FPS ölçüldü.
+- Gövdeden türetilen parçada `custom_normal` silinir: kalırsa kumaş düz olsa bile ışık altındaki kası gösterir. Şekil düz ama gölge bozuksa önce normale bak.

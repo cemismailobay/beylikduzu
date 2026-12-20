@@ -37,6 +37,9 @@ def nesne(bm, ad, mats):
     me = bpy.data.meshes.new(ad); bm.normal_update(); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(ad, me); bpy.context.scene.collection.objects.link(o)
     for g in GOV.vertex_groups: o.vertex_groups.new(name=g.name)
     for m in mats: me.materials.append(m)
+    if mats[0] != GOV.data.materials[0] and not ad.startswith('k_'):  # govdeden kalan isik yonu (ozel normal): kumas duz olsa da kas varmis gibi gorunuyordu
+        for n in ('custom_normal', 'sharp_edge', 'sharp_face'):
+            if me.attributes.get(n): me.attributes.remove(me.attributes[n])
     for p in me.polygons: p.use_smooth = True
     o.parent = ARM; k = o.modifiers.new('Armature', 'ARMATURE'); k.object = ARM; return o
 def kes(bm, co, no): bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no, clear_outer=True)
@@ -204,8 +207,10 @@ for s in (1, -1):
 q = izdus([(0, .963)], 1)[0]; kutu(q - Y * .004, X * .008, Y * .002, Z * .008)
 bmesh.ops.recalc_face_normals(b, faces=[f for f in b.faces if f.material_index == 2]); nesne(b, 'kot', [MAT['kot'], MAT['dikis'], MAT['fermuar']])
 KALCA = halka72(bpy.data.objects['kot'].data.vertices, .92, .07)  # etek pantolonun disinda dursun
-for _ in range(60): KALCA = [max(KALCA[i], .5 * (KALCA[i - 1] + KALCA[(i + 1) % 72]) + .0003) for i in range(72)]  # girinti kalmasin: kumas kalcanin ustunden duz iner
-KALCA = [.5 * KALCA[i] + .25 * (KALCA[i - 1] + KALCA[(i + 1) % 72]) for i in range(72)]
+def gergin(R, n):  # girintileri doldur: kumas cukura girmez, iki tepe arasinda duz durur
+    for _ in range(n): R = [max(R[i], .5 * (R[i - 1] + R[(i + 1) % 72]) + .0003) for i in range(72)]
+    return [.5 * R[i] + .25 * (R[i - 1] + R[(i + 1) % 72]) for i in range(72)]
+KALCA = gergin(KALCA, 60)
 
 # ---------- TISORT (ic: bomber altinda gorunen yaka parcasi) ----------
 YK = (0, .025, 0)
@@ -213,11 +218,23 @@ for ad in ('tisort', 'ic'):
     b = temel(); kes(b, (0, 0, .96), (0, 0, -1)); kes(b, (.4, 0, 0), (1, 0, 0)); kes(b, (-.4, 0, 0), (-1, 0, 0))
     boyun(b, .082, .085, .025); yumusat(b, 14); dok(b, [(.88, .98), (1.1, .95), (1.3, 1.0)]); kolla(b, [(.24, .088), (.4, .088)]); yumusat(b, 3); disari(b, .007, 2); yumusat(b, 1); disari(b, .006)
     kirisik(b, [.010 * (1 - ss(.95, 1.3, v.co.z)) * math.sin(v.co.z * 34 + gur(v.co, 5) * 5) * gur(v.co, 7) + .006 * ss(.2, .3, abs(v.co.x)) * gur(v.co, 14) for v in b.verts]); disari(b, .006); yaka(b, .082, .085, .025)
+    for v in b.verts:
+        if v.is_boundary and v.co.z < 1: v.co.z = .924
+    yumusat(b, 6); disari(b, .006)  # sekil verme en sonda: sonra itilen koseler kuyruk sokumunda cukur birakiyordu
+    DIL = [gergin(halka72(b.verts, .94 + .03 * i, .022), 25) for i in range(15)]  # govde dilim dilim gerilir: sirt cukuru ve karin kasi kumasa cikmaz
+    for v in b.verts:
+        c = v.co
+        if abs(c.x) < .2 and c.z < 1.36:
+            t = math.atan2(c.x, c.y - AY); q = max(0, min(13.99, (c.z - .94) / .03)); i = int(q); cevre(c, lerp(gogus(t, DIL[i]), gogus(t, DIL[i + 1]), q - i), 1 - ss(1.24, 1.35, c.z))
     for v in b.verts:  # etek: kalcanin (pantolonun) disinda duz cember
-        if v.co.z < 1.1: t = math.atan2(v.co.x, v.co.y - AY); cevre(v.co, gogus(t, KALCA) + .02 + .004 * math.sin(t * 7), 1 - ss(.98, 1.1, v.co.z))
-        if v.is_boundary and v.co.z < 1: v.co.z = .86  # kesim agin ustunden, etek asagi cekilir
-    yumusat(b, 4); disari(b, .006); yaka(b, .082, .085, .025)
-    K = kenar(b); E = uzat(b, [e for e, c in K if c.z > 1.44 and abs(c.x) < .2], YK, (.93, .93, 1), (0, 0, .012))
+        if v.co.z < 1.1: t = math.atan2(v.co.x, v.co.y - AY); cevre(v.co, gogus(t, KALCA) + .015 + .004 * math.sin(t * 7), 1 - ss(.98, 1.1, v.co.z))
+        if v.is_boundary and v.co.z < 1: v.co.z = .924 + .016 * math.sin(math.atan2(v.co.x, v.co.y - AY)) ** 2  # kisa etek, yanlari hafif yukari kavisli
+    for _ in range(4):  # govdenin kivrimindan (kuyruk sokumu) kalan koseler ust uste binip cukur yapiyordu: yuzey boyunca dagit, cakisanlari birlestir
+        Q = [(v, sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)) for v in b.verts if v.co.z < 1.12 and abs(v.co.x) < .2 and not v.is_boundary]
+        for v, q in Q: r = math.hypot(v.co.x, v.co.y - AY); m = v.co.lerp(q, .6); t = math.atan2(m.x, m.y - AY); w = 1 - ss(1.04, 1.12, v.co.z); r = max(r, math.hypot(m.x, m.y - AY)); v.co = v.co.lerp(Vector((math.sin(t) * r, AY + math.cos(t) * r, m.z)), w)
+    bmesh.ops.remove_doubles(b, verts=[v for v in b.verts if v.co.z < 1.12 and abs(v.co.x) < .2], dist=.006); bmesh.ops.dissolve_degenerate(b, edges=b.edges[:], dist=1e-4)
+    yaka(b, .082, .085, .025)
+    K = kenar(b); E = uzat(b, [e for e, c in K if c.z > 1.44 and abs(c.x) < .2], YK, (1.015, 1.015, 1), (0, 0, .002)); E = uzat(b, E, YK, (.925, .925, 1), (0, 0, .014))  # yaka bandi
     if ad == 'ic':
         S = []
         for f in b.faces:
@@ -226,9 +243,9 @@ for ad in ('tisort', 'ic'):
         bmesh.ops.delete(b, geom=S, context='FACES')
         for s in (1, -1): kes(b, (.03 * s, 0, 1.3), (.972 * s, 0, -.235))  # yalniz fermuar acikliginda: genisi ceketten uc veriyordu
     else:
-        uzat(b, E, YK, (.96, .96, 1), (0, 0, -.006)); E = uzat(b, [e for e, c in K if c.z < .95], (0, AY, 0), (1, 1, 1), (0, 0, -.007)); E = uzat(b, E, (0, AY, 0), (.985, .985, 1), (0, 0, -.003)); uzat(b, E, (0, AY, 0), (.96, .96, 1), (0, 0, .014))  # once dar bant: golge yalniz kivrimda kalsin
-        for s in (1, -1): E = uzat(b, [e for e, c in K if c.x * s > .38], (s * .4, KY, KZ), (1, 1, 1), (s * .006, 0, 0)); E = uzat(b, E, (s * .4, KY, KZ), (1, .98, .98), (s * .003, 0, 0)); uzat(b, E, (s * .4, KY, KZ), (1, .95, .95), (-s * .014, 0, 0))
-    nesne(b, ad, [MAT['tisort']])
+        uzat(b, E, YK, (.96, .96, 1), (0, 0, -.006)); E = uzat(b, [e for e, c in K if c.z < .95], (0, AY, 0), (1.012, 1.012, 1), (0, 0, -.001)); E = uzat(b, E, (0, AY, 0), (1, 1, 1), (0, 0, -.02)); E = uzat(b, E, (0, AY, 0), (.985, .985, 1), (0, 0, -.003)); uzat(b, E, (0, AY, 0), (.96, .96, 1), (0, 0, .014))  # once dar bant: golge yalniz kivrimda kalsin
+        for s in (1, -1): E = uzat(b, [e for e, c in K if c.x * s > .38], (s * .4, KY, KZ), (1, 1.03, 1.03), (s * .001, 0, 0)); E = uzat(b, E, (s * .4, KY, KZ), (1, 1, 1), (s * .016, 0, 0)); E = uzat(b, E, (s * .4, KY, KZ), (1, .98, .98), (s * .003, 0, 0)); uzat(b, E, (s * .4, KY, KZ), (1, .95, .95), (-s * .014, 0, 0))
+    bmesh.ops.recalc_face_normals(b, faces=b.faces); nesne(b, ad, [MAT['tisort']])
 
 # ---------- AYAKKABI (kesitlerle) ----------
 AYK = [v.co for v in GB.verts if v.co.z < .05 and v.co.x > 0]; y0, y1 = min(c.y for c in AYK) - .022, max(c.y for c in AYK) + .014; CX = []
