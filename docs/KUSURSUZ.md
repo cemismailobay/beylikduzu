@@ -151,4 +151,7 @@ Sonuçları okurken:
 - Tutuş `GUN_HOLD` (el yeri, yönü, parmak bükülmesi), duruş `GUN_AIM`. İki kamerada aynı eller kullanılır.
 - Yumruk ve darbe yeme gerçek kliplerden (`rigTek`, `klipPoz`), hasar yumruk uzanınca iner (`punchHit`).
 - Ses dosyası yok: `sesBuf` hesaplar. Dururken bakış `stepBakis`, göz kırpma `RIG_GOZ`.
-- Denenmedi: birinci şahıs yumruğun görünüşü, şarjör değişimi, online, telefon, FPS ölçümü, seslerin kulakla kontrolü.
+- Şarjör değişimi `RELK` (silahın ekseninde); el, yatan silahla birlikte döner. Nişan çizgisi `gez` (silah üstündeki yükseklik).
+- Sesler kulakla değil ölçüyle ayarlandı (süre, şiddet, tizlik zamanla). Ses yapısını değiştirirsen `sesBuf`'u Node'da çalıştırıp ölç: bozuk (NaN) örnek olmamalı.
+- Denenmedi: gerçek iki cihazla online (tarayıcı panelinde WebRTC bağlanmıyor); yumruk mesajı `pn`, eski sürüm bilmezse görmezden gelir.
+- FPS ölçerken arkada ekran kartı kullanan uygulama olmasın (ChatGPT uygulaması %38 kullanıyordu).
