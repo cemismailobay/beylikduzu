@@ -3326,6 +3326,8 @@ const CAR_SPECS = {
     kapi: { zF: 0.7, onEgri: [[0.89, 0.7], [0.6, 0.7], [0.3, 0.66]], bp: -0.52, zR: [[-9, -0.52]], iki: 1, kol: 0.112, kolY: 0.745, ust: 0.885, alt: 0.29 } },
   navi:    { f: 2.62, r: -2.62, y0: 0.4, hood: 1.2, belt: 1.14, tail: 1.18, zA: 0.95, zB: 0.42, zC: -2.12, zD: -2.27, h: 1.745, wR: 0.387, W: 1.96, vmax: 46, acc: 11, cam: 10.5, w: 0, st: 'navi', rim: 'dia', seat: '#cbc0a9', ad: 'Lincoln Navigator 2004', cols: ['#dcdfe1'], doku: 'navi', dokuRenk: [0.71569, 0.73791, 0.75294], tekerX: 0.856, kemer: [0.84, 0.53], dz: -0.1, /* dokulu model (tools/arac/navi_doku.py) */
     kapi: { zF: 1.05, onEgri: [[1.17, 1.05], [0.55, 1.02], [0.4, 1.0]], bp: -0.13, zR: [[-9, -1.19]], egri: [[1.17, -1.19], [0.92, -1.185], [0.88, -1.06], [0.7, -0.955], [0.5, -0.89], [0.4, -0.86]], kol: 0.22, kolY: 1.02, ust: 1.16, alt: 0.4 } },
+  golf:    { f: 2.145, r: -2.145, y0: 0.19, hood: 0.98, belt: 0.965, tail: 1.02, zA: 0.77, zB: 0.13, zC: -1.62, zD: -1.88, h: 1.475, wR: 0.325, W: 1.78, vmax: 55, acc: 16.5, cam: 9, w: 0, st: 'golf', rim: 'spor', ad: 'Volkswagen Golf R', cols: ['#d3d6d9'], doku: 'golf', dokuRenk: [0.65141, 0.67244, 0.69387], tekerX: 0.774, kemer: [0.79, 0.43], dz: -0.25, /* dokulu model (tools/arac/golf_doku.py) */
+    kapi: { zF: 0.795, bp: -0.295, zR: [[-9, -1.36]], egri: [[1.07, -1.36], [0.85, -1.2], [0.7, -1.11], [0.475, -1.03], [0.35, -0.95], [0.29, -0.93]], kol: 0.13, kolY: 0.875, ust: 0.985, alt: 0.3 } },
   xc90:    { f: 2.47, r: -2.48, y0: 0.52, hood: 1.12, belt: 1.24, tail: 1.24, zA: 1.12, zB: 0.3, zC: -2.05, zD: -2.3, h: 1.78, wR: 0.42, W: 1.96, vmax: 44, acc: 12, cam: 10, w: 0, st: 'xc90', rim: 'dia', seat: '#bfae92', ad: 'Volvo XC90', cols: ['#121315', '#f4f4f4', '#7d8288', '#1d2f55', '#5b4a3a'], doku: 'xc90', dokuRenk: [0.00605, 0.00651, 0.0075], tekerX: 0.803, kemer: [0.81, 0.53], dz: -0.2, /* dokulu model (tools/arac/xc90_doku.py) */
     kapi: { zF: 0.96, bp: -0.13, zR: [[-9, -1.24]], egri: [[1.25, -1.24], [0.95, -1.21], [0.86, -1.1], [0.76, -1.06], [0.6, -1.02], [0.36, -0.99]], kol: 0.185, kolY: 1.11, ust: 1.25, alt: 0.36 } },
   cla:     { f: 2.36, r: -2.33, y0: 0.3, hood: 0.8, belt: 0.93, tail: 0.98, zA: 0.98, zB: -0.02, zC: -0.68, zD: -1.68, h: 1.41, wR: 0.36, W: 1.83, vmax: 50, acc: 14, cam: 9, w: 0, st: 'cla', rim: 'amg', seat: '#1a1a1c', ad: 'Mercedes CLA 200 2024', cols: ['#5d6064'], doku: 'cla', dokuRenk: [0.10946, 0.11697, 0.12744], tekerX: 0.776, dz: -0.319, icY: 0.05, kemer: 0,
@@ -3346,14 +3348,15 @@ const INT_STYLE = {
   m3:     { seat: '#1b1b1d', ins: '#27272a', dash: '#1c1c1f', up: '#252528', trim: '#d3d7db', acc: '#5a5f66', head: '#2a2a2d', carpet: '#151517', scr: 's', auto: 1 },
   p911:   { seat: '#7a1f24', ins: '#8c262b', dash: '#1b1b1e', up: '#232327', trim: '#c3c8cd', acc: '#9a2a30', head: '#1f1f22', carpet: '#17171a', scr: 'tall', auto: 1 },
   navi:   { seat: '#cbc0a9', ins: '#d8cdb8', dash: '#383733', up: '#47453f', trim: '#c9cdd1', acc: '#6b3a22', head: '#d5cdbc', carpet: '#5f584b', scr: 's', auto: 1, wood: '#6b3a22' },
+  golf:   { seat: '#1f2023', ins: '#2b2d33', dash: '#1c1d20', up: '#26282c', trim: '#8f979f', acc: '#2b5fe0', head: '#26272a', carpet: '#17181a', scr: 'float', auto: 1 },
   van:    { seat: '#383a3e', ins: '#4c4f55', dash: '#2b2c30', up: '#36383c', trim: '#959ba1', acc: '#555a60', head: '#a8a59f', carpet: '#2b2c2f', scr: 's' },
   truck:  { seat: '#433d37', ins: '#575049', dash: '#2e2b28', up: '#3b3833', trim: '#959a9f', acc: '#625b53', head: '#aca8a1', carpet: '#2c2a26', scr: 's' } };
 const CAR_TYPES = Object.keys(CAR_SPECS); for (const k of CAR_TYPES) { const S = CAR_SPECS[k]; S.wf = S.wf ?? S.f - 0.8; S.wr = S.wr ?? S.r + 0.76; S.L = S.f - S.r; }
 // ---------- GERÇEKÇİ ARABA MODELLERİ ----------
 // Sketchfab CC-BY modelleri (yapanlar: menüde "Emeği geçenler"), telefona göre sadeleştirilmiş hali assets/cars/<ad>.bin
 // dosya: [u32 başlık boyu][JSON: ölçüler S, plaka yeri pl, parçalar][her parça: konum i16x3, normal i8x4, (detayda renk u8x4), indeks]
-CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.m3.mdl = 'm3'; CAR_SPECS.p911.mdl = 'p911'; CAR_SPECS.navi.mdl = 'navi'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto'; CAR_SPECS.hatch.mdl = 'clio'; CAR_SPECS.minibus.mdl = 'dolmus'; CAR_SPECS.xc90.mdl = 'xc90'; CAR_SPECS.pickup.mdl = 'hilux'; CAR_SPECS.suv.mdl = 'p408';
-const CAR_MDL = {}, CAR_MDL_V = 31, CAR_MDL_IN = false; /* model iç mekânları kapalı: oyunun kendi kokpiti (direksiyonu elle tutulan) kullanılır */
+CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.m3.mdl = 'm3'; CAR_SPECS.p911.mdl = 'p911'; CAR_SPECS.navi.mdl = 'navi'; CAR_SPECS.golf.mdl = 'golf'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto'; CAR_SPECS.hatch.mdl = 'clio'; CAR_SPECS.minibus.mdl = 'dolmus'; CAR_SPECS.xc90.mdl = 'xc90'; CAR_SPECS.pickup.mdl = 'hilux'; CAR_SPECS.suv.mdl = 'p408';
+const CAR_MDL = {}, CAR_MDL_V = 33, CAR_MDL_IN = false; /* model iç mekânları kapalı: oyunun kendi kokpiti (direksiyonu elle tutulan) kullanılır */
 /* model iç mekânında sürücü gözü: koltuk başlığının hemen önünde, başlık ortası yüksekliğinde (kafa koltuğun içinde kalmasın) */
 function mdlEye(g, S) { const P = g.attributes.position.array; let zm = -9, ys = 0, n = 0; const y0 = S.belt + 0.2, y1 = (S.hIn ?? S.h) - 0.03;
   for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < 0.22 || x > 0.55 || y < y0 || y > y1 || z > S.zB - 0.3 || z < S.zB - 1.7) continue; /* torpido (önde) ve arka koltuklar hariç */ if (z > zm) zm = z; ys += y; n++; }
@@ -5403,7 +5406,7 @@ const PLACES = []; // { x, z, r, inside: bool (iç mekân mı), t: ipucu, use() 
 // ---------- YAKIT ----------
 const FUELS = []; const FUEL_TL = 46; // ₺ / litre
 const tankL = c => { const S = CAR_SPECS[c.ty] || {}; return S.moto ? 12 : c.ty === 'navi' ? 100 : ['suv', 'xc90', 'pickup'].includes(c.ty) ? 70 : c.ty === 'proace' ? 60 : 50; };
-const usePer100 = c => { const S = CAR_SPECS[c.ty] || {}; return S.moto ? 3.5 : ['suv', 'xc90', 'pickup'].includes(c.ty) ? 10 : c.ty === 'proace' ? 9 : S.st === 'navi' ? 17 : S.st === 'p911' ? 11 : S.st === 'm3' ? 12.5 : S.st === 'cla' ? 8.5 : 7; };
+const usePer100 = c => { const S = CAR_SPECS[c.ty] || {}; return S.moto ? 3.5 : ['suv', 'xc90', 'pickup'].includes(c.ty) ? 10 : c.ty === 'proace' ? 9 : S.st === 'golf' ? 9.5 : S.st === 'navi' ? 17 : S.st === 'p911' ? 11 : S.st === 'm3' ? 12.5 : S.st === 'cla' ? 8.5 : 7; };
 function stepFuel(c, dt, thr) { if (c.fuel == null) c.fuel = String(c.own || '').startsWith('job') ? 100 : 30 + Math.random() * 60; if (c.wreck) return;
   if (ECO.can && c.fuel < 90) { ECO.can = 0; c.fuel = Math.min(100, c.fuel + 1000 / tankL(c)); ecoDirty = true; toast('⛽ Bidondaki 10 L benzin depoya boşaltıldı', 2200); }
   const was = c.fuel, k = 15; // oyun ölçeği: gerçeğin 15 katı hızlı biter (dolu depo ~40-60 km)
@@ -5540,12 +5543,12 @@ function setupPerla() { const pl = PLANS.find(p => p.l.id === 'perla' && p.b); i
   g.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } }); }
 // ---------- GALERİ + SANAYİ + GARAJ (menü ilhamı: 2000'lerin yarış oyunları) ----------
 var GALERI_SPOT = null, SANAYI_SPOT = null;
-const GAL_LIST = [['moto', 28000], ['punto', 45000], ['hatch', 85000], ['sedan', 95000], ['corolla', 120000], ['proace', 160000], ['pickup', 175000], ['suv', 210000], ['cla', 420000], ['m3', 750000], ['p911', 1200000], ['navi', 520000], ['xc90', 650000]];
+const GAL_LIST = [['moto', 28000], ['punto', 45000], ['hatch', 85000], ['sedan', 95000], ['corolla', 120000], ['proace', 160000], ['pickup', 175000], ['suv', 210000], ['cla', 420000], ['golf', 480000], ['m3', 750000], ['p911', 1200000], ['navi', 520000], ['xc90', 650000]];
 const PAINTS = [['Beyaz', '#f4f4f4'], ['Siyah', '#121315'], ['Gri metalik', '#6b6e72'], ['Gümüş', '#b8bcc0'], ['Kırmızı', '#b71c1c'], ['Bordo', '#5d1220'], ['Lacivert', '#1d2f55'], ['Mavi', '#1565c0'], ['Askeri yeşil', '#2f3b25'], ['Turuncu', '#e65100'], ['Sarı', '#f9a825'], ['Mor', '#4a148c'], ['Bej', '#c8b48a'], ['Bebek mavisi', '#81d4fa'], ['Mat siyah', '#202124'], ['Pembe', '#ec407a']];
 const RIM_PRICE = { std: 0, cap: 0, blk: 6000, amg: 12000, dia: 15000, spor: 9000, altin: 22000, krom: 18000 };
 const ENG = [['Fabrika', 0, 1, 1], ['Stage 1', 15000, 1.08, 1.15], ['Stage 2', 40000, 1.16, 1.32], ['Stage 3', 90000, 1.25, 1.5]];
 const PAINT_PRICE = 8000;
-function carStats(ty, eng = 0) { const S = CAR_SPECS[ty], E = ENG[eng] || ENG[0]; return { hiz: Math.round(S.vmax * E[2] * 3.6 * 1.25), ivme: S.acc * E[3], tut: S.st === 'p911' ? 0.95 : S.st === 'm3' ? 0.92 : S.st === 'cla' ? 0.85 : ty === 'navi' || ty === 'xc90' || ty === 'pickup' || ty === 'proace' ? 0.55 : 0.68 }; }
+function carStats(ty, eng = 0) { const S = CAR_SPECS[ty], E = ENG[eng] || ENG[0]; return { hiz: Math.round(S.vmax * E[2] * 3.6 * 1.25), ivme: S.acc * E[3], tut: S.st === 'golf' ? 0.9 : S.st === 'p911' ? 0.95 : S.st === 'm3' ? 0.92 : S.st === 'cla' ? 0.85 : ty === 'navi' || ty === 'xc90' || ty === 'pickup' || ty === 'proace' ? 0.55 : 0.68 }; }
 // statik araba (galeri vitrini, sanayi, menü sahnesi)
 function staticCar(ty, hex, rim, pl) { const G = CARG[ty], S = CAR_SPECS[ty], g = new THREE.Group(); const add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = SHADOWS; g.add(x); return x; };
   const dk = S.doku && S.mdlOn; g.userData.paint = add(G.paint, dk ? dokuPaint(S, hex) : paintM(hex)); add(G.detail, dk ? dokuDet(S, carDetailM, 'det') : carDetailM); add(G.inside, carInsideM); add(G.swheel, carInsideM).applyMatrix4(G.sw.M); G.glassParts.forEach((gg, q) => { add(gg, q >= 2 ? carGlassSideM : carGlassM).castShadow = false; });

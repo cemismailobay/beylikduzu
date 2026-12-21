@@ -97,6 +97,11 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 - Yeni tip `navi`, galeride 520.000. 5.984 üçgenlik GLB, `tools/arac/navi_doku.py`. 6 koltuk, depo 100 L, 17 L/100 km.
 - Gerçek telefonda denenmedi.
 
+### Dev 15 — Volkswagen Golf R
+
+- Yeni tip `golf`, galeride 480.000. 12.610 üçgenlik GLB, `tools/arac/golf_doku.py`.
+- Gerçek telefonda denenmedi.
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.

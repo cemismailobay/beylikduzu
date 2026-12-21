@@ -1,4 +1,4 @@
-# Dokulu araba dönüştürücülerinin ortak parçaları (cla_doku.py, corolla_doku.py, xc90_doku.py, m3_doku.py, p911_doku.py, navi_doku.py): düşük poligonlu glb okuma, dokunun 3B yeri, görünürlük, .bin ve .webp yazma
+# Dokulu araba dönüştürücülerinin ortak parçaları (cla_doku.py, corolla_doku.py, xc90_doku.py, m3_doku.py, p911_doku.py, navi_doku.py, golf_doku.py): düşük poligonlu glb okuma, dokunun 3B yeri, görünürlük, .bin ve .webp yazma
 import bpy, json, struct, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
