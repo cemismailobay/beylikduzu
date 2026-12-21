@@ -71,6 +71,13 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 - Dolmuşun iç mekânı `ic` ölçüleriyle gerçek ön camın içine alındı, şoförün gözü kaputun üstüne çıktı. `kalinti` kutuları modelin kendi torpido parçalarını atar.
 - Gerçek telefonda denenmedi.
 
+### Dev 11 — yeni Corolla ve XC90
+
+- İkisi de kullanıcının GLB'si (4.690 ve 14.018 üçgen), renkler fotoğraflardan (`tools/arac/corolla_doku.py`, `xc90_doku.py`; ortak `Araba` sınıfı `doku_ortak.py`). Tip adları aynı kaldığı için kayıtlı arabalar yeni kasayı alır.
+- `kemer: [x, yarıçap]` davlumbaz diskinin yeridir; 0 ise modelin kendi davlumbazı kullanılır.
+- Dokulu arabada gövde renkli ayna ön kapıyla birlikte döner.
+- Gerçek telefonda denenmedi.
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.

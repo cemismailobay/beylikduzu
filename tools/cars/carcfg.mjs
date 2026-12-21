@@ -1,15 +1,9 @@
 // model başına ayarlar: eksen/ölçek, malzeme sınıfı (paint/glass/lens/wheel/plate/det/drop), renk düzeltmeleri, sadeleştirme hedefi
 const L = h => { const n = parseInt(h.slice(1), 16), f = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return [f(n >> 16), f((n >> 8) & 255), f(n & 255)]; };
-const XC90_KEEP = new Set("xc_int xc_int2 xc_int3 xc90_bumper_a_F xc90_bumper_a_R xc90_headlight_L xc90_headlight_R xc90_headlight_frame_L xc90_headlight_frame_R xc90_headlightglass_L xc90_headlightglass_R xc90_hood xc_body xc_body2 xc_blackbody xc_chromebody xc_blackFL xc_blackFR xc_blackRL xc_blackRR xc_chromeFL xc_chromeFR xc_chromeRL xc_chromeRR xc_door_FL xc_door_FR xc_door_RL xc_door_RR xc_doorglass_FL xc_doorglass_FR xc_doorglass_RL xc_doorglass_RR xc_sideglass_RL xc_sideglass_RR xc_fender_FL xc_fender_FR xc_mirror_L xc_mirror_R xc_lettering xc_panoramic_roof xc_panoramic_glass xc_roof_rack xc_tailgate_a xc_tailgateglass xc_tailgate_chmsl xc_taillight_L xc_taillight_R xc_taillightsglass_L xc_taillightsglass_R xc_windshield xc_exhaust".split(" "));
 export const CFG = {
   egea: { toGame: (x, y, z) => [x * 0.01, y * 0.01, z * 0.01], wheels: true, belt0: 0.85, lens: 'drop', tri: { paint: 6000, detail: 6500, glass: 300 },
     cls: m => ({ body: 'paint', d_glass: 'glass', glass: 'lens', interior: 'drop', plate: 'plate', tire_mat1: 'wheel' })[m] || 'det',
     col: { chrome: L('#c3c8cd'), silver: L('#a7adb3'), silver_d: L('#6b7076'), r_glass: L('#a3101a'), o_glass: L('#ff8a1c'), milk_glass: L('#e9edf0'), white_led: L('#ffffff'), black: L('#151618'), black_matt: L('#141516'), black_shiny: L('#0c0d0e') } },
-  corolla: { toGame: (x, y, z) => [x, y, z], wheels: true, belt0: 0.85, lens: 'drop', tri: { paint: 6000, detail: 6500, glass: 300 },
-    cls: m => ({ Paint_Color: 'paint', Index_0_2: 'glass', Index_0_2_SS: 'lens', Index_0_1: 'wheel', metal_white: 'plate' })[m] || 'det',
-    // tavan ve direkler dokuda beyaz/boş: GR Sport gibi siyah tavan
-    refine: (t, c) => { if (t.cls === 'wheel' && !(c[1] < 0.75 && Math.abs(c[0]) > 0.55)) t.cls = 'det';
-      if (t.cls === 'det' && c[1] > 1.0) for (let k = 0; k < 3; k++) if (Math.min(t.c[k * 3], t.c[k * 3 + 1], t.c[k * 3 + 2]) > 0.45) { t.c[k * 3] = t.c[k * 3 + 1] = t.c[k * 3 + 2] = 0.006; } } },
   // Punto Evo (niev): eksenler oyunla aynı, metre. Tek teker merkezde duruyor (atılır); yuvalardan ölçüldü
   punto: { toGame: (x, y, z) => [x, y, z], y0: 0.17, wheelsAt: { wf: 1.14, wr: -1.395, wR: 0.31, wy: 0.31 }, belt0: 1.0, lensY: 0.95, Sfix: { tail: 1.0 }, cabin: [0.66, 0.3, 1.42, 1.14, -1.3], pl: { f: [0.42, 2.03], r: [0.5, -2.02] }, lens: "drop", tri: { paint: 9000, detail: 9000, glass: 400 }, err: 0.003, flags: ["Prune"], crease: 50,
     cls: (m, ch) => /punto_(wheel|tire)/.test(ch) ? "drop" : m === "fh_paint" ? "paint" : m === "fh_glass" ? "glass" : m === "fh_light_glass" ? "lens" : ["fh_rim", "fh_tire", "fh_lettering"].includes(m) ? "drop" : "det",
@@ -25,15 +19,6 @@ export const CFG = {
     cls: m => ({ CarPaint: "paint", FrontColor: "paint", Tires: "wheel", M_2019_Mercedes_Benz_Sprinter_glass: "glass", Windows: "glass", TailLights_Glass: "lens", Philippine_License_Plate_Recovered: "plate",
       Interior1: "det", Interior2: "det", Color_M08: "det", Color_M09: "det" })[m] || "det",
     col: { Interior1: L("#2c2d31"), Interior2: L("#8f9296"), Color_M08: L("#1e1f22"), Color_M09: L("#3a3c40"), Color_M03: L("#b9bfc5"), Color_M02: L("#a7adb3"), Color_A07: L("#a3101a"), Color_A06: L("#c4121c"), Color_B05: L("#ff8a1c") } },
-  // Volvo XC90 MK2 (szymonpasterczyk): metre, ön +z. Seçenekli model: aynı yerde birkaç tampon/çamurluk/ayna sürümü var,
-  // yalnız temel dış parçalar alınır (KEEP); iç mekân, mekanik, tekerler atılır. Teker yeri yuvalardan ölçüldü
-  xc90: { toGame: (x, y, z) => [x, y, z], y0: 0.16, Sfix: { y0: 0.3, tail: 1.0 }, wheelsAt: { wf: 1.58, wr: -1.38, wR: 0.375, wy: 0.375 }, belt0: 1.0, lens: "drop", tri: { paint: 22000, detail: 11000, glass: 500, inside: 16000 }, inside: 1, err: 0.003, flags: ["Prune"], crease: 50, fixWind: 1,
-    cls: (m, ch) => { const n = (ch.match(/(?:^|\/)(xc(?:90)?_[A-Za-z0-9_]+)\//) || [])[1] || "";
-      if (!XC90_KEEP.has(n)) return "drop"; if (/headlightglass|taillightsglass/.test(n)) return "lens";
-      if (m === "material") return "paint"; if (/^xc_glass2?$|^glass/.test(m) || /glass|windshield/.test(n)) return "glass"; return "det"; },
-    col: { xc_int: L("#2b2c30"), xc_int2: L("#4a4642"), xc_chrome: L("#c3c8cd"), xc_glasstail: L("#a3101a"), xc_taillightglass: L("#8a0d14"), xc_drl: L("#ffffff"), xc_drlrear: L("#c4121c"), xc_lowhighrear: L("#c4121c"), xc_brake: L("#c4121c"),
-      xc_signal_LR: L("#ff8a1c"), xc_signal_RR: L("#ff8a1c"), xc_signal_FL: L("#ff8a1c"), xc_signal_FR: L("#ff8a1c"), xc_signal_mirrors_L: L("#ff8a1c"), xc_signal_mirrors_R: L("#ff8a1c"), mirror: L("#8a9096"),
-      xc_low: L("#e9edf0"), xc_high: L("#e9edf0"), xc_fog: L("#e9edf0"), xc_deco: L("#c3c8cd"), xc_black: L("#141516"), xc_black2: L("#141516"), xc_black3: L("#141516") } },
   // 2022 Toyota Hilux (BHP3D): metre, ön -z, dokulu (detay renkleri dokudan). Boya "primary"; tekerler wheel_rf.4/5 (ölçülür); kabin içi atılır
   hilux: { toGame: (x, y, z) => [-x, y, -z], wheels: true, belt0: 1.05, lens: "drop", tri: { paint: 16000, detail: 14000, glass: 500 }, err: 0.003, flags: ["Prune"], crease: 50, fixWind: 1,
     cls: m => m === "primary" ? "paint" : m === "glass" || m === "glass.001" ? "glass" : m === "glass.002" ? "lens" : ["wheel_rf.4", "wheel_rf.5"].includes(m) ? "wheel" : ["wheel_rf.3", "wheel_rf.6"].includes(m) ? "drop"
