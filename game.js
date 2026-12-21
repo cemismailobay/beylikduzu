@@ -3329,7 +3329,7 @@ const CAR_SPECS = {
   proace:  { f: 2.2, r: -2.2, y0: 0.38, hood: 1.02, belt: 1.12, tail: 1.12, zA: 1.28, zB: 0.62, zC: -2.08, zD: -2.15, h: 1.84, wR: 0.34, W: 1.85, vmax: 34, acc: 8, cam: 9.5, w: 0, st: 'van', rim: 'std', ad: 'Toyota Proace City 2025', cols: ['#4e5143'], doku: 'proace', dokuRenk: [0.07619, 0.08228, 0.05613], tekerX: 0.825, /* dokulu model (tools/arac/proace_doku.py); dokuRenk = dokudaki boyanın doğrusal rengi, cols aynı renk olunca doku aynen görünür */
     kapi: { zF: 0.892, onEgri: [[1.085, 0.892], [0.66, 0.87], [0.31, 0.82]], bp: -0.205, zR: [[-9, -1.163]], egri: [[0.94, -1.163], [0.76, -1.125], [0.61, -1.07], [0.385, -1.012], [0.31, -0.995]], kol: 0.185, kolY: 1.01, ust: 1.12, alt: 0.31 } /* derzler modelin kabartmasından yandan ölçüldü */ } };
 /* CLA'nın dokulu yeni kasası (tools/arac/cla_doku.py), eskisinin yanında deneme: iç mekân eskisinin Blender iç mekânı, icY kadar yukarıda; kemer: davlumbazı modelde */
-CAR_SPECS.cla2 = { ...CAR_SPECS.cla, ad: 'Mercedes CLA 200 (yeni kasa)', cols: ['#a9adb2'], doku: 'cla2', dokuRenk: [0.39676, 0.41789, 0.4452], tekerX: 0.776, dz: -0.319, icY: 0.05, kemer: 1, yildiz: 0, izgara: 0, icKutu: 0,
+CAR_SPECS.cla2 = { ...CAR_SPECS.cla, ad: 'Mercedes CLA 200 (yeni kasa)', cols: ['#5d6064'], doku: 'cla2', dokuRenk: [0.10946, 0.11697, 0.12744], tekerX: 0.776, dz: -0.319, icY: 0.05, kemer: 1, yildiz: 0, izgara: 0, icKutu: 0,
   kapi: { zF: 0.92, onEgri: [[1.03, 0.88], [0.68, 0.92], [0.38, 0.912], [0.25, 0.895]], bp: -0.207, zR: [[-9, -1.28]], egri: [[1.03, -1.28], [0.73, -1.12], [0.5, -0.98], [0.25, -0.96]], kol: 0.18, kolY: 0.885, ust: 1.02, alt: 0.25 }, pano: { dashP: [0.37, 1.055, 0.355, 0.27, 0], navP: [0.081, 1.055, 0.355, 0.29, 0.118, 0] } };
 // iç mekân renkleri: koltuk, koltuk ortası, torpido alt/üst, süs (krom/gümüş), vurgu, tavan, halı; scr: orta ekran tipi, auto: otomatik vites, turb: yuvarlak havalandırma
 const INT_STYLE = {
@@ -3347,7 +3347,7 @@ const CAR_TYPES = Object.keys(CAR_SPECS); for (const k of CAR_TYPES) { const S =
 // Sketchfab CC-BY modelleri (yapanlar: menüde "Emeği geçenler"), telefona göre sadeleştirilmiş hali assets/cars/<ad>.bin
 // dosya: [u32 başlık boyu][JSON: ölçüler S, plaka yeri pl, parçalar][her parça: konum i16x3, normal i8x4, (detayda renk u8x4), indeks]
 CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.cla2.mdl = 'cla2'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto'; CAR_SPECS.hatch.mdl = 'clio'; CAR_SPECS.minibus.mdl = 'dolmus'; CAR_SPECS.xc90.mdl = 'xc90'; CAR_SPECS.pickup.mdl = 'hilux'; CAR_SPECS.suv.mdl = 'p408';
-const CAR_MDL = {}, CAR_MDL_V = 18, CAR_MDL_IN = false; /* model iç mekânları kapalı: oyunun kendi kokpiti (direksiyonu elle tutulan) kullanılır */
+const CAR_MDL = {}, CAR_MDL_V = 19, CAR_MDL_IN = false; /* model iç mekânları kapalı: oyunun kendi kokpiti (direksiyonu elle tutulan) kullanılır */
 /* model iç mekânında sürücü gözü: koltuk başlığının hemen önünde, başlık ortası yüksekliğinde (kafa koltuğun içinde kalmasın) */
 function mdlEye(g, S) { const P = g.attributes.position.array; let zm = -9, ys = 0, n = 0; const y0 = S.belt + 0.2, y1 = (S.hIn ?? S.h) - 0.03;
   for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < 0.22 || x > 0.55 || y < y0 || y > y1 || z > S.zB - 0.3 || z < S.zB - 1.7) continue; /* torpido (önde) ve arka koltuklar hariç */ if (z > zm) zm = z; ys += y; n++; }
