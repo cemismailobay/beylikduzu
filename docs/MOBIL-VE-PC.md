@@ -85,6 +85,13 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 - XC90 ve M3'te modelin eğri ızgara çubukları çıkarılıp düzgünü eklenir (`Araba.parca`, `serit`, `halka`).
 - Gerçek telefonda denenmedi.
 
+### Dev 13 — Porsche 911, mesaj kutusu, araba kamerası
+
+- Yeni tip `p911`, galeride 1.200.000. 11.656 üçgenlik GLB, `tools/arac/p911_doku.py`. Doku yazıları `yazi()` ile (5x5 blok harf).
+- **Mesaj kutusu telefonda kapanmıyordu:** `#lookzone` kutunun üstünü örtüyor, X ve Gönder'e basılan dokunuş ona gidiyordu. Kutu açıkken `body.sohbet` ile bakış alanı dokunuş almaz. HUD'a dokunulacak yeni bir şey eklerken `elementFromPoint` ile üstünün boş olduğunu doğrula.
+- **Araba kamerası** dolmuş dışında %36 yakın (`updateCamera` içinde `yakin`), araba ekranın ortasında.
+- Mesaj kutusu ve kamera iPhone 12 mini öykünmesiyle denendi, gerçek telefonda denenmedi.
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.
