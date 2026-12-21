@@ -139,7 +139,7 @@ html.touch #ammo{right:auto;left:calc(12px + env(safe-area-inset-left));top:34px
 #bbItems span{font-size:24px}#bbItems b{font-size:11px;line-height:1.15;text-align:center}#bbItems em{font-size:11px;font-style:normal;color:#ffd54f}
 .bbBtns{position:absolute;right:10px;top:-46px;display:flex;gap:6px}.bbBtns button{background:#101820e8;color:#fff;border:1px solid #ffffff33;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}.bbBtns button.on{background:#c62828}.bbBtns #bbDone{background:#2e7d32}
 @media (max-width:700px),(max-height:500px){.bbBtns{left:10px;justify-content:flex-end;flex-wrap:wrap}.bbBtns button{padding:7px 9px;font-size:12px}}
-#hud.building #help,#hud.building #minimap,#hud.building #hp,#hud.building #needs,#hud.building #ammo,#hud.building #cross,#hud.building #hint,body:has(#show:not(.hidden)) #speed{display:none}
+#hud.building #help,#hud.building #minimap,#hud.building #hp,#hud.building #needs,#hud.building #ammo,#hud.building #cross,#hud.building #hint,body:has(#show:not(.hidden)) :is(#speed,#money){display:none}
 #touch.bhide{display:none}
 @media (max-width:700px),(max-height:500px){#bizp .stats{grid-template-columns:repeat(2,1fr)}#money{right:auto;left:10px;top:32px;font-size:14px;padding:4px 10px}#bizp .bbox{padding:10px 12px;max-height:96vh}#bizp .bcard .ic{display:none}#bizp .bcard span{font-size:12px}}
 @media (max-width:560px){#bizp .bcards{grid-template-columns:1fr}}
@@ -409,6 +409,6 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261221q"></script>
+<script type="module" src="game.js?v=20261221r"></script>
 </body>
 </html>

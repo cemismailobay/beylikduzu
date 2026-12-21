@@ -51,6 +51,11 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 - **Galeri ve sanayi** (`renderShow`) kıyafet paneliyle aynı yapıda: CSS `:is(#crt,#show)` ile ortak, kayan sekme (`SHOW_TABS`), kartlar, renk daireleri, alttaki sabit düğmeler. Eski alt şerit yatay telefonda taşıyordu. Araba, panelin boş bıraktığı yerin ortasına `setViewOffset` ile kaydırılır (ekrandaki yeri ölçülür, tahmin edilmez). Menü açıkken hız göstergesi gizli.
 - `bdz_run` silme dinleyicileri sayfa başında kurulur: yüklenirken çıkılınca sonraki açılış çökme sanılmaz.
 
+### Dev 8 — silah dükkânı menüsü ve dükkân binaları
+
+- Silah dükkânı da `openShow('silah')` panelinde: kartlar, özellik çubukları, sağda dönen gerçek silah modeli (`gunMesh`, en uzun kenarı 2,6 m). Satın alma ve mermi `gunBuy` / `gunAmmo`.
+- Galeri, sanayi ve silah binaları yenilendi ve `mergeModel` ile birleştirildi (çizilen parça: galeri 34 → 14, sanayi 34 → 19, silah 25 → 12; vitrindeki iki silah ayrıca 4'er parça). Işık şeritleri `MeshBasicMaterial` ve birleştirmeden sonra eklenir, yoksa ışıklı malzemeye dönüp söner. Vitrin camı `showGlassM` (yarı saydam, `depthWrite` kapalı).
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.
