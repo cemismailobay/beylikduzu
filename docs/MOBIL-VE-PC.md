@@ -78,6 +78,13 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 - Dokulu arabada gövde renkli ayna ön kapıyla birlikte döner.
 - Gerçek telefonda denenmedi.
 
+### Dev 12 — BMW M3 E92 (yeni araç)
+
+- Yeni tip `m3`, galeride 750.000. Kullanıcının 7.004 üçgenlik GLB'si, `tools/arac/m3_doku.py` ile boyandı. İki kapılı (`kapi.iki`).
+- Direksiyon `INT_STYLE` `m3` için ayrı çizilir (`buildCarType`). İç mekânın kalanı oyunun ortak içi.
+- XC90 ve M3'te modelin eğri ızgara çubukları çıkarılıp düzgünü eklenir (`Araba.parca`, `serit`, `halka`).
+- Gerçek telefonda denenmedi.
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.

@@ -13,17 +13,12 @@ boya((ax > .53) & (y > 1.812) & (z < .35) & (z > -1.7), '#c3c6c9')  # tavan rayl
 o = kk & (z > 1.6); IZ = [(-.01, 1.012), (.42, 1.012), (.462, .985), (.458, .84), (.42, .795), (.25, .772), (-.01, .766)]
 # modelin ızgara çubukları eğri ve delikli: yerine düzgün krom çubuk, çerçeve, çapraz şerit, amblem
 a.kes |= (a.cen[:, 2] > 2.15) & cokgen(IZ, np.abs(a.cen[:, 0]), a.cen[:, 1]); boya(o & (z > 2.15) & cokgen(IZ, ax, y), '#0d0e10')
-def serit(p, q, w0, w1, z0, z1):
-    """p'den q'ya, tabanı w0 (z0), önü w1 (z1) genişliğinde çubuk"""
-    p, q = np.array(p, float), np.array(q, float); d = (q - p) / np.linalg.norm(q - p); n = np.array([-d[1], d[0]]); v = lambda c, k, w, z: (*(c + n * k * w / 2), z); A = [[v(c, k, w, z) for k, w, z in ((-1, w0, z0), (-1, w1, z1), (1, w1, z1), (1, w0, z0))] for c in (p, q)]
-    return [t for i in range(3) for t in ((A[0][i], A[1][i], A[1][i + 1]), (A[0][i], A[1][i + 1], A[0][i + 1]))]
-def halka(r0, r1, z, n=28): c = [(np.cos(t), np.sin(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]; k = lambda t, r: (t[0] * r, .889 + t[1] * r, z); return [t for p, q in zip(c, c[1:]) for t in ((k(p, r0), k(p, r1), k(q, r1)), (k(p, r0), k(q, r1), k(q, r0)))]
 IZT = IZ[1:-1]; TAM = IZT + [(-u, v) for u, v in IZT[::-1]]; a.parca([((0, .889, 2.392), (*p, 2.392), (*q, 2.392)) for p, q in zip(TAM[1:] + TAM[:1], TAM)], '#0b0c0e')
 KROM = '#c4c8cc'; ust, altc = lambda u: np.interp(u, [.42, .462], [1.012, .985]), lambda u: np.interp(u, [0, .25, .42, .458], [.766, .772, .795, .84])
 for u in np.arange(.019, .45, .038):
     for k in (-1, 1): a.parca(serit((k * u, altc(u)), (k * u, ust(u)), .021, .009, 2.394, 2.424), '#a4a9ae')
 for p, q in zip(TAM, TAM[1:] + TAM[:1]): a.parca(serit(p, q, .034, .016, 2.38, 2.44), KROM)
-a.parca(serit((-.27, .776), (.27, 1.002), .03, .018, 2.40, 2.436), KROM); a.parca(halka(.058, .088, 2.452), KROM); a.parca(halka(0, .06, 2.45), '#14161a'); a.parca(halka(.088, .094, 2.43), '#8b9096')
+a.parca(serit((-.27, .776), (.27, 1.002), .03, .018, 2.40, 2.436), KROM); a.parca(halka(0, .889, .058, .088, 2.452), KROM); a.parca(halka(0, .889, 0, .06, 2.45), '#14161a'); a.parca(halka(0, .889, .088, .094, 2.43), '#8b9096')
 a.parca(serit((-.05, .889), (.05, .889), .026, .026, 2.45, 2.456), KROM); a.parca(serit((-.046, .889), (.046, .889), .019, .019, 2.45, 2.459), '#1a2740')
 far = boya(o & (z > 1.98) & (ny < .85) & cokgen([(.555, .955), (.58, 1.022), (.72, 1.042), (.98, 1.05), (.98, .96), (.84, .905), (.72, .885), (.575, .883)], ax, y), '#23282e'); boya(far & (y > .975) & (np.abs((ax * 14) % 1 - .5) < .3), '#464e56'); boya(far & (y < .935) & (np.hypot((ax * 16) % 1 - .5, (y - .912) * 16) < .32), '#7b858e')
 boya(far & (cizgi([(.575, .955), (.80, .958)], ax, y, .013) | cizgi([(.80, .905), (.81, .96), (.90, 1.035)], ax, y, .016)), '#f4f8fb'); a.lamba(far, '#dfe5ea')

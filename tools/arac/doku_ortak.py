@@ -1,4 +1,4 @@
-# Dokulu araba dönüştürücülerinin ortak parçaları (cla_doku.py, corolla_doku.py, xc90_doku.py): düşük poligonlu glb okuma, dokunun 3B yeri, görünürlük, .bin ve .webp yazma
+# Dokulu araba dönüştürücülerinin ortak parçaları (cla_doku.py, corolla_doku.py, xc90_doku.py, m3_doku.py): düşük poligonlu glb okuma, dokunun 3B yeri, görünürlük, .bin ve .webp yazma
 import bpy, json, struct, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -67,11 +67,13 @@ class Araba:
     def camla(s, i, b): t = s.yuz(b); s.cam[t & (s.cen[:, 0] < 0) if i == 3 else t & (s.cen[:, 0] > 0) if i == 2 else t] = i
     def lamba(s, b, dogrusal): s.isik.append((b, lin(hx(dogrusal))))
     def parca(s, ucgen, r): s.ek.append((np.array(ucgen, float), r))  # modele eklenen düz renkli üçgenler (ör. düzgün ızgara); çıkarılacak üçgenler s.kes
-    def bitir(s, yol, S, jk, jy, kol='#b9bdc2', cukur='#17181a', plaka=(.4, .6), derin=.062):
+    def bitir(s, yol, S, jk, jy, kol='#b9bdc2', cukur='#17181a', plaka=(.4, .6), derin=.062, cember=None):
         """jk: modelde jant kenarı, jy: gerçek orandaki kenar; plaka: ön ve arka plaka yüksekliği"""
         P, N, tw, cen = s.P, s.N, s.tw, s.cen
         for i, (az, ay) in enumerate(s.aks):
-            b = s.ka & (tw[s.TID] == i + 1); d = np.hypot(s.z - az, s.y - ay); k = np.clip((s.ax - (np.percentile(s.ax[b], 99) - derin)) / .015, 0, 1)[..., None]; s.C[b] = (k * hx(kol) + (1 - k) * hx(cukur))[b]; s.C[b & (d >= jk)] = hx('#141415'); s.C[b & (d < .028)] = hx('#6d7277')
+            b = s.ka & (tw[s.TID] == i + 1); d = np.hypot(s.z - az, s.y - ay); k = np.clip((s.ax - (np.percentile(s.ax[b], 99) - derin)) / .015, 0, 1)[..., None]; s.C[b] = (k * hx(kol) + (1 - k) * hx(cukur))[b]; s.C[b & (d >= jk)] = hx('#141415')
+            if cember: s.C[b & (d < jk) & (d > jk - .032)] = hx(cember)
+            s.C[b & (d < .028)] = hx('#6d7277')
         g = gorunur(P, N, tw == 0) | (tw == 0) & np.logical_or.reduce([(np.hypot(cen[:, 2] - a, cen[:, 1] - b) < s.tr * 1.23) & (np.abs(cen[:, 0]) > .55) for a, b in s.aks]); bo = ornek(s.mask, s.UV).mean(1); ort = lin(ornek(s.C, s.UV)).mean(1)
         g &= ~s.kes; det = g & (tw == 0) & (s.cam < 0) & (bo < .02); boy = g & (tw == 0) & (s.cam < 0) & ~det
         for b, r in s.isik: ort[det & s.yuz(b, .6)] = r
@@ -93,3 +95,10 @@ def cizgi(p, X, Y, w):
     d = np.full(X.shape, 9.)
     for (x0, y0), (x1, y1) in zip(p, p[1:]): a, b = x1 - x0, y1 - y0; t = np.clip(((X - x0) * a + (Y - y0) * b) / (a * a + b * b), 0, 1); d = np.minimum(d, np.hypot(X - x0 - t * a, Y - y0 - t * b))
     return d < w
+def serit(p, q, w0, w1, z0, z1):
+    """p'den q'ya, tabanı w0 (z0), önü w1 (z1) genişliğinde çubuk"""
+    p, q = np.array(p, float), np.array(q, float); d = (q - p) / np.linalg.norm(q - p); n = np.array([-d[1], d[0]]); v = lambda c, k, w, z: (*(c + n * k * w / 2), z); A = [[v(c, k, w, z) for k, w, z in ((-1, w0, z0), (-1, w1, z1), (1, w1, z1), (1, w0, z0))] for c in (p, q)]
+    return [t for i in range(3) for t in ((A[0][i], A[1][i], A[1][i + 1]), (A[0][i], A[1][i + 1], A[0][i + 1]))]
+def halka(cx, cy, r0, r1, z, n=28):
+    """(cx, cy) çevresinde öne bakan halka"""
+    c = [(np.cos(t), np.sin(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]; k = lambda t, r: (cx + t[0] * r, cy + t[1] * r, z); return [t for p, q in zip(c, c[1:]) for t in ((k(p, r0), k(p, r1), k(q, r1)), (k(p, r0), k(q, r1), k(q, r0)))]
