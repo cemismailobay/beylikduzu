@@ -5038,14 +5038,14 @@ function updateCamera(dt) {
   mesh.visible = !inCar; setNear(0.5); /* üçüncü şahısta kamera 4+ m geride: yakın düzlem 0.5 uzak derinlik hassasiyetini ~1.7 kat artırır (uzak titreme) */
   /* silah elde olsa da kamera aynı kalır (GTA gibi); yalnızca sağ tıkla nişan alınca yumuşakça omuz üstüne yaklaşır */
   const ads = gun.w && !inCar && !me.dead && gun.ads ? 1 : 0; CAMA = CAMA + (ads - CAMA) * Math.min(1, dt * 9);
-  const yakin = inCar && veh.ty !== 'minibus', /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) : 4.2 - 1.9 * CAMA, hgt = inCar ? 1.6 : 1.55;
+  const yakin = inCar && veh.ty !== 'minibus', /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) : 4.2 - 1.9 * CAMA, hgt = yakin ? (CAR_SPECS[veh.ty]?.h || 1.4) * 0.8 : inCar ? 1.6 : 1.55; /* arabanın boyuna göre: kuş bakışı değil, arkadan */
   camT.set(me.x, me.y + hgt, me.z); if (!inCar && CAMA > 0.005) { camT.x += Math.cos(me.yaw) * 0.55 * CAMA; camT.z -= Math.sin(me.yaw) * 0.55 * CAMA; }
   const cp = Math.cos(me.pitch), dx = Math.sin(me.yaw) * cp, dz = Math.cos(me.yaw) * cp;
   const d = Math.min(dist, rayDist(camT.x, camT.z, dx, dz, dist) - 0.3);
   /* tünel / alt geçitte zemin y<0: taban sınırı oyuncuya göre (eskiden mutlak 0,4 idi, kamera tepeye fırlıyordu); dar yerde duvara değince kamera biraz yükselir */
   const lift = inCar ? 0 : Math.min(1.6, Math.max(0, dist - d) * 0.45), fl = Math.min(0.4, (veh ? veh.gy || 0 : me.y) + 0.4);
-  camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + (yakin ? 1.05 : inCar ? 1.5 : 0.3) + lift), camT.z + dz * d);
-  camera.lookAt(camT.x, camT.y + (yakin ? 0 : inCar ? 0.8 : 0.2), camT.z);
+  camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + (yakin ? 0.5 : inCar ? 1.5 : 0.3) + lift), camT.z + dz * d);
+  camera.lookAt(camT.x, camT.y + (yakin ? 0.15 : inCar ? 0.8 : 0.2), camT.z);
 }
 
 // ---------- mini harita ----------

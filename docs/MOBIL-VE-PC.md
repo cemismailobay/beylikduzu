@@ -89,7 +89,7 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 
 - Yeni tip `p911`, galeride 1.200.000. 11.656 üçgenlik GLB, `tools/arac/p911_doku.py`. Doku yazıları `yazi()` ile (5x5 blok harf).
 - **Mesaj kutusu telefonda kapanmıyordu:** `#lookzone` kutunun üstünü örtüyor, X ve Gönder'e basılan dokunuş ona gidiyordu. Kutu açıkken `body.sohbet` ile bakış alanı dokunuş almaz. HUD'a dokunulacak yeni bir şey eklerken `elementFromPoint` ile üstünün boş olduğunu doğrula.
-- **Araba kamerası** dolmuş dışında %36 yakın (`updateCamera` içinde `yakin`), araba ekranın ortasında.
+- **Araba kamerası** dolmuş dışında %36 yakın (`updateCamera` içinde `yakin`), yükseklik `CAR_SPECS.h` ile arabanın boyuna bağlı (kuş bakışı değil, arkadan).
 - Mesaj kutusu ve kamera iPhone 12 mini öykünmesiyle denendi, gerçek telefonda denenmedi.
 
 ## Her değişiklikte kontrol listesi
