@@ -71,6 +71,13 @@ for c in tm: kemer |= kk & (np.hypot(kx - c[0], kz - c[2]) < .195) & parlak & (k
 C[ray | kemer] = (.07, .07, .075)
 petrol = ka & (C[..., 2] > C[..., 0] * 1.12) & (C.max(2) < .35); C[petrol] = C[petrol].mean(1, keepdims=True) * .7  # cam direğindeki petrol yeşili -> siyah parlak
 
+# --- teker: pişen gümüş lastiğin yanağına taşıyordu. Renk modelin kendi biçiminden: jant kenarı (JK) dışı lastik, öne çıkan kollar gümüş, çukurlar koyu; göbekteki logo dokudan kalır
+JK = .236
+for t in teker:
+    q = P[t].reshape(-1, 3); c = (q.min(0) + q.max(0)) / 2; s = ka & t[TID]; r = np.hypot(kx - c[0], kz - c[2]) * K; d = (ay - abs(c[1])) * K
+    k = np.clip((d - .045) / .012, 0, 1)[..., None] * (d > 0)[..., None]; jant = k * np.array([.66, .67, .69]) + (1 - k) * .07
+    C[s & (r >= .045) & (r < JK)] = jant[s & (r >= .045) & (r < JK)]; C[s & (r >= JK)] = (.075, .075, .078)
+
 # --- boya maskesi: zeytin renk (g, b'den belirgin büyük; kırmızı değil)
 g = np.maximum(C[..., 1], .02); mask = np.clip(((C[..., 1] - C[..., 2]) / g - .07) / .06, 0, 1) * np.clip((1.2 - C[..., 0] / g) / .08, 0, 1) * np.clip((C[..., 1] - .13) / .07, 0, 1); mask[ka & ~kk] = 0
 # boyanın ortasındaki küçük koyu lekeler (iki modelin yüzeyi tam örtüşmeyen yerler): 12 pikselden ince olan koyu boyasız yer boyaya katılır; açık renkli yazı/logo kalır
@@ -134,7 +141,7 @@ for i in range(4):
     if i == 3: y = oy(np.array(yamaP)); p = np.vstack([p, y]); n = np.vstack([n, np.tile([-1., .1, 0], (2, 3, 1))])
     ekle('g%d' % i, p, n)
 # teker: modelin kendi tekeri. Dört yere tek geometri konduğu için iç yüz atılır, 180 derece dönük kopyası eklenir (jant iki yandan da dışa bakar)
-t = max(teker, key=lambda q: q.sum()); q = oy(P[t]); n = oyN(NL[t]); lo, hi = q.reshape(-1, 3).min(0), q.reshape(-1, 3).max(0); mer = (lo + hi) / 2; q -= mer; yon = np.sign(mer[0]); wR = (hi[1] - lo[1] + hi[2] - lo[2]) / 4
+t = max(teker, key=lambda q: q.sum()); q = oy(P[t]); n = oyN(NL[t]); lo, hi = q.reshape(-1, 3).min(0), q.reshape(-1, 3).max(0); mer = (lo + hi) / 2; q -= mer; rr = np.hypot(q[..., 1], q[..., 2]); JY = .218; q[..., 1:] *= np.where(rr < JK, JY / JK, (JY + (rr - JK) * (.331 - JY) / (.331 - JK)) / np.maximum(rr, 1e-6))[..., None]; yon = np.sign(mer[0]); wR = (hi[1] - lo[1] + hi[2] - lo[2]) / 4
 al = ~((q[..., 0].mean(1) * yon < -.02) & (oyN(N[t])[:, 0] * yon < -.5)); q, n, u, c = q[al], n[al], UV[t][al], ort[t][al]; dn = np.array([-1, 1, -1])
 ekle('wheel', np.vstack([q, q * dn]), np.vstack([n, n * dn]), np.vstack([u, u]), np.vstack([c, c]))
 tz = sorted(oy(cen[t]).mean(0)[2] for t in teker); tx = np.mean([abs(oy(cen[t]).mean(0)[0]) for t in teker])
