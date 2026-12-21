@@ -56,6 +56,14 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 - Silah dükkânı da `openShow('silah')` panelinde: kartlar, özellik çubukları, sağda dönen gerçek silah modeli (`gunMesh`, en uzun kenarı 2,6 m). Satın alma ve mermi `gunBuy` / `gunAmmo`.
 - Galeri, sanayi ve silah binaları yenilendi ve `mergeModel` ile birleştirildi (çizilen parça: galeri 34 → 14, sanayi 34 → 19, silah 25 → 12; vitrindeki iki silah ayrıca 4'er parça). Işık şeritleri `MeshBasicMaterial` ve birleştirmeden sonra eklenir, yoksa ışıklı malzemeye dönüp söner. Vitrin camı `showGlassM` (yarı saydam, `depthWrite` kapalı).
 
+### Dev 9 — dokulu araba (Proace City)
+
+- Proace artık kullanıcının 15 bin üçgenlik GLB'si. Dış kasa geometrisi aynen durur; `tools/arac/proace_doku.py` rengi renkli modelden pişirir (`pisir`), sonra `proace.bin` ve dokuları yazar (`paket`). Modelin dışarıdan görünmeyen iç yüzleri atılır, yerine oyunun iç mekânı gelir.
+- `CAR_SPECS.<tip>.doku` olan araba `dokuMat` ile çizilir. Renk dokusunun alfası boya maskesidir, bu yüzden araba rengi (galeri, sarı kargo) değişebilir. `tools/cars/conv.mjs` dokuyu köşe rengine çevirdiği için bu modelde kullanılmaz.
+- Bilgisayar 2048 px (1,3 MB), telefon 1024 px `_m` dosyalarını (0,5 MB) indirir. Tekerler modelin kendi tekeri.
+- Taşma ölçümü: dışarıdan atılan ışın kasadan önce iç mekâna çarpıyorsa taşma vardır. Torpido, denizlik ve tavan `zA`, `belt`, `zC` ile camın 2-17 cm içinde tutulur.
+- Telefon profili masaüstü Chrome'da iPhone 12 mini öykünmesiyle denendi. Gerçek telefonda denenmedi. Geri dönüş: PR'ı geri almak eski modeli getirir.
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.
