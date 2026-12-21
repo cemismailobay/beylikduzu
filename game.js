@@ -3304,21 +3304,30 @@ const sideExtrude = (shape, width, bevel) => { const g = new THREE.ExtrudeGeomet
 // profil: f/r ön-arka uç, y0 alt, hood kaput, belt bel çizgisi, tail bagaj, zA..zD cam (ön cam altı, tavan önü, tavan arkası, arka cam altı), h tavan, wR teker, W genişlik
 // w: trafikte çıkma ağırlığı (0 = sadece galeride), st: model detayı (far/ızgara/stop), rim: jant stili
 const CAR_SPECS = {
-  sedan:   { f: 2.27, r: -2.26, y0: 0.34, hood: 0.86, belt: 0.99, tail: 1.02, zA: 0.98, zB: 0.12, zC: -0.95, zD: -1.62, h: 1.48, wR: 0.33, W: 1.79, vmax: 38, acc: 10, cam: 9, w: 30, st: 'egea', rim: 'std', ad: 'Fiat Egea', cols: ['#f4f4f4', '#f4f4f4', '#9ea3a8', '#2b2d30', '#7d1d1d', '#1e3f73', '#c9cbcd'] },
+  sedan:   { f: 2.27, r: -2.26, y0: 0.34, hood: 0.86, belt: 0.99, tail: 1.02, zA: 0.98, zB: 0.12, zC: -0.95, zD: -1.62, h: 1.48, wR: 0.33, W: 1.79, vmax: 38, acc: 10, cam: 9, w: 30, st: 'egea', rim: 'std', ad: 'Fiat Egea', cols: ['#f4f4f4', '#f4f4f4', '#9ea3a8', '#2b2d30', '#7d1d1d', '#1e3f73', '#c9cbcd'],
+    kapi: { zF: 0.92, bp: -0.15, zR: [[-9, -1.196]], egri: [[1.07, -1.196], [0.952, -1.155], [0.845, -1.095], [0.762, -1.024], [0.655, -0.952], [0.56, -0.881], [0.452, -0.786], [0.369, -0.69], [0.3, -0.58]], kol: 0.21, kolY: 0.905, ust: 1.0, alt: 0.3 } },
   corolla: { f: 2.33, r: -2.3, y0: 0.32, hood: 0.83, belt: 0.96, tail: 1.0, zA: 1.05, zB: 0.08, zC: -1.02, zD: -1.74, h: 1.43, wR: 0.34, W: 1.78, vmax: 40, acc: 10.5, cam: 9, w: 22, st: 'toyota', rim: 'std', ad: 'Toyota Corolla', cols: ['#f4f4f4', '#f4f4f4', '#b8bcc0', '#1d1f22', '#6e7378', '#8a1c1c', '#1d2f55'],
-    kapi: { zF: 0.91, bp: -0.185, zR: [[-9, -1.2]], egri: [[1.0, -1.205], [0.85, -1.125], [0.71, -1.04], [0.55, -0.95], [0.4, -0.862], [0.3, -0.8]], kol: 0.16, kolY: 0.86, ust: 0.98, alt: 0.3 } }, /* yandan ölçüldü (1 px 2,5 mm): arka kapının arka kenarı çapraz çizgi (egri) */
-  hatch:   { f: 2.03, r: -2.02, y0: 0.32, hood: 0.83, belt: 0.95, tail: 1.0, zA: 0.9, zB: 0.08, zC: -1.42, zD: -1.86, h: 1.44, wR: 0.33, W: 1.79, vmax: 37, acc: 10, cam: 8.5, w: 16, st: 'clio', rim: 'std', ad: 'Renault Clio', cols: ['#f4f4f4', '#c0392b', '#2471a3', '#2b2d30', '#9ea3a8', '#e67e22'] },
-  suv:     { f: 2.35, r: -2.34, y0: 0.42, hood: 0.96, belt: 1.06, tail: 1.06, zA: 0.95, zB: 0.02, zC: -1.15, zD: -2.1, h: 1.5, wR: 0.37, W: 1.85, vmax: 41, acc: 11.5, cam: 9.5, w: 12, st: 'p408', rim: 'blk', ad: 'Peugeot 408', cols: ['#4a4f55', '#f4f4f4', '#1d1f22', '#2f6b48', '#8a1c1c', '#5b6b78'] },
-  taxi:    { f: 2.27, r: -2.26, y0: 0.34, hood: 0.86, belt: 0.99, tail: 1.02, zA: 0.98, zB: 0.12, zC: -0.95, zD: -1.62, h: 1.48, wR: 0.33, W: 1.79, vmax: 38, acc: 10, cam: 9, w: 9, st: 'egea', rim: 'cap', sign: 1, color: '#f2c200', ad: 'Taksi (Egea)' },
-  minibus: { f: 2.95, r: -2.9, y0: 0.42, hood: 1.05, belt: 1.32, tail: 1.32, zA: 2.4, zB: 1.85, zC: -2.82, zD: -2.88, h: 2.4, band: 0.32, wR: 0.36, W: 2.0, vmax: 28, acc: 7, cam: 11, w: 5, wf: 2.0, wr: -1.95, st: 'van', rim: 'cap', ad: 'Dolmuş', cols: ['#f5f5f5', '#1f8fd0', '#f2c200'], izgara: [[0, 0.98, 0.1, 0.1, '#c9ced3']] },
-  pickup:  { f: 2.6, r: -2.55, y0: 0.52, hood: 1.08, belt: 1.15, tail: 1.15, zA: 1.12, zB: 0.6, zC: -0.45, zD: -0.55, h: 1.84, wR: 0.4, W: 1.86, vmax: 35, acc: 9, cam: 10, w: 4, bed: 1, st: 'truck', rim: 'std', ad: 'Toyota Hilux', cols: ['#f4f4f4', '#2b2d30', '#9ea3a8', '#7d1d1d', '#3b4a3a'] },
-  punto:   { f: 2.0, r: -2.03, y0: 0.32, hood: 0.84, belt: 0.98, tail: 1.02, zA: 0.92, zB: 0.12, zC: -1.45, zD: -1.85, h: 1.49, wR: 0.31, W: 1.69, vmax: 33, acc: 8.5, cam: 8.5, w: 0, st: 'punto', rim: 'std', ad: 'Fiat Punto Evo', cols: ['#c0392b', '#f4f4f4', '#2b2d30', '#9ea3a8', '#1e3f73'] },
-  xc90:    { f: 2.47, r: -2.48, y0: 0.52, hood: 1.12, belt: 1.24, tail: 1.24, zA: 1.12, zB: 0.3, zC: -2.05, zD: -2.3, h: 1.78, wR: 0.42, W: 1.96, vmax: 44, acc: 12, cam: 10, w: 0, st: 'xc90', rim: 'dia', seat: '#bfae92', ad: 'Volvo XC90', cols: ['#121315', '#f4f4f4', '#7d8288', '#1d2f55', '#5b4a3a'] },
+    kapi: { zF: 0.91, bp: -0.185, zR: [[-9, -1.2]], egri: [[1.0, -1.205], [0.85, -1.125], [0.71, -1.04], [0.55, -0.95], [0.4, -0.862], [0.3, -0.8]], kol: 0.16, kolY: 0.86, ust: 0.98, alt: 0.3 }, lamba: [[0.57, 0.89, 0.22, 0.08, '#a00c0c', 1]] }, /* lamba: stop camı modelde yok (arkadan ölçüldü) */ /* yandan ölçüldü (1 px 2,5 mm): arka kapının arka kenarı çapraz çizgi (egri) */
+  hatch:   { f: 2.03, r: -2.02, y0: 0.32, hood: 0.83, belt: 0.95, tail: 1.0, zA: 0.9, zB: 0.08, zC: -1.42, zD: -1.86, h: 1.44, wR: 0.33, W: 1.79, vmax: 37, acc: 10, cam: 8.5, w: 16, st: 'clio', rim: 'std', ad: 'Renault Clio', cols: ['#f4f4f4', '#c0392b', '#2471a3', '#2b2d30', '#9ea3a8', '#e67e22'],
+    kapi: { zF: 0.785, bp: -0.29, zR: [[-9, -1.315]], egri: [[1.0, -1.315], [0.876, -1.286], [0.757, -1.214], [0.614, -1.119], [0.483, -1.0], [0.376, -0.917], [0.31, -0.83]], kol: 0.16, kolY: 0.805, ust: 1.0, alt: 0.31 } },
+  suv:     { f: 2.35, r: -2.34, y0: 0.42, hood: 0.96, belt: 1.06, tail: 1.06, zA: 0.95, zB: 0.02, zC: -1.15, zD: -2.1, h: 1.5, wR: 0.37, W: 1.85, vmax: 41, acc: 11.5, cam: 9.5, w: 12, st: 'p408', rim: 'blk', ad: 'Peugeot 408', cols: ['#4a4f55', '#f4f4f4', '#1d1f22', '#2f6b48', '#8a1c1c', '#5b6b78'],
+    kapi: { zF: 0.93, bp: -0.14, zR: [[-9, -1.19]], egri: [[1.0, -1.19], [0.88, -1.161], [0.76, -1.155], [0.68, -1.08], [0.607, -1.0], [0.524, -0.958], [0.39, -0.94]], kol: 0.171, kolY: 0.82, ust: 0.99, alt: 0.4 } },
+  taxi:    { f: 2.27, r: -2.26, y0: 0.34, hood: 0.86, belt: 0.99, tail: 1.02, zA: 0.98, zB: 0.12, zC: -0.95, zD: -1.62, h: 1.48, wR: 0.33, W: 1.79, vmax: 38, acc: 10, cam: 9, w: 9, st: 'egea', rim: 'cap', sign: 1, color: '#f2c200', ad: 'Taksi (Egea)',
+    kapi: { zF: 0.92, bp: -0.15, zR: [[-9, -1.196]], egri: [[1.07, -1.196], [0.952, -1.155], [0.845, -1.095], [0.762, -1.024], [0.655, -0.952], [0.56, -0.881], [0.452, -0.786], [0.369, -0.69], [0.3, -0.58]], kol: 0.21, kolY: 0.905, ust: 1.0, alt: 0.3 } },
+  minibus: { f: 2.95, r: -2.9, y0: 0.42, hood: 1.05, belt: 1.32, tail: 1.32, zA: 2.4, zB: 1.85, zC: -2.82, zD: -2.88, h: 2.4, band: 0.32, wR: 0.36, W: 2.0, vmax: 28, acc: 7, cam: 11, w: 5, wf: 2.0, wr: -1.95, st: 'van', rim: 'cap', ad: 'Dolmuş', cols: ['#f5f5f5', '#1f8fd0', '#f2c200'], izgara: [[0, 0.98, 0.1, 0.1, '#c9ced3']],
+    kapi: { zF: 2.21, onEgri: [[1.5, 2.21], [0.85, 2.18], [0.77, 2.1], [0.65, 2.005], [0.55, 1.957], [0.39, 1.945]], bp: 1.14, zR: [[-9, 1.14]], kol: 0.162, kolY: 1.32, ust: 1.55, alt: 0.39 } }, /* şoför kapısı: ön kenar teker kemerini izler */
+  pickup:  { f: 2.6, r: -2.55, y0: 0.52, hood: 1.08, belt: 1.15, tail: 1.15, zA: 1.12, zB: 0.6, zC: -0.45, zD: -0.55, h: 1.84, wR: 0.4, W: 1.86, vmax: 35, acc: 9, cam: 10, w: 4, bed: 1, st: 'truck', rim: 'std', ad: 'Toyota Hilux', cols: ['#f4f4f4', '#2b2d30', '#9ea3a8', '#7d1d1d', '#3b4a3a'],
+    kapi: { zF: 1.15, bp: 0.11, zR: [[-9, -0.79]], kol: 0.176, kolY: 1.107, ust: 1.24, alt: 0.49 } },
+  punto:   { f: 2.0, r: -2.03, y0: 0.32, hood: 0.84, belt: 0.98, tail: 1.02, zA: 0.92, zB: 0.12, zC: -1.45, zD: -1.85, h: 1.49, wR: 0.31, W: 1.69, vmax: 33, acc: 8.5, cam: 8.5, w: 0, st: 'punto', rim: 'std', ad: 'Fiat Punto Evo', cols: ['#c0392b', '#f4f4f4', '#2b2d30', '#9ea3a8', '#1e3f73'],
+    kapi: { zF: 0.71, bp: -0.56, zR: [[-9, -0.56]], iki: 1, kol: 0.167, kolY: 0.836, ust: 0.97, alt: 0.28 } /* 3 kapılı: her yanda tek uzun kapı */ },
+  xc90:    { f: 2.47, r: -2.48, y0: 0.52, hood: 1.12, belt: 1.24, tail: 1.24, zA: 1.12, zB: 0.3, zC: -2.05, zD: -2.3, h: 1.78, wR: 0.42, W: 1.96, vmax: 44, acc: 12, cam: 10, w: 0, st: 'xc90', rim: 'dia', seat: '#bfae92', ad: 'Volvo XC90', cols: ['#121315', '#f4f4f4', '#7d8288', '#1d2f55', '#5b4a3a'],
+    kapi: { zF: 0.96, bp: -0.13, zR: [[-9, -1.22]], egri: [[1.07, -1.22], [0.874, -1.202], [0.814, -1.095], [0.731, -0.988], [0.612, -0.929], [0.469, -0.893], [0.35, -0.869], [0.27, -0.86]], kol: 0.209, kolY: 0.945, ust: 1.07, alt: 0.27 } },
   cla:     { f: 2.36, r: -2.33, y0: 0.3, hood: 0.8, belt: 0.93, tail: 0.98, zA: 0.98, zB: -0.02, zC: -0.68, zD: -1.68, h: 1.41, wR: 0.36, W: 1.83, vmax: 50, acc: 14, cam: 9, w: 0, st: 'cla', rim: 'amg', seat: '#1a1a1c', ad: 'Mercedes CLA 200 2024', cols: ['#6b6e72'],
     kapi: { zF: 0.89, bp: -0.175, zR: [[0.66, -1.25], [0.42, -1.08], [-9, -0.86]], kol: 0.195, kolY: 0.835 }, tekerX: 0.74, yildiz: [0.564, 2.345, 0.068], izgara: [[0, 0.548, 0.5, 0.11, '#141518', 0.4, 4], [0, 0.285, 0.395, 0.045, '#121214']], icKutu: [[-0.62, 0.25, -1.75, 0.62, 1.15, 0.85], [0.6, 0.25, -1.3, 0.8, 0.86, 0.9], [-0.8, 0.25, -1.3, -0.6, 0.86, 0.9], [-0.55, 1.0, -1.0, 0.55, 1.36, 0.9, 1], [-0.6, 0.8, -1.9, 0.6, 1.3, -1.0, 1]], pano: { dashP: [0.37, 1.005, 0.355, 0.27, 0], navP: [0.081, 1.005, 0.355, 0.29, 0.118, 0] } },
   moto:    { f: 1.05, r: -1.05, y0: 0.3, hood: 0.9, belt: 1.0, tail: 1.0, zA: 0.5, zB: 0, zC: -0.5, zD: -0.9, h: 1.3, wR: 0.31, W: 0.82, wf: 0.72, wr: -0.72, vmax: 44, acc: 13, cam: 6.5, w: 0, moto: 1, st: 'moto', rim: 'blk', ad: 'Motosiklet (Honda CBF)', cols: ['#c62828', '#1d1f22', '#f4f4f4', '#1e3f73'] },
   kurye:   { f: 1.05, r: -1.05, y0: 0.3, hood: 0.9, belt: 1.0, tail: 1.0, zA: 0.5, zB: 0, zC: -0.5, zD: -0.9, h: 1.3, wR: 0.31, W: 0.82, wf: 0.72, wr: -0.72, vmax: 40, acc: 12, cam: 6.5, w: 0, moto: 1, st: 'moto', rim: 'blk', box: '#ffd300', color: '#5d3ebc', ad: 'Getir Motoru' },
-  proace:  { f: 2.2, r: -2.2, y0: 0.38, hood: 1.02, belt: 1.12, tail: 1.12, zA: 1.28, zB: 0.62, zC: -2.08, zD: -2.15, h: 1.84, wR: 0.34, W: 1.85, vmax: 34, acc: 8, cam: 9.5, w: 0, st: 'van', rim: 'std', ad: 'Toyota Proace City 2025', cols: ['#2f3b25'], izgara: [[0, 0.78, 0.44, 0.1, '#141518'], [0, 0.44, 0.6, 0.085, '#121214']] } };
+  proace:  { f: 2.2, r: -2.2, y0: 0.38, hood: 1.02, belt: 1.12, tail: 1.12, zA: 1.28, zB: 0.62, zC: -2.08, zD: -2.15, h: 1.84, wR: 0.34, W: 1.85, vmax: 34, acc: 8, cam: 9.5, w: 0, st: 'van', rim: 'std', ad: 'Toyota Proace City 2025', cols: ['#2f3b25'], izgara: [[0, 0.78, 0.44, 0.1, '#141518'], [0, 0.44, 0.6, 0.085, '#121214']],
+    kapi: { zF: 0.91, bp: -0.255, zR: [[-9, -1.21]], kol: 0.207, kolY: 1.03, ust: 1.12, alt: 0.3 } /* arka sürgülü kapı dik kenarlı */ } };
 // iç mekân renkleri: koltuk, koltuk ortası, torpido alt/üst, süs (krom/gümüş), vurgu, tavan, halı; scr: orta ekran tipi, auto: otomatik vites, turb: yuvarlak havalandırma
 const INT_STYLE = {
   egea:   { seat: '#34363c', ins: '#454952', dash: '#25272b', up: '#2f3136', trim: '#9aa1a8', acc: '#6a7078', head: '#c4c0b8', carpet: '#222326', scr: 's' },
@@ -3442,6 +3451,11 @@ function izgaraAyir(G, S) { let g = G.paint; if (g.index) g = g.toNonIndexed(); 
     for (let k = 0; k < 9; k++) { (r ? ap : kp).push(P[t + k]); (r ? an : kn).push(N[t + k]); } if (r) for (let k = 0; k < 3; k++) ac.push(r[4].r, r[4].g, r[4].b); }
   const mk = (p, n, c) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); if (c) q.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); q.computeBoundingSphere(); return q; };
   if (ap.length) { G.paint = mk(kp, kn); G.detail = catGeo([G.detail, mk(ap, an, ac)]); } }
+/* far/stop camı modelde yoksa (krom/beyaz görünüyor, stop yanmıyordu): [cx, cy, rx, ry, renk, arka, derinlik=0.45, köşe üssü=4]; önden/arkadan bakışta |x| ile iki yana aynalı bölge.
+   Yalnız detaydaki (lamba) üçgenler o renge boyanır; gövde sacı boyanmaz (büyük üçgenleri lambanın altına sivri taşıyordu). Kırmızı stop partify'da 10/11 olur (frende yanar), açık renkli far 8/9. Yeni ağ/çizim yok */
+function lambaCam(G, S) { const R = S.lamba.map(([cx, cy, rx, ry, h, arka, dz = 0.45, n = 4]) => [cx, cy, rx, ry, col(h), arka, arka ? S.r + dz : S.f - dz, n]);
+  const bul = (P, t) => { const x = Math.abs(P[t] + P[t + 3] + P[t + 6]) / 3, y = (P[t + 1] + P[t + 4] + P[t + 7]) / 3, z = (P[t + 2] + P[t + 5] + P[t + 8]) / 3; return R.find(([cx, cy, rx, ry, , arka, z0, n]) => (arka ? z < z0 : z > z0) && Math.abs((x - cx) / rx) ** n + Math.abs((y - cy) / ry) ** n < 1); };
+  let d = G.detail; if (d.index) d = d.toNonIndexed(); const DP = d.attributes.position.array, DC = d.attributes.color?.array; if (DC) for (let t = 0; t < DP.length; t += 9) { const r = bul(DP, t); if (r) for (let k = 0; k < 9; k += 3) { DC[t + k] = r[4].r; DC[t + k + 1] = r[4].g; DC[t + k + 2] = r[4].b; } } G.detail = d; }
 function catGeo(list) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color']) { const n = list.reduce((s, x) => s + x.attributes[a].array.length, 0), arr = new Float32Array(n); let o = 0; for (const x of list) { arr.set(x.attributes[a].array, o); o += x.attributes[a].array.length; } g.setAttribute(a, new THREE.BufferAttribute(arr, 3)); } g.computeBoundingSphere(); return g; }
 // modeller menü açıkken arkadan iner; oyun başlarken beklenir (inmezse eski çizim arabalar kullanılır)
 const CAR_MDL_P = Promise.all([...new Set(CAR_TYPES.map(k => CAR_SPECS[k].mdl).filter(Boolean))].map(n => fetch('assets/cars/' + n + '.bin?v=' + CAR_MDL_V).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => { CAR_MDL[n] = PHONE ? b : decodeCarBin(b); }).catch(e => console.warn('araba modeli', n, e))));
@@ -3522,7 +3536,7 @@ function fitInside(G) { const Q = 0.08, QY = 0.05, mx = new Map(), my = new Map(
 // Aynı ölçüler kapı kesimi, döşeme ve el hedefini belirler.
 function cabinDoors(S, seatZ, four) {
   /* modelin kendi kapı çizgileri (yandan ölçüldü): arka kapının arka kenarı teker kemerini basamaklarla izler, el modelin kendi koluna gider */
-  if (S.mdlOn && S.kapi) { const K = S.kapi; return { zF: K.zF, zR: Math.min(...K.zR.map(s => s[1])), zRs: K.zR, zRc: K.egri, bp: K.bp, handleZ: K.bp + K.kol, handleY: K.kolY }; }
+  if (S.mdlOn && S.kapi) { const K = S.kapi; return { zF: K.zF, zR: Math.min(...K.zR.map(s => s[1])), zRs: K.zR, zRc: K.egri, zFc: K.onEgri, bp: K.bp, handleZ: K.bp + K.kol, handleY: K.kolY }; }
   const zF = Math.min(S.zA - .06, S.wf - S.wR - .1), zR = Math.max(S.zD + .1, S.wr + S.wR + .1);
   const bp = S.band && S.mdlOn ? 1.17 : Math.max(zR + (four ? .38 : 0), zF - 1.68, Math.min(zF - .78, seatZ - .13));
   return { zF, zR, bp, handleZ: bp + .145, handleY: S.belt - .105 };
@@ -3539,7 +3553,7 @@ function upholstered(w,h,d,r) {
   return geo;
 }
 function partify(G, S) { const hw = S.W / 2, xs = hw - (S.mdlOn ? .265 : .21), yS = S.kapi?.alt ?? S.y0 + 0.12, yB = S.kapi?.ust ?? S.belt + (S.band ? .085 : .045) /* ust: kapı sacının üst kenarı (camın altı), modelin bel çizgisi alçak kalırsa kulp gövdede kalıyordu */, four = !!G.four;
-  const {zF,zR,zRs,zRc,bp,handleY} = G.entry, fz0 = bp, zRy = y => { if (zRc) { for (let i = 1; i < zRc.length; i++) if (y >= zRc[i][0]) { const [ya, za] = zRc[i - 1], [yb, zb] = zRc[i]; return zb + (za - zb) * Math.min(1, (y - yb) / (ya - yb)); } return zRc[zRc.length - 1][1]; } if (zRs) for (const [y0, z] of zRs) if (y >= y0) return z; return zR; }; /* egri: arka kenar noktaları (y azalan), aralarında düz çizgi; modelin kendi derzi kesimi verir, merdiven düzlemi yok */
+  const {zF,zR,zRs,zRc,zFc,bp,handleY} = G.entry, fz0 = bp, egri = (C, y) => { for (let i = 1; i < C.length; i++) if (y >= C[i][0]) { const [ya, za] = C[i - 1], [yb, zb] = C[i]; return zb + (za - zb) * Math.min(1, (y - yb) / (ya - yb)); } return C[C.length - 1][1]; }, zFy = y => zFc ? egri(zFc, y) : zF, zRy = y => { if (zRc) return egri(zRc, y); if (zRs) for (const [y0, z] of zRs) if (y >= y0) return z; return zR; }; /* egri: arka kenar noktaları (y azalan), aralarında düz çizgi; modelin kendi derzi kesimi verir, merdiven düzlemi yok */
   const trim = [];
   for (const side of S.kapi ? [] : [-1,1]) for (const z of four ? [bp,zR] : [bp]) {
     const x = side * hw;
@@ -3550,7 +3564,7 @@ function partify(G, S) { const hw = S.W / 2, xs = hw - (S.mdlOn ? .265 : .21), y
   G.detail = catGeo([G.detail,mergeColored(trim)]);
   const fy = S.y0 + Math.min(0.3, (S.hood - S.y0) * 0.55), zH0 = S.zA + 0.12, zH1 = S.f - 0.14, xH = hw - 0.1, zFB = S.f - 0.3, yFB = fy + 0.04, zRB = S.r + 0.28, yRB = S.tail - 0.22, zI = Math.min(zF, (G.t0 ?? zF) - 0.02);
   const B = 99, dBox = [-B, yS - 0.05, Math.min(fz0, zR) - 0.3, B, yB + 0.05, zF + 0.3], hB = [-B, S.hood - 0.25, -B, B, B, B], hX = [-B, S.hood - 0.25, zH0, B, B, zH1];
-  const doorP = [[2, zF, dBox], [2, fz0, dBox], [1, yS, [-B, -B, Math.min(fz0, zR), B, B, zF]], [1, yB, [-B, -B, Math.min(fz0, zR), B, B, zF]]];
+  const doorP = [...(zFc ? [] : [[2, zF, dBox]]), /* onEgri: ön kenar da çizgi, düzlem yok */ [2, fz0, dBox], [1, yS, [-B, -B, Math.min(fz0, zR), B, B, zF]], [1, yB, [-B, -B, Math.min(fz0, zR), B, B, zF]]];
   if (four && !zRs) doorP.push([2, zR, dBox]); else if (four && !zRc) zRs.forEach(([y0, z], i) => { const yt = i ? zRs[i - 1][0] : yB + 0.05; doorP.push([2, z, [-B, Math.max(y0, yS - 0.05), z - 0.3, B, yt, z + 0.3]]); if (i) doorP.push([1, yt, [-B, -B, Math.min(z, zRs[i - 1][1]), B, B, Math.max(z, zRs[i - 1][1])]]); });
   const outP = [...doorP, [2, zH0, hB], [2, zH1, hB], [0, xH, hX], [0, -xH, hX], [2, zFB, [-B, -B, zFB - 0.6, B, yFB + 0.1, B]], [1, yFB, [-B, -B, zFB, B, B, B]], [2, zRB, [-B, -B, -B, B, yRB + 0.1, zRB + 0.6]], [1, yRB, [-B, -B, -B, B, B, zRB]]];
   const HC = col('#1a1c1f'), isHC = (r, g, b) => Math.abs(r - HC.r) + Math.abs(g - HC.g) + Math.abs(b - HC.b) < 0.003;
@@ -3558,7 +3572,7 @@ function partify(G, S) { const hw = S.W / 2, xs = hw - (S.mdlOn ? .265 : .21), y
     if (det) { if (z > S.f - 0.5 && ax > 0.3 && y > fy - 0.06 && y < S.hood + 0.06 && (Math.min(r, g, b) > 0.5 || isHC(r, g, b))) return sx ? 8 : 9;
       if (z < S.r + 0.5 && ax > 0.3 && r > 0.1 && r > 8 * g && r > 8 * b) return sx ? 10 : 11;
       if (ax > hw * 0.88 && y > S.belt - 0.02 && y < S.belt + 0.2 && Math.abs(z - (S.zA - 0.25)) < 0.16) return sx ? 12 : 13; }
-    if (ax > xs && y > yS && y < yB) { if (z > fz0 && z < (inside ? zI : zF)) return sx ? 1 : 2; if (four && z > zRy(y) && z < bp) return sx ? 3 : 4; }
+    if (ax > xs && y > yS && y < yB) { if (z > fz0 && z < (inside ? zI : zFy(y))) return sx ? 1 : 2; if (four && z > zRy(y) && z < bp) return sx ? 3 : 4; }
     if (inside) return 0;
     if (y > S.hood - 0.07 && z > zH0 && z < zH1 && ax < xH) return 5;
     if (z > zFB && y < yFB) return 6; if (z < zRB && y < yRB) return 7; return 0; };
@@ -3691,7 +3705,7 @@ function buildCarType(S) { const G = {};
     // teker davlumbazları (kabine giriyorsa)
     for (const wz_ of [S.wf, S.wr]) if (wz_ > S.zD + 0.1 && wz_ < S.zA - 0.1) { const at = S.y0 + S.wR + 0.13; for (const s of [-1, 1]) P(bx(0.2, at - fl, 2 * (S.wR + 0.1)), DK, M4(s * (iw - 0.1), (fl + at) / 2, wz_)); }
     // kapı döşemeleri: pano, kol dayama, kapı açma kolu, dikiş/şerit, hoparlör; üstte yumuşak denizlik
-    G.four = !S.band && !S.bed && seats.length > 2;
+    G.four = !S.band && !S.bed && !S.kapi?.iki && seats.length > 2;
     G.entry = {...cabinDoors(S,dz,G.four), cush};
     const {bp:bpz2,zF,zR} = G.entry, doors = [[bpz2+.015,zF-.015]];
     if (G.four) doors.push([zR+.015,bpz2-.015]);
@@ -3774,7 +3788,7 @@ function buildCarType(S) { const G = {};
       q4([s * (wt - 0.03), gh - 0.04, S.zC + 0.08], [s * (wb - 0.03), gb, S.zD + 0.12], [s * (wb - 0.12), gb, S.zD + 0.01], [s * (wt - 0.1), gh - 0.04, S.zC - 0.01], HD); }
     if (S.band) for (const s of [-1, 1]) P(barGeo([s * 0.42, gh - 0.12, S.zD + 0.3], [s * 0.42, gh - 0.12, dz - 0.4], 0.025, 0.025), TR);
     if (S.sign) { P(bx(0.15, 0.05, 0.08), '#111', M4(-0.06, S.belt + 0.08, t0 + 0.12)); P(bx(0.11, 0.022, 0.003), '#ff1744', M4(-0.06, S.belt + 0.085, t0 + 0.078)); }
-    G.drv = seats[0]; G.inside = mergeColored(IN); G.four = !S.band && !S.bed && seats.length > 2; G.t0 = t0; }
+    G.drv = seats[0]; G.inside = mergeColored(IN); G.four = !S.band && !S.bed && !S.kapi?.iki && seats.length > 2; G.t0 = t0; }
   // motor bölmesi (kaput kopunca görünür) + tampon arkası demir (tampon kopunca boşluk görünmesin)
   const dE = D.length; { const ez0 = S.zA + 0.2, ez1 = S.f - 0.45, el = ez1 - ez0; if (el > 0.3) { const ew = S.W - (S.mdlOn ? 0.62 : 0.36), ey = S.hood - (S.mdlOn ? 0.22 : 0.1), ec = (ez0 + ez1) / 2, eb = S.y0 + 0.24;
       D.push([bx(ew, 0.03, el + 0.2), '#1b1c1e', M4(0, eb - 0.02, ec)], [bx(0.62, Math.max(0.12, ey - 0.08 - eb), Math.min(0.55, el * 0.6)), '#3a3c40', M4(0, (ey - 0.08 + eb) / 2, ec)], [bx(0.5, 0.05, Math.min(0.42, el * 0.5)), '#6a6e75', M4(0, ey - 0.105, ec)],
@@ -3787,7 +3801,7 @@ function buildCarType(S) { const G = {};
     /* modelin kendi iç mekânı varsa (koltuk, torpido, direksiyon, kapı döşemesi): kutu iç mekân yerine o; direksiyonu da modelinki */
     if (MD.inside && CAR_MDL_IN) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.dashP = G.eye && mdlDash(G.inside, S, G.eye); G.eye && G.dashP && (G.sw = mdlWheel(G.inside, G.eye, G.dashP) || G.sw); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G);
     const IC = CAR_IC[S.mdl]; if (IC) { G.inside = IC.s.clone(); G.cards = IC.k.clone(); G.swheel = IC.d.clone(); Object.assign(G, S.pano); if (S.icKutu) { G.paint = triAt(G.paint, S.icKutu, G.glassParts.slice(0, 2).map(q => q.index ? q.toNonIndexed() : q)); /* yalnız ön ve arka cam: yan camların üst kenarı tavanın içine kıvrılıyor */ } G.glassParts.slice(0, 2).forEach(camNormal); }
-    if (S.izgara) izgaraAyir(G, S);
+    if (S.izgara) izgaraAyir(G, S); if (S.lamba) lambaCam(G, S);
     /* modelin yıldızı dokudaydı (geometride düz kubbe): önüne krom halka + üç kol */
     if (S.yildiz) { const [cy, z, r] = S.yildiz, CR = '#d5d9dd', Y = [[new THREE.TorusGeometry(r, r * 0.07, 6, 32), CR, M4(0, cy, z)]];
       for (let k = 0; k < 3; k++) Y.push([new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, r * 0.94), new THREE.Vector2(-r * 0.14, 0), new THREE.Vector2(r * 0.14, 0)]), { depth: 0.005, bevelEnabled: false }).rotateZ(k * 2 * Math.PI / 3), CR, M4(0, cy, z - 0.003)]);
