@@ -30,6 +30,12 @@ const SET = { amb: +(store.get('bdz_amb') ?? 70), sens: +(store.get('bdz_sens') 
 const GFX = (() => { let o = {}; try { o = JSON.parse(store.get('bdz_gfx') || '{}') || {}; } catch (e) {} return Object.assign({ res: 100, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, blur: 1, traf: 1, ped: 1, fps: PHONE ? 30 : 0, auto: 1 }, o); })();
 if (!store.get('bdz_gfx2')) { if (GFX.res < 100) GFX.res = 100; try { store.set('bdz_gfx', JSON.stringify(GFX)); store.set('bdz_gfx2', '1'); } catch (e) {} } /* bir kerelik: otomatik düşürülüp kaydedilmiş çözünürlüğü geri al */
 
+// Orta kalitede küçük ekranlara netlik payı. Dev 4 piksel sınırları aynı kalır.
+const maxResolution = PHONE && QUAL === 'orta' ? 110 : 100;
+if (PHONE) {
+  if (GFX.res === 100 && !store.get('bdz_res5') && maxResolution > 100) GFX.res = 110;
+  GFX.res = Math.max(50, Math.min(maxResolution, Number(GFX.res) || 100));
+}
 const PHOTO = { on: false, h: null, frz: 1, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, fov: 60, fil: '', lb: 0, wm: 1, hide: 0, mv: {} };
 const VIEW = PHONE ? (QUAL === "dusuk" ? 250 : 320) : LOW ? 420 : 750;           // görüş mesafesi (m)
 const CHUNK = 250;                       // parça boyutu (m)
@@ -4175,10 +4181,10 @@ function applyGfx() { if(!PHONE) renderer.setPixelRatio(BASE_PR * GFX.res / 100)
   sun.castShadow = SHADOWS && !!GFX.sh; if (gtao) gtao.enabled = !!GFX.ao; if (TONE) TONE.uniforms.uTone.value = GFX.tone ? 1 : 0; if (BLOOM) BLOOM.enabled = !INT && !!GFX.bloom; }
 function setupGfx() { const P = $('gfxBox'); if (!P) return; const opt = (id, key, list) => { const e = $(id); e.innerHTML = list.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); e.value = String(GFX[key]); e.onchange = () => { GFX[key] = +e.value; saveGfx(); applyGfx(); }; };
   const chk = (id, key, ok, why) => { const e = $(id); e.checked = ok && !!GFX[key]; e.disabled = !ok; if (!ok) e.parentElement.title = why; e.parentElement.classList.toggle('dis', !ok); e.onchange = () => { GFX[key] = e.checked ? 1 : 0; saveGfx(); applyGfx(); }; };
-  const r = $('gRes'), rv = $('gResV'); r.value = GFX.res; rv.textContent = GFX.res + '%'; r.oninput = () => { GFX.res = +r.value; rv.textContent = GFX.res + '%'; }; r.onchange = () => { saveGfx(); applyGfx(); };
+  const r = $('gRes'), rv = $('gResV'); r.max = maxResolution; r.value = GFX.res; rv.textContent = GFX.res + '%'; r.oninput = () => { GFX.res = +r.value; rv.textContent = GFX.res + '%'; }; r.onchange = () => { if(PHONE) store.set('bdz_res5','1'); saveGfx(); applyGfx(); };
   opt('gView', 'view', [[0.55, 'Yakın (hızlı)'], [0.8, 'Orta'], [1, 'Uzak']]); opt('gTraf', 'traf', [[0.4, 'Az'], [1, 'Normal'], [1.5, 'Kalabalık']]); opt('gPed', 'ped', [[0.4, 'Az'], [1, 'Normal'], [1.6, 'Kalabalık']]); opt('gFps', 'fps', [[0, 'Sınırsız'], [60, '60 FPS'], [30, '30 FPS (pil tasarrufu)']]);
   const q = 'Grafik kalitesi Yüksek olunca açılır'; chk('gSh', 'sh', SHADOWS, q); chk('gBloom', 'bloom', !!BLOOM, q); chk('gAo', 'ao', !!gtao, IS_TOUCH ? 'Telefonda kapalı (bellek)' : q); chk('gTone', 'tone', !!TONE, q); opt('gBlur', 'blur', [[0, 'Kapalı'], [1, 'Hafif'], [2, 'Güçlü']]); $('gBlur').disabled = !TONE; chk('gAuto', 'auto', true, '');
-  $('gReset').onclick = e => { e.stopPropagation(); Object.assign(GFX, { res: 100, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, blur: 1, traf: 1, ped: 1, fps: PHONE ? 30 : 0, auto: 1 }); saveGfx(); applyGfx(); setupGfx(); toast('Grafik ayarları sıfırlandı', 1200); }; }
+  $('gReset').onclick = e => { e.stopPropagation(); Object.assign(GFX, { res: maxResolution, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, blur: 1, traf: 1, ped: 1, fps: PHONE ? 30 : 0, auto: 1 }); saveGfx(); applyGfx(); setupGfx(); toast('Grafik ayarları sıfırlandı', 1200); }; }
 // ---------- FOTO MODU (K): serbest kamera, zaman durdurma, saat, filtre, odak uzaklığı, eğim, sinema şeridi, PNG indirme ----------
 const PH_FIL = [['', 'Normal'], ['saturate(1.45) contrast(1.08)', 'Canlı'], ['sepia(.25) saturate(1.3) brightness(1.03)', 'Sıcak'], ['hue-rotate(-12deg) saturate(1.1) brightness(1.04)', 'Soğuk'], ['sepia(.4) contrast(.9) brightness(1.08) saturate(.8)', 'Vintage'], ['sepia(.85) contrast(1.05)', 'Sepya'], ['grayscale(1) contrast(1.12)', 'Siyah-beyaz'], ['grayscale(1) contrast(1.6) brightness(.88)', 'Noir']];
 function enterPhoto() { if (PHOTO.on || !started || me.dead || paused) return; PHOTO.on = true; document.exitPointerLock?.(); const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
@@ -6833,7 +6839,18 @@ let dynLo = 0, dynHi = 0, dynMax = 1; function dynQual() { const T = Math.min(60
   if (fpsV < T) { dynHi = Math.min(0, dynHi); if (++dynLo >= 3 && dynR > (SHADOWS ? 0.86 : 0.76)) { if (dynUpT && performance.now() - dynUpT < 12000) dynMax = dynR - 0.05; set(dynR - 0.05); } } else { dynLo = 0; if (++dynHi >= 12 && dynR < dynMax - 0.01) { set(Math.min(1, dynR + 0.05)); dynUpT = performance.now(); } } }
 let dynUpT = 0, slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || !GFX.auto || document.hidden) return; if (composer) dynQual(); if (autoDone > 1) return; slowN = fpsV < (IS_TOUCH ? Math.min(45, (GFX.fps || 60) * 0.75) : 22) ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
   if (autoDone === 0 && gtao && gtao.enabled) { gtao.enabled = false; autoDone = 1; toast('FPS düşük: ortam gölgesi kapatıldı', 2500); return; }
-  autoDone = 2; GFX.res = PHONE ? Math.max(50,Math.min(GFX.res,80)) : Math.max(70, Math.round(100 / BASE_PR / 5) * 5); applyGfx(); /* yalnız bu oturum: eskiden kaydediliyordu, bir kez takılan oyun hep %50 çözünürlükle (pikselli) açılıyordu */ if (QUAL === 'yuksek') store.set('bdz_q', 'orta'); toast('FPS düşük: çözünürlük düşürüldü (ayarlardan değiştirebilirsin)', 3000); }
+  if (PHONE && GFX.res > 80 && gpuScale === 1) {
+    GFX.res = Math.max(80,GFX.res-10);
+    slowN=0;
+    applyGfx();
+    $('gRes').value=GFX.res;
+    $('gResV').textContent=GFX.res+'%';
+    if (GFX.res===80) autoDone=2;
+    toast('FPS düşük, çözünürlük %'+GFX.res+' oldu',2000);
+    return;
+  }
+  if(PHONE){autoDone=2;return;}
+  autoDone = 2; GFX.res = Math.max(70, Math.round(100 / BASE_PR / 5) * 5); applyGfx(); /* yalnız bu oturum: eskiden kaydediliyordu, bir kez takılan oyun hep %50 çözünürlükle (pikselli) açılıyordu */ if (QUAL === 'yuksek') store.set('bdz_q', 'orta'); toast('FPS düşük: çözünürlük düşürüldü (ayarlardan değiştirebilirsin)', 3000); }
 function updateTopL() {
   const room = net.mode === 'solo' ? 'Tek başına' : net.mode === 'host' ? `Oda: <b>${net.code}</b> (sen kurdun)` : `Oda: <b>${net.code}</b>`;
   $('topl').innerHTML = `${room} · ${fpsV} FPS`;
