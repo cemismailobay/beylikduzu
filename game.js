@@ -3305,7 +3305,8 @@ const sideExtrude = (shape, width, bevel) => { const g = new THREE.ExtrudeGeomet
 // w: trafikte çıkma ağırlığı (0 = sadece galeride), st: model detayı (far/ızgara/stop), rim: jant stili
 const CAR_SPECS = {
   sedan:   { f: 2.27, r: -2.26, y0: 0.34, hood: 0.86, belt: 0.99, tail: 1.02, zA: 0.98, zB: 0.12, zC: -0.95, zD: -1.62, h: 1.48, wR: 0.33, W: 1.79, vmax: 38, acc: 10, cam: 9, w: 30, st: 'egea', rim: 'std', ad: 'Fiat Egea', cols: ['#f4f4f4', '#f4f4f4', '#9ea3a8', '#2b2d30', '#7d1d1d', '#1e3f73', '#c9cbcd'] },
-  corolla: { f: 2.33, r: -2.3, y0: 0.32, hood: 0.83, belt: 0.96, tail: 1.0, zA: 1.05, zB: 0.08, zC: -1.02, zD: -1.74, h: 1.43, wR: 0.34, W: 1.78, vmax: 40, acc: 10.5, cam: 9, w: 22, st: 'toyota', rim: 'std', ad: 'Toyota Corolla', cols: ['#f4f4f4', '#f4f4f4', '#b8bcc0', '#1d1f22', '#6e7378', '#8a1c1c', '#1d2f55'] },
+  corolla: { f: 2.33, r: -2.3, y0: 0.32, hood: 0.83, belt: 0.96, tail: 1.0, zA: 1.05, zB: 0.08, zC: -1.02, zD: -1.74, h: 1.43, wR: 0.34, W: 1.78, vmax: 40, acc: 10.5, cam: 9, w: 22, st: 'toyota', rim: 'std', ad: 'Toyota Corolla', cols: ['#f4f4f4', '#f4f4f4', '#b8bcc0', '#1d1f22', '#6e7378', '#8a1c1c', '#1d2f55'],
+    kapi: { zF: 0.91, bp: -0.185, zR: [[-9, -1.2]], egri: [[1.0, -1.205], [0.85, -1.125], [0.71, -1.04], [0.55, -0.95], [0.4, -0.862], [0.3, -0.8]], kol: 0.16, kolY: 0.86, ust: 0.98, alt: 0.3 } }, /* yandan ölçüldü (1 px 2,5 mm): arka kapının arka kenarı çapraz çizgi (egri) */
   hatch:   { f: 2.03, r: -2.02, y0: 0.32, hood: 0.83, belt: 0.95, tail: 1.0, zA: 0.9, zB: 0.08, zC: -1.42, zD: -1.86, h: 1.44, wR: 0.33, W: 1.79, vmax: 37, acc: 10, cam: 8.5, w: 16, st: 'clio', rim: 'std', ad: 'Renault Clio', cols: ['#f4f4f4', '#c0392b', '#2471a3', '#2b2d30', '#9ea3a8', '#e67e22'] },
   suv:     { f: 2.35, r: -2.34, y0: 0.42, hood: 0.96, belt: 1.06, tail: 1.06, zA: 0.95, zB: 0.02, zC: -1.15, zD: -2.1, h: 1.5, wR: 0.37, W: 1.85, vmax: 41, acc: 11.5, cam: 9.5, w: 12, st: 'p408', rim: 'blk', ad: 'Peugeot 408', cols: ['#4a4f55', '#f4f4f4', '#1d1f22', '#2f6b48', '#8a1c1c', '#5b6b78'] },
   taxi:    { f: 2.27, r: -2.26, y0: 0.34, hood: 0.86, belt: 0.99, tail: 1.02, zA: 0.98, zB: 0.12, zC: -0.95, zD: -1.62, h: 1.48, wR: 0.33, W: 1.79, vmax: 38, acc: 10, cam: 9, w: 9, st: 'egea', rim: 'cap', sign: 1, color: '#f2c200', ad: 'Taksi (Egea)' },
@@ -3521,7 +3522,7 @@ function fitInside(G) { const Q = 0.08, QY = 0.05, mx = new Map(), my = new Map(
 // Aynı ölçüler kapı kesimi, döşeme ve el hedefini belirler.
 function cabinDoors(S, seatZ, four) {
   /* modelin kendi kapı çizgileri (yandan ölçüldü): arka kapının arka kenarı teker kemerini basamaklarla izler, el modelin kendi koluna gider */
-  if (S.mdlOn && S.kapi) { const K = S.kapi; return { zF: K.zF, zR: Math.min(...K.zR.map(s => s[1])), zRs: K.zR, bp: K.bp, handleZ: K.bp + K.kol, handleY: K.kolY }; }
+  if (S.mdlOn && S.kapi) { const K = S.kapi; return { zF: K.zF, zR: Math.min(...K.zR.map(s => s[1])), zRs: K.zR, zRc: K.egri, bp: K.bp, handleZ: K.bp + K.kol, handleY: K.kolY }; }
   const zF = Math.min(S.zA - .06, S.wf - S.wR - .1), zR = Math.max(S.zD + .1, S.wr + S.wR + .1);
   const bp = S.band && S.mdlOn ? 1.17 : Math.max(zR + (four ? .38 : 0), zF - 1.68, Math.min(zF - .78, seatZ - .13));
   return { zF, zR, bp, handleZ: bp + .145, handleY: S.belt - .105 };
@@ -3537,8 +3538,8 @@ function upholstered(w,h,d,r) {
   }
   return geo;
 }
-function partify(G, S) { const hw = S.W / 2, xs = hw - (S.mdlOn ? .265 : .21), yS = S.y0 + 0.12, yB = S.belt + (S.band ? .085 : .045), four = !!G.four;
-  const {zF,zR,zRs,bp,handleY} = G.entry, fz0 = bp, zRy = y => { if (zRs) for (const [y0, z] of zRs) if (y >= y0) return z; return zR; };
+function partify(G, S) { const hw = S.W / 2, xs = hw - (S.mdlOn ? .265 : .21), yS = S.kapi?.alt ?? S.y0 + 0.12, yB = S.kapi?.ust ?? S.belt + (S.band ? .085 : .045) /* ust: kapı sacının üst kenarı (camın altı), modelin bel çizgisi alçak kalırsa kulp gövdede kalıyordu */, four = !!G.four;
+  const {zF,zR,zRs,zRc,bp,handleY} = G.entry, fz0 = bp, zRy = y => { if (zRc) { for (let i = 1; i < zRc.length; i++) if (y >= zRc[i][0]) { const [ya, za] = zRc[i - 1], [yb, zb] = zRc[i]; return zb + (za - zb) * Math.min(1, (y - yb) / (ya - yb)); } return zRc[zRc.length - 1][1]; } if (zRs) for (const [y0, z] of zRs) if (y >= y0) return z; return zR; }; /* egri: arka kenar noktaları (y azalan), aralarında düz çizgi; modelin kendi derzi kesimi verir, merdiven düzlemi yok */
   const trim = [];
   for (const side of S.kapi ? [] : [-1,1]) for (const z of four ? [bp,zR] : [bp]) {
     const x = side * hw;
@@ -3550,7 +3551,7 @@ function partify(G, S) { const hw = S.W / 2, xs = hw - (S.mdlOn ? .265 : .21), y
   const fy = S.y0 + Math.min(0.3, (S.hood - S.y0) * 0.55), zH0 = S.zA + 0.12, zH1 = S.f - 0.14, xH = hw - 0.1, zFB = S.f - 0.3, yFB = fy + 0.04, zRB = S.r + 0.28, yRB = S.tail - 0.22, zI = Math.min(zF, (G.t0 ?? zF) - 0.02);
   const B = 99, dBox = [-B, yS - 0.05, Math.min(fz0, zR) - 0.3, B, yB + 0.05, zF + 0.3], hB = [-B, S.hood - 0.25, -B, B, B, B], hX = [-B, S.hood - 0.25, zH0, B, B, zH1];
   const doorP = [[2, zF, dBox], [2, fz0, dBox], [1, yS, [-B, -B, Math.min(fz0, zR), B, B, zF]], [1, yB, [-B, -B, Math.min(fz0, zR), B, B, zF]]];
-  if (four && !zRs) doorP.push([2, zR, dBox]); else if (four) zRs.forEach(([y0, z], i) => { const yt = i ? zRs[i - 1][0] : yB + 0.05; doorP.push([2, z, [-B, Math.max(y0, yS - 0.05), z - 0.3, B, yt, z + 0.3]]); if (i) doorP.push([1, yt, [-B, -B, Math.min(z, zRs[i - 1][1]), B, B, Math.max(z, zRs[i - 1][1])]]); });
+  if (four && !zRs) doorP.push([2, zR, dBox]); else if (four && !zRc) zRs.forEach(([y0, z], i) => { const yt = i ? zRs[i - 1][0] : yB + 0.05; doorP.push([2, z, [-B, Math.max(y0, yS - 0.05), z - 0.3, B, yt, z + 0.3]]); if (i) doorP.push([1, yt, [-B, -B, Math.min(z, zRs[i - 1][1]), B, B, Math.max(z, zRs[i - 1][1])]]); });
   const outP = [...doorP, [2, zH0, hB], [2, zH1, hB], [0, xH, hX], [0, -xH, hX], [2, zFB, [-B, -B, zFB - 0.6, B, yFB + 0.1, B]], [1, yFB, [-B, -B, zFB, B, B, B]], [2, zRB, [-B, -B, -B, B, yRB + 0.1, zRB + 0.6]], [1, yRB, [-B, -B, -B, B, B, zRB]]];
   const HC = col('#1a1c1f'), isHC = (r, g, b) => Math.abs(r - HC.r) + Math.abs(g - HC.g) + Math.abs(b - HC.b) < 0.003;
   const fn = (inside, det) => (x, y, z, r, g, b) => { const ax = Math.abs(x), sx = x > 0;
@@ -5517,7 +5518,9 @@ function carStats(ty, eng = 0) { const S = CAR_SPECS[ty], E = ENG[eng] || ENG[0]
 // statik araba (galeri vitrini, sanayi, menü sahnesi)
 function staticCar(ty, hex, rim, pl) { const G = CARG[ty], S = CAR_SPECS[ty], g = new THREE.Group(); const add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = SHADOWS; g.add(x); return x; };
   g.userData.paint = add(G.paint, paintM(hex)); add(G.detail, carDetailM); add(G.inside, carInsideM); add(G.swheel, carInsideM).applyMatrix4(G.sw.M); G.glassParts.forEach((gg, q) => { add(gg, q >= 2 ? carGlassSideM : carGlassM).castShadow = false; });
-  const wg = rim && rim !== S.rim ? rimGeo(ty, rim) : G.wheel; g.userData.wheels = G.wheelPos.map(([x, z]) => { const w = add(wg, carWheelM); w.position.set(x, S.wR, z); return w; }); addPlates(g, ty, pl); return g; }
+  const wg = rim && rim !== S.rim ? rimGeo(ty, rim) : G.wheel; g.userData.wheels = G.wheelPos.map(([x, z]) => { const w = add(wg, carWheelM); w.position.set(x, S.wR, z); return w; }); addPlates(g, ty, pl); g.traverse(o => { if (o.isMesh && !Array.isArray(o.material)) o.material = stM(o.material); }); return g; }
+/* sabit araba (galeri, sanayi, menü) arazide gölgelendiriciyle kaydırılır. Trafik örnekleri ortak cam/iç/teker malzemesine NOTERR ekliyor (onlar araziye JS'de oturur): aynı malzemeyi kullanınca teker, cam ve iç yerinde kalıp kasa uzaklaştıkça kalkıyordu. Sabit arabaya NOTERR'siz kopya */
+const ST_M = new Map(); function stM(m) { let c = ST_M.get(m); if (!c) { c = m.clone(); c.defines = Object.assign({}, m.defines); delete c.defines.NOTERR; ST_M.set(m, c); } return c; }
 // ---------- PLAKA: galeride alırken seçilir (rastgele ücretsiz, özel plaka ücretli), sanayide değiştirilir; arabanın önünde/arkasında görünür ----------
 // Türk plakası: il kodu + 1 harf/4 rakam, 2 harf/3-4 rakam, 3 harf/2-3 rakam. Q, W, X ve Türkçe harfler yok
 const PLATE_IL = '34', PLATE_HARF = 'ABCDEFGHIJKLMNOPRSTUVYZ', PLATE_PRICE = 25000, PLATE_CHG = 3000;
