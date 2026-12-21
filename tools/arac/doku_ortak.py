@@ -60,21 +60,29 @@ class Araba:
         s.P, s.NL, s.UV, s.N, s.kab = yukle(glb, boy); a = ~at(s.P); s.P, s.NL, s.UV, s.N = s.P[a], s.NL[a], s.UV[a], s.N[a]; s.KON, s.TID = konum(s.P, s.UV); s.cen = s.P.mean(1); s.ka = s.TID >= 0; s.aks, s.tr = aks, tr
         s.x, s.y, s.z = np.moveaxis(s.KON, 2, 0); s.ax = np.abs(s.x); s.nx, s.ny, s.nz = np.moveaxis(s.N[s.TID], 2, 0); s.tw = np.zeros(len(s.P), int)
         for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > .6)] = i + 1
-        s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []
+        s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.kes = np.zeros(len(s.P), bool)
         for az, ay in aks: r = np.hypot(s.z - az, s.y - ay); s.boya(s.kk & ((r < tr * 1.13) | (r < tr * 1.35) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.4 * r)), '#0b0b0c')  # davlumbaz içi
     def boya(s, b, r): b = b & s.kk; s.C[b] = hx(r); s.mask[b] = 0; return b
     def yuz(s, b, e=.5): return ornek(b.astype(float), s.UV).mean(1) > e
     def camla(s, i, b): t = s.yuz(b); s.cam[t & (s.cen[:, 0] < 0) if i == 3 else t & (s.cen[:, 0] > 0) if i == 2 else t] = i
     def lamba(s, b, dogrusal): s.isik.append((b, lin(hx(dogrusal))))
+    def parca(s, ucgen, r): s.ek.append((np.array(ucgen, float), r))  # modele eklenen düz renkli üçgenler (ör. düzgün ızgara); çıkarılacak üçgenler s.kes
     def bitir(s, yol, S, jk, jy, kol='#b9bdc2', cukur='#17181a', plaka=(.4, .6), derin=.062):
         """jk: modelde jant kenarı, jy: gerçek orandaki kenar; plaka: ön ve arka plaka yüksekliği"""
         P, N, tw, cen = s.P, s.N, s.tw, s.cen
         for i, (az, ay) in enumerate(s.aks):
             b = s.ka & (tw[s.TID] == i + 1); d = np.hypot(s.z - az, s.y - ay); k = np.clip((s.ax - (np.percentile(s.ax[b], 99) - derin)) / .015, 0, 1)[..., None]; s.C[b] = (k * hx(kol) + (1 - k) * hx(cukur))[b]; s.C[b & (d >= jk)] = hx('#141415'); s.C[b & (d < .028)] = hx('#6d7277')
         g = gorunur(P, N, tw == 0) | (tw == 0) & np.logical_or.reduce([(np.hypot(cen[:, 2] - a, cen[:, 1] - b) < s.tr * 1.23) & (np.abs(cen[:, 0]) > .55) for a, b in s.aks]); bo = ornek(s.mask, s.UV).mean(1); ort = lin(ornek(s.C, s.UV)).mean(1)
-        det = g & (tw == 0) & (s.cam < 0) & (bo < .02); boy = g & (tw == 0) & (s.cam < 0) & ~det
+        g &= ~s.kes; det = g & (tw == 0) & (s.cam < 0) & (bo < .02); boy = g & (tw == 0) & (s.cam < 0) & ~det
         for b, r in s.isik: ort[det & s.yuz(b, .6)] = r
-        parca = [('paint', P[boy], s.NL[boy], s.UV[boy], None), ('detail', P[det], s.NL[det], s.UV[det], ort[det])] + [('g%d' % i, P[(s.cam == i) & g], s.NL[(s.cam == i) & g], None, None) for i in range(4)]
+        parca = [('paint', P[boy], s.NL[boy], s.UV[boy], None), ('detail', P[det], s.NL[det], s.UV[det], ort[det])]
+        if s.ek:  # dokunun boş yerine renk kareleri
+            bos = [(i, j) for j in range(0, R, 16) for i in range(0, R, 16) if (s.TID[j:j + 16, i:i + 16] < 0).all()]; E = []
+            for k, r in enumerate(sorted({r for _, r in s.ek})):
+                i, j = bos[k]; s.C[j:j + 16, i:i + 16] = hx(r); s.mask[j:j + 16, i:i + 16] = 0; s.kab[j:j + 16, i:i + 16] = (.5, .5, 1)
+                q = np.vstack([t for t, c in s.ek if c == r]); n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); E.append((q, np.repeat(n[:, None], 3, 1), np.full((len(q), 3, 2), [(i + 8) / R, (j + 8) / R]), np.tile(lin(hx(r)), (len(q), 1))))
+            parca[1] = ('detail', *[np.concatenate([a, *b]) for a, b in zip(parca[1][1:], zip(*E))])
+        parca += [('g%d' % i, P[(s.cam == i) & g], s.NL[(s.cam == i) & g], None, None) for i in range(4)]
         t = (tw == 1) & (cen[:, 0] > 0); q = P[t].copy(); mer = np.array([(q[..., 0].min() + q[..., 0].max()) / 2, s.aks[0][1], s.aks[0][0]]); q -= mer; rr = np.hypot(q[..., 1], q[..., 2]); q[..., 1:] *= np.where(rr < jk, jy / jk, (jy + (rr - jk) * (s.tr - jy) / (s.tr - jk)) / np.maximum(rr, 1e-6))[..., None]
         al = ~((q[..., 0].mean(1) < -.02) & (N[t][:, 0] < -.5)); dn = np.array([-1, 1, -1]); q, n = q[al], s.NL[t][al]; parca.append(('wheel', np.vstack([q, q * dn]), np.vstack([n, n * dn]), np.vstack([s.UV[t][al]] * 2), np.vstack([ort[t][al]] * 2)))  # dönük kopya: jant iki yandan da dışa bakar
         print('teker', [int((tw == i).sum()) for i in (1, 2)], 'boya', boy.sum(), 'detay', det.sum(), 'cam', [int(((s.cam == i) & g).sum()) for i in range(4)], 'atilan', int((~g & (tw == 0)).sum()), 'dokuRenk', s.renk.round(5).tolist(), 'tekerX', mer[0].round(3), 'genislik', np.ptp(q[..., 0]).round(3))
