@@ -3284,6 +3284,14 @@ function triAt(g, b, camlar = []) { if (g.index) g = g.toNonIndexed(); const nam
   for (let t = 0; t < P.length; t += 9) { const d = karar((P[t] + P[t + 3] + P[t + 6]) / 3, (P[t + 1] + P[t + 4] + P[t + 7]) / 3, (P[t + 2] + P[t + 5] + P[t + 8]) / 3); if (!d) continue;
     src.forEach((a, i) => { const k = a.itemSize * 3, o = t / 9 * k; for (let q = 0; q < k; q++) out[i].push(a.array[o + q]); }); }
   const r = new THREE.BufferGeometry(); names.forEach((n, i) => r.setAttribute(n, new THREE.Float32BufferAttribute(out[i], src[i].itemSize))); r.computeBoundingSphere(); return r; }
+/* modelin ön/arka/tavan camında normallerin bir kısmı ters ya da çerçeveye yaslanık: yansıma büzüşük görünüyordu. Yüz normalleri yukarı çevrilip aynı noktada ortalanır (pürüzsüz) */
+function camNormal(g) { if (g.index) return; /* shortcut: yalnız indekssiz cam; indeksli model gelirse önce toNonIndexed */
+  const P = g.attributes.position.array, N = g.attributes.normal.array, S = new Map(), key = o => Math.round(P[o] * 500) + ',' + Math.round(P[o + 1] * 500) + ',' + Math.round(P[o + 2] * 500);
+  for (let t = 0; t < P.length; t += 9) { const a = [P[t + 3] - P[t], P[t + 4] - P[t + 1], P[t + 5] - P[t + 2]], b = [P[t + 6] - P[t], P[t + 7] - P[t + 1], P[t + 8] - P[t + 2]];
+    let f = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; if (f[1] < 0) f = f.map(q => -q);
+    for (let v = 0; v < 9; v += 3) { const k = key(t + v), s = S.get(k) || [0, 0, 0]; s[0] += f[0]; s[1] += f[1]; s[2] += f[2]; S.set(k, s); } }
+  for (let o = 0; o < P.length; o += 3) { const s = S.get(key(o)), L = Math.hypot(...s) || 1; N[o] = s[0] / L; N[o + 1] = s[1] / L; N[o + 2] = s[2] / L; }
+  g.attributes.normal.needsUpdate = true; }
 /* modelde boya grubuna düşmüş ızgara/logo üçgenleri (araba rengine boyanıyordu): önden bakışta [cx, cy, rx, ry, renk, derinlik=0.4, köşe üssü=3] yuvarlak köşeli bölgede ve
    S.f - derinlik'ten öndeyse boyadan alınıp sabit renkli detaya taşınır; ilk tutan bölge rengi verir */
 function izgaraAyir(G, S) { let g = G.paint; if (g.index) g = g.toNonIndexed(); const P = g.attributes.position.array, N = g.attributes.normal.array, kp = [], kn = [], ap = [], an = [], ac = [], R = S.izgara.map(([cx, cy, rx, ry, h, dz = 0.4, n = 3]) => [cx, cy, rx, ry, col(h), S.f - dz, n]);
@@ -3619,7 +3627,7 @@ function buildCarType(S) { const G = {};
   if (MD) { G.paint = MD.paint.clone(); G.glassParts = MD.glass.map(g => g.clone()); G.detail = catGeo([MD.detail, mergeColored([...D.slice(dS0, dS0 + (S.sign ? 2 : 0)), ...D.slice(dE)])]);
     /* modelin kendi iç mekânı varsa (koltuk, torpido, direksiyon, kapı döşemesi): kutu iç mekân yerine o; direksiyonu da modelinki */
     if (MD.inside && CAR_MDL_IN) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.dashP = G.eye && mdlDash(G.inside, S, G.eye); G.eye && G.dashP && (G.sw = mdlWheel(G.inside, G.eye, G.dashP) || G.sw); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G);
-    const IC = CAR_IC[S.mdl]; if (IC) { G.inside = IC.s.clone(); G.cards = IC.k.clone(); G.swheel = IC.d.clone(); Object.assign(G, S.pano); if (S.icKutu) { G.paint = triAt(G.paint, S.icKutu, G.glassParts.slice(0, 2).map(q => q.index ? q.toNonIndexed() : q)); /* yalnız ön ve arka cam: yan camların üst kenarı tavanın içine kıvrılıyor */ } }
+    const IC = CAR_IC[S.mdl]; if (IC) { G.inside = IC.s.clone(); G.cards = IC.k.clone(); G.swheel = IC.d.clone(); Object.assign(G, S.pano); if (S.icKutu) { G.paint = triAt(G.paint, S.icKutu, G.glassParts.slice(0, 2).map(q => q.index ? q.toNonIndexed() : q)); /* yalnız ön ve arka cam: yan camların üst kenarı tavanın içine kıvrılıyor */ } G.glassParts.slice(0, 2).forEach(camNormal); }
     if (S.izgara) izgaraAyir(G, S);
     /* modelin yıldızı dokudaydı (geometride düz kubbe): önüne krom halka + üç kol */
     if (S.yildiz) { const [cy, z, r] = S.yildiz, CR = '#d5d9dd', Y = [[new THREE.TorusGeometry(r, r * 0.07, 6, 32), CR, M4(0, cy, z)]];
