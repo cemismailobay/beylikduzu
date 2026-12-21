@@ -3314,7 +3314,7 @@ const CAR_SPECS = {
     kapi: { zF: 0.93, bp: -0.14, zR: [[-9, -1.19]], egri: [[1.0, -1.19], [0.88, -1.161], [0.76, -1.155], [0.68, -1.08], [0.607, -1.0], [0.524, -0.958], [0.39, -0.94]], kol: 0.171, kolY: 0.82, ust: 0.99, alt: 0.4 } },
   taxi:    { f: 2.27, r: -2.26, y0: 0.34, hood: 0.86, belt: 0.99, tail: 1.02, zA: 0.98, zB: 0.12, zC: -0.95, zD: -1.62, h: 1.48, wR: 0.33, W: 1.79, vmax: 38, acc: 10, cam: 9, w: 9, st: 'egea', rim: 'cap', sign: 1, color: '#f2c200', ad: 'Taksi (Egea)',
     kapi: { zF: 0.92, bp: -0.15, zR: [[-9, -1.196]], egri: [[1.07, -1.196], [0.952, -1.155], [0.845, -1.095], [0.762, -1.024], [0.655, -0.952], [0.56, -0.881], [0.452, -0.786], [0.369, -0.69], [0.3, -0.58]], kol: 0.21, kolY: 0.905, ust: 1.0, alt: 0.3 } },
-  minibus: { f: 2.95, r: -2.9, y0: 0.42, hood: 1.05, belt: 1.32, tail: 1.32, zA: 2.4, zB: 1.85, zC: -2.82, zD: -2.88, h: 2.4, band: 0.32, wR: 0.36, W: 2.0, vmax: 28, acc: 7, cam: 11, w: 5, wf: 2.0, wr: -1.95, st: 'van', rim: 'cap', ad: 'Dolmuş', cols: ['#f5f5f5', '#1f8fd0', '#f2c200'], izgara: [[0, 0.98, 0.1, 0.1, '#c9ced3']],
+  minibus: { f: 2.95, r: -2.9, y0: 0.42, hood: 1.05, belt: 1.32, tail: 1.32, zA: 2.4, zB: 1.85, zC: -2.82, zD: -2.88, h: 2.4, band: 0.32, wR: 0.36, W: 2.0, vmax: 28, acc: 7, cam: 11, w: 5, wf: 2.0, wr: -1.95, st: 'van', rim: 'cap', ad: 'Dolmuş', ic: { zA: 2.46, zB: 1.35, zC: -3.1, zD: -3.2, belt: 1.4, hIn: 2.5, dz: 1.4 }, kalinti: [[-0.74, 1.15, 1.2, 0.74, 1.75, 2.28], [-0.74, 1.15, 2.2, 0.74, 1.58, 2.46]], /* iç mekân modelin gerçek camından ölçüldü: torpido camın içinde, şoförün gözü kaputun üstünde */ cols: ['#f5f5f5', '#1f8fd0', '#f2c200'], izgara: [[0, 0.98, 0.1, 0.1, '#c9ced3']],
     kapi: { zF: 2.21, onEgri: [[1.5, 2.21], [0.85, 2.18], [0.77, 2.1], [0.65, 2.005], [0.55, 1.957], [0.39, 1.945]], bp: 1.14, zR: [[-9, 1.14]], kol: 0.162, kolY: 1.32, ust: 1.55, alt: 0.39 } }, /* şoför kapısı: ön kenar teker kemerini izler */
   pickup:  { f: 2.6, r: -2.55, y0: 0.52, hood: 1.08, belt: 1.15, tail: 1.15, zA: 1.12, zB: 0.6, zC: -0.45, zD: -0.55, h: 1.84, wR: 0.4, W: 1.86, vmax: 35, acc: 9, cam: 10, w: 4, bed: 1, st: 'truck', rim: 'std', ad: 'Toyota Hilux', cols: ['#f4f4f4', '#2b2d30', '#9ea3a8', '#7d1d1d', '#3b4a3a'],
     kapi: { zF: 1.15, bp: 0.11, zR: [[-9, -0.79]], kol: 0.176, kolY: 1.107, ust: 1.24, alt: 0.49 } },
@@ -3481,7 +3481,7 @@ async function carModelsBuild(ms = 15000) { await Promise.race([Promise.all([CAR
       try { M=CAR_MDL[S.mdl]=decodeCarBin(M); }
       catch(e){ delete CAR_MDL[S.mdl]; console.warn('Araç verisi',k,e); continue; }
     }
-    for (const q of ['f', 'r', 'y0', 'h', 'W', 'wR', 'wf', 'wr', 'zA', 'zB', 'zC', 'zD', 'belt', 'hood', 'tail', 'hIn']) if (M.H.S[q] != null) S[q] = M.H.S[q];
+    for (const q of ['f', 'r', 'y0', 'h', 'W', 'wR', 'wf', 'wr', 'zA', 'zB', 'zC', 'zD', 'belt', 'hood', 'tail', 'hIn']) if (M.H.S[q] != null) S[q] = M.H.S[q]; Object.assign(S, S.ic);
     S.L = S.f - S.r; S.plF = M.H.pl.f; S.plR = M.H.pl.r; S.mdlOn = true; delete S._lp; try { CARG[k] = buildCarType(S); } catch (e) { console.warn('model kurulamadı', k, e); S.mdlOn = false; }
     if(PHONE) {
       // Taksi ve sedan aynı gövdeyi kullanıyor. Son kullanıcı bitince ham modeli bırak.
@@ -3671,7 +3671,7 @@ function buildCarType(S) { const G = {};
   { const IS = Object.assign({}, INT_STYLE[S.st] || INT_STYLE.egea); if (S.seat) IS.seat = S.seat;
     const SC = IS.seat, SI = IS.ins, DK = IS.dash, UP = IS.up, TR = IS.trim, AC = IS.acc, HD = IS.head, CP = IS.carpet;
     const iw = wb - 0.06, fl = S.y0 + 0.06, tilt = 0.2, sT = Math.sin(tilt), cT = Math.cos(tilt);
-    const cush0 = Math.max(fl + 0.24, S.belt - 0.42), cush = Math.max(fl + .155, Math.min(gh - .76, cush0)), hy = Math.min(gh - .15, cush + .61), dz = Math.max(S.zB - .55, S.wr + S.wR + .58);
+    const cush0 = Math.max(fl + 0.24, S.belt - 0.42), cush = Math.max(fl + .155, Math.min(gh - .76, cush0)), hy = Math.min(gh - .15, cush + .61), dz = S.dz ?? Math.max(S.zB - .55, S.wr + S.wR + .58);
     const glassTop = z => z > S.zB ? gb + (gh - gb) * Math.max(0, Math.min(1, (S.zA - z) / (S.zA - S.zB))) : z >= S.zC ? gh : gb + (gh - gb) * Math.max(0, Math.min(1, (z - S.zD) / (S.zC - S.zD)));
     // koltuk yerleri: [x, kafa yüksekliği, z]; 0 şoför, 1 ön yolcu, sonra arka sıralar (arka cam eğimine göre sığdırılır)
     const seats = [[0.36, hy, dz], [-0.36, hy, dz]]; let prev = dz; const maxS = S.band ? 10 : ['xc90','proace'].includes(S.mdl) ? 6 : 4, rows = [dz];
@@ -3800,6 +3800,7 @@ function buildCarType(S) { const G = {};
   // gerçekçi model (assets/cars/*.bin) yüklüyse: dış kasa, detay ve camlar modelden; iç mekân, motor bölmesi, taksi lambası, tekerler oyunun kendi parçaları
   const MD = S.mdlOn && CAR_MDL[S.mdl];
   if (MD) { G.paint = MD.paint.clone(); G.glassParts = MD.glass.map(g => g.clone()); G.detail = catGeo([MD.detail, mergeColored([...D.slice(dS0, dS0 + (S.sign ? 2 : 0)), ...D.slice(dE)])]);
+    if (S.kalinti) { G.paint = triAt(G.paint, S.kalinti); G.detail = triAt(G.detail, S.kalinti); } /* modelin kendi torpido parçaları görüşü kapatıyor, fitInside'ı da yanıltıyordu: ondan önce */
     /* modelin kendi iç mekânı varsa (koltuk, torpido, direksiyon, kapı döşemesi): kutu iç mekân yerine o; direksiyonu da modelinki */
     if (MD.inside && CAR_MDL_IN) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.dashP = G.eye && mdlDash(G.inside, S, G.eye); G.eye && G.dashP && (G.sw = mdlWheel(G.inside, G.eye, G.dashP) || G.sw); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G);
     const IC = CAR_IC[S.mdl]; if (IC) { G.inside = IC.s.clone(); G.cards = IC.k.clone(); G.swheel = IC.d.clone(); Object.assign(G, S.pano); if (S.icKutu) { G.paint = triAt(G.paint, S.icKutu, G.glassParts.slice(0, 2).map(q => q.index ? q.toNonIndexed() : q)); /* yalnız ön ve arka cam: yan camların üst kenarı tavanın içine kıvrılıyor */ } G.glassParts.slice(0, 2).forEach(camNormal); }
