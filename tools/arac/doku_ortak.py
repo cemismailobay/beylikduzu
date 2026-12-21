@@ -1,4 +1,4 @@
-# Dokulu araba dönüştürücülerinin ortak parçaları (cla_doku.py, corolla_doku.py, xc90_doku.py, m3_doku.py): düşük poligonlu glb okuma, dokunun 3B yeri, görünürlük, .bin ve .webp yazma
+# Dokulu araba dönüştürücülerinin ortak parçaları (cla_doku.py, corolla_doku.py, xc90_doku.py, m3_doku.py, p911_doku.py, navi_doku.py, golf_doku.py): düşük poligonlu glb okuma, dokunun 3B yeri, görünürlük, .bin ve .webp yazma
 import bpy, json, struct, numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -59,7 +59,7 @@ class Araba:
     def __init__(s, glb, boy, aks, tr, govde, at=lambda P: np.zeros(len(P), bool)):
         s.P, s.NL, s.UV, s.N, s.kab = yukle(glb, boy); a = ~at(s.P); s.P, s.NL, s.UV, s.N = s.P[a], s.NL[a], s.UV[a], s.N[a]; s.KON, s.TID = konum(s.P, s.UV); s.cen = s.P.mean(1); s.ka = s.TID >= 0; s.aks, s.tr = aks, tr
         s.x, s.y, s.z = np.moveaxis(s.KON, 2, 0); s.ax = np.abs(s.x); s.nx, s.ny, s.nz = np.moveaxis(s.N[s.TID], 2, 0); s.tw = np.zeros(len(s.P), int)
-        for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > .6)] = i + 1
+        for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > .58)] = i + 1
         s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.kes = np.zeros(len(s.P), bool)
         for az, ay in aks: r = np.hypot(s.z - az, s.y - ay); s.boya(s.kk & ((r < tr * 1.13) | (r < tr * 1.35) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.4 * r)), '#0b0b0c')  # davlumbaz içi
     def boya(s, b, r): b = b & s.kk; s.C[b] = hx(r); s.mask[b] = 0; return b
@@ -86,7 +86,8 @@ class Araba:
             parca[1] = ('detail', *[np.concatenate([a, *b]) for a, b in zip(parca[1][1:], zip(*E))])
         parca += [('g%d' % i, P[(s.cam == i) & g], s.NL[(s.cam == i) & g], None, None) for i in range(4)]
         t = (tw == 1) & (cen[:, 0] > 0); q = P[t].copy(); mer = np.array([(q[..., 0].min() + q[..., 0].max()) / 2, s.aks[0][1], s.aks[0][0]]); q -= mer; rr = np.hypot(q[..., 1], q[..., 2]); q[..., 1:] *= np.where(rr < jk, jy / jk, (jy + (rr - jk) * (s.tr - jy) / (s.tr - jk)) / np.maximum(rr, 1e-6))[..., None]
-        al = ~((q[..., 0].mean(1) < -.02) & (N[t][:, 0] < -.5)); dn = np.array([-1, 1, -1]); q, n = q[al], s.NL[t][al]; parca.append(('wheel', np.vstack([q, q * dn]), np.vstack([n, n * dn]), np.vstack([s.UV[t][al]] * 2), np.vstack([ort[t][al]] * 2)))  # dönük kopya: jant iki yandan da dışa bakar
+        al = ~((q[..., 0].mean(1) < -.02) & (N[t][:, 0] < -.5)); dn = np.array([-1, 1, -1]); k = al & ~((q[..., 0].mean(1) < -.02) & (np.abs(N[t][:, 0]) > .5)); n, u, c = s.NL[t], s.UV[t], ort[t]  # k: kopyada iç yarının yassı yüzleri öne geçip göbeği örtüyordu
+        parca.append(('wheel', np.vstack([q[al], q[k] * dn]), np.vstack([n[al], n[k] * dn]), np.vstack([u[al], u[k]]), np.vstack([c[al], c[k]])))  # dönük kopya: jant iki yandan da dışa bakar
         print('teker', [int((tw == i).sum()) for i in (1, 2)], 'boya', boy.sum(), 'detay', det.sum(), 'cam', [int(((s.cam == i) & g).sum()) for i in range(4)], 'atilan', int((~g & (tw == 0)).sum()), 'dokuRenk', s.renk.round(5).tolist(), 'tekerX', mer[0].round(3), 'genislik', np.ptp(q[..., 0]).round(3))
         v = P[boy | det].reshape(-1, 3); uc = lambda h, k: [h, round(float(k(v[(np.abs(v[:, 0]) < .34) & (np.abs(v[:, 1] - h) < .09), 2])), 3)]
         bin_yaz(yol + '.bin', parca, dict(S, wR=s.tr, wf=s.aks[0][0], wr=s.aks[1][0]), dict(f=uc(plaka[0], np.max), r=uc(plaka[1], np.min))); doku_yaz(yol + '_renk', np.dstack([s.C, 1 - .5 * s.mask]), 92); doku_yaz(yol + '_kabart', np.dstack([s.kab, np.ones((R, R))]), 90)
@@ -102,3 +103,10 @@ def serit(p, q, w0, w1, z0, z1):
 def halka(cx, cy, r0, r1, z, n=28):
     """(cx, cy) çevresinde öne bakan halka"""
     c = [(np.cos(t), np.sin(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]; k = lambda t, r: (cx + t[0] * r, cy + t[1] * r, z); return [t for p, q in zip(c, c[1:]) for t in ((k(p, r0), k(p, r1), k(q, r1)), (k(p, r0), k(q, r1), k(q, r0)))]
+HARF = dict(P='1111010001111101000010000', O='0111010001100011000101110', R='1111010001111101001010001', S='0111110000011100000111110', C='0111110000100001000001111', H='1000110001111111000110001', E='1111110000111101000011111', L='1000010000100001000011111', I='0010000100001000010000100', N='1000111001101011001110001', A='0111010001111111000110001', V='1000110001100010101000100', G='0111110000100111000101111', T='1111100100001000010000100')
+def yazi(metin, u, v, h, ara):
+    """(u, v) düzleminde ortalanmış 5x5 blok harfli yazı; h harf yüksekliği, ara harf adımı"""
+    b = np.zeros(u.shape, bool)
+    for i, c in enumerate(metin):
+        U, V = (u - (i - (len(metin) - 1) / 2) * ara) / h + .5, .5 - v / h; ic = (U >= 0) & (U < 1) & (V >= 0) & (V < 1); g = np.array([int(k) for k in HARF[c]], bool).reshape(5, 5); b[ic] |= g[(V[ic] * 5).astype(int), (U[ic] * 5).astype(int)]
+    return b
