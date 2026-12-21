@@ -92,6 +92,11 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 - **Araba kamerası** dolmuş dışında %36 yakın (`updateCamera` içinde `yakin`), yükseklik `CAR_SPECS.h` ile arabanın boyuna bağlı (kuş bakışı değil, arkadan).
 - Mesaj kutusu ve kamera iPhone 12 mini öykünmesiyle denendi, gerçek telefonda denenmedi.
 
+### Dev 14 — Lincoln Navigator 2004
+
+- Yeni tip `navi`, galeride 520.000. 5.984 üçgenlik GLB, `tools/arac/navi_doku.py`. 6 koltuk, depo 100 L, 17 L/100 km.
+- Gerçek telefonda denenmedi.
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.
