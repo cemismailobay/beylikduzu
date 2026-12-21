@@ -26,6 +26,7 @@ Hedef: oyunu **kusursuz** yapmak. Bu dosya, 2026-12'de yapılan zemin, yol işar
    - Girişler doğru cephede mi? Yokuşta yere oturuyor mu?
    - Tabela yerden görünüyor mu? (Pergola çatısının arkasında kalıyordu; yükseltildi.)
 8. **Telefon önce gelir:** Doku 512 px (CC0, `assets/tex`, emeği geçenlere yaz), parçalar birleşik, önce ve sonra `zPerf`.
+   - **iPhone sekmeyi sessizce kapatır** (bellek dolunca sayfa yeniden açılır, `webglcontextlost` gelmez). `CRASHED` + `bdz_run` kalp atışı: oyundayken 5 sn'de bir yazılır, çıkışta silinir; açılışta tazeyse kalite bir basamak düşer. Telefonda Yüksek: AO yok, MSAA 2. Ölçüm (telefon görünümü, Chromium): JS belleği ~1 GB, gezdikçe GPU geometri sayısı 45→530; iPhone 12 mini sınırı buna yakın, sıradaki iş JS belleğini düşürmek.
 
 ## 3. Çizim kuralları (ihlali titreme, yırtık ya da FPS kaybı demek)
 - **Zemin katmanları en az 1.5 cm arayla.** 1 cm uzaktan titreşiyor. Kullanılan değerler:
