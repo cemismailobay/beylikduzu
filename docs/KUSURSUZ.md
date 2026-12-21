@@ -26,7 +26,7 @@ Hedef: oyunu **kusursuz** yapmak. Bu dosya, 2026-12'de yapılan zemin, yol işar
    - Girişler doğru cephede mi? Yokuşta yere oturuyor mu?
    - Tabela yerden görünüyor mu? (Pergola çatısının arkasında kalıyordu; yükseltildi.)
 8. **Telefon önce gelir:** Doku 512 px (CC0, `assets/tex`, emeği geçenlere yaz), parçalar birleşik, önce ve sonra `zPerf`.
-   - **iPhone sekmeyi sessizce kapatır** (bellek dolunca sayfa yeniden açılır, `webglcontextlost` gelmez). `CRASHED` + `bdz_run` kalp atışı: oyundayken 5 sn'de bir yazılır, çıkışta silinir; açılışta tazeyse kalite bir basamak düşer. Telefonda Yüksek: AO yok, MSAA 2. Ölçüm (telefon görünümü, Chromium): JS belleği ~1 GB, gezdikçe GPU geometri sayısı 45→530; iPhone 12 mini sınırı buna yakın, sıradaki iş JS belleğini düşürmek.
+   - **Mobil bellek ve grafik kurtarma** için [Dev 4–6 yöntemlerine ve test listesine](MOBIL-VE-PC.md) bak. Telefonda Düşük veya Orta seçilir. MSAA kapalıdır. WebGL kaybında otomatik yenileme yoktur. Önceki Chromium testinde yaklaşık 1 GB JS belleği ve geometri sayısında 45’ten 530’a artış gözlendi. Bu eski ölçümü iPhone’un bellek sınırı olarak kullanma.
 
 ## 3. Çizim kuralları (ihlali titreme, yırtık ya da FPS kaybı demek)
 - **Zemin katmanları en az 1.5 cm arayla.** 1 cm uzaktan titreşiyor. Kullanılan değerler:
@@ -94,7 +94,7 @@ Sonuçları okurken:
   - Zebra ve trafik ışığı yalnız OSM'deki gerçek noktalarda (`assets/crossings.json`, `XING`).
   - Optimizasyon:
     - Düşük'te MSAA açık; bilgisayar Orta'da efekt yolunda 2x.
-    - Otomatik çözünürlük düşürme kalıcı değil, en az %70.
+    - Masaüstünde otomatik çözünürlük düşürme oturuma özeldir, alt sınırı %70’tir. Mobilde [kademeli ölçekleme](MOBIL-VE-PC.md) uygulanır.
     - Üçüncü şahısta `near` 0.5.
     - Tabelalar tek atlas.
   - Ders: büyük yapılar için önce `B`/`LANDMARKS` içinde özel kod var mı bak (Marmara Park, Migros ve Bauhaus'ta vardı; yeni eşleştirme hiç çalışmadı).
@@ -105,7 +105,7 @@ Sonuçları okurken:
   - Arazi ve deniz en son, `LessDepth` ile çizilir (önce çizilince yol ve binanın altındaki pikseller boşa hesaplanıyordu).
   - Ekran dışındaki karakter donar (`rigOff`, yalnız gölgesiz kalitede): 21 yaya kadrajda olmasa da ~350 bin üçgen ediyordu.
   - `dynQual`: Orta'da 60'ın altında sahne tamponu %5'lik adımlarla en az %75'e iner, rahatlayınca çıkar. "FPS düşünce otomatik ayarla" kapalıysa çalışmaz.
-  - Bulanıklık (`stepBlur`, ayar `GFX.blur`) kameranın hareketinden hesaplanır; nişan alırken, foto modunda ve duraklatınca kapalı.
+  - Bulanıklık (`stepBlur`, efekt zincirinde `GFX.blur`, hafif yolda `GFX.liteBlur`) kameranın hareketinden hesaplanır; nişan alırken, foto modunda ve duraklatınca kapalı.
   - Ders: tarayıcının JS profilcisi 16 ms'de bir örnek alıp kareye kilitlenebilir, yanlış suçlu gösterir. Kronometreyle doğrula. Aynı anda iki ölçüm betiği çalıştırma.
 - **Takılma avı + Yüksek hızlandırma (2026-12-20, aynı bilgisayar):** sabit rotada sürüş: `await (await import('./tools/fpsbench.js')).surus()` (merkez → E-5, 130 km/s). Ortalama FPS takılmayı gizler; `gec33` ve `kotu` sayılarına bak.
   - Orta (otomatik çözünürlük açık): 57,7 → 57,8 FPS, ama çözünürlük %75 yerine %90; 36 ms'yi geçen kare 13 → 4, en kötü kare 100 → 50 ms. Yüksek (tam çözünürlük): 23,6 → 36,3 FPS, en kötü 117 → 67 ms.

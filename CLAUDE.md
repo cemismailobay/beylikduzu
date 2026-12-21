@@ -10,12 +10,20 @@ Kod neredeyse tamamen tek dosyada: `game.js` (~5.5k uzun satır). `index.html` =
 - Birden fazla kişi çalışıyor: kendi dalında (branch) çalış, PR aç. Başlamadan `git pull` ve aşağıdaki kontrol.
 - Her yayında `index.html` içindeki `game.js?v=...` sürümünü artır (önbellek). `map.json` değişirse onun `?v=`'sini de artır.
 
+## Her geliştirmede mobil ve bilgisayar desteği
+
+Başlamadan [mobil ve bilgisayar geliştirme rehberini](docs/MOBIL-VE-PC.md) oku. Bu ilkeleri yeni özelliklere, modellere ve hata düzeltmelerine uygula.
+
+- Her eylem için dokunmatik ve klavye/fare kullanımını birlikte tasarla. Telefon ve bilgisayarda aynı dünya, fizik ve çok oyunculu oyun kuralları korunmalı.
+- Bilgisayarda görsel kaliteyi, mobilde kararlılığı ve akıcılığı koru. Telefonu hızlandırmak için yüksek masaüstü profilini kısma. `PHONE` ile `IS_TOUCH` ayrımına dikkat et.
+- Değişiklikten önce çalışan sürümü arşivle. Sonra iki platformdaki sonuçları, gerçek cihazda denenmeyen noktaları ve geri dönüş yolunu bildir. Yeni ölçümlerle rehberi güncelle.
+
 ## KUSURSUZ: hedef ve öğrenilenler (önce bunu oku)
 Proje sahibinin hedefi oyunun **kusursuz** olması. Ayrıntılı rehber, kaynaklar, tuzaklar ve açık işler: **[docs/KUSURSUZ.md](docs/KUSURSUZ.md)**. Yeni bir ders öğrendiğinde oraya ekle. En kritikleri:
 - **Önce ölç, sonra yap, sonra tekrar ölç** (dedektörler + `zPerf`). Tahminle "düzeldi" deme; kök nedeni düzelt. Oyuncu gibi, durulan yerden ileri geri yürüyerek bak.
 - **Gerçek yerler:** haritadaki gerçek ayak izine koy (findSpot değil). Kaynaklar: OSM + uydu (yer ve boyut) + sokak görünümü (cephe ve giriş) + kullanıcının fotoğrafları. Bir binada birden fazla işletme varsa her birinin hangi cepheye baktığını ayrı kontrol et.
 - **Zemin katmanları ≥ 1.5 cm arayla** ve arazi ızgarasına kesilmiş (`triUp` / `polyFlat` / `Model.plane`). Yol işaretleri asfaltın 3 mm üstünde, kendi aralarında 2 mm.
-- **Telefon önce:** yazılar `invSign` atlasında (`signOn` tabela başına 6 çizim yapar), Model parçaları `mergeModel` ile birleşik, gökdelen yakın detayı `hd` ile sınırlı, dokular 512 px.
+- **Telefon önce:** yazılar `invSign` atlasında (`signOn` tabela başına 6 çizim yapar), Model parçaları `mergeModel` ile birleşik, gökdelen yakın detayı `hd` ile sınırlı, bina dokuları 512 px. Zemin katmanları için mobil rehberdeki profil değerlerini kullan.
 - Yokuşta yere değen ekler (kapı, basamak, yol) yerel zemine bağlanır, binaya (`tb`) değil.
 - Tek satırlık kodda satır sonuna `//` koyma (arkasındaki kodu yutar); `/* */` kullan.
 

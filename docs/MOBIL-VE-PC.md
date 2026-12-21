@@ -1,0 +1,61 @@
+# Beylikdüzü için mobil ve bilgisayar geliştirme rehberi
+
+Bu rehberi her yeni özellik, model, grafik efekti ve performans değişikliğinden önce oku. Referans sürüm [Dev 6](https://github.com/cemismailobay/beylikduzu/commit/42d66a11581d021fb622437326a0c2059a79a8b5), oyun dosyası `game.js?v=20261221p`. Değerler değişirse bu belgeyi aynı değişiklikte güncelle.
+
+## Her özellik iki platformda da oynanabilmeli
+
+- Bilgisayarda görüntü kalitesini koru. Telefonda kararlılık, akıcı kare süreleri, bellek ve dokunmatik kullanım öncelikli. Mobildeki bir sorun için önce ilgili mobil kodu değiştir.
+- Bir eylem eklerken klavye ve fare karşılığını, dokunmatik düğmesini ve menüde nasıl kapatılacağını birlikte düşün. Yatay ekranda düğmelerin joystick, harita ve güvenli ekran alanlarıyla çakışmasını kontrol et.
+- Aynı odadaki oyuncular için araç fiziği, çarpışma, hasar, görevler, para ve ağ mesajları uyumlu kalmalı. Görsel ayrıntı düzeyini cihaz seçebilir. Örneğin yağmur yol tutuşunu etkiliyorsa bu hesap her cihazda aynı kalmalı. Damlaların sayısı ve yansımaların kalitesi değişebilir.
+- Her geliştirmeden önce çalışan sürümü arşivle. Son ana dalı, açık PR’ları ve eş zamanlı çalışmaları kontrol et. Yeni sürümde hangi dosyaların değiştiğini, hangi cihazların test edildiğini ve geri dönüş noktasını kaydet.
+
+## Dev 6 grafik profilleri
+
+`PHONE` cihaz profilini, `IS_TOUCH` dokunmatik giriş koşulunu belirler. Dokunmatik bilgisayarı otomatik olarak telefon sayma. `LOW`, `POST` ve `QUAL` için mevcut koşulları ayrıca kontrol et.
+
+| Ayar | Telefon Düşük | Telefon Orta | Bilgisayar |
+|---|---|---|---|
+| Temel görüş mesafesi, `VIEW` | 250 m | 320 m | `LOW` ile 420 m, diğerlerinde 750 m |
+| Yakın detay yarıçapı, `DET_R` | 0 m | 68 m | Düşükte 0 m, diğerlerinde 150 m, dokunmatikte 95 m |
+| Zemin katmanları, `GS` | PBR zemin dokuları yüklenmez | 256 px | PBR açıkken 1024 px, dokunmatikte 512 px |
+| Haritanın uzun kenarı | 1024 px | 1024 px | 2048 px |
+| Çözünürlük kaydırıcısı | %50–100 | %50–110 | %50–100 |
+| Çizim alanı üst sınırı | 260.000 piksel | 390.000 piksel | Cihaz ve kaliteye bağlı |
+| Yeni ayarlarda FPS sınırı | 30 | 30 | Sınırsız |
+| Hareket bulanıklığı | İsteğe bağlı hafif yöntem | İsteğe bağlı hafif yöntem | Efekt zinciri açıksa standart yöntem, kapalıysa hafif yöntem |
+
+Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran alanı sınırını ve grafik kurtarma katsayısını da uygular. Telefonda Yüksek seçilemez. Yüksek kayıtlıysa `phoneQuality()` Orta kullanır. Masaüstünde Yüksek profilin gölge, HDR ortam ışığı ve efekt seçeneklerini koru.
+
+## Performansı nasıl iyileştirdik?
+
+### Dev 4 — yükleme ve bellek
+
+- `CAR_MDL_P` telefonlarda gövde verisini ikili biçimde tutar. `carModelsBuild()` modelleri sırayla açar. Sedan ve taksi aynı gövdeyi kullandığından, son kullanım bitince `CAR_MDL` ve `CAR_IC` kaynaklarını bırakır.
+- `indexIt()` konum, normal, renk, menteşe ve parça kimliği gibi bütün köşe özellikleri eşleştiğinde köşeleri birleştirir. `carLo()`, `lampPts()` ve `partGeo()` indeks sırasını izler. Yeni araçlarda kapıları, farları ve kopan parçaları kontrol et.
+- `updateChunks()` uzaktaki bina geometrilerinin GPU tamponlarını boşaltır. `idxIt()` telefonda CPU dizilerini saklar. Bu bellek maliyeti, grafik bağlantısı geri geldiğinde binaları yeniden çizmek için kabul edildi. `dropArr` çağrısını telefonda yeniden etkinleştirmeden önce kurtarmayı test et.
+- Telefonlarda MSAA, HDR ortam işlemesi ve gerçek zamanlı gölgeler kapalı. `fitView()` aynı boyutta tekrar tampon ayırmaz. Ekran boyutu değişiklikleri kısa bir beklemeyle birleştirilir. Tek oyunculu duraklatma menüsünde gereksiz çizimler durur. Çok oyunculu oyunda menü açıkken ağ akışını koru.
+- `webglcontextlost` telefonda otomatik sayfa yenilemez. Çizim durur, bağlantı gelirse `webglcontextrestored` ile ölçek 0,72’ye iner ve aynı oturum sürer. 12 saniye sonra kullanıcı isterse yeniden yükleyebilir. Tarayıcı işlemi tamamen kapanırsa bu yöntem oturumu geri getiremez.
+- `bdz_run` oturum sırasında 5 saniyede bir yenilenir. `CRASHED` yakın zamanda kesilmiş bir oturumu tahmin eder. Bu işaret tek başına bellek taşmasını kanıtlamaz. Nick ekranına dönüşte WebGL kaybını, sayfa yenilenmesini ve uygulama hatasını ayrı incele.
+
+### Dev 5 — netlik
+
+`maxResolution` mobil Orta için %110’a izin verir. Önceki görünüm için %100 seçilebilir. Otomatik ayar açıkken `autoQual()` art arda düşük FPS ölçümlerinde çözünürlüğü 10 puanlık adımlarla %80’e kadar azaltır. Kullanıcının daha düşük seçimini yükseltme. Sabit FPS hedefini veya piksel sınırını artırmadan önce gerçek cihazda yeniden ölç.
+
+### Dev 6 — hareket bulanıklığı
+
+`stepBlur()` kamera dönüşünü ve ileri hızı kullanır. `TONE` açıkken `GFX.blur` kullanılır. Diğer profillerde `GFX.liteBlur` ayrı kaydedilir ve başlangıçta kapalıdır. Kapalı, Hafif ve Güçlü seçeneklerini koru. `drawLiteBlur()` hareket varsa tek bir ekran kopyasıyla çalışır. `releaseLiteBlur()` kapatırken ve boyut değişirken kaynakları bırakır. Nişan, foto modu, duraklama ve ani konum değişiminde iz oluşmamalı. Bu seçenek için yüksek kalite efekt zincirinin tamamını açma.
+
+## Her değişiklikte kontrol listesi
+
+1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.
+2. Telefonda Düşük ve Orta profillerini dene. iPhone 12 mini öncelikli cihaz. Yükleme biter bitmez, 20. saniyede ve bir dakika sonra Ayarlar’ı açıp kapat. Ardından 5–10 dakika farklı bölgelerde sür. Haritayı aç, arka plana geç ve geri dön. Nick ekranına dönüş, donma ve aşırı ısınmayı not et.
+3. Bulanıklığı üç konumda dene. Kamera çevir, hızlan, nişan al, ekranı döndür ve ayarları kaydedip tekrar gir. Bağlantı kaybı simülasyonunu yalnızca ayrı test oturumunda yap.
+4. Bilgisayarda Orta ve Yüksek ayarlarda aynı sahneyi karşılaştır. Gölgeleri, ışığı, araç kabinini, yansımaları ve kontrol tepkisini kontrol et.
+5. Ağ davranışı değiştiyse telefon ve bilgisayarı aynı odaya bağla. Sürücü, yolcu, araçtan inme, konum ve hasar eşleşmesini iki taraftan doğrula.
+6. Ölçülen değerleri, oyuncu geri bildirimini ve henüz denenmeyen noktaları ayrı yaz. Sorun çıkarsa tek özelliği kapatabileceğin bir geri dönüş yolu bırak.
+
+## Önceki ölçümlerin kapsamı
+
+- Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.
+- Dev 4’te masaüstü tarayıcısında mobil kod yolu ile 65 saniyelik test yapıldı. Ayarlar beş kez açılıp kapandı, 3,2 saniyelik WebGL kesintisinden sonra sahne tekrar çizildi ve menü yeniden açıldı.
+- Dev 5’te çözünürlük sınırları, Dev 6’da efekt seçimi ve kaynak bırakma mantığı test edildi. Oyuncu telefonda belirgin akıcılık artışı ve bir miktar çözünürlük kaybı bildirdi. iPhone 12 mini’de gerçek FPS artışı ve güçlü bulanıklığın maliyeti henüz sayısal olarak ölçülmedi.
