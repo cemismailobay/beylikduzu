@@ -1,0 +1,104 @@
+# Dokulu araba dönüştürücülerinin ortak parçaları (cla_doku.py, corolla_doku.py, xc90_doku.py, m3_doku.py): düşük poligonlu glb okuma, dokunun 3B yeri, görünürlük, .bin ve .webp yazma
+import bpy, json, struct, numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+R = 2048
+lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+hx = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+def oku(im): a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], -1).copy()
+def yukle(f, boy):
+    """oyun ekseninde (ileri +z, yukarı +y, sol +x; zemin 0, z ortada) üçgenler: konum, normal, uv, yüz normali, kabartma dokusu"""
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=f); o = next(x for x in bpy.context.selected_objects if x.type == 'MESH'); m = o.data
+    M = np.array(o.matrix_world)[:3, :3]; V = np.empty(len(m.vertices) * 3); m.vertices.foreach_get('co', V); V = V.reshape(-1, 3) @ M.T; T = np.empty(len(m.loops), int); m.loops.foreach_get('vertex_index', T); T = T.reshape(-1, 3)
+    UV = np.empty(len(m.loops) * 2); m.uv_layers[0].data.foreach_get('uv', UV); n = np.empty(len(m.loops) * 3); m.corner_normals.foreach_get('vector', n); n = (n.reshape(-1, 3) @ np.linalg.inv(M)).reshape(-1, 3, 3)
+    K = boy / np.ptp(V[:, 0]); V[:, 0] -= (V[:, 0].min() + V[:, 0].max()) / 2; V[:, 2] -= V[:, 2].min(); cev = lambda a: np.stack([-a[..., 1], a[..., 2], -a[..., 0]], -1)
+    P = cev(V[T]) * K; N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+    return P, cev(n), UV.reshape(-1, 3, 2), N, oku(next(i for i in bpy.data.images if i.size[0] == R))[..., :3]
+def konum(P, UV):
+    """her pikselin 3B yeri ve üçgeni (-1 boş)"""
+    KON = np.zeros((R, R, 3), np.float32); TID = np.full((R, R), -1, np.int32)
+    for t in range(len(P)):
+        q = UV[t] * R; x0, y0 = np.maximum(np.floor(q.min(0)).astype(int) - 3, 0); x1, y1 = np.minimum(np.ceil(q.max(0)).astype(int) + 3, R - 1); X, Y = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5)
+        a, b = q[1] - q[0], q[2] - q[0]; d = a[0] * b[1] - b[0] * a[1]
+        if abs(d) < 1e-9: continue
+        b1 = ((X - q[0, 0]) * b[1] - b[0] * (Y - q[0, 1])) / d; b2 = (a[0] * (Y - q[0, 1]) - (X - q[0, 0]) * a[1]) / d; e = 2 * max(np.linalg.norm(a), np.linalg.norm(b), np.linalg.norm(a - b)) / abs(d)  # 2 piksel taşma payı
+        ic = np.minimum(np.minimum(b1, b2), 1 - b1 - b2); yy, xx = Y.astype(int), X.astype(int); s = (ic >= 0) | ((ic >= -e) & (TID[yy, xx] < 0)); yy, xx = yy[s], xx[s]
+        KON[yy, xx] = (1 - b1 - b2)[s, None] * P[t, 0] + b1[s, None] * P[t, 1] + b2[s, None] * P[t, 2]; TID[yy, xx] = t
+    return KON, TID
+def gorunur(P, N, sec, alt=.35):
+    """dışarıdan görünen üçgenler; gövde altı hep kalır"""
+    bv = BVHTree.FromPolygons(P.reshape(-1, 3).tolist(), np.arange(len(P) * 3).reshape(-1, 3).tolist()); D = np.random.default_rng(1).normal(size=(90, 3)); D /= np.linalg.norm(D, axis=1)[:, None]; D = D[D[:, 1] > -.35]; g = np.zeros(len(P), bool)
+    for t in np.where(sec)[0]:
+        if N[t, 1] < -.7 and P[t, :, 1].mean() < alt: g[t] = True; continue
+        dd = [Vector(d) for d in D[D @ N[t] > .02]]; g[t] = any(bv.ray_cast(Vector(np.array(q) @ P[t] + N[t] * 3e-4), d)[0] is None for q in ((1/3, 1/3, 1/3), (.85, .1, .05), (.05, .85, .1), (.1, .05, .85)) for d in dd)
+    return g
+def ornek(a, UV): B = np.array([(i, j, 14 - i - j) for i in range(1, 13) for j in range(1, 14 - i)]) / 14; ij = np.clip((np.einsum('kb,tbc->tkc', B, UV) * R).astype(int), 0, R - 1); return a[ij[..., 1], ij[..., 0]]
+def bin_yaz(yol, parca, S, pl):
+    """parca: [(ad, konum, normal, uv | None, üçgen rengi (doğrusal) | None)]; düzen game.js decodeCarBin"""
+    parca = [(k, p.reshape(-1, 3), n.reshape(-1, 3), None if u is None else u.reshape(-1, 2), None if c is None else np.repeat(c, 3, 0)) for k, p, n, u, c in parca]
+    lo = np.min([p[1].min(0) for p in parca], 0) - .01; span = np.max([p[1].max(0) for p in parca], 0) + .01 - lo; H = dict(v=1, lo=lo.tolist(), span=span.tolist(), S=S, pl=pl, parts=[]); G = b''; pad = lambda b: b + b'\0' * (-len(b) % 4)
+    for k, p, n, u, c in parca:
+        n = n / np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]; A = [np.round((p - lo) / span * 65535 - 32768), np.round(n * 127)] + ([] if c is None else [np.round(np.sqrt(np.clip(c, 0, 1)) * 255)]) + ([] if u is None else [np.round(np.stack([u[:, 0], 1 - u[:, 1]], 1).clip(0, 1) * 65535)])
+        U, I = np.unique(np.hstack(A).astype(np.int64), axis=0, return_inverse=True); I = I.ravel(); z = np.zeros((len(U), 1), np.int64); assert len(U) < 65536
+        G += pad(U[:, :3].astype('<i2').tobytes()) + np.hstack([U[:, 3:6], z]).astype('i1').tobytes(); j = 6
+        if c is not None: G += np.hstack([U[:, 6:9], z]).astype('u1').tobytes(); j = 9
+        if u is not None: G += U[:, j:j + 2].astype('<u2').tobytes()
+        G += pad(I.astype('<u2').tobytes()); H['parts'].append(dict(k=k, nv=len(U), ni=len(I), col=c is not None, uv=u is not None, i32=False))
+    hb = json.dumps(H, separators=(',', ':')).encode(); hb += b' ' * (-len(hb) % 4); open(yol, 'wb').write(struct.pack('<I', len(hb)) + hb + G)
+def doku_yaz(yol, a, q):
+    for n, ek in ((R, ''), (R // 2, '_m')):
+        b = a if n == R else a.reshape(n, 2, n, 2, 4).mean((1, 3)); im = bpy.data.images.new('y' + ek, n, n, alpha=True); im.alpha_mode = 'CHANNEL_PACKED'; im.pixels.foreach_set(b.astype(np.float32).ravel()); im.filepath_raw = f'{yol}{ek}.webp'; im.file_format = 'WEBP'; im.save(quality=q)
+def cokgen(p, X, Y):
+    """(X, Y) çokgenin içinde mi"""
+    r = np.zeros(X.shape, bool)
+    for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]):
+        if y0 != y1: r ^= ((y0 > Y) != (y1 > Y)) & (X < (x1 - x0) * (Y - y0) / (y1 - y0) + x0)
+    return r
+class Araba:
+    """tekeri gövdeye bitişik, renksiz model: boya() ile bölge boyanır, bitir() .bin ve dokuları yazar. aks: [(z, y)] ön, arka; tr: teker yarıçapı"""
+    def __init__(s, glb, boy, aks, tr, govde, at=lambda P: np.zeros(len(P), bool)):
+        s.P, s.NL, s.UV, s.N, s.kab = yukle(glb, boy); a = ~at(s.P); s.P, s.NL, s.UV, s.N = s.P[a], s.NL[a], s.UV[a], s.N[a]; s.KON, s.TID = konum(s.P, s.UV); s.cen = s.P.mean(1); s.ka = s.TID >= 0; s.aks, s.tr = aks, tr
+        s.x, s.y, s.z = np.moveaxis(s.KON, 2, 0); s.ax = np.abs(s.x); s.nx, s.ny, s.nz = np.moveaxis(s.N[s.TID], 2, 0); s.tw = np.zeros(len(s.P), int)
+        for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > .6)] = i + 1
+        s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.kes = np.zeros(len(s.P), bool)
+        for az, ay in aks: r = np.hypot(s.z - az, s.y - ay); s.boya(s.kk & ((r < tr * 1.13) | (r < tr * 1.35) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.4 * r)), '#0b0b0c')  # davlumbaz içi
+    def boya(s, b, r): b = b & s.kk; s.C[b] = hx(r); s.mask[b] = 0; return b
+    def yuz(s, b, e=.5): return ornek(b.astype(float), s.UV).mean(1) > e
+    def camla(s, i, b): t = s.yuz(b); s.cam[t & (s.cen[:, 0] < 0) if i == 3 else t & (s.cen[:, 0] > 0) if i == 2 else t] = i
+    def lamba(s, b, dogrusal): s.isik.append((b, lin(hx(dogrusal))))
+    def parca(s, ucgen, r): s.ek.append((np.array(ucgen, float), r))  # modele eklenen düz renkli üçgenler (ör. düzgün ızgara); çıkarılacak üçgenler s.kes
+    def bitir(s, yol, S, jk, jy, kol='#b9bdc2', cukur='#17181a', plaka=(.4, .6), derin=.062, cember=None):
+        """jk: modelde jant kenarı, jy: gerçek orandaki kenar; plaka: ön ve arka plaka yüksekliği"""
+        P, N, tw, cen = s.P, s.N, s.tw, s.cen
+        for i, (az, ay) in enumerate(s.aks):
+            b = s.ka & (tw[s.TID] == i + 1); d = np.hypot(s.z - az, s.y - ay); k = np.clip((s.ax - (np.percentile(s.ax[b], 99) - derin)) / .015, 0, 1)[..., None]; s.C[b] = (k * hx(kol) + (1 - k) * hx(cukur))[b]; s.C[b & (d >= jk)] = hx('#141415')
+            if cember: s.C[b & (d < jk) & (d > jk - .032)] = hx(cember)
+            s.C[b & (d < .028)] = hx('#6d7277')
+        g = gorunur(P, N, tw == 0) | (tw == 0) & np.logical_or.reduce([(np.hypot(cen[:, 2] - a, cen[:, 1] - b) < s.tr * 1.23) & (np.abs(cen[:, 0]) > .55) for a, b in s.aks]); bo = ornek(s.mask, s.UV).mean(1); ort = lin(ornek(s.C, s.UV)).mean(1)
+        g &= ~s.kes; det = g & (tw == 0) & (s.cam < 0) & (bo < .02); boy = g & (tw == 0) & (s.cam < 0) & ~det
+        for b, r in s.isik: ort[det & s.yuz(b, .6)] = r
+        parca = [('paint', P[boy], s.NL[boy], s.UV[boy], None), ('detail', P[det], s.NL[det], s.UV[det], ort[det])]
+        if s.ek:  # dokunun boş yerine renk kareleri
+            bos = [(i, j) for j in range(0, R, 16) for i in range(0, R, 16) if (s.TID[j:j + 16, i:i + 16] < 0).all()]; E = []
+            for k, r in enumerate(sorted({r for _, r in s.ek})):
+                i, j = bos[k]; s.C[j:j + 16, i:i + 16] = hx(r); s.mask[j:j + 16, i:i + 16] = 0; s.kab[j:j + 16, i:i + 16] = (.5, .5, 1)
+                q = np.vstack([t for t, c in s.ek if c == r]); n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); E.append((q, np.repeat(n[:, None], 3, 1), np.full((len(q), 3, 2), [(i + 8) / R, (j + 8) / R]), np.tile(lin(hx(r)), (len(q), 1))))
+            parca[1] = ('detail', *[np.concatenate([a, *b]) for a, b in zip(parca[1][1:], zip(*E))])
+        parca += [('g%d' % i, P[(s.cam == i) & g], s.NL[(s.cam == i) & g], None, None) for i in range(4)]
+        t = (tw == 1) & (cen[:, 0] > 0); q = P[t].copy(); mer = np.array([(q[..., 0].min() + q[..., 0].max()) / 2, s.aks[0][1], s.aks[0][0]]); q -= mer; rr = np.hypot(q[..., 1], q[..., 2]); q[..., 1:] *= np.where(rr < jk, jy / jk, (jy + (rr - jk) * (s.tr - jy) / (s.tr - jk)) / np.maximum(rr, 1e-6))[..., None]
+        al = ~((q[..., 0].mean(1) < -.02) & (N[t][:, 0] < -.5)); dn = np.array([-1, 1, -1]); q, n = q[al], s.NL[t][al]; parca.append(('wheel', np.vstack([q, q * dn]), np.vstack([n, n * dn]), np.vstack([s.UV[t][al]] * 2), np.vstack([ort[t][al]] * 2)))  # dönük kopya: jant iki yandan da dışa bakar
+        print('teker', [int((tw == i).sum()) for i in (1, 2)], 'boya', boy.sum(), 'detay', det.sum(), 'cam', [int(((s.cam == i) & g).sum()) for i in range(4)], 'atilan', int((~g & (tw == 0)).sum()), 'dokuRenk', s.renk.round(5).tolist(), 'tekerX', mer[0].round(3), 'genislik', np.ptp(q[..., 0]).round(3))
+        v = P[boy | det].reshape(-1, 3); uc = lambda h, k: [h, round(float(k(v[(np.abs(v[:, 0]) < .34) & (np.abs(v[:, 1] - h) < .09), 2])), 3)]
+        bin_yaz(yol + '.bin', parca, dict(S, wR=s.tr, wf=s.aks[0][0], wr=s.aks[1][0]), dict(f=uc(plaka[0], np.max), r=uc(plaka[1], np.min))); doku_yaz(yol + '_renk', np.dstack([s.C, 1 - .5 * s.mask]), 92); doku_yaz(yol + '_kabart', np.dstack([s.kab, np.ones((R, R))]), 90)
+def cizgi(p, X, Y, w):
+    """(X, Y) kırık çizgiye w'den yakın mı"""
+    d = np.full(X.shape, 9.)
+    for (x0, y0), (x1, y1) in zip(p, p[1:]): a, b = x1 - x0, y1 - y0; t = np.clip(((X - x0) * a + (Y - y0) * b) / (a * a + b * b), 0, 1); d = np.minimum(d, np.hypot(X - x0 - t * a, Y - y0 - t * b))
+    return d < w
+def serit(p, q, w0, w1, z0, z1):
+    """p'den q'ya, tabanı w0 (z0), önü w1 (z1) genişliğinde çubuk"""
+    p, q = np.array(p, float), np.array(q, float); d = (q - p) / np.linalg.norm(q - p); n = np.array([-d[1], d[0]]); v = lambda c, k, w, z: (*(c + n * k * w / 2), z); A = [[v(c, k, w, z) for k, w, z in ((-1, w0, z0), (-1, w1, z1), (1, w1, z1), (1, w0, z0))] for c in (p, q)]
+    return [t for i in range(3) for t in ((A[0][i], A[1][i], A[1][i + 1]), (A[0][i], A[1][i + 1], A[0][i + 1]))]
+def halka(cx, cy, r0, r1, z, n=28):
+    """(cx, cy) çevresinde öne bakan halka"""
+    c = [(np.cos(t), np.sin(t)) for t in np.linspace(0, 2 * np.pi, n + 1)]; k = lambda t, r: (cx + t[0] * r, cy + t[1] * r, z); return [t for p, q in zip(c, c[1:]) for t in ((k(p, r0), k(p, r1), k(q, r1)), (k(p, r0), k(q, r1), k(q, r0)))]
