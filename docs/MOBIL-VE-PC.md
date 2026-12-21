@@ -64,6 +64,13 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 - Taşma ölçümü: dışarıdan atılan ışın kasadan önce iç mekâna çarpıyorsa taşma vardır. Torpido, denizlik ve tavan `zA`, `belt`, `zC` ile camın 2-17 cm içinde tutulur.
 - Telefon profili masaüstü Chrome'da iPhone 12 mini öykünmesiyle denendi. Gerçek telefonda denenmedi. Geri dönüş: PR'ı geri almak eski modeli getirir.
 
+### Dev 10 — yeni CLA ve dolmuş görüşü
+
+- CLA'nın kasası kullanıcının 5.474 üçgenlik GLB'si oldu (eski kasa yaklaşık 67 bin üçgendi). GLB renksizdi; `tools/arac/cla_doku.py` renkleri ölçekli yan, ön ve arka görünümden okunan bölgelere boyar. Araba tipi `cla` kaldığı için kayıtlı arabalar yeni kasayı alır.
+- Dokulu arabada bütün yüzeyler iki yüzlü çizilir. Tek yüzlüyken siyah tavan camdan bakınca görünmüyordu.
+- Dolmuşun iç mekânı `ic` ölçüleriyle gerçek ön camın içine alındı, şoförün gözü kaputun üstüne çıktı. `kalinti` kutuları modelin kendi torpido parçalarını atar.
+- Gerçek telefonda denenmedi.
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.

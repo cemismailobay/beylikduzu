@@ -1,4 +1,4 @@
-# Mercedes CLA (yeni): kullanıcının renksiz, düşük poligonlu GLB'si. Dış kasa AYNEN; renk modelin kendi hatlarından (ölçekli yan/ön/arka görünümden okunan bölgeler) boyanır. Renkler kullanıcının attığı CLA 200 fotoğraflarından.
+# Mercedes CLA: kullanıcının renksiz, düşük poligonlu GLB'si. Dış kasa AYNEN; renk modelin kendi hatlarından (ölçekli yan/ön/arka görünümden okunan bölgeler) boyanır. Renkler kullanıcının attığı CLA 200 fotoğraflarından.
 # blender -b --factory-startup -P tools/arac/cla_doku.py -- <dusuk.glb> <assets/cars>
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from doku_ortak import *
@@ -56,5 +56,5 @@ al = ~((q[..., 0].mean(1) < -.02) & (N[t][:, 0] < -.5)); dn = np.array([-1, 1, -
 print('teker', [int((tw == i).sum()) for i in (1, 2)], 'boya', boy.sum(), 'detay', det.sum(), 'cam', [int(((cam == i) & g).sum()) for i in range(4)], 'atilan', int((~g & (tw == 0)).sum()), 'dokuRenk', lin(BOYA).round(5), 'tekerX', mer[0].round(3), 'genislik', np.ptp(q[..., 0]).round(3))
 pz = lambda lo, hi, k: float(k(P[boy | det][(np.abs(P[boy | det][..., 0]) < .3) & (P[boy | det][..., 1] > lo) & (P[boy | det][..., 1] < hi)][:, 2]))
 # iç mekân eski CLA'nın Blender iç mekânı (cla_ic.glb): ölçüleri onunkiler, 5 cm yukarıda (yeni kasa gerçek yükseklikte)
-bin_yaz(cikti + '/cla2.bin', parca, dict(f=2.344, r=-2.344, y0=.18, h=1.401, W=1.81, wR=TR, wf=AKS[0][0], wr=AKS[1][0], zA=1.007, zB=.139, zC=-.152, zD=-1.809, belt=.958, hIn=1.307, hood=.98, tail=1.09), dict(f=[.36, round(pz(.28, .45, np.max), 3)], r=[.559, round(pz(.5, .62, np.min), 3)]))
-doku_yaz(cikti + '/cla2_renk', np.dstack([C, 1 - .5 * mask]), 92); doku_yaz(cikti + '/cla2_kabart', np.dstack([kab, np.ones((R, R))]), 90)
+bin_yaz(cikti + '/cla.bin', parca, dict(f=2.344, r=-2.344, y0=.18, h=1.401, W=1.81, wR=TR, wf=AKS[0][0], wr=AKS[1][0], zA=1.007, zB=.139, zC=-.152, zD=-1.809, belt=.958, hIn=1.307, hood=.98, tail=1.09), dict(f=[.36, round(pz(.28, .45, np.max), 3)], r=[.559, round(pz(.5, .62, np.min), 3)]))
+doku_yaz(cikti + '/cla_renk', np.dstack([C, 1 - .5 * mask]), 92); doku_yaz(cikti + '/cla_kabart', np.dstack([kab, np.ones((R, R))]), 90)
