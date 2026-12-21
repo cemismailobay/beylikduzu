@@ -45,6 +45,12 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 
 `stepBlur()` kamera dönüşünü ve ileri hızı kullanır. `TONE` açıkken `GFX.blur` kullanılır. Diğer profillerde `GFX.liteBlur` ayrı kaydedilir ve başlangıçta kapalıdır. Kapalı, Hafif ve Güçlü seçeneklerini koru. `drawLiteBlur()` hareket varsa tek bir ekran kopyasıyla çalışır. `releaseLiteBlur()` kapatırken ve boyut değişirken kaynakları bırakır. Nişan, foto modu, duraklama ve ani konum değişiminde iz oluşmamalı. Bu seçenek için yüksek kalite efekt zincirinin tamamını açma.
 
+### Dev 7 — netlik seçeneği, galeri ve sanayi menüsü
+
+- **Netlik** (Ayarlar > Grafik detayları, yalnız telefonda görünür, `GFX.px` 1 / 1.5 / 2): telefonda `BASE_PR` 1 olduğu için 3 kat yoğun ekranda uzaklar pikselli görünüyordu. `pixelBudget()` hem istenen oranı hem piksel sınırını k² ile büyütür, cihazın `devicePixelRatio` değerini aşmaz. Grafik bağlantısı koparsa Netlik 1'e döner.
+- **Galeri ve sanayi** (`renderShow`) kıyafet paneliyle aynı yapıda: CSS `:is(#crt,#show)` ile ortak, kayan sekme (`SHOW_TABS`), kartlar, renk daireleri, alttaki sabit düğmeler. Eski alt şerit yatay telefonda taşıyordu. Araba, panelin boş bıraktığı yerin ortasına `setViewOffset` ile kaydırılır (ekrandaki yeri ölçülür, tahmin edilmez). Menü açıkken hız göstergesi gizli.
+- `bdz_run` silme dinleyicileri sayfa başında kurulur: yüklenirken çıkılınca sonraki açılış çökme sanılmaz.
+
 ## Her değişiklikte kontrol listesi
 
 1. Önce ve sonra aynı cihaz, grafik ayarı, rota ve kamera ile ölç. Sabit bakış, kalabalık kavşak ve hızlı sürüşte FPS, uzun kareler, çizim çağrıları ve erişilebilen bellek verilerini kaydet. `zPerf` kullanımını [KUSURSUZ rehberinden](KUSURSUZ.md) kontrol et.
