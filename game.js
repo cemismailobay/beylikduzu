@@ -28,7 +28,7 @@ const POST = QUAL === 'yuksek' || (!IS_TOUCH && QUAL === 'orta'); /* efekt yolu:
 const PBR = QUAL !== 'dusuk', SHADOWS = QUAL === 'yuksek', SMK_LO = QUAL !== 'yuksek'; // SMK_LO: Orta/Düşük'te lastik dumanı az
 // oyuncu ayarları (duraklatma menüsünden)
 const SET = { amb: +(store.get('bdz_amb') ?? 70), sens: +(store.get('bdz_sens') || 1), vol: +(store.get('bdz_vol') ?? 80), fov: +(store.get('bdz_fov') || 70) }; if (!(SET.vol >= 0)) SET.vol = 80; if (!(SET.amb >= 0)) SET.amb = 70;
-const GFX = (() => { let o = {}; try { o = JSON.parse(store.get('bdz_gfx') || '{}') || {}; } catch (e) {} return Object.assign({ res: 100, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, blur: 1, traf: 1, ped: 1, fps: PHONE ? 30 : 0, auto: 1 }, o); })();
+const GFX = (() => { let o = {}; try { o = JSON.parse(store.get('bdz_gfx') || '{}') || {}; } catch (e) {} return Object.assign({ res: 100, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, blur: 1, traf: 1, ped: 1, fps: PHONE ? 60 : 0, auto: 1 }, o); })();
 // Eski ayarlarda kapalı seçicide bile blur=1 kayıtlıydı. Hafif yol açıkça seçilmelidir.
 if (![1,2].includes(GFX.liteBlur) || CRASHED) GFX.liteBlur = 0;
 if (!store.get('bdz_gfx2')) { if (GFX.res < 100) GFX.res = 100; try { store.set('bdz_gfx', JSON.stringify(GFX)); store.set('bdz_gfx2', '1'); } catch (e) {} } /* bir kerelik: otomatik düşürülüp kaydedilmiş çözünürlüğü geri al */
@@ -233,7 +233,12 @@ const BASE_PR = Math.min(devicePixelRatio, PHONE ? 1 : QUAL === 'yuksek' ? (IS_T
   /* Netlik (ayarlar): telefon ekranı 2-3 kat yoğun, 1 kat çizim uzakları pikselli gösteriyordu. Piksel sınırı da aynı oranda büyür */
   const k=Math.min(devicePixelRatio,[1,1.5,2].includes(GFX.px)?GFX.px:1);
   const limit=(QUAL==='dusuk'?260000:390000)*k*k;
-  return Math.min(k>1?devicePixelRatio:9,k*GFX.res/100,Math.sqrt(limit/Math.max(1,innerWidth*innerHeight)))*gpuScale;
+  return Math.min(k>1?devicePixelRatio:9,k*GFX.res/100,Math.sqrt(limit/Math.max(1,innerWidth*innerHeight)))*gpuScale*dynR;
+}
+let dynR = 1;
+function viewScale() {
+  if (SHADOWS || PHOTO.on || !GFX.auto || dynR >= .95) return GFX.view;
+  return Math.min(GFX.view, Math.max(.90, dynR));
 }
 renderer.setPixelRatio(pixelBudget());
 renderer.setSize(innerWidth, innerHeight);
@@ -312,7 +317,7 @@ if (POST) {
           gl_FragColor.rgb = clamp(c,0.,1.); } }` })));
 }
 /* hareket bulanıklığı: kameranın kendi hareketinden (dönüş = yön, ileri gidiş = kenarlara doğru). Hız kare süresine bölünür, FPS'ten bağımsız aynı görünür. */
-let dynR = 1; /* otomatik sahne çözünürlüğü çarpanı (dynQual) */
+
 const BLR = { q: new THREE.Quaternion(), p: new THREE.Vector3(), v: new THREE.Vector3(), d: new THREE.Vector3() };
 function stepBlur(dt) {
   const u=TONE?.uniforms, B=BLR, b=u ? u.uBlur.value : liteVector;
@@ -521,6 +526,7 @@ function wallColors(buf){
 }
 function chunk(x, z) {
   const k = Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK); let c = chunks.get(k);
+  if (!c) idxDone = false;
   if (!c) chunks.set(k, c = { cx: (Math.floor(x / CHUNK) + .5) * CHUNK, cz: (Math.floor(z / CHUNK) + .5) * CHUNK, w: wallBuffers(), w1: wallBuffers(), w2: wallBuffers(), f: gaF(), d: gaF(), wa: Object.assign(gaL({}, 'p'), { cut: 1 }), group: null }); // cut: su da arazi ızgarasına kesilir (yoksa çimin altına girip çıkıyordu)
   return c;
 }
@@ -665,9 +671,9 @@ function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDeta
 let detBusy = 0, detJob = null; const INCE_R = 85 * 85;
 /* bir hücre 100-300 ms sürüyordu (sürüşte takılma): her karede ~4 ms ilerlenir */
 function stepDetailJob() { if (!detJob) return; const t0 = performance.now(); let r; while (!(r = detJob.it.next()).done) if (performance.now() - t0 > 1.25) return; scene.add(r.value); dCells.set(detJob.k, { g: r.value, x: detJob.x, z: detJob.z }); detJob = null; }
-function updateDetail(px, pz) { if (!DET_R) return; const r = Math.ceil(DET_R / DG), ci = Math.floor(px / DG), cj = Math.floor(pz / DG);
-  for (const [k, c] of dCells) { const dx = c.x - px, dz = c.z - pz; if (dx * dx + dz * dz > (DET_R + 60) ** 2) { scene.remove(c.g); c.g.traverse(o => o.geometry && o.geometry.dispose()); dCells.delete(k); } else for (const m of c.g.children) if (m.userData.ince) m.visible = dx * dx + dz * dz < INCE_R; }
-  const todo = []; for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const k = i * 100000 + j; if (dCells.has(k) || !dGrid.has(k)) continue; const x = (i + .5) * DG, z = (j + .5) * DG, d2 = (x - px) ** 2 + (z - pz) ** 2; if (d2 < DET_R * DET_R) todo.push([d2, k, x, z]); }
+function updateDetail(px, pz) { if (!DET_R) return; const radius = DET_R * viewScale(), r = Math.ceil(radius / DG), ci = Math.floor(px / DG), cj = Math.floor(pz / DG);
+  for (const [k, c] of dCells) { const dx = c.x - px, dz = c.z - pz; if (dx * dx + dz * dz > (radius + 60) ** 2) { scene.remove(c.g); c.g.traverse(o => o.geometry && o.geometry.dispose()); dCells.delete(k); } else for (const m of c.g.children) if (m.userData.ince) m.visible = dx * dx + dz * dz < INCE_R; }
+  const todo = []; for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const k = i * 100000 + j; if (dCells.has(k) || !dGrid.has(k)) continue; const x = (i + .5) * DG, z = (j + .5) * DG, d2 = (x - px) ** 2 + (z - pz) ** 2; if (d2 < radius * radius) todo.push([d2, k, x, z]); }
   todo.sort((a, b) => a[0] - b[0]); if (!detJob && todo.length) { const [, k, x, z] = todo[0]; detJob = { k, x, z, it: buildDetailCell(dGrid.get(k)) }; } }
 function triN(A, ax, ay, az, bx, by, bz, cx, cy, cz, c) { // normalli üçgen, yukarı bakar
   let ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = Math.hypot(nx, ny, nz) || 1;
@@ -730,7 +736,7 @@ function finishChunks() {
 /* ilk kez görünen parça o karede GPU'ya yüklenir: ışınlanınca ~15 parça aynı karede yükleniyor, telefonda bellek taşıp sayfa yenileniyordu. Yeniler en yakından başlayıp karede birkaç tane açılır. */
 const chunkQ = [];
 function updateChunks(px, pz) {
-  const lim = (VIEW + CHUNK * 0.75) ** 2; chunkQ.length = 0;
+  const lim = (VIEW * viewScale() + CHUNK * 0.75) ** 2; chunkQ.length = 0;
   for (const c of chunks.values()) { const dx = c.cx - px, dz = c.cz - pz, d2 = dx * dx + dz * dz, on = d2 < lim; if(PHONE && c.seen && d2>(VIEW+CHUNK*1.65)**2){
       // Geometri dizileri korunur. Uzaklaşınca yalnız GPU tamponlarını boşalt.
       for(const m of c.group.children)m.geometry.dispose();
@@ -765,8 +771,9 @@ function idxMesh(m) { for (const _ of idxIt(m)); } /* arka planda yarım kalmı�
 function* idxIt(m) { if (m.userData.idx) return; yield* indexIt(m.geometry); m.userData.idx = 1; if (PHONE || DBG) return; /* bulucu köşe dizilerini okur */ for (const k in m.geometry.attributes) m.geometry.attributes[k].onUpload(dropArr); if (m.geometry.index) m.geometry.index.onUpload(dropArr); }
 function idxChunk(c) { if (c.idx) return; c.idx = true; c.work = null; for (const m of c.group.children) idxMesh(m); }
 let idxJob = null; // arka plan: karede ~2 ms, yakındaki parçadan başlayarak (birleştirilmemiş parçalar bellekte iki kat yer tutar)
-function stepIdx() { if (!started || chunkQ.length || detJob) return; const t0 = performance.now();
-  while (performance.now() - t0 < 1) { if (!idxJob) { let bd = 1e18; for (const c of chunks.values()) if (!c.idx) { const d = (c.cx - me.x) ** 2 + (c.cz - me.z) ** 2; if (d < bd) { bd = d; idxJob = { c, i: 0, it: null }; } } if (!idxJob) return; }
+let idxDone = false;
+function stepIdx() { if (idxDone || !started || chunkQ.length || detJob) return; const t0 = performance.now();
+  while (performance.now() - t0 < 1) { if (!idxJob) { let bd = 1e18; for (const c of chunks.values()) if (!c.idx) { const d = (c.cx - me.x) ** 2 + (c.cz - me.z) ** 2; if (d < bd) { bd = d; idxJob = { c, i: 0, it: null }; } } if (!idxJob) { idxDone = true; return; } }
     if (advanceChunk(idxJob.c)) idxJob = null;
   }
 }
@@ -1434,7 +1441,7 @@ function nameEdges() { if (!NAMES) { for (const E of RN.edges) E.nm = E.w.nm; re
     E.nm = E.w.nm || nm; } }
 /* tabela/direk örnekleri haritanın tamamına yayılı (~20 bin): 0,5 sn'de bir yalnız yakındakiler çizim listesine alınır (uzakta 1 pikselden küçükler, çizim çağrısı sayısı değişmez) */
 const SIGNI = [], SIGNV_R = (LOW ? 260 : 420) ** 2; function signReg(im) { SIGNI.push({ im, all: im.instanceMatrix.array.slice(), N: im.count }); }
-function updateSignVis(px, pz) { for (const S of SIGNI) { const A = S.all, B = S.im.instanceMatrix.array; let n = 0; for (let i = 0; i < S.N; i++) { const o = i * 16; if ((A[o + 12] - px) ** 2 + (A[o + 14] - pz) ** 2 > SIGNV_R) continue; if (n !== i) B.set(A.subarray(o, o + 16), n * 16); n++; }
+function updateSignVis(px, pz) { for (const S of SIGNI) { const A = S.all, B = S.im.instanceMatrix.array; let n = 0; for (let i = 0; i < S.N; i++) { const o = i * 16; if ((A[o + 12] - px) ** 2 + (A[o + 14] - pz) ** 2 > SIGNV_R) continue; B.set(A.subarray(o, o + 16), n * 16); n++; }
     S.im.count = n; S.im.visible = n > 0; imUp(S.im.instanceMatrix, n); } }
 function buildRoadSigns() { const t0 = performance.now(); nameEdges();
   const poleG = new THREE.CylinderGeometry(0.05, 0.05, 1, 6); poleG.translate(0, 0.5, 0); const poleM = MAT({ color: 0x8e959c, rough: 0.5, metal: 0.5 }), backM = MAT({ color: 0x9aa0a6, rough: 0.6, metal: 0.3 });
@@ -1716,8 +1723,8 @@ function updateLampVis(px, pz) { const D = LAMPI.disp; if (!D) return; D[2].visi
   if (ver === LAMPI.ver && (px - LAMPI.lx) ** 2 + (pz - LAMPI.lz) ** 2 < 30 * 30) return; LAMPI.ver = ver; LAMPI.lx = px; LAMPI.lz = pz;
   const R2 = (LOW ? 230 : 340) ** 2, S = [LAMPI.pole, LAMPI.bulb, LAMPI.pool]; let n = 0;
   for (let i = 0; i < lamps.length; i++) { const L = lamps[i]; if ((L[0] - px) ** 2 + (L[1] - pz) ** 2 > R2) continue; for (let k = 0; k < 3; k++) D[k].instanceMatrix.array.set(S[k].instanceMatrix.array.subarray(i * 16, i * 16 + 16), n * 16); n++; }
-  for (const d of D) { d.count = n; d.instanceMatrix.needsUpdate = true; } }
-function updateTreeVis(px, pz) { const lim = (VIEW * (LOW ? 0.6 : 0.75) + 280) ** 2, near = GFX.auto && dynR < 0.94 ? 320 * 320 : 480 * 480; for (const g of treeCells) { const dx = g.userData.c[0] - px, dz = g.userData.c[1] - pz, d2 = dx * dx + dz * dz; g.visible = d2 < lim;
+  for (const d of D) { d.count = n; imUp(d.instanceMatrix, n); } }
+function updateTreeVis(px, pz) { const lim = (VIEW * (LOW ? 0.6 : 0.75) + 280) ** 2, near = (SHADOWS ? (dynR < .94 ? 320 : 480) : (PHONE ? 200 : LOW ? 270 : 360) * (dynR < .94 ? .8 : 1)) ** 2; for (const g of treeCells) { const dx = g.userData.c[0] - px, dz = g.userData.c[1] - pz, d2 = dx * dx + dz * dz; g.visible = d2 < lim;
   // optimizasyon: uzak hücrelerde az üçgenli taç ve gölge yok
   if (g.visible) { const far = d2 > near; if (g.userData.far !== far) { g.userData.far = far; for (const m of g.children) { if (m.userData.lod) m.geometry = m.userData.lod[far ? 1 : 0]; m.castShadow = SHADOWS && !far; } } } } }
 function onCarriage(x, z, m = 0.3) { const l = roadGrid.get(Math.floor(x / RG) * 100000 + Math.floor(z / RG)); if (!l) return false;
@@ -3484,11 +3491,11 @@ async function carModelsBuild(ms = 15000) { await Promise.race([Promise.all([CAR
     }
     for (const q of ['f', 'r', 'y0', 'h', 'W', 'wR', 'wf', 'wr', 'zA', 'zB', 'zC', 'zD', 'belt', 'hood', 'tail', 'hIn']) if (M.H.S[q] != null) S[q] = M.H.S[q]; Object.assign(S, S.ic);
     S.L = S.f - S.r; S.plF = M.H.pl.f; S.plR = M.H.pl.r; S.mdlOn = true; delete S._lp; try { CARG[k] = buildCarType(S); } catch (e) { console.warn('model kurulamadı', k, e); S.mdlOn = false; }
-    if(PHONE) {
-      // Taksi ve sedan aynı gövdeyi kullanıyor. Son kullanıcı bitince ham modeli bırak.
-      if(!CAR_TYPES.slice(CAR_TYPES.indexOf(k)+1).some(t=>CAR_SPECS[t].mdl===S.mdl)){
-        delete CAR_MDL[S.mdl]; delete CAR_IC[S.mdl];
-      }
+    // Taksi ve sedan aynı gövdeyi kullanıyor. İkisi de kurulunca ham modeli bırak.
+    if(!CAR_TYPES.slice(CAR_TYPES.indexOf(k)+1).some(t=>CAR_SPECS[t].mdl===S.mdl)){
+      delete CAR_MDL[S.mdl]; delete CAR_IC[S.mdl];
+    }
+    if (PHONE) {
       const g=CARG[k];
       for(const geo of [g.paint,g.detail,g.inside,g.swheel,...g.glassParts]){
         for(const _ of indexIt(geo)){} // Konum, normal, renk, menteşe ve hasar kimliği birlikte eşleşmeli.
@@ -3940,7 +3947,12 @@ function cpSet(geo, j, pm) { const M = geo.attributes.pmk; if (!M) return; if (M
   if (a[o] !== _cpA[0] || a[o + 1] !== _cpA[1] || a[o + 2] !== _cpA[2] || a[o + 3] !== _cpA[3]) { a.set(_cpA, o); D.needsUpdate = true; } }
 const _cfr = new THREE.Frustum(), _cpm = new THREE.Matrix4(), _csp = new THREE.Sphere(), _cpv = new THREE.Vector3();
 /* 75 m'den uzaktaki araba: 9 cm içindeki köşeler birleşir, boya + geri kalan (detay, cam, teker) iki ağda. Tam model 25-85 bin üçgen ve tip başına 9 çizimdi, o mesafede ekranda 20-40 piksel. Konum hücre başına tek (çatlak olmasın), normal ve renk ayrı tutulur. */
-const CAR_FAR = 75 * 75;
+// Ekranda küçük kalan araçların mevcut hafif modelini daha erken kullan.
+function carFarSq() {
+  const base = SHADOWS ? 75 : PHONE ? (QUAL === 'dusuk' ? 42 : 52) : LOW ? 55 : 65;
+  const limit = GFX.auto && dynR < .94 ? Math.min(55, base * .85) : base;
+  return limit * limit;
+}
 function carLo(parts, c = 0.09) { const P = [], N = [], C = [], I = [], cell = new Map(), key = new Map(), tri = new Set(), v = new THREE.Vector3(), nn = new THREE.Vector3(), nm = new THREE.Matrix3(), q = x => Math.round(x / c) + 64;
   for (const [g0, m, col] of parts) { const g = g0, p = g.attributes.position, n = g.attributes.normal, k = g.attributes.color, t = [0, 0, 0]; if (m) nm.getNormalMatrix(m);
     for (let j = 0, count=g.index?.count ?? p.count; j < count; j++) { const i=g.index ? g.index.getX(j) : j; v.fromBufferAttribute(p, i); nn.fromBufferAttribute(n, i); if (m) { v.applyMatrix4(m); nn.applyMatrix3(nm).normalize(); } const cl = (q(v.x) * 256 + q(v.y)) * 256 + q(v.z); let ps = cell.get(cl); if (!ps) cell.set(cl, ps = [v.x, v.y, v.z]);
@@ -3958,9 +3970,15 @@ function drawCars() {
     const pz = im => { im.customDepthMaterial = depP; return im; }, dk = (S, b) => S.doku && S.mdlOn ? dokuMat(partMat(dentMat(b ? pm.clone() : carDetailM.clone()), 'd'), S, b) : b ? pm : dtm;
     for (const k of CAR_TYPES) { const G = CARG[k]; for (const gg of [G.paint, G.detail]) for (const a of ['dA', 'dB', 'dC']) gg.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4));
       for (const gg of [G.paint, G.detail, G.inside]) pa(gg, N);
-      CARI[k] = { paint: pz(mk(G.paint, dk(CAR_SPECS[k], 1), N)), glass: G.glassParts.map((gg, q) => { const im = mk(q >= 2 ? pa(gg.clone(), N) : gg, q >= 2 ? sideP : carGlassM, N); im.castShadow = false; im.renderOrder = 2; return im; }), gn: [0, 0, 0, 0], tglass: G.glassParts.map((gg, q) => { const im = mk(q >= 2 ? pa(gg.clone(), 12) : gg, q >= 2 ? tintP : carTintM, 12); im.castShadow = false; im.renderOrder = 2; return im; }), tg: [0, 0, 0, 0], detail: pz(mk(G.detail, dk(CAR_SPECS[k], 0), N)), inside: pz(mk(G.inside, insP, N)), sw: mk(G.swheel, carInsideM, N), wheel: mk(G.wheel, G.wheel.attributes.uv && CAR_SPECS[k].doku ? dokuMat(carWheelM.clone(), CAR_SPECS[k], 0) : carWheelM, N * 4), n: 0, N }; CARI[k].inside.castShadow = CARI[k].sw.castShadow = false; /* kabinin gölgesi gövdeninkinin içinde */ }
+      CARI[k] = { paint: pz(mk(G.paint, dk(CAR_SPECS[k], 1), N)), glass: G.glassParts.map((gg, q) => { const im = mk(q >= 2 ? pa(gg.clone(), N) : gg, q >= 2 ? sideP : carGlassM, N); im.castShadow = false; im.renderOrder = 2; return im; }), gn: [0, 0, 0, 0], tglass: G.glassParts.map((gg, q) => { const im = mk(q >= 2 ? pa(gg.clone(), 12) : gg, q >= 2 ? tintP : carTintM, 12); im.castShadow = false; im.renderOrder = 2; return im; }), tg: [0, 0, 0, 0], detail: pz(mk(G.detail, dk(CAR_SPECS[k], 0), N)), inside: pz(mk(G.inside, insP, N)), sw: mk(G.swheel, carInsideM, N), wheel: mk(G.wheel, G.wheel.attributes.uv && CAR_SPECS[k].doku ? dokuMat(carWheelM.clone(), CAR_SPECS[k], 0) : carWheelM, N * (CAR_SPECS[k].moto ? 2 : 4)), wn: 0, n: 0, N }; CARI[k].inside.castShadow = CARI[k].sw.castShadow = false; /* kabinin gölgesi gövdeninkinin içinde */ }
     const lpm = PBR ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.45, side: THREE.DoubleSide }) : new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 60, specular: 0x444444, side: THREE.DoubleSide }), ldm = carDetailM.clone(); ldm.side = THREE.DoubleSide;
-    for (const k of CAR_TYPES) { if (CAR_SPECS[k].moto) continue; const G = CARG[k], ws = carMesh('#fff', k).userData.wheels.map(w => { w.updateMatrix(); return w.matrix; }); CARI[k].lo = { n: 0, paint: mk(carLo([[G.paint]]), lpm, N), rest: mk(carLo([[G.detail], ...G.glassParts.map(g => [g, null, [0.012, 0.016, 0.022]]), ...ws.map(m => [G.wheel, m])]), ldm, N) }; CARI[k].lo.paint.setColorAt(0, _dc.set('#fff')); }
+    for (const k of CAR_TYPES) {
+      const G = CARG[k];
+      if (CAR_SPECS[k].moto) continue;
+      const lo = G.distanceModel || buildDistanceModel(k);
+      CARI[k].lo = { n: 0, paint: mk(lo.paint, lpm, N), rest: mk(lo.rest, ldm, N) };
+      CARI[k].lo.paint.setColorAt(0, _dc.set('#fff'));
+    }
     { const MN = 40, nm = neonMat(); nm.defines = { NOTERR: '' }; const neon = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), nm, MN); neon.frustumCulled = false; neon.count = 0; neon.renderOrder = 1; neon.setColorAt(0, new THREE.Color()); scene.add(neon);
       const sp = mk(spoilerGeo(), MAT({ vertexColors: true, rough: 0.35, metal: 0.3 }), MN); sp.setColorAt(0, new THREE.Color()); MODI = { neon, sp, N: MN, nn: 0, sn: 0 }; }
     // şoförler: gövde (gömlek rengi) + kafa
@@ -3974,7 +3992,7 @@ function drawCars() {
     DRVI.body = mk(body, dm, TRAF_MAX + 24); DRVI.arm = mk(armG, MAT({ rough: 0.8 }), (TRAF_MAX + 24) * 4); DRVI.hand = mk(handG, MAT({ vertexColors: true, rough: 0.7 }), (TRAF_MAX + 24) * 2);
     for (const im of [DRVI.arm, DRVI.hand]) { im.castShadow = false; }
     { const th = (x0, a, b, r) => [barGeo(a, b, r, r), '#263238']; const L = []; for (const s of [-1, 1]) { L.push(th(0, [s * 0.12, 1.02, -0.2], [s * 0.17, 0.92, 0.22], 0.12), th(0, [s * 0.17, 0.92, 0.22], [s * 0.2, 0.5, 0.1], 0.1), [new THREE.BoxGeometry(0.1, 0.08, 0.24), '#1d1d1f', M4(s * 0.2, 0.46, 0.14)]); } DRVI.legs = mk(mergeColored(L), MAT({ vertexColors: true, rough: 0.85 }), 40); } }
-  for (const k of CAR_TYPES) { CARI[k].n = 0; CARI[k].gn.fill(0); if (CARI[k].lo) CARI[k].lo.n = 0; CARI[k].tg.fill(0); } if (MODI) MODI.nn = MODI.sn = 0; for (const k in CRIM) CRIM[k].n = 0; let dn = 0, bn = 0, an = 0, hn = 0, ln = 0;
+  for (const k of CAR_TYPES) { CARI[k].wn = CARI[k].n = 0; CARI[k].gn.fill(0); if (CARI[k].lo) CARI[k].lo.n = 0; CARI[k].tg.fill(0); } if (MODI) MODI.nn = MODI.sn = 0; for (const k in CRIM) CRIM[k].n = 0; let dn = 0, bn = 0, an = 0, hn = 0, ln = 0;
   const mySkin = SKIN[ACC?.a?.look?.sk] || '#e0ac69';
   // direksiyon simidi: araba matrisi × simit yeri × direksiyon açısı (tekerlek açısının ~4 katı; sola çevirince saat yönünün tersine)
   const swheel = (c, g, I, n, hands, shirt, skin) => { const SWD = CARG[g.userData.ty].sw; _sm.multiplyMatrices(g.matrix, SWD.M).multiply(_rz.makeRotationZ(-(c.steer || 0) * (SWD.moto ? 1.1 : 4))); I.sw.setMatrixAt(n, _sm);
@@ -3987,9 +4005,9 @@ function drawCars() {
   const armSeg = (a, b, colr) => { if (an >= DRVI.arm.instanceMatrix.count) return; const d = _av.subVectors(b, a), L = d.length(); _aq.setFromUnitVectors(_up, d.divideScalar(L || 1)); _cm.compose(a, _aq, _as.set(1, L, 1)); DRVI.arm.setMatrixAt(an, _cm); _dc.set(colr); DRVI.arm.setColorAt(an++, _dc); };
   // yolcular: bizim (FPS'te kendimizi çizmeyiz) + online arkadaşlar
   RIDERS.clear(); if (me.ride && !(fps || gun.scoped)) addRider(me.ride, me.seat, me.color); for (const o of Object.values(net.others)) { const t = o.target; if (t.rd != null) addRider(cars[t.rd], t.st, o.color || '#4caf50'); }
-  const carFocus = terrFocus();
-  const one = c => { if (!c.vis || c.sunk && (c.sinkY || 0) < -2.4) return; const g = c.mesh, I = CARI[g.userData.ty]; if (I.n >= I.N) return; const n = I.n++;
-    { const DN = c.dn, PG = I.paint.geometry.attributes, DG = I.detail.geometry.attributes; ['dA', 'dB', 'dC'].forEach((a, k) => { const d = DN && DN[k]; if (d || PG[a].array[n * 4 + 3]) { PG[a].setXYZW(n, d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); DG[a].setXYZW(n, d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); I.dnU = true; } }); }
+  const carFocus = terrFocus(), farSq = carFarSq();
+  const one = c => { if (!c.vis || c.sunk && (c.sinkY || 0) < -2.4) return; const g = c.mesh, I = CARI[g.userData.ty]; if (I.n >= I.N) return;
+
     /* havadaki araba: bizimki carAir'den; online arkadaşınki ağdan (1 sn gelmezse yere iner); sürücüsüz kalan yere oturur */
     if (c !== me.car) { if (c.tah != null && performance.now() - (c.tahT || 0) < 1000) { c.ah = (c.ah || 0) + (c.tah - (c.ah || 0)) * 0.35; c.air = c.ah > 0.05; if (c.tap != null) c.aP = c.tap; } else if (c.ah) { c.ah = 0; c.air = false; c.tah = null; } }
     if (c.gx !== c.x || c.gz !== c.z) { const S0 = CAR_SPECS[c.ty], r0 = (c.gy ?? 0.6) + (c.ah || 0); if (S0 && !S0.moto && !INT) { /* kaldırım/bordür: tekerler tek tek çıkar; gövde ön-arka yükseklik ortalamasına yumuşak geçer ve eğilir (eskiden orta nokta 11 cm birden sıçrıyordu) */ const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), wf = S0.wf ?? S0.f - 0.9, wr = S0.wr ?? S0.r + 0.9, hf = groundH(c.x + sy * wf, c.z + cy * wf, r0), hb = groundH(c.x + sy * wr, c.z + cy * wr, r0), tg = (hf + hb) / 2;
@@ -4004,16 +4022,32 @@ function drawCars() {
     g.position.y += c.slopeH - carFocus; tp += c.slopeP; tr = SPc.moto ? 0 : c.slopeR; }
     if (c.air && (c.ah || 0) > 0.02) { tp = c.aP || 0; tr = c.aR || 0; } else { c.tpD = tp; c.trD = tr; } // havada: kalkış açısıyla uçar, burun yavaşça düşer
     if (SPc.moto) { g.rotation.order = 'YXZ'; g.rotation.x = tp; const tl = -(c.steer || 0) * Math.min(1, Math.abs(c.v || 0) / 14) * 0.9; g.rotation.z += (tl - g.rotation.z) * 0.25; if (!c.driver && c !== me.car && !c.traffic) g.rotation.z = 0.18; } else if (c.roll || c.pitch || g.rotation.z || g.rotation.x || fr || FL || tp || tr) { g.rotation.order = 'YXZ'; g.rotation.x = (c.pitch || 0) + tp + (FL ? FL.F * 0.025 - (FL.n - FL.F) * 0.02 : 0); g.rotation.z = (c.roll || 0) + tr + fr - (FL ? (FL.L - FL.R) * 0.035 : 0); } const md = c.mods, lw = md && md.lo && !SPc.moto; if (lw) g.position.y -= 0.07; g.updateMatrix();
-    if (!SHADOWS && c !== me.car && !_cfr.intersectsSphere(_csp.set(g.position, 5))) { I.n--; return; } /* ekran dışındaki araba çizilmez (gölge varken dışarıdan gölgesi düşebilir, o yüzden yalnız gölgesizde) */
-    if (I.lo && c !== me.car && !c.dn && !c.pm && !c.mods && !c.tb && !c.fr && (c.x - camera.position.x) ** 2 + (c.z - camera.position.z) ** 2 > (GFX.auto && dynR < 0.94 ? 55 * 55 : CAR_FAR)) { I.n--; const L = I.lo, m = L.n++; L.paint.setMatrixAt(m, g.matrix); L.rest.setMatrixAt(m, g.matrix); L.paint.setColorAt(m, c.wreck ? _wreckCol : g.userData.col); return; }
+    if (!SHADOWS && c !== me.car && !_cfr.intersectsSphere(_csp.set(g.position, 5))) return; /* ekran dışındaki araba çizilmez (gölge varken dışarıdan gölgesi düşebilir, o yüzden yalnız gölgesizde) */
+    if (I.lo && c !== me.car && !c.dn && !c.pm && !c.mods && !c.tb && !c.fr && !c.dA?.some(Boolean) && (c.x - camera.position.x) ** 2 + (c.z - camera.position.z) ** 2 > farSq) { const L = I.lo, m = L.n++; L.paint.setMatrixAt(m, g.matrix); L.rest.setMatrixAt(m, g.matrix); L.paint.setColorAt(m, c.wreck ? _wreckCol : g.userData.col); return; }
+    const n = I.n++;
+    { const DN = c.dn, PG = I.paint.geometry.attributes, DG = I.detail.geometry.attributes; ['dA', 'dB', 'dC'].forEach((a, k) => { const d = DN && DN[k]; if (d || PG[a].array[n * 4 + 3]) { PG[a].setXYZW(n, d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); DG[a].setXYZW(n, d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); I.dnU = true; } }); }
     I.paint.setMatrixAt(n, g.matrix); I.detail.setMatrixAt(n, g.matrix); I.inside.setMatrixAt(n, c._hi && hiShow(c, g) ? HI_Z : g.matrix); const tn = md && md.tn && !SPc.moto && I.tg[0] < 12;
     const pmk = c.pm || 0, dA = c.dA; for (let k = 0; k < 4; k++) _cpA[k] = dA ? dA[k] * 1.15 : 0; cpSet(I.paint.geometry, n, pmk); cpSet(I.detail.geometry, n, pmk); cpSet(I.inside.geometry, n, pmk);
     for (let q = 0; q < 4; q++) if (!((c.gb || 0) & (1 << q))) { if (tn) { if (q >= 2) cpSet(I.tglass[q].geometry, I.tg[q], pmk); I.tglass[q].setMatrixAt(I.tg[q]++, g.matrix); } else { if (q >= 2) cpSet(I.glass[q].geometry, I.gn[q], pmk); I.glass[q].setMatrixAt(I.gn[q]++, g.matrix); } } if (md) drawMods(c, g, modDims(g.userData.ty), SPc.moto); I.paint.setColorAt(n, c.wreck ? _wreckCol : g.userData.col);
-    const ws = g.userData.wheels, ty = g.userData.ty, cr = c.rim && c.rim !== CAR_SPECS[ty].rim ? crimFor(ty, c.rim) : null; for (let k = 0; k < 4; k++) { const fk = (c.tb || 0) & (1 << k); if (fk) { ws[k].position.y -= 0.07; ws[k].scale.set(1, 0.84, 0.84); } if (lw) ws[k].position.y += 0.07; ws[k].updateMatrix(); if (lw) ws[k].position.y -= 0.07; if (fk) { ws[k].position.y += 0.07; ws[k].scale.set(1, 1, 1); } _cm.multiplyMatrices(g.matrix, ws[k].matrix); if (cr && cr.n < cr.N) { cr.im.setMatrixAt(cr.n++, _cm); I.wheel.setMatrixAt(n * 4 + k, _cm.makeScale(0, 0, 0)); } else I.wheel.setMatrixAt(n * 4 + k, _cm); }
+    const ws = g.userData.wheels, ty = g.userData.ty, cr = c.rim && c.rim !== CAR_SPECS[ty].rim ? crimFor(ty, c.rim) : null;
+    // Fizik ve ağ dört lastik yuvasını korur. Motorda her aks yalnız bir kez çizilir.
+    const step = SPc.moto ? 2 : 1;
+    for (let k = 0; k < 4; k += step) {
+      const w = ws[k], flat = c.tb & ((SPc.moto ? 3 : 1) << k);
+      const y = w.position.y;
+      w.position.y = y + (lw ? .07 : 0) - (flat ? .07 : 0);
+      if (flat) w.scale.set(1, .84, .84);
+      w.updateMatrix();
+      w.position.y = y;
+      if (flat) w.scale.set(1, 1, 1);
+      _cm.multiplyMatrices(g.matrix, w.matrix);
+      if (cr && cr.n < cr.N) cr.im.setMatrixAt(cr.n++, _cm);
+      else I.wheel.setMatrixAt(I.wn++, _cm);
+    }
     // şoför: trafik NPC'si, ya da arabayı süren oyuncu (kendi FPS kameramız hariç)
     const drv = c.traffic ? (c.npc || c.drvDead) : (c.drvDead || (c.driver && STEAL?.c !== c && !(c === me.car && (fps || gun.scoped))));
     const alive = c.traffic ? c.npc && !c.drvDead : !c.drvDead && STEAL?.c !== c && !!(c.driver || c === me.car), shirtC = c.shirt || (c === me.car ? me.color : net.others[c.driver]?.color || '#3b5f8a');
-    swheel(c, g, I, n, alive && (I.n < 120 || c === me.car || (c.x - camera.position.x) ** 2 + (c.z - camera.position.z) ** 2 < 60 * 60), shirtC, c === me.car ? mySkin : '#d9a066');
+    swheel(c, g, I, n, alive && (SHADOWS || c === me.car || (c.x - camera.position.x) ** 2 + (c.z - camera.position.z) ** 2 < (PHONE ? 24 * 24 : 36 * 36)), shirtC, c === me.car ? mySkin : '#d9a066');
     if (drv && dn < DRVI.torso.instanceMatrix.count) { const d = CARG[g.userData.ty].drv, sl = c.drvDead ? 0.6 : 0; _eu.set(sl, c.yaw, 0, 'YXZ');
       _dv.set(d[0], d[1] - 0.38, d[2]).applyMatrix4(g.matrix); _cm.makeRotationFromEuler(_eu).setPosition(_dv); _dc.set(shirtC);
       if (c.drvDead) { DRVI.torso.setMatrixAt(dn, _cm); DRVI.torso.setColorAt(dn, _dc); } else { DRVI.torso.setMatrixAt(dn, _cm.makeScale(0, 0, 0)); _cm.makeRotationFromEuler(_eu).setPosition(_dv); DRVI.body.setMatrixAt(bn, _cm); DRVI.body.setColorAt(bn++, _dc); }
@@ -4026,7 +4060,7 @@ function drawCars() {
   hiPick(); for (const c of cars) if (c) one(c); for (const c of traffic) if (c.vis && (c.x - me.x) ** 2 + (c.z - me.z) ** 2 < 380 * 380) one(c);
   // GPU'ya sadece kullanılan örnekler gider; boş (0 araba) tamponlar hiç yüklenmez, gizlenir (eskiden her karede ~40 MB/sn boşuna yükleniyordu)
   const imSet = (im, n) => { im.count = n; im.visible = n > 0; imUp(im.instanceMatrix, n); if (im.instanceColor) imUp(im.instanceColor, n); };
-  for (const k of CAR_TYPES) { const I = CARI[k]; for (const im of [I.paint, I.detail, I.inside, I.sw]) imSet(im, I.n); imSet(I.wheel, I.n * 4); if (I.lo) { imSet(I.lo.paint, I.lo.n); imSet(I.lo.rest, I.lo.n); } for (let q = 0; q < 4; q++) { imSet(I.glass[q], I.gn[q]); imSet(I.tglass[q], I.tg[q]); } if (I.dnU) { I.dnU = false; for (const a of ['dA', 'dB', 'dC']) I.paint.geometry.attributes[a].needsUpdate = I.detail.geometry.attributes[a].needsUpdate = true; } }
+  for (const k of CAR_TYPES) { const I = CARI[k]; for (const im of [I.paint, I.detail, I.inside, I.sw]) imSet(im, I.n); imSet(I.wheel, I.wn); if (I.lo) { imSet(I.lo.paint, I.lo.n); imSet(I.lo.rest, I.lo.n); } for (let q = 0; q < 4; q++) { imSet(I.glass[q], I.gn[q]); imSet(I.tglass[q], I.tg[q]); } if (I.dnU) { I.dnU = false; for (const a of ['dA', 'dB', 'dC']) I.paint.geometry.attributes[a].needsUpdate = I.detail.geometry.attributes[a].needsUpdate = true; } }
   for (const k in CRIM) imSet(CRIM[k].im, CRIM[k].n);
   if (MODI) { imSet(MODI.neon, MODI.nn); imSet(MODI.sp, MODI.sn); }
   imSet(DRVI.legs, ln); imSet(DRVI.body, bn); imSet(DRVI.arm, an); imSet(DRVI.hand, hn); imSet(DRVI.torso, dn); imSet(DRVI.head, dn);
@@ -4063,7 +4097,7 @@ function buildTLights() { if (!TG) buildTrafficGraph(); const OK = new Set(['pri
   scene.add(im, ...TL.lens); TL.pole = im; console.log('trafik ışığı', TL.list.length, 'direk', N); stepTLights(true); }
 const TLC = [[0.07, 0.015, 0.01], [1.6, 0.08, 0.04]], TLY = [[0.07, 0.05, 0.01], [1.6, 0.85, 0.02]], TLG = [[0.01, 0.06, 0.03], [0.1, 1.5, 0.45]];
 /* direkler: yalnız 450 m içindekiler (haritadaki 252 direk, 68 bin üçgen, her yerde çiziliyordu) */
-function updateTlVis(px, pz) { const im = TL.pole; if (!im) return; const A = im.instanceMatrix.array, S = TL.src || (TL.src = A.slice()); let n = 0; for (let i = 0; i < S.length; i += 16) if ((S[i + 12] - px) ** 2 + (S[i + 14] - pz) ** 2 < 450 * 450) { A.set(S.subarray(i, i + 16), n * 16); n++; } im.count = n; im.instanceMatrix.needsUpdate = true; }
+function updateTlVis(px, pz) { const im = TL.pole; if (!im) return; const A = im.instanceMatrix.array, S = TL.src || (TL.src = A.slice()); let n = 0; for (let i = 0; i < S.length; i += 16) if ((S[i + 12] - px) ** 2 + (S[i + 14] - pz) ** 2 < 450 * 450) { A.set(S.subarray(i, i + 16), n * 16); n++; } im.count = n; imUp(im.instanceMatrix, n); }
 function stepTLights(force) { if (!TL.lens) return; const now = Date.now(); if (!force && now - (TL.last || 0) < 250) return; TL.last = now; const [r, y, g] = TL.lens, ca = [r.instanceColor.array, y.instanceColor.array, g.instanceColor.array];
   for (const L of TL.list) { const ph = [tlPhase(L, 0), tlPhase(L, 1)]; for (const P of L.poles) { const s = ph[P[3]], i = P[4] * 3; ca[0].set(TLC[s === 0 ? 1 : 0], i); ca[1].set(TLY[s === 1 ? 1 : 0], i); ca[2].set(TLG[s === 2 ? 1 : 0], i); } }
   for (const m of TL.lens) m.instanceColor.needsUpdate = true;
@@ -4285,7 +4319,11 @@ function setupPause() {
 }
 // ---------- GRAFİK AYARLARI (hemen uygulanır): çözünürlük, görüş, gölge, parlama, ortam gölgesi, renk filtresi, trafik/yaya yoğunluğu, FPS sınırı ----------
 function saveGfx() { store.set('bdz_gfx', JSON.stringify(GFX)); }
-function applyGfx() { if(!GFX.liteBlur)releaseLiteBlur(); if(!PHONE) renderer.setPixelRatio(BASE_PR * GFX.res / 100); if (!GFX.auto) dynR = 1; composer?.setPixelRatio(renderer.getPixelRatio() * dynR); fitView();
+function applyGfx() { if(!GFX.liteBlur)releaseLiteBlur(); dynLo = dynHi = dynUpT = 0; dynMax = 1;
+  if (!GFX.auto) dynR = 1;
+  if (!PHONE) renderer.setPixelRatio(pixelBudget() * (composer ? 1 : dynR));
+  if (composer) composer.setPixelRatio(renderer.getPixelRatio() * dynR);
+  fitView();
   scene.fog.near = VIEW * 0.3 * GFX.view; scene.fog.far = VIEW * 1.02 * GFX.view; camera.far = (VIEW + 400) * Math.max(0.7, GFX.view); camera.updateProjectionMatrix();
   sun.castShadow = SHADOWS && !!GFX.sh; if (gtao) gtao.enabled = !!GFX.ao; if (TONE) TONE.uniforms.uTone.value = GFX.tone ? 1 : 0; if (BLOOM) BLOOM.enabled = !INT && !!GFX.bloom; }
 function setupGfx() { const P = $('gfxBox'); if (!P) return; const opt = (id, key, list) => { const e = $(id); e.innerHTML = list.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); e.value = String(GFX[key]); e.onchange = () => { GFX[key] = +e.value; saveGfx(); applyGfx(); }; };
@@ -4293,7 +4331,7 @@ function setupGfx() { const P = $('gfxBox'); if (!P) return; const opt = (id, ke
   const r = $('gRes'), rv = $('gResV'); r.max = maxResolution; r.value = GFX.res; rv.textContent = GFX.res + '%'; r.oninput = () => { GFX.res = +r.value; rv.textContent = GFX.res + '%'; }; r.onchange = () => { if(PHONE) store.set('bdz_res5','1'); saveGfx(); applyGfx(); };
   opt('gView', 'view', [[0.55, 'Yakın (hızlı)'], [0.8, 'Orta'], [1, 'Uzak']]); opt('gTraf', 'traf', [[0.4, 'Az'], [1, 'Normal'], [1.5, 'Kalabalık']]); opt('gPed', 'ped', [[0.4, 'Az'], [1, 'Normal'], [1.6, 'Kalabalık']]); opt('gFps', 'fps', [[0, 'Sınırsız'], [60, '60 FPS'], [30, '30 FPS (pil tasarrufu)']]); $('gPxW').hidden = !PHONE; if (PHONE) { if (![1, 1.5, 2].includes(GFX.px)) GFX.px = 1; opt('gPx', 'px', [[1, 'Normal'], [1.5, 'Yüksek'], [2, 'Çok yüksek']]); }
   const q = 'Grafik kalitesi Yüksek olunca açılır'; chk('gSh', 'sh', SHADOWS, q); chk('gBloom', 'bloom', !!BLOOM, q); chk('gAo', 'ao', !!gtao, IS_TOUCH ? 'Telefonda kapalı (bellek)' : q); chk('gTone', 'tone', !!TONE, q); opt('gBlur', TONE ? 'blur' : 'liteBlur', [[0, 'Kapalı'], [1, 'Hafif'], [2, 'Güçlü']]); $('gBlur').disabled = false; chk('gAuto', 'auto', true, '');
-  $('gReset').onclick = e => { e.stopPropagation(); Object.assign(GFX, { res: maxResolution, px: 1, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, blur: 1, liteBlur: 0, traf: 1, ped: 1, fps: PHONE ? 30 : 0, auto: 1 }); saveGfx(); applyGfx(); setupGfx(); toast('Grafik ayarları sıfırlandı', 1200); }; }
+  $('gReset').onclick = e => { e.stopPropagation(); Object.assign(GFX, { res: maxResolution, px: 1, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, blur: 1, liteBlur: 0, traf: 1, ped: 1, fps: PHONE ? 60 : 0, auto: 1 }); dynR = 1; saveGfx(); applyGfx(); setupGfx(); toast('Grafik ayarları sıfırlandı', 1200); }; }
 // ---------- FOTO MODU (K): serbest kamera, zaman durdurma, saat, filtre, odak uzaklığı, eğim, sinema şeridi, PNG indirme ----------
 const PH_FIL = [['', 'Normal'], ['saturate(1.45) contrast(1.08)', 'Canlı'], ['sepia(.25) saturate(1.3) brightness(1.03)', 'Sıcak'], ['hue-rotate(-12deg) saturate(1.1) brightness(1.04)', 'Soğuk'], ['sepia(.4) contrast(.9) brightness(1.08) saturate(.8)', 'Vintage'], ['sepia(.85) contrast(1.05)', 'Sepya'], ['grayscale(1) contrast(1.12)', 'Siyah-beyaz'], ['grayscale(1) contrast(1.6) brightness(.88)', 'Noir']];
 function enterPhoto() { if (PHOTO.on || !started || me.dead || paused) return; PHOTO.on = true; document.exitPointerLock?.(); const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
@@ -4725,8 +4763,8 @@ function stepTod(dt) { const h = todHour(), sm = x => x <= 0 ? 0 : x >= 1 ? 1 : 
   hemi.intensity = HEMI0 * (0.5 + 0.5 * day); hemi.color.copy(_hemiNight).lerp(_hemiDay, day);
   hemi.groundColor.copy(bounceNight).lerp(bounceDay,day).lerp(bounceDusk,dusk*.55);
   const haze = INT || PHOTO.on ? 0 : .075*(1-day) + .065*dusk;
-  scene.fog.near = VIEW * GFX.view * (.30 - haze);
-  scene.fog.far = VIEW * GFX.view * (1.02 - .55*haze);
+  scene.fog.near = VIEW * viewScale() * (.30 - haze);
+  scene.fog.far = VIEW * viewScale() * (1.02 - .55*haze);
   // Portre önizlemesi gece de okunur kalsın. Yeni ışık veya ek gölge geçişi yok.
   if (STYLE && day < 1) {
     hemi.color.lerp(_hemiDay, .88*(1-day));
@@ -4773,7 +4811,7 @@ function stepLights() { if (!HL) { const N = 4 * (TRAF_MAX + 60), g = new THREE.
   const kk = 0.25 + 0.5 * night;
   for (const c of cars) { if (!c || c.vis === false) continue; const m = c === me.car ? c.hl | 0 : remoteHl.get(c.id) | 0, bk = c.driver ? brakeOn(c) : 0; if (m || bk) add(c, m ? kk * (m === 2 ? 1.3 : 1) : 0, bk); }
   for (const c of traffic) if (c.vis && c.npc && !c.drvDead && !c.knocked && (c.x - me.x) ** 2 + (c.z - me.z) ** 2 < 260 * 260) { const bk = brakeOn(c); if (night > 0.4 || bk) add(c, night > 0.4 ? kk * 0.85 : 0, bk); }
-  for (const [q, m] of [[HL.pts, n], [HL.rear, n2], [HL.halo, n], [HL.haloR, n2]]) { q.geometry.setDrawRange(0, m); q.geometry.attributes.position.needsUpdate = q.geometry.attributes.color.needsUpdate = true; q.visible = m > 0; }
+  for (const [q, m] of [[HL.pts, n], [HL.rear, n2], [HL.halo, n], [HL.haloR, n2]]) { q.geometry.setDrawRange(0, m); imUp(q.geometry.attributes.position, m); imUp(q.geometry.attributes.color, m); q.visible = m > 0; }
   const c = me.car, sp = HL.sp; if (sp) { if (c && c.hl) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), S = CAR_SPECS[c.ty]; sp.position.set(0, S.hood, S.f).applyMatrix4(c.mesh.matrix); sp.position.y += (c.gy || 0) - c.mesh.matrix.elements[13]; const hi = c.hl === 2, ah = hi ? 70 : 24; sp.target.position.set(c.x + fx * (S.f + ah), (c.gy || 0) + (hi ? -0.4 : -1.9), c.z + fz * (S.f + ah));
       sp.distance = hi ? 150 : 58; sp.angle = hi ? 0.44 : 0.36; sp.penumbra = hi ? 0.45 : 0.65; sp.intensity = (hi ? 50 + 300 * night : 25 + 160 * night) * (S.moto ? 1 : (((c.pm || 0) >> 8 & 1) ? 0 : 0.5) + (((c.pm || 0) >> 9 & 1) ? 0 : 0.5)); } else sp.intensity = 0; } }
 // lastik cızlaması: döngüde çalan filtreli gürültü, sesi kaymaya göre
@@ -5552,7 +5590,7 @@ function carStats(ty, eng = 0) { const S = CAR_SPECS[ty], E = ENG[eng] || ENG[0]
 // statik araba (galeri vitrini, sanayi, menü sahnesi)
 function staticCar(ty, hex, rim, pl) { const G = CARG[ty], S = CAR_SPECS[ty], g = new THREE.Group(); const add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = SHADOWS; g.add(x); return x; };
   const dk = S.doku && S.mdlOn; g.userData.paint = add(G.paint, dk ? dokuPaint(S, hex) : paintM(hex)); add(G.detail, dk ? dokuDet(S, carDetailM, 'det') : carDetailM); add(G.inside, carInsideM); add(G.swheel, carInsideM).applyMatrix4(G.sw.M); G.glassParts.forEach((gg, q) => { add(gg, q >= 2 ? carGlassSideM : carGlassM).castShadow = false; });
-  const wg = rim && rim !== S.rim ? rimGeo(ty, rim) : G.wheel; g.userData.wheels = G.wheelPos.map(([x, z]) => { const w = add(wg, dk && wg === G.wheel ? dokuDet(S, carWheelM, 'tek') : carWheelM); w.position.set(x, S.wR, z); return w; }); addPlates(g, ty, pl); g.traverse(o => { if (o.isMesh && !Array.isArray(o.material)) o.material = stM(o.material); }); return g; }
+  const wg = rim && rim !== S.rim ? rimGeo(ty, rim) : G.wheel; g.userData.wheels = (S.moto ? [G.wheelPos[0], G.wheelPos[2]] : G.wheelPos).map(([x, z]) => { const w = add(wg, dk && wg === G.wheel ? dokuDet(S, carWheelM, 'tek') : carWheelM); w.position.set(x, S.wR, z); return w; }); addPlates(g, ty, pl); g.traverse(o => { if (o.isMesh && !Array.isArray(o.material)) o.material = stM(o.material); }); return g; }
 /* sabit araba (galeri, sanayi, menü) arazide gölgelendiriciyle kaydırılır. Trafik örnekleri ortak cam/iç/teker malzemesine NOTERR ekliyor (onlar araziye JS'de oturur): aynı malzemeyi kullanınca teker, cam ve iç yerinde kalıp kasa uzaklaştıkça kalkıyordu. Sabit arabaya NOTERR'siz kopya */
 const ST_M = new Map(); function stM(m) { let c = ST_M.get(m); if (!c) { c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; /* clone taşımaz: dokulu araba */ c.defines = Object.assign({}, m.defines); delete c.defines.NOTERR; ST_M.set(m, c); } return c; }
 // ---------- PLAKA: galeride alırken seçilir (rastgele ücretsiz, özel plaka ücretli), sanayide değiştirilir; arabanın önünde/arkasında görünür ----------
@@ -5581,7 +5619,7 @@ const PLATE_SPOT = {}; function plateSpots(ty) { if (PLATE_SPOT[ty]) return PLAT
 function addPlates(g, ty, text) { if (!text) return; for (const M of plateSpots(ty)) { const p = new THREE.Mesh(PLATE_GEO, plateMat(text)); p.applyMatrix4(M); g.add(p); } }
 // dünyada: yakındaki plakalı arabalara (oyuncu arabaları) havuzdan plaka yerleştir
 const PLATE_POOL = []; function drawPlates() { let n = 0; const cx = camera.position.x, cz = camera.position.z;
-  for (const c of cars) { if (!c || !c.pl || !c.vis || c.ph || c.wreck || (c.x - cx) ** 2 + (c.z - cz) ** 2 > 80 * 80) continue; const g = c.mesh, m = plateMat(c.pl);
+  for (const c of cars) { if (!c || !c.pl || !c.vis || c.ph || c.wreck || (c.x - cx) ** 2 + (c.z - cz) ** 2 > 80 * 80) continue; const g = c.mesh; if (!SHADOWS && !_cfr.intersectsSphere(_csp.set(g.position, 5))) continue; const m = plateMat(c.pl);
     for (const M of plateSpots(g.userData.ty)) { let p = PLATE_POOL[n]; if (!p) { p = PLATE_POOL[n] = new THREE.Mesh(PLATE_GEO, m); p.matrixAutoUpdate = false; p.frustumCulled = false; scene.add(p); }
       p.material = m; p.matrix.multiplyMatrices(g.matrix, M); p.matrixWorldNeedsUpdate = true; p.visible = true; n++; } }
   for (let i = n; i < PLATE_POOL.length; i++) PLATE_POOL[i].visible = false; }
@@ -6904,6 +6942,27 @@ function rideHint() { const r = nearestRide(4.5); if (!r) return null;
 // ---------- ana döngü ----------
 let shadowF = 0; let started = false, last = performance.now(), netT = 0, visT = 0, saveT = 0, fpsC = 0, fpsT = 0, fpsV = 0;
 let lagN = 0, lastF = 0, popT = 0, popK = false;
+// ?fps=1 ile son 10 saniyelik gerçek oyun karelerini göster. Ağ isteği veya kalıcı kayıt yok.
+const frameMeter = new URLSearchParams(location.search).get('fps') === '1' ? {
+  start: 0, count: 0, late: 0, max: 0, text: '',
+  sample(now, gap) {
+    if (paused || document.hidden || SHOW || !this.start) {
+      this.start = paused || document.hidden || SHOW ? 0 : now;
+      this.count = this.late = this.max = 0;
+      return;
+    }
+    this.count++;
+    if (gap > 20) this.late++;
+    this.max = Math.max(this.max, gap);
+    const elapsed = now - this.start;
+    if (elapsed >= 10000) {
+      this.text = '10 sn · ' + (this.count * 1000 / elapsed).toFixed(1) + ' FPS · ' + this.late + ' geç kare · en uzun ' + Math.round(this.max) + ' ms';
+      this.start = now;
+      this.count = this.late = this.max = 0;
+    }
+  }
+} : null;
+if (frameMeter) document.addEventListener('visibilitychange', () => { frameMeter.start = 0; });
 let visPhase = 0, lastVisX = Infinity, lastVisZ = Infinity, mapTimer = 0, hintTimer = 0;
 function streamWorld(dt) {
   const x=me.x, z=me.z, jump=(x-lastVisX)**2+(z-lastVisZ)**2 > 90**2;
@@ -6926,9 +6985,11 @@ function streamWorld(dt) {
 }
 function loop(now) { if (window.__top) return;
   requestAnimationFrame(loop); if(PHONE && (gpuLost || document.hidden || (paused && net.mode=== 'solo' && !PHOTO.on && !SHOW && !STYLE))) {
+    if (frameMeter) frameMeter.start = 0;
     last=now;window.__lastNow=now;return;
   }
   if (GFX.fps && now - last < 1000 / GFX.fps - 3) return;
+  if (frameMeter && started) frameMeter.sample(now, now - last);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!started) return;
   const frozen = (paused || (PHOTO.on && PHOTO.frz)) && net.mode === 'solo';
   if ($('bigmap').classList.contains('hidden') && !me.dead && !paused && !uiBlock()) { if (me.car) stepCar(dt); else if (STEAL) stepSteal(dt); else if (!me.ride) stepWalk(dt); }
@@ -6958,26 +7019,40 @@ function loop(now) { if (window.__top) return;
 }
 // Ana sahnedeki gizli alt ağaçları atlayan updateMatrixWorld yukarıda tanımlı.
 // FPS çok düşükse ağır efektleri canlı kapat, bir dahaki açılış için kaliteyi düşür
-/* bilgisayar Orta/Yüksek: 60 FPS'in altına düşünce yalnız sahne tamponu %5'lik adımlarla küçülür (en az %75, Yüksek'te %85), rahatlayınca geri çıkar; çıkış tutmazsa o sınırda kalır. Arayüz ve canvas tam çözünürlükte. */
-let dynLo = 0, dynHi = 0, dynMax = 1; function dynQual() { const T = Math.min(60, GFX.fps || 60) * 0.96, set = v => { dynR = v; dynLo = dynHi = 0; composer.setPixelRatio(renderer.getPixelRatio() * v); };
-  if (fpsV < T) { dynHi = Math.min(0, dynHi); if (++dynLo >= 3 && dynR > (SHADOWS ? 0.86 : 0.76)) { if (dynUpT && performance.now() - dynUpT < 12000) dynMax = dynR - 0.05; set(dynR - 0.05); } } else { dynLo = 0; if (++dynHi >= 12 && dynR < dynMax - 0.01) { set(Math.min(1, dynR + 0.05)); dynUpT = performance.now(); } } }
-let dynUpT = 0, slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || !GFX.auto || document.hidden) return; if (composer) dynQual(); if (autoDone > 1) return; slowN = fpsV < (IS_TOUCH ? Math.min(45, (GFX.fps || 60) * 0.75) : 22) ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
-  if (autoDone === 0 && gtao && gtao.enabled) { gtao.enabled = false; autoDone = 1; toast('FPS düşük: ortam gölgesi kapatıldı', 2500); return; }
-  if (PHONE && GFX.res > 80 && gpuScale === 1) {
-    GFX.res = Math.max(80,GFX.res-10);
-    slowN=0;
-    applyGfx();
-    $('gRes').value=GFX.res;
-    $('gResV').textContent=GFX.res+'%';
-    if (GFX.res===80) autoDone=2;
-    toast('FPS düşük, çözünürlük %'+GFX.res+' oldu',2000);
-    return;
+// Menü değerinden bağımsız, geçici ölçek. Tek karelik takılmada tamponu yenileme.
+let dynLo = 0, dynHi = 0, dynMax = 1;
+function dynQual() {
+  const T = Math.min(60, GFX.fps || 60) * .96;
+  const floor = SHADOWS ? .85 : composer ? .75 : .90;
+  const step = .05;
+  const set = v => {
+    dynR = Math.round(v * 100) / 100;
+    dynLo = dynHi = 0;
+    if (composer) composer.setPixelRatio(renderer.getPixelRatio() * dynR);
+    else if (PHONE) fitView();
+    else renderer.setPixelRatio(pixelBudget() * dynR);
+  };
+  if (fpsV < T) {
+    dynHi = 0;
+    if (++dynLo >= 3 && dynR > floor) {
+      set(Math.max(floor, dynR - step));
+      if (dynUpT && performance.now() - dynUpT < 12000) dynMax = dynR;
+    }
+  } else {
+    dynLo = 0;
+    if (++dynHi >= 12 && dynR < dynMax) {
+      set(Math.min(dynMax, dynR + step));
+      dynUpT = performance.now();
+    }
   }
-  if(PHONE){autoDone=2;return;}
+}
+let dynUpT = 0, slowN = 0, autoDone = 0; function autoQual() { if (paused || !started || !GFX.auto || document.hidden) return; if (SHOW || PHOTO.on || gpuLost || gpuScale !== 1) return; dynQual(); if (!SHADOWS) return; if (autoDone > 1) return; slowN = fpsV < (IS_TOUCH ? Math.min(45, (GFX.fps || 60) * 0.75) : 22) ? slowN + 1 : 0; if (slowN < 4) return; slowN = 0;
+  if (autoDone === 0 && gtao && gtao.enabled) { gtao.enabled = false; autoDone = 1; toast('FPS düşük: ortam gölgesi kapatıldı', 2500); return; }
   autoDone = 2; GFX.res = Math.max(70, Math.round(100 / BASE_PR / 5) * 5); applyGfx(); /* yalnız bu oturum: eskiden kaydediliyordu, bir kez takılan oyun hep %50 çözünürlükle (pikselli) açılıyordu */ if (QUAL === 'yuksek') store.set('bdz_q', 'orta'); toast('FPS düşük: çözünürlük düşürüldü (ayarlardan değiştirebilirsin)', 3000); }
 function updateTopL() {
   const room = net.mode === 'solo' ? 'Tek başına' : net.mode === 'host' ? `Oda: <b>${net.code}</b> (sen kurdun)` : `Oda: <b>${net.code}</b>`;
   $('topl').innerHTML = `${room} · ${fpsV} FPS`;
+  if (frameMeter) $('topl').innerHTML += '<br>' + QUAL + ' · ' + canvas.width + '×' + canvas.height + ' · %' + Math.round(dynR * 100) + '<br>' + frameMeter.text;
   const list = [me.name + ' (sen)', ...Object.values(net.others).map(o => o.name)];
   $('players').innerHTML = net.mode === 'solo' ? '' : '👥 ' + list.length + '/4<br>' + list.join('<br>');
 }
@@ -7169,7 +7244,29 @@ function jobMinimap(g, tx, tz, s, big) { if (!JOB) return; const P = JOB.list[JO
 let starting = false;
 /* gölgelendiriciler yükleme ekranında derlenir; ilk kez görülünce derlenince sürüşte 50-120 ms takılıyordu. Telefonda yapılmaz (bellek). */
 const warmKeep = []; /* duman malzemeleri silinince gölgelendiricisi de siliniyor, her yeni dumanda baştan derleniyordu: ikisi hep yaşar */
-async function warmUp() { if (IS_TOUCH) return; updateCarVis(me.x, me.z); drawCars(); stepLights(); if (RIG.ready) for (const r of [RIG.base.m.sc, RIG.base.f.sc, ...Object.values(RIG.hair).map(h => h?.scene)]) r?.traverse(m => { if (m.isSkinnedMesh) loGeo(m.geometry); }); /* far ışığı ve araba ağları ilk karede doğuyor: önce doğsunlar, yoksa ışık sayısı değişip her şey yeniden derleniyor */ const n = parts.length; for (const add of [false, true]) puff(me.x, -50, me.z, FX.tsmoke, 1, 0.01, 0, 0.01, add); const rt = renderer.getRenderTarget(); let p;
+function buildDistanceModel(k) {
+  const G = CARG[k];
+  const ws = carMesh('#fff', k).userData.wheels.map(w => { w.updateMatrix(); return [G.wheel, w.matrix]; });
+  return {paint: carLo([[G.paint]]), rest: carLo([[G.detail], ...G.glassParts.map(g => [g, null, [0.012, 0.016, 0.022]]), ...ws])};
+}
+async function warmUp() {
+  // İlk sürüş karesine tüm araçların geometrisini yığma.
+  for (const k of CAR_TYPES) {
+    if (CAR_SPECS[k].moto || CARG[k].distanceModel) continue;
+    CARG[k].distanceModel = buildDistanceModel(k);
+    await new Promise(r => setTimeout(r, 0));
+  }
+  if (IS_TOUCH) {
+    // Önce başlangıç noktasına ait görünürlük listelerini kur.
+    updateCamera(1 / 60);
+    streamWorld(0);
+    drawCars();
+    stepLights();
+    if (!gpuLost) renderer.render(scene, camera);
+    await new Promise(r => requestAnimationFrame(r));
+    return;
+  }
+  updateCarVis(me.x, me.z); drawCars(); stepLights(); if (RIG.ready) for (const r of [RIG.base.m.sc, RIG.base.f.sc, ...Object.values(RIG.hair).map(h => h?.scene)]) r?.traverse(m => { if (m.isSkinnedMesh) loGeo(m.geometry); }); /* far ışığı ve araba ağları ilk karede doğuyor: önce doğsunlar, yoksa ışık sayısı değişip her şey yeniden derleniyor */ const n = parts.length; for (const add of [false, true]) puff(me.x, -50, me.z, FX.tsmoke, 1, 0.01, 0, 0.01, add); const rt = renderer.getRenderTarget(); let p;
   try { renderer.setRenderTarget(composer ? composer.renderTarget1 : null); p = renderer.compileAsync(scene, camera); } catch (e) { console.warn('derleme', e); } renderer.setRenderTarget(rt); for (const q of parts.splice(n)) { scene.remove(q.s); warmKeep.push(q.s.material); } await Promise.race([p, new Promise(r => setTimeout(r, 8000))]); }
 async function start(mode, code) {
   if (starting || started) return; starting = true;

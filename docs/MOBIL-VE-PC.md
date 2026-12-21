@@ -9,7 +9,7 @@ Bu rehberi her yeni özellik, model, grafik efekti ve performans değişikliğin
 - Aynı odadaki oyuncular için araç fiziği, çarpışma, hasar, görevler, para ve ağ mesajları uyumlu kalmalı. Görsel ayrıntı düzeyini cihaz seçebilir. Örneğin yağmur yol tutuşunu etkiliyorsa bu hesap her cihazda aynı kalmalı. Damlaların sayısı ve yansımaların kalitesi değişebilir.
 - Her geliştirmeden önce çalışan sürümü arşivle. Son ana dalı, açık PR’ları ve eş zamanlı çalışmaları kontrol et. Yeni sürümde hangi dosyaların değiştiğini, hangi cihazların test edildiğini ve geri dönüş noktasını kaydet.
 
-## Dev 6 grafik profilleri
+## Dev 10 grafik profilleri
 
 `PHONE` cihaz profilini, `IS_TOUCH` dokunmatik giriş koşulunu belirler. Dokunmatik bilgisayarı otomatik olarak telefon sayma. `LOW`, `POST` ve `QUAL` için mevcut koşulları ayrıca kontrol et.
 
@@ -21,7 +21,7 @@ Bu rehberi her yeni özellik, model, grafik efekti ve performans değişikliğin
 | Haritanın uzun kenarı | 1024 px | 1024 px | 2048 px |
 | Çözünürlük kaydırıcısı | %50–100 | %50–110 | %50–100 |
 | Çizim alanı üst sınırı | 260.000 piksel | 390.000 piksel | Cihaz ve kaliteye bağlı |
-| Yeni ayarlarda FPS sınırı | 30 | 30 | Sınırsız |
+| Yeni ayarlarda FPS sınırı | 60 | 60 | Sınırsız |
 | Hareket bulanıklığı | İsteğe bağlı hafif yöntem | İsteğe bağlı hafif yöntem | Efekt zinciri açıksa standart yöntem, kapalıysa hafif yöntem |
 
 Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran alanı sınırını ve grafik kurtarma katsayısını da uygular. Telefonda Yüksek seçilemez. Yüksek kayıtlıysa `phoneQuality()` Orta kullanır. Masaüstünde Yüksek profilin gölge, HDR ortam ışığı ve efekt seçeneklerini koru.
@@ -39,7 +39,9 @@ Kayıtlı FPS seçimi korunur. %110 bir hedef ölçektir. `pixelBudget()` ekran 
 
 ### Dev 5 — netlik
 
-`maxResolution` mobil Orta için %110’a izin verir. Önceki görünüm için %100 seçilebilir. Otomatik ayar açıkken `autoQual()` art arda düşük FPS ölçümlerinde çözünürlüğü 10 puanlık adımlarla %80’e kadar azaltır. Kullanıcının daha düşük seçimini yükseltme. Sabit FPS hedefini veya piksel sınırını artırmadan önce gerçek cihazda yeniden ölç.
+`maxResolution` mobil Orta için %110’a izin verir. Otomatik ayar açıkken üç düşük ölçümden sonra sahne ölçeği 5 puan düşer. Telefonun iki profilinde ve PC Düşük profilinde alt sınır cihazın piksel bütçesine göre hesaplanan ölçeğin %90’ıdır. PC Orta için önceki %75 alt sınırı ve 2× kenar yumuşatma korunur. 12 iyi ölçümden sonra yükseltme denenir. Hemen tekrar yavaşlarsa aynı oturumda o basamağı zorlamaz. Otomatik ayarı kapatmak seçili ölçeği geri getirir. Görüş mesafesi en çok %10 kısalır. Uzak araçlar ve ağaçlar daha erken hafif modele geçer.
+
+Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 10 saniyenin ortalamasını, 20 ms üzerindeki kare sayısını ve en uzun kareyi gösterir. 30 FPS seçiliyken 33 ms normaldir. Safari’de düşük ve orta ayarlarda aynı rotayı cihaz ısındıktan sonra da dene. Masaüstünde mobil profili çalıştırmak Safari ölçümünün yerini tutmaz.
 
 ### Dev 6 — hareket bulanıklığı
 
