@@ -323,3 +323,12 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - **Duruş** (`stepDurus`): klipler deparda 40° öne yatık ve başı 26° yere bakıyordu; koşarken yumrukta bakış 73° aşağıdaydı. Gövde ~16° dikleşir, kalkarken öne, frende arkaya, dönüşte içe yatar; baş hep ileri bakar. 40 m içindeki bütün karakterlerde çalışır (yayalar ve odadaki arkadaşlar dahil).
 - İskelet süresi (telefon taklidi, 4 kat yavaş işlemci) 1,23 → 1,05 ms, yani ek yük ölçülmedi.
 - Bilinen eski hata: yüzerken karakter suyun üstünde görünmüyor (bu değişiklikten önce de öyleydi).
+
+## Dev 35: karakter hareketleri (2026-12-23, dal `calisma/minik-isler`)
+
+Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
+
+- **Arabadan inme** (`inisBasla`, `inisAdim`): binme hareketi (`boardStep`) geriye oynar: kapı açılır, bacaklar çıkar, doğrulur, kapıyı eliyle kapatır; ~1,5 sn. Dışarı çıkınca yürümek isterse beklemez, kapı arkasından kapanır. Yalnız oyuncu E / İn ile inince (`toggleCar(true)`), araba dururken, kapılı arabada ve kapı önü boşken; öbür durumlarda eski ani iniş. Yolcu koltuğundan inişte ve birinci şahısta yok. Odadaki arkadaş yalnız kapının açılıp kapandığını görür.
+- **Tam gövde klibi** (`tamOyna`, `stepTam`, `R.tam`): kalça konumu dahil. Sıçrama `Jump_Start`, dururken konma `Jump_Land` (düşüş hızına göre), ölüm `Death01`, kaza/patlama/araba çarpması `Hit_Knockback`, savrulunca kalkma `LayToIdle`. Klip bitince bozulan kemikler `R.geri` ile geri konur (AnimationMixer değişmeyen kemiği yeniden yazmaz).
+- Arabadan savrulan oyuncu kendi ekranında ayakta kayıyordu (`animChar` pozu siliyordu), düzeldi.
+- 9-21 sn boş duran karakter kollarını bağlar (`stepKol`), kıpırdayınca bırakır. Hasar yiyince irkilir.

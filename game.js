@@ -3019,7 +3019,8 @@ function stepKeeper(dt) { const k = INT?.keeper; if (k) animChar(k, 0, 0, dt); }
 function animChar(g, phase, amt, dt = 0.016, air = false) {
   const U = g.userData, L = U.limbs; U.t += dt; const k = Math.min(1, dt * 9);
   U.a = (U.a ?? amt) + (amt - (U.a ?? amt)) * k; U.air = (U.air ?? 0) + ((air ? 1 : 0) - (U.air ?? 0)) * Math.min(1, dt * (air ? 14 : 20));
-  /* durum: yerde / havada (yükseliş-düşüş) / iniş çökmesi */ if (U.wasAir && !air) U.land = Math.min(0.3, 0.14 + Math.max(0, -(U.vyL || 0)) * 0.012); U.wasAir = !!air; if (air) U.vyL = U.vy ?? 0; U.land = Math.max(0, (U.land || 0) - dt);
+  /* durum: yerde / havada (yükseliş-düşüş) / iniş çökmesi */ if (U.rig && !U.wasAir && air && (U.vy ?? 0) > 3 && !U.rig.tam?.tut) tamOyna(g, 'Jump_Start', { bas: 0.14, son: 0.9, hiz: 1.15, gir: 0.07, cik: 0.16 }); if (U.rig && U.wasAir && !air && (U.vyL ?? 0) < -3 && !U.rig.tam?.tut && !U.swim) { if (U.rig.sp < 2.6) tamOyna(g, 'Jump_Land', { bas: 0.03, son: 0.78, hiz: 1.9, gir: 0.05, cik: 0.26, g: Math.min(1, 0.2 + 0.055 * -U.vyL) }); else if (U.rig.tam) U.rig.tam.bit = true; }
+  if (U.wasAir && !air) U.land = Math.min(0.3, 0.14 + Math.max(0, -(U.vyL || 0)) * 0.012); U.wasAir = !!air; if (air) U.vyL = U.vy ?? 0; U.land = Math.max(0, (U.land || 0) - dt);
   const A = U.a, r = Math.max(0, Math.min(1, (A - 0.62) / 0.28)), w = Math.min(1, A / 0.5), s = Math.sin(phase), c = Math.cos(phase), t = U.t;
   const legAmp = (0.42 + 0.42 * r) * w, armAmp = (0.38 + 0.5 * r) * w;
   // bacaklar: kalça salınımı, öne giden bacakta diz bükülmesi, basışta düz
@@ -3308,9 +3309,9 @@ function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >=
     const d2 = g.parent === scene ? (g.position.x - camera.position.x) ** 2 + (g.position.z - camera.position.z) ** 2 : 0; if (d2 > 90 * 90 && (fr + (i & 3)) % 4) continue; const ddt = d2 > 90 * 90 ? dt * 4 : dt;
     const pxOn = R.px >= fr - 1, B = U.body, full = pxOn && !R.pxU || Math.abs(B.rotation.x) + Math.abs(B.rotation.z) > 0.2 || B.position.y < 0.8;
     if (!full && R.af < fr - 1) continue;
-    if (!full) { const k = Math.min(1, ddt * 8); for (const n in R.act) { const tw = (R.tw || {})[n] || 0; R.w[n] += (tw - R.w[n]) * k; R.act[n].setEffectiveWeight(R.w[n]); } R.faz += ddt * (R.adim || 0) * Math.min(1, (R.w.walk || 0) + (R.w.jog || 0) + (R.w.run || 0)); for (const n in RIG_ADIM) if (R.act[n]) R.act[n].time = (R.faz % 1) * R.act[n].getClip().duration; R.mix.update(ddt); if (!pxOn && !U.swim) { rigArms(g, R); stepBakis(R, ddt, R.w.idle || 0); stepTek(R, ddt, R.w.idle || 0); if (d2 < 1600) stepDurus(g, R, ddt); } }
+    if (!full) { const k = Math.min(1, ddt * 8); for (const n in R.act) { const tw = (R.tw || {})[n] || 0; R.w[n] += (tw - R.w[n]) * k; R.act[n].setEffectiveWeight(R.w[n]); } R.faz += ddt * (R.adim || 0) * Math.min(1, (R.w.walk || 0) + (R.w.jog || 0) + (R.w.run || 0)); for (const n in RIG_ADIM) if (R.act[n]) R.act[n].time = (R.faz % 1) * R.act[n].getClip().duration; if (R.geri) { for (const [a, b] of R.geri) a.copy(b); R.geri = null; } /* karıştırıcı değişmeyen kemiği yeniden yazmaz */ R.mix.update(ddt); if (!pxOn && !U.swim) { rigArms(g, R); stepBakis(R, ddt, R.w.idle || 0); stepKol(g, R, ddt); stepTek(R, ddt, R.w.idle || 0); if (d2 < 1600 && !R.tam) stepDurus(g, R, ddt); } if (R.tam) { stepTam(R, ddt); if (R.egX || R.egZ) R.egX = R.egZ = R.sc.rotation.x = R.sc.rotation.z = 0; } }
     if ((full || U.swim) && (R.egX || R.egZ)) R.egX = R.egZ = R.sc.rotation.x = R.sc.rotation.z = 0;
-    if (full || pxOn) rigApply(g, full ? null : RIG_UPPER);
+    if (full || pxOn && !R.tam?.tut) rigApply(g, full ? null : RIG_UPPER);
     if(g===mesh && STEAL?.grip && R.bones.hand_l) {
       const target=R.bones.hand_l.getWorldPosition(new THREE.Vector3()).lerp(STEAL.hand,STEAL.grip);
       rigIK2(R.bones,'l',target,new THREE.Vector3(0,-1,0));
@@ -3332,6 +3333,14 @@ const RIG_STAND = [['pelvis', 0.7], ['spine_01', 0.6], ['spine_02', 0.6], ['spin
 const KLIP_IN = new Map(), KLIP_ALT = /^(root|pelvis|thigh|calf|foot|ball)/;
 function klipPoz(R, ad, t, w, alt) { const c = RIG.clips?.[ad]; if (!c || w <= 0) return; let L = KLIP_IN.get(ad); if (!L) KLIP_IN.set(ad, L = c.tracks.filter(q => q.name.endsWith('.quaternion')).map(q => [q.name.split('.')[0], q.createInterpolant(new Float32Array(4))]));
   for (const [n, I] of L) { const b = R.bones[n], a = KLIP_ALT.test(n) ? w * alt : w; if (b && a > 0.001) b.quaternion.slerp(_raq.fromArray(I.evaluate(Math.min(t, c.duration - 1e-3))), a); } }
+/* bütün gövdeyi alan klip (ölüm, savrulma, yerden kalkma, sıçrama, konma): kalça konumu dahil. bas/son klibin oranı, g güç, tut son karede kalır */
+function tamOyna(ch, ad, { bas = 0, son = 1, hiz = 1, gir = 0.12, cik = 0.22, g = 1, tut = false } = {}) { const R = ch?.userData?.rig, c = RIG.clips?.[ad]; if (R && c) R.tam = { ad, t: bas * c.duration, son: son * c.duration - 1e-3, hiz, gir, cik, g, tut, w: 0, bit: false }; }
+const TAM_IN = new Map();
+function stepTam(R, dt) { const T = R.tam; if (!T) return; const c = RIG.clips[T.ad]; T.t = Math.min(T.son, T.t + dt * T.hiz); if (!T.tut && T.t >= T.son || T.ad === 'Jump_Land' && R.sp > 2) T.bit = true; T.w = Math.max(0, Math.min(1, T.w + (T.bit ? -dt / T.cik : dt / T.gir))); if (T.bit && !T.w) { R.tam = null; return; }
+  let L = TAM_IN.get(T.ad); if (!L) TAM_IN.set(T.ad, L = c.tracks.filter(q => q.name.endsWith('.quaternion') || q.name === 'pelvis.position').map(q => [q.name.split('.')[0], q.name.endsWith('position'), q.createInterpolant(new Float32Array(4))])); const w = T.w * T.w * (3 - 2 * T.w) * T.g, G = R.geri = [];
+  for (const [n, kon, I] of L) { const b = R.bones[n]; if (!b) continue; const v = I.evaluate(T.t); if (kon) { G.push([b.position, b.position.clone()]); b.position.lerp(_rax.fromArray(v), w); } else { G.push([b.quaternion, b.quaternion.clone()]); b.quaternion.slerp(_raq.fromArray(v), w); } } }
+/* uzun süre boş duran karakter kollarını bağlar, kıpırdayınca bırakır */
+function stepKol(g, R, dt) { const U = g.userData, bos = R.w.idle > 0.97 && !R.tek && !R.tam && !(R.gard > 0) && !U.w && !STYLE && (U.o?.body | 0) < 3; R.bosT = bos ? (R.bosT || 0) + dt : 0; R.bosH ??= 9 + Math.random() * 12; const ac = R.bosT > R.bosH; if (R.bosT > R.bosH + 9) { R.bosT = 0; R.bosH = 9 + Math.random() * 12; } R.kol = Math.max(0, Math.min(1, (R.kol || 0) + (ac ? dt / 0.7 : -dt / (bos ? 0.6 : 0.2)))); if (R.kol > 0) klipPoz(R, 'Idle_FoldArms_Loop', (RIG.t + R.ph) % 2.45, R.kol * R.kol * (3 - 2 * R.kol), 0); }
 /* tek seferlik hareket: hiz klibin oynatma hızı */
 function rigTek(ch, ad, hiz = 1) { const R = ch?.userData?.rig, c = RIG.clips?.[ad]; if (R && c) R.tek = { ad, t: 0, hiz, d: c.duration }; }
 function stepTek(R, dt, dur) { const gk = R.gard = Math.max(0, Math.min(1, (R.gard || 0) + (R.gardT > 0 ? dt * 6 : -dt * 3))); R.gardT = (R.gardT || 0) - dt; const T = R.tek; let w = 0;
@@ -4436,7 +4445,7 @@ addEventListener('keydown', e => {
   if (DBG && (e.code === 'F8' || e.code === 'F9')) { keys[e.code] = false; e.preventDefault(); if (e.code === 'F8') zScan(); else zNext(); return; }
   if (e.code === 'KeyU') { keys[e.code] = false; gardirop(); return; }
   if (e.code === 'KeyT' || e.code === 'Enter' || e.code === 'NumpadEnter') { keys[e.code] = false; e.preventDefault(); chatOpen(); return; }
-  if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyH' || e.code === 'KeyL') toggleLights(); if ((e.code === 'KeyQ' || e.code === 'KeyN') && me.car) setHorn(true); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage(); if (e.code === 'KeyJ') openProfile(); if (e.code === 'KeyK') enterPhoto();
+  if (e.code === 'KeyV') toggleCam(); if (e.code === 'KeyH' || e.code === 'KeyL') toggleLights(); if ((e.code === 'KeyQ' || e.code === 'KeyN') && me.car) setHorn(true); if (e.code === 'KeyE' || e.code === 'KeyF') { if (!bizUse()) toggleCar(true); } if (e.code === 'KeyM') toggleMap(); if (e.code === 'KeyB') bizKey(); if (e.code === 'KeyG') openGarage(); if (e.code === 'KeyJ') openProfile(); if (e.code === 'KeyK') enterPhoto();
   if (e.code === 'Space') input.jump = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyQ' || e.code === 'KeyN') setHorn(false); });
@@ -4549,7 +4558,7 @@ function setupTouch() {
   const lend = e => { if (e.pointerId === lookId) lookId = null; }; lz.addEventListener('pointerup', lend); lz.addEventListener('pointercancel', lend);
   const tap = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
   tap('tFull', () => goFull());
-  tap('tJump', () => input.jump = true); tap('tCar', () => { if (!bizUse()) toggleCar(); }); tap('tCam', toggleCam); tap('tMap', toggleMap);
+  tap('tJump', () => input.jump = true); tap('tCar', () => { if (!bizUse()) toggleCar(true); }); tap('tCam', toggleCam); tap('tMap', toggleMap);
   tap('tHol', () => setWeapon(gun.w)); // aynı silahı seçmek elden bırakır
   tap('tWep', () => { const w = nextGun(); if (!w && !gun.w) toast('Silahın yok: sanayideki silah dükkanından al', 2000); else setWeapon(w || gun.w); }); tap('tScope', () => { setScope(!(gun.scoped || gun.ads)); gun.wantScope = gun.scoped; }); tap('tReload', startReload);
   { const f = $('tFire'); f.addEventListener('pointerdown', e => { e.preventDefault(); audio(); gun.fire = true; gun.press = true; f.classList.add('on'); }); const off = () => { gun.fire = false; f.classList.remove('on'); }; f.addEventListener('pointerup', off); f.addEventListener('pointercancel', off); f.addEventListener('pointerleave', off); }
@@ -4559,13 +4568,14 @@ function setupTouch() {
 // ---------- araba binme ----------
 const vehicleLists = [cars, traffic];
 function nearestCar(r = 5) { let best = null, bd = r * r; for (const list of vehicleLists) for (const c of list) { if (!c || !c.vis || c.wreck || c.sunk || c.sinking || (c.driver && c.driver !== me.id)) continue; const d = (c.x - me.x) ** 2 + (c.z - me.z) ** 2; if (d < bd) { bd = d; best = c; } } return best; }
-function toggleCar() {
+function toggleCar(elle = false) { /* elle: oyuncu kendi iniyor, hareketli */
   if (STEAL) return;
   if (me.ride) { leaveRide(); return; }
   if (me.car) { const c = me.car, vx = Math.sin(c.yaw) * c.v + (c.kx || 0), vz = Math.cos(c.yaw) * c.v + (c.kz || 0); c.v = 0; c.kx = c.kz = 0; c.driver = null; net.send({ t: 'exit', car: c.id, x: c.x, z: c.z, yaw: c.yaw });
     if (vx * vx + vz * vz > 1) { c.coast = 1; pushCar(c, vx, vz, (c.kw || 0)); sendPush(c, vx, vz, c.kw || 0); } c.kw = 0;
     const p = { x: c.x + Math.cos(c.yaw) * 2.2, z: c.z - Math.sin(c.yaw) * 2.2 }; collide(p, 0.4); if (!blocked(p.x, p.z)) { me.x = p.x; me.z = p.z; } else { me.x = c.x; me.z = c.z; }
     me.car = null; mesh.visible = !fps; $('speed').classList.add('hidden'); $('carBtns').classList.add('hidden'); $('tCar') && ($('tCar').textContent = 'Bin');
+    if (elle && Math.hypot(vx, vz) < 1.2 && inisBasla(c)) return;
     if (!(c.sinking || c.sunk) && Math.hypot(vx, vz) < 4) { doorFx(c, 0.55); if (doorOK(c)) click(1700, 0.025, 0.15); sendCE(c, 'dr', { h: 55 }); }
     if (c.sinking || c.sunk) { me.x = c.x; me.z = c.z; me.y = -0.6; } // suda: yüzerek çık
     else { const esp = Math.hypot(vx, vz); if (esp > 9 && !INT) { me.rag = { t: 0.8 + esp / 25, vx: vx * 0.75, vz: vz * 0.75, rx: 0, sp: 6 + esp * 0.3 }; me.vy = 2.5; me.y = (c.gy || 0) + 0.3; selfHurt((esp - 9) * 2.2); } } // hızlı giderken inince yere savrulur
@@ -4666,6 +4676,7 @@ function stepPeds(dt) { COLY = 0; for (let i = peds.length - 1; i >= 0; i--) { c
       F.rx += F.sp * dt; U.body.rotation.set(F.rx, 0, 0.4); U.body.position.y = 0.6; const L = U.limbs; L.aL.rotation.set(-2 + Math.sin(q.t * 9), 0, -1.2); L.aR.rotation.set(-1.5 - Math.sin(q.t * 8), 0, 1.1); L.kL.rotation.x = 1; L.kR.rotation.x = 0.4;
       if (F.y <= 0) { F.y = 0; if (F.vy < -5) { F.vy *= -0.28; F.vx *= 0.45; F.vz *= 0.45; F.sp *= 0.5; puff(q.x, 0.3, q.z, FX.dust || FX.blood, 4, 0.3, 1.5, 0.5); } else { q.fly = null; q.fall = 1; q.t = 0.45; } }
       ch.position.set(q.x, groundH(q.x, q.z) + F.y, q.z); continue; }
+    if (q.st === 'dead' && U.rig && !q.fall && !q.fly && RIG.clips?.Death01 && ((q.fdx || 0) * Math.sin(ch.rotation.y) + (q.fdz || 0) * Math.cos(ch.rotation.y)) > 0) { fallPose(ch, true); if (q.t < 3) animChar(ch, 0, 0, dt); if (q.t > 0.9 && !q.pool) q.pool = bloodPool(q.x + (q.fdx || 0) * 0.7, q.z + (q.fdz || 0) * 0.7, q.hs ? 1.1 : 0.9); continue; }
     if (q.st === 'dead') { const T = q.fall ? 1 : Math.min(1, q.t / 0.55), e = T * T * (3 - 2 * T), back = ((q.fdx || 0) * Math.sin(ch.rotation.y) + (q.fdz || 0) * Math.cos(ch.rotation.y)) > 0 ? -1 : 1;
       if (q.t < 0.6 && !q.fall) animChar(ch, 0, 0, dt); const L = U.limbs; U.body.rotation.set(back * 1.5 * e, 0, (q.hs ? 0.3 : 0.12) * e); U.body.position.y = 0.93 - 0.72 * e;
       L.kL.rotation.x = 0.9 * Math.sin(e * Math.PI) + 0.15; L.kR.rotation.x = 0.6 * Math.sin(e * Math.PI) + 0.1; L.aL.rotation.set(-0.4 * e, 0, -1.1 * e); L.aR.rotation.set(-0.6 * e, 0, 0.9 * e); U.head.rotation.set(back * 0.3 * e, 0.6 * e, 0);
@@ -4754,6 +4765,12 @@ function boardStep(a,dt) {
   place(x+(seat[0]-x)*enter,z+(doorway-z)*pass+(seat[2]+.07-doorway)*enter,-Math.PI*.5*(1-sm((q+.07)/.89))+.38*step*(1-pass));
   if(q>=1)endSteal(true);
 }
+/* arabadan inme: kapı içeriden açılır, binme hareketi geriye oynar (bacaklar çıkar, doğrulur), kapıyı eliyle kapatır. Dışarı çıktıktan sonra yürümek isterse beklemez, kapı arkasından kapanır */
+function inisBasla(c) { const S = CAR_SPECS[c.ty]; if (fps || INT || !doorOK(c) || c.sinking || c.sunk || c.air || Math.abs(c.fr || 0) > 0.3) return false; const hw = (S.W || 1.8) / 2, e = CARG[c.ty].entry, o = hw + 0.5, p = { x: c.x + Math.cos(c.yaw) * o + Math.sin(c.yaw) * e.handleZ, z: c.z - Math.sin(c.yaw) * o + Math.cos(c.yaw) * e.handleZ }, p0 = { ...p }; collide(p, 0.3); if (blocked(p.x, p.z) || Math.hypot(p.x - p0.x, p.z - p0.z) > 0.6) return false; /* kapının önü kapalı */
+  STEAL = { t: 1.7, on: 0, c, hw, own: true, live: false, moto: false, iniyor: true, unlatched: true, walk: 0, route: [], e, grip: 0, pose: true }; c.dA = c.dA || [0, 0, 0, 0]; mesh.rotation.y = c.yaw; click(1700, 0.025, 0.15); sendCE(c, 'dr', { h: 110 }); return true; }
+function inisAdim(a, dt) { const c = a.c, son = kapi => { STEAL = null; resetPose(mesh); me.moving = me.spS = 0; if (kapi) doorFx(c, 0, 1); else { if (c.dA) c.dA[0] = 0; doorThud(c); } const p = { x: me.x, z: me.z }; collide(p, 0.4); if (!blocked(p.x, p.z)) { me.x = p.x; me.z = p.z; } };
+  a.on += dt; if (a.on > 0.3) a.t -= dt * 1.25; const ister = Math.hypot(input.mx, input.mz) > 0.3 || keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight;
+  if (!c.vis || c.driver || Math.abs(c.v || 0) > 1.5 || a.t < 0.7 && ister) return son(true); if (a.t <= 0.26) return son(false); boardStep(a, dt); if (a.on < 0.42 && !((c.pm || 0) & 2)) { const k = a.on / 0.42; c.dA[0] = k * k * (3 - 2 * k); } }
 function boardPose(g,a){
   const U=g.userData,L=U.limbs,k=a.sit,f=a.fold,h=a.grip;
   rigPx(g);
@@ -4771,7 +4788,7 @@ function startSteal(t) { if (STEAL) return; const S = CAR_SPECS[t.ty], hw = (S.W
   STEAL = { t: 0, c: t, hw, live, sx: me.x, sz: me.z, ej: false, moto: !!S.moto || !doorOK(t), pose: false };
   if (!STEAL.moto) planBoard(STEAL,S);
 }
-function stepSteal(dt) { const S = STEAL, c = S.c; S.t += dt; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
+function stepSteal(dt) { const S = STEAL, c = S.c; if (S.iniyor) return inisAdim(S, dt); S.t += dt; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
   if (!c.vis) { endSteal(false); return; }
   if (!S.moto) return boardStep(S,dt);
   const T1 = S.own ? Math.max(0.2, Math.min(0.9, Math.hypot(S.sx - c.x, S.sz - c.z) / 4.5)) : 0.55, T2 = T1 + (S.own ? 0.3 : 0.4), T3 = T2 + (S.live ? 0.75 : 0.1), T4 = T3 + (S.own ? 0.35 : 0.45); // yürü, kapı, şoförü çek, otur
@@ -4825,6 +4842,7 @@ function walkAmt(v) { return v < 0.15 ? 0 : v <= 4.5 ? 0.6 * v / 4.5 : Math.min(
 function floorY() { return INT ? INT.y : groundH(me.x, me.z, me.y); }
 function stepWalk(dt) { COLY = me.y;
   if (me.rag && !INT) { stepRag(dt); return; }
+  if (me.kalk > performance.now()) { me.moving = me.spS = 0; return; } /* yerden kalkıyor */
   let fx = 0, fz = 0;
   if (keys.KeyW || keys.ArrowUp) fz -= 1; if (keys.KeyS || keys.ArrowDown) fz += 1; if (keys.KeyA || keys.ArrowLeft) fx -= 1; if (keys.KeyD || keys.ArrowRight) fx += 1;
   fx += input.mx; fz += input.mz; const len = Math.hypot(fx, fz); if (len > 1) { fx /= len; fz /= len; }
@@ -5223,8 +5241,8 @@ function stepRag(dt) { const R = me.rag; const gy = groundH(me.x, me.z, me.y), a
   const p = { x: me.x + R.vx * dt, z: me.z + R.vz * dt }; if (collide(p, 0.4)) { R.vx *= -0.3; R.vz *= -0.3; } if (!blocked(p.x, p.z)) { me.x = p.x; me.z = p.z; }
   me.vy -= GRAV * dt; me.y += me.vy * dt; if (me.y < gy) { me.y = gy; if (me.vy < -13) selfHurt((-me.vy - 13) * 6); if (me.vy < -5) me.vy *= -0.3; else me.vy = 0; }
   if (!air) { const f = Math.max(0, 1 - 4 * dt); R.vx *= f; R.vz *= f; R.t -= dt; R.sp *= Math.max(0, 1 - 5 * dt); }
-  R.rx += R.sp * dt; const U = mesh.userData; U.body.rotation.x = air ? R.rx : -1.45; U.body.position.y = air ? 0.6 : 0.25; me.moving = 0;
-  if (R.t <= 0) { me.rag = null; U.body.rotation.x = 0; U.body.position.y = 0.93; resetPose?.(mesh); } }
+  R.rx += R.sp * dt; const U = mesh.userData; if (U.rig && !me.dead && !U.rig.tam?.tut) tamOyna(mesh, 'Hit_Knockback', { tut: true, gir: 0.08, hiz: 1.1 }); /* vekil pozunu aynı karede animChar siliyordu: ekranda ayakta kayıyordu */ U.body.rotation.x = air ? R.rx : -1.45; U.body.position.y = air ? 0.6 : 0.25; me.moving = 0;
+  if (R.t <= 0) { me.rag = null; U.body.rotation.x = 0; U.body.position.y = 0.93; resetPose?.(mesh); if (U.rig && !me.dead) { tamOyna(mesh, 'LayToIdle', { gir: 0.01, hiz: 1.35, son: 0.96 }); U.rig.tam.w = 1; me.kalk = performance.now() + 950; } } }
 let _ac = null;
 function crashSound(k) { const ac = audio(); if (!ac || !sGate('crash', 140)) return; const t = ac.currentTime, n = ac.createBufferSource(), L = ac.sampleRate * 0.35 | 0, buf = ac.createBuffer(1, L, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.5);
   n.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + k * 1500; const g = ac.createGain(); g.gain.value = 0.25 + k * 0.5; n.connect(f); f.connect(g); g.connect(masterOut()); n.start(t); }
@@ -6103,7 +6121,7 @@ function gunDraw(ch, w, dt, pitch, k) { const U = ch.userData; if (w && U.dwW &&
   U.kick = (U.kick || 0) * Math.exp(-dt * 13); U.shT = (U.shT ?? 9) + dt;
   U.dw = Math.max(0, Math.min(1, (U.dw ?? 0) + (w ? dt : -dt) / 0.4)); const cw = U.dw > 0 ? U.dwW || 0 : 0;
   showGun(ch, U.dw > 0.5 ? cw : 0); if (cw) { aimPose(ch, cw, pitch, w ? k : 0, U.dw); if (U.guns?.[cw]) surguAnim(U.guns[cw], cw, U.shT); } else U.dwW = 0; }
-function fallPose(ch, dead) { ch.userData.eyesShut = !!dead; if (ch.userData.rig && ch.userData.o.goz) ch.userData.o.goz.value.w = dead ? 1 : 0; else if (ch.userData.face) ch.userData.face.lid.visible = !!dead; if (dead) rigPx(ch); ch.userData.body.rotation.x = dead ? -1.45 : 0; if (dead) ch.userData.body.position.y = 0.25; }
+function fallPose(ch, dead) { ch.userData.eyesShut = !!dead; if (ch.userData.rig && ch.userData.o.goz) ch.userData.o.goz.value.w = dead ? 1 : 0; else if (ch.userData.face) ch.userData.face.lid.visible = !!dead; { const U = ch.userData, R = U.rig; if (R && RIG.clips?.Death01) { if (!dead) R.tam = null; else if (!R.tam?.tut) tamOyna(ch, U.savrul ? 'Hit_Knockback' : 'Death01', { tut: true, hiz: 1.15 }); U.body.rotation.x = 0; U.body.position.y = 0.93; return; } } if (dead) rigPx(ch); ch.userData.body.rotation.x = dead ? -1.45 : 0; if (dead) ch.userData.body.position.y = 0.25; }
 // FPS görünüm modeli (kameraya bağlı silah + eller)
 scene.add(camera); const view = new THREE.Group(); vmScene.add(view); const VM = {};
 // iki kol: omuz (ekran dışı) -> dirsek (IK) -> el; eldiven + kol yeni
@@ -6404,14 +6422,14 @@ function killFeed(t) { const k = $('kills'); const d = document.createElement('d
 const SPAWNS = ['perla', 'sezen', 'marmara', 'bizimkent', 'migros', 'yasam', 'akm'];
 /* ölüm sebebi: silah/kaza numarası → simge ve cümle */
 const OLUM = { 9: ['araba', 'Araba çarptı'], 10: ['yildiz', 'Patlamaya yakalandın'], 11: ['araba', 'Kaza yaptın'], 12: ['dalga', 'Boğuldun'], 13: ['kisi', 'Kavgada bayıldın'] };
-function die(by, w) { const [ik, y] = OLUM[w] || ['nisan', 'Vuruldun']; $('deadik').innerHTML = ikonSvg(ik); $('deadt').textContent = w === 13 ? 'Bayıldın' : 'Öldün'; $('deadby').textContent = by ? by + (w === 9 ? ' sana çarptı' : w === 13 ? ' seni bayılttı' : ' seni vurdu') : y; $('deadyer').textContent = ECO.home ? 'Birazdan evinin önünde uyanacaksın' : 'Birazdan yeniden uyanacaksın'; me.dead = true; if (me.ride) leaveRide(); gun.fire = false; setScope(false); if (me.car) toggleCar(); fallPose(mesh, true); $('dead').classList.remove('hidden'); document.body.classList.add('oldu'); }
+function die(by, w) { const [ik, y] = OLUM[w] || ['nisan', 'Vuruldun']; $('deadik').innerHTML = ikonSvg(ik); $('deadt').textContent = w === 13 ? 'Bayıldın' : 'Öldün'; $('deadby').textContent = by ? by + (w === 9 ? ' sana çarptı' : w === 13 ? ' seni bayılttı' : ' seni vurdu') : y; $('deadyer').textContent = ECO.home ? 'Birazdan evinin önünde uyanacaksın' : 'Birazdan yeniden uyanacaksın'; me.dead = true; mesh.userData.savrul = w >= 9 && w <= 11; /* araba, patlama, kaza: savrulur */ if (me.ride) leaveRide(); gun.fire = false; setScope(false); if (me.car) toggleCar(); fallPose(mesh, true); $('dead').classList.remove('hidden'); document.body.classList.add('oldu'); }
 function respawn() { me.dead = false; me.hp = 100; updateHp(); { const N = needs(); N.f = Math.max(N.f, 50); N.e = Math.max(N.e, 50); } fallPose(mesh, false); $('dead').classList.add('hidden'); document.body.classList.remove('oldu'); const HM = ECO.home && HOUSES.find(H => H.id === ECO.home && myHome(H)); if (HM) { teleport(HM.x + HM.nx * 1.5, HM.z + HM.nz * 1.5); toast('🏠 Evinin önünde uyandın', 2200); updateAmmo(); return; } const id = SPAWNS[Math.floor(Math.random() * SPAWNS.length)]; const [x, z] = LM[id] || LM.perla; teleport(x + (Math.random() - 0.5) * 20, z + 35); updateAmmo(); }
 // ağ olayları (host ve istemci ortak)
 const HP = {}; // host: oyuncu canları
 function netEvent(m) {
   if (m.t === 'sh') { if (m.id === net.myId) return; const a = new THREE.Vector3(...m.a), b = new THREE.Vector3(...m.b); tracer(a, b); const d = a.distanceTo(camera.position); gunSound(m.w, Math.min(1, 25 / (d + 5)) * (m.w === 2 ? 1.2 : 1), d); impact({ kind: m.k, p: b, nx: m.n?.[0], nz: m.n?.[1] }); const o = net.others[m.id]; if (o) { atisFx(m.w, a, o.mesh); o.mesh.userData.kick = 1; o.mesh.userData.shT = 0; } }
   else if (m.t === 'pn') { const o = m.id !== net.myId && net.others[m.id]; if (o) yumrukAt(o.mesh); }
-  else if (m.t === 'hp') { if (m.id === net.myId) { const was = me.hp; me.hp = m.hp; updateHp(); if (m.hp < was) { $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); } if (m.hp > 0 && me.dead) respawn(); } }
+  else if (m.t === 'hp') { if (m.id === net.myId) { const was = me.hp; me.hp = m.hp; updateHp(); if (m.hp < was) { if (m.hp > 0) rigTek(mesh, 'Hit_Chest', 0.9); $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); } if (m.hp > 0 && me.dead) respawn(); } }
   else if (m.t === 'kill') { killFeed(`<b>${m.k}</b> ${['', '🔫 AK', '🎯 AWP', '🔫 DEAGLE', '', '', '', '', '', '🚗 EZDİ', '💥', '🚑', '🌊', 'yumruk'][m.w] || ''}${m.hs ? ' 💀' : ''} <b>${m.v}</b>`); if (m.id === net.myId) { die(m.kid === m.id ? '' : m.k, m.w); } if (m.kid === net.myId && m.id !== m.kid) { toast('Vurdun: ' + m.v + ' (+1 leş)', 2000); me.kills = (me.kills || 0) + 1; } }
 }
 function hostHit(from, m) { // sadece host
