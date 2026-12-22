@@ -231,3 +231,10 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - **Giriş**: yükleme ekranında ilçenin haritası gerçek adımlarla (kara, yollar, binalar) belirir. Hareketler yalnız transform ve opacity. `?peerhost=` ile açılan testlerde sinema atlanır; `&giris=1` ile açılır.
 - **Hasar**: çarpma, sert iniş ve direk `crashHit` kullanır: hasar eskisinin %40'ı, can 30'un altına inmez, araba yanmaz. Kurşun ve patlama yine yakar. 90 km/s ile 60 çarpma ve iki oyunculu odada 25 çarpma denendi.
 - Denenmedi: gerçek iPhone, zayıf Android.
+
+## Dev 25: mini harita, işletme ve arsa menüleri
+
+- Mini harita büyük haritanın çizerini kullanır: çevrenin karesi uzaklaşınca bir kez çizilir (`mmZemin`), her karede yalnız döndürülür. Telefon taklidinde çizim 0,04 ms. Eski ayrı harita resmi (telefon 1024, bilgisayar 2048 piksel) silindi; araç içi ekran da aynı kareyi kullanır.
+- Arabada görüş hızla açılır (400-780 m), ev, görev, arkadaş ve polis kenara yapışır. Telefonda dokununca büyük harita açılır (bakış alanı `lookzone` üstünü örttüğü için oradan dinlenir).
+- `#bizp` menüleri (işletme, arsa, garaj, benzin, dükkan, ev, profil) ortak stile geçti. Yeni: satılık arsa listesi (yakın, ucuz, iyi konum sırası), haritada arsaya dokunma, tek ekranda tür seçip satın alma.
+- Denenmedi: gerçek iPhone, inşa modunun yeni renkleri.

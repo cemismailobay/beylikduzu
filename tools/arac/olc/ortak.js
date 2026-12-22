@@ -11,7 +11,7 @@ async function oyun({ tel = true, kalite = 'orta', saat = 13, degis = {}, once }
   try { const p = await (await b.newContext(tel ? TEL : PC)).newPage(); let n = 0; p.on('pageerror', e => console.log('SAYFA HATASI', e.message.slice(0, 300))); p.on('console', m => { if (/ERROR:|program not|GLSL/i.test(m.text()) && n++ < 3) console.log(m.text().slice(0, 700)); });
     if (once) await p.addInitScript(once);
     await p.addInitScript(([k, s]) => { localStorage.setItem('bdz_q', k); localStorage.setItem('bdz_gfx', JSON.stringify({ px: 2, res: 110, fps: 60 })); window.__todH = s; }, [kalite, saat]);
-    await p.goto(`http://127.0.0.1:${srv.address().port}/?peerhost=1`); await p.click('#bSolo'); await p.waitForSelector('#hud:not(.hidden)', { timeout: 60000 }); await p.waitForTimeout(700);
+    await p.goto(`http://127.0.0.1:${srv.address().port}/?peerhost=1`); await p.click('#bSolo'); await p.waitForSelector('#hud:not(.hidden)', { timeout: 60000 }); await p.waitForTimeout(1300);
     for (let i = 0; i < 5; i++) { const d = await p.evaluate(() => window.__game.dbgP()); if (d.ST) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); } else if (d.paused) { await p.click('#pResume').catch(() => {}); await p.waitForTimeout(300); } else break; }
     return { b, p, kapat }; } catch (e) { await kapat(); throw e; }
 }
