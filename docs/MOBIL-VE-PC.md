@@ -178,3 +178,12 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - `lamba.tekYuz`: stop arka yüzünden yanmaz; gece cam içinden kırmızı çizgi görünüyordu.
 - `S.zC`, `S.zD`, `hIn` iç döşemenin sınırıdır; arkası daralan kasada tavandan ve çamurluktan dışarı taşabilir. Arka üstten ve çaprazdan bak.
 - Denendi: telefon taklidi Orta ve Düşük, bilgisayar Orta; gündüz, gece, fren, dört kapı, sürüş, iç kamera. Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 18: yeni Egea ve taksi
+- `sedan` ve `taxi` kullanıcının 4.940 üçgenlik GLB'siyle yenilendi (`tools/arac/egea_doku.py`). Ekranda 13.403 yerine 7.924 üçgen.
+- `doku_ortak.py` `kesit()`: cam, ızgara ve kapı kenarı modelden kesilir, kenar bıçak gibi olur. Kapı eğrisi `game.js` içindeki `kapi` değerinden okunur; değer değişirse yeniden pişir. Tek üçgenin içinde kalan küçük şekli kesemez, onun için `arma` ile dokulu disk eklenir.
+- Oyun yalnız sol ön tekerin dokusunu kullanır. Diğer üç tekerin yeri boşaltılıp ızgara ve ambleme verilir (`yeni_uv`), orada nokta 2-3 kat sık. Izgaranın buruşuk kabartması silinir, desen baştan çizilir.
+- Taksi tabelası `taksiTab`: yazı egea dokusunun boş yerinde, tavana oturur.
+- Hız (telefon taklidi, 20 araba): eskiyle fark ölçüm gürültüsü içinde. Testte "Target crashed" görülürse önce kalan playwright tarayıcılarını kapat; bellek dolunca oluyor.
+- Her dokulu araba telefonda yaklaşık 12 MB ekran belleği ekler (Orta). Beş kasa daha dokulu olunca toplamı ölç.
+- Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.

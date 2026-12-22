@@ -54,14 +54,35 @@ def cokgen(p, X, Y):
     for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]):
         if y0 != y1: r ^= ((y0 > Y) != (y1 > Y)) & (X < (x1 - x0) * (Y - y0) / (y1 - y0) + x0)
     return r
+def kesit(s, eks, yol, sec, kapali=True):
+    """üçgenleri eks=(yatay, dikey) izdüşümünde yol çizgisinden böl: cam, kapı ve ızgara kenarı bıçak gibi olur. sec(noktalar): kesilecek bölge. Karar kenar başına verilir, komşular birlikte bölünür (delik kalmaz)"""
+    yol = [np.array(p, float) for p in yol]; n0 = len(s.P)
+    for a, b in zip(yol, yol[1:] + (yol[:1] if kapali else [])):
+        L = b - a; l2 = L @ L
+        if l2 < 1e-12: continue
+        q = s.P[:, :, list(eks)] - a; d = (L[0] * q[..., 1] - L[1] * q[..., 0]) / np.sqrt(l2); d[np.abs(d) < 2e-4] = 0; e = np.roll(d, -1, 1); k = d * e < 0; t = np.where(k, d / np.where(k, d - e, 1), 0)
+        X = s.P + (np.roll(s.P, -1, 1) - s.P) * t[..., None]; u = ((X[..., list(eks)] - a) @ L) / l2; k &= (u > -1e-6) & (u < 1 + 1e-6) & sec(X); n = k.sum(1)
+        if not n.any(): continue
+        F = np.concatenate([s.P, s.NL, s.UV], 2); G = np.roll(F, -1, 1); M = F + (G - F) * t[..., None]; O = [F[n == 0]]; I = [np.where(n == 0)[0]]
+        for i in range(3):
+            j, c = (i + 1) % 3, (i + 2) % 3; m = (n == 1) & k[:, i]; O += [np.stack([F[m, i], M[m, i], F[m, c]], 1), np.stack([M[m, i], F[m, j], F[m, c]], 1)]; I += [np.where(m)[0]] * 2
+            m = (n == 2) & ~k[:, i]; O += [np.stack([M[m, c], M[m, j], F[m, c]], 1), np.stack([F[m, i], F[m, j], M[m, j]], 1), np.stack([F[m, i], M[m, j], M[m, c]], 1)]; I += [np.where(m)[0]] * 3
+        F = np.concatenate(O); I = np.concatenate(I); s.P, s.NL, s.UV, s.N = F[..., :3], F[..., 3:6], F[..., 6:8], s.N[I]
+    return len(s.P) - n0
 class Araba:
     """tekeri gövdeye bitişik, renksiz model: boya() ile bölge boyanır, bitir() .bin ve dokuları yazar. aks: [(z, y)] ön, arka; tr: teker yarıçapı"""
-    def __init__(s, glb, boy, aks, tr, govde, at=lambda P: np.zeros(len(P), bool)):
-        s.P, s.NL, s.UV, s.N, s.kab = yukle(glb, boy); a = ~at(s.P); s.P, s.NL, s.UV, s.N = s.P[a], s.NL[a], s.UV[a], s.N[a]; s.KON, s.TID = konum(s.P, s.UV); s.cen = s.P.mean(1); s.ka = s.TID >= 0; s.aks, s.tr = aks, tr
+    def __init__(s, glb, boy, aks, tr, govde, at=lambda P: np.zeros(len(P), bool), hazirla=None):
+        s.P, s.NL, s.UV, s.N, s.kab = yukle(glb, boy); a = ~at(s.P); s.P, s.NL, s.UV, s.N = s.P[a], s.NL[a], s.UV[a], s.N[a]; s.aks, s.tr = aks, tr
+        if hazirla: hazirla(s)  # dokuya işlenmeden önce: kesit(), yeni_uv()
+        s.KON, s.TID = konum(s.P, s.UV); s.cen = s.P.mean(1); s.ka = s.TID >= 0; s.aks, s.tr = aks, tr
         s.x, s.y, s.z = np.moveaxis(s.KON, 2, 0); s.ax = np.abs(s.x); s.nx, s.ny, s.nz = np.moveaxis(s.N[s.TID], 2, 0); s.tw = np.zeros(len(s.P), int)
         for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > .58)] = i + 1
-        s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.kes = np.zeros(len(s.P), bool)
+        s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.arma = []; s.kes = np.zeros(len(s.P), bool)
         for az, ay in aks: r = np.hypot(s.z - az, s.y - ay); s.boya(s.kk & ((r < tr * 1.13) | (r < tr * 1.35) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.4 * r)), '#0b0b0c')  # davlumbaz içi
+    def tekerler(s): return [(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < s.tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > .58) for az, ay in s.aks]
+    def yeni_uv(s, t, xy, olcek, px, ayna=True, dondur=False):
+        """t üçgenlerine önden/arkadan düz izdüşümle yeni, daha keskin doku yeri: xy sol alt köşe (m), px sol alt piksel, olcek piksel/m"""
+        q = s.P[t][..., :2].copy(); q[..., 0] = np.abs(q[..., 0]) if ayna else q[..., 0]; q = q - np.array(xy); q = q[..., ::-1] if dondur else q; s.UV[t] = (q * olcek + np.array(px)) / R
     def boya(s, b, r): b = b & s.kk; s.C[b] = hx(r); s.mask[b] = 0; return b
     def yuz(s, b, e=.5): return ornek(b.astype(float), s.UV).mean(1) > e
     def camla(s, i, b): t = s.yuz(b); s.cam[t & (s.cen[:, 0] < 0) if i == 3 else t & (s.cen[:, 0] > 0) if i == 2 else t] = i
@@ -71,13 +92,17 @@ class Araba:
         """jk: modelde jant kenarı, jy: gerçek orandaki kenar; plaka: ön ve arka plaka yüksekliği"""
         P, N, tw, cen = s.P, s.N, s.tw, s.cen
         for i, (az, ay) in enumerate(s.aks):
-            b = s.ka & (tw[s.TID] == i + 1); d = np.hypot(s.z - az, s.y - ay); k = np.clip((s.ax - (np.percentile(s.ax[b], 99) - derin)) / .015, 0, 1)[..., None]; s.C[b] = (k * hx(kol) + (1 - k) * hx(cukur))[b]; s.C[b & (d >= jk)] = hx('#141415')
+            b = s.ka & (tw[s.TID] == i + 1)
+            if not b.any(): continue  # dokusu boşaltılmış teker
+            d = np.hypot(s.z - az, s.y - ay); k = np.clip((s.ax - (np.percentile(s.ax[b], 99) - derin)) / .015, 0, 1)[..., None]; s.C[b] = (k * hx(kol) + (1 - k) * hx(cukur))[b]; s.C[b & (d >= jk)] = hx('#141415')
             if cember: s.C[b & (d < jk) & (d > jk - .032)] = hx(cember)
             s.C[b & (d < .028)] = hx('#6d7277')
         g = gorunur(P, N, tw == 0) | (tw == 0) & np.logical_or.reduce([(np.hypot(cen[:, 2] - a, cen[:, 1] - b) < s.tr * 1.23) & (np.abs(cen[:, 0]) > .55) for a, b in s.aks]); bo = ornek(s.mask, s.UV).mean(1); ort = lin(ornek(s.C, s.UV)).mean(1)
         g &= ~s.kes; det = g & (tw == 0) & (s.cam < 0) & (bo < .02); boy = g & (tw == 0) & (s.cam < 0) & ~det
         for b, r in s.isik: ort[det & s.yuz(b, .6)] = r
         parca = [('paint', P[boy], s.NL[boy], s.UV[boy], None), ('detail', P[det], s.NL[det], s.UV[det], ort[det])]
+        for q, u in s.arma:  # dokulu ek parça (ör. arka amblem)
+            n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); n /= np.linalg.norm(n, axis=1)[:, None]; m = np.clip((u.mean(1) * R).astype(int), 0, R - 1); parca[1] = ('detail', *[np.concatenate([a, b]) for a, b in zip(parca[1][1:], (q, np.repeat(n[:, None], 3, 1), u, lin(s.C[m[:, 1], m[:, 0]])))])
         if s.ek:  # dokunun boş yerine renk kareleri
             bos = [(i, j) for j in range(0, R, 16) for i in range(0, R, 16) if (s.TID[j:j + 16, i:i + 16] < 0).all()]; E = []
             for k, r in enumerate(sorted({r for _, r in s.ek})):

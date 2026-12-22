@@ -1,0 +1,18 @@
+// Fiat Egea: tek parça halojen far, sinyal içte; arkada C ışıklı stop, füme geri vites camı, EGEA yazısı
+import { govde, veri, cizgi, alan, daire, yaziF } from './ortak.mjs';
+export const kutu = { on: [-1.28, 0.83, 0.72, 0.24, 45], ar: [-0.2, 1, 0.56, 0.27, 30], boy: 432, yazi: [1.5, 1.003, 0.045] };
+const ON = 'M24 106 L100 82 L200 60 L300 48 L400 43 L500 33 L560 32 L620 37 Q646 40 660 55 L672 74 Q674 82 664 92 L600 138 L550 162 L500 178 L420 192 L350 197 L250 190 L165 172 L145 165 L100 146 L60 122Z';
+const ANA = 'M352 70 Q392 60 430 72 Q452 110 432 150 Q396 176 352 164 Q322 118 352 70Z', IC = 'M470 58 Q520 44 566 50 Q606 62 606 84 Q560 128 486 144 Q462 100 470 58Z';
+export const on = {
+  renk: govde(ON, '#15181b', alan('M40 108 L200 66 L330 52 L322 184 L240 184 L160 166 L90 138Z', '#6e767c') + alan('M60 108 L200 74 L322 60 L320 96 L120 122Z', '#aab1b6', 'opacity=".8"') + cizgi([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `M${120 + i * 24} ${100 - i * 4.4} L${130 + i * 23} ${148 + i * 3.6}`).join(''), '#8d959b', 3, 'opacity=".7"')
+    + alan('M326 56 L620 42 L640 80 L560 150 L450 182 L330 188Z', '#0d0f11') + alan(ANA, 'url(#krom)', 'stroke="#dfe4e7" stroke-width="4"') + alan('M346 118 H438 Q436 142 424 152 Q390 168 356 156Z', '#2d3438', 'opacity=".75"') + cizgi('M362 82V112M380 76V112M398 74V112M416 78V112', '#eef2f4', 3, 'opacity=".7"') + daire(392, 116, 21, 21, 'url(#m)') + daire(386, 108, 6, 6, '#fff', 'opacity=".8"') + alan('M366 128 Q392 140 420 128 L416 146 Q392 156 370 146Z', '#c9a06a', 'opacity=".35"')
+    + alan(IC, 'url(#krom)', 'stroke="#aeb6bb" stroke-width="3"') + alan('M480 100 L600 82 Q556 126 490 138Z', '#22282c', 'opacity=".7"') + daire(534, 92, 15, 15, 'url(#m)') + cizgi('M452 60 L460 160', '#050607', 9) + cizgi('M110 152 L250 180 L350 188 L430 182 L520 164 L600 128', '#050607', 12) + cizgi('M60 100 L200 68 L400 50 L560 38 L640 46', '#f4f6f7', 3, 'opacity=".35"'), 8),
+  veri: veri(ON, daire(534, 92, 20, 18, '#0a0') + cizgi('M476 62 Q522 50 566 56', '#0c0', 6), alan(ANA, '#005') + daire(392, 114, 34, 36, '#00a') + daire(392, 114, 21, 22, '#00f'))
+};
+const AR = 'M48 66 L100 47 L180 30 L260 25 L380 24 L450 31 L500 50 L522 67 L262 79 Q249 79 250 84 L262 105 L275 121 L370 143 L400 148 Q413 152 418 162 L455 205 L480 237 L380 228 L350 220 L290 193 L260 181 L160 168 L100 155 L72 145 L55 110Z', GV = 'M259 85 L366 82 Q374 82 376 90 L388 142 L282 118 Q276 116 272 108Z';
+const C1 = 'M128 62 Q180 44 262 40 L440 44 L486 58 L262 68 Q234 70 238 90 Q246 122 272 134 L396 160 L420 190 L352 180 L270 158 L150 146 Q112 104 128 62Z', KLV = 'M150 62 Q190 50 262 50 L440 52 M150 66 Q132 104 162 136 L270 146 L390 170';
+export const arka = {
+  renk: govde(AR, 'url(#a)', alan('M48 66 L128 40 L112 158 L72 145 L55 110Z', '#6b0a13') + alan(C1, '#cf1c27') + cizgi([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `M${246 - i * 1} ${84 + i * 5} L${136 + i * 9} ${60 + i * 11}`).join(''), '#ff5a50', 3, 'opacity=".55"') + cizgi([0, 1, 2, 3, 4, 5, 6].map(i => `M${290 + i * 17} ${138 + i * 4} L${270 + i * 20} ${160 + i * 5}`).join(''), '#ff5a50', 2.5, 'opacity=".45"') + alan('M400 170 L470 232 L380 226 L340 214Z', '#8a0f19') + cizgi(KLV, '#f0454a', 5, 'opacity=".7"') + cizgi('M262 72 L512 62', '#4d070e', 5), 6) + alan(GV, '#23272a', 'stroke="#08090a" stroke-width="7"') + alan('M276 90 L352 88 L362 106 L284 106Z', '#8b9296', 'opacity=".55"') + cizgi('M296 90 L304 118M316 89 L326 124M336 89 L348 128', '#c6ccd0', 2, 'opacity=".5"'),
+  veri: veri(AR, alan(C1, '#050') + cizgi(KLV, '#0f0', 9), alan('M400 164 L470 232 L380 226 L340 214 L300 180Z', '#00f') + alan(C1, '#009')) + alan(GV, '#f00')
+};
+export const yazi = yaziF('EGEA', 445, 20, 23, 'Arial', 1.5, 7, 800, true);
