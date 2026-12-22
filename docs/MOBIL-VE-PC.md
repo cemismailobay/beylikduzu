@@ -337,3 +337,9 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Görünen geri tepme artık silah başına (`TEPME`); nişanın yukarı kayması (`WEPS.kv/kh`) değişmedi. Nişanda bel ve sırt sabit (`aimPose`, `nisK`), silah kalçayla birlikte kayar (`silahOmuz`), dipçik omuzda kalır.
 - Ölçüm (AK, telefon taklidi): yürürken namlu 5,4° → 0°; ateşte el titremesi 0,8-1,1 → 0,24; el ile omuz arası oynama yürürken ~1 cm.
 - Aynı sabitleme silah eldeyken nişan almadan da çalışır (`nisK = d`): namlu yürürken 6,4° → 0°, koşarken 13,7° → 0°.
+
+## Dev 37: telefonda araba boyası (2026-12-23, dal `calisma/minik-isler`)
+
+- Telefonda ortam haritası olmadığı için `gokMat` boyanın üstüne ucuz bir yansıma ekliyordu; her renge aynı gri-mavi ışık geniş alanda bindiğinden kırmızı pembeye, siyah griye, gece bütün arabalar griye dönüyordu.
+- Yeni yansıma gerçek cila gibi: yansıyan yön hesaplanır (ufuk parlak, tepe koyu, yer karanlık), beyaz parlaklık yalnız yatık bakışta (Schlick), kalan pay boyanın kendi renginde. Telefonda dokulu boyanın metal payı 0: yansıtacak harita yokken yalnız karartıyordu.
+- Altı arabada (Punto, Clio, M3, Golf, 911, XC90) gündüz ve gece, Orta ve Düşük'te yan yana bakıldı. 18 arabalı sahnede çizim 8,13/8,45 → 7,88/8,17 ms. Bilgisayarda Orta ve Yüksek değişmedi (orada gerçek ortam haritası var).
