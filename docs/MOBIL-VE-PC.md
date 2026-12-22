@@ -195,3 +195,10 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - `W` kasanın bel hizasındaki genişliğidir. Büyük verilirse iç kapı döşemesi dışarı çıkar, kemer çizgisinde kesik siyah çizgi görünür.
 - Ölçüm (telefon taklidi, Orta, 20 Clio): 10,30 ms ve 10,30 ms, çizilen üçgen 1,16 milyondan 0,59 milyona. Doku belleği 73 MB'den 85 MB'ye: araba dokusu yalnız araba görününce ekran belleğine girer, tür başına 12 MB.
 - Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 20: araba takımı ve çırak
+
+- Yeni araba tarifi tek yerde: `tools/arac/OKU.md`. Boş başlangıç: `sablon_doku.py`, `lamba/sablon.mjs`. Ölçüm, çekim ve hız betikleri: `tools/arac/olc/`.
+- `sira.sh`: Blender ve oyun testi aynı anda tek tane çalışır, ikincisi bekler. 14 GB bellekte iki tarayıcı oyunu çökertiyordu.
+- Taslak: `tools/arac/taslak/<ad>.json` ve `is/<ad>/cik` yalnız testte oyuna eklenir, `game.js` değişmez. Birden fazla kişi ya da ajan aynı anda ayrı arabada çalışabilir.
+- Çırak ajanı: `.claude/agents/cirak.md`. Taslak hazırlar; oyuna alma, sürüm ve yayın ustanın işidir.

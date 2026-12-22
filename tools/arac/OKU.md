@@ -1,0 +1,38 @@
+# Yeni araba tarifi
+
+GLB (renksiz, düşük poligonlu) ve gerçek fotoğraflardan oyuna araba. Örnekler: `egea_doku.py`, `clio_doku.py`. GLB'siz, sıfırdan kasa: `punto/OKU.md`.
+Dış kasanın şekli **değişmez**. Yalnız boyanır, cam ve kapı kenarından kesilir, görünmeyen iç üçgenler atılır.
+
+## Ağır iş sırası
+Blender ve oyun testi **her zaman** `sira.sh` ile çalışır. Bellek 14 GB, iki iş aynı anda açılırsa oyun çöker ("Target crashed").
+```
+bash tools/arac/olc/sira.sh <en çok saniye> <komut>
+```
+Çıkış kodu 75: sıra dolu, biraz sonra yeniden dene. Sırayı atlama, başkasının tarayıcısını ya da Blender'ını kapatma.
+
+`BL="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"` ; her Blender komutu: `"$BL" -b --factory-startup -P <betik> -- ...`
+
+## Adımlar
+1. **Ölç:** `olc.py -- <ad> <glb> <gerçek boy>` dört yönden çizer (`tools/arac/is/<ad>/`). `kirp.js` ile ızgaralı büyüt, bütün noktaları oradan oku. Fotoğrafları da aynı araçla büyüt.
+2. **Teker ve lamba yuvası:** `olc.py -- <ad> <glb> <boy> ön_z,arka_z,aks_y,yarıçap on:... ar:...`. Sapması 4 dereceden çok olan teker kullanılmaz (`a.tek`). Lamba kutusunu yuvayı 2-5 cm payla saracak kadar seç.
+3. **Taslak:** `tools/arac/taslak/<ad>.json`: `{"tip","sil":[],"lamba":{on,ar,boy,yazi,x,z,nokta},"kapi":{zF,onEgri,bp,zR,egri,kol,kolY,ust,alt},"dokuRenk","tekerX","kemer"}`. `game.js`'e girmeden önce bütün değerler burada durur, testler buradan okur.
+4. **Lamba:** `lamba/sablon.mjs` kopyala, çiz, `node tools/arac/lamba.mjs <ad>`.
+5. **Boya:** `sablon_doku.py` kopyala, doldur, pişir: `-- <glb> tools/arac/is/<ad>/cik`. Çıktıdaki `tekerX` değerini taslağa yaz.
+6. **Bak:** `node tools/arac/olc/cek.js <ad> <küme>`; kümeler `genel yakin kapi far ic`. Resimleri aç, kusur ara, düzelt, yeniden çek. Telefon Orta'dan sonra Düşük ve bir de koyu ya da kırmızı boya (`tel dusuk '#7d1d1d'`).
+7. **Hız:** `node tools/arac/olc/hiz.js <ad> orta origin/main`.
+8. **Oyuna alma (yalnız usta yapar):** taslaktaki değerler `game.js` `CAR_SPECS`'e, `cik` dosyaları `assets/cars`'a, `CAR_MDL_V` ve `index.html` sürümü artar, taslak dosyası silinir.
+
+## Tuzaklar (hepsi başımıza geldi)
+- Kapı eğrisi (`onEgri`, `egri`: `[y, z]`, y azalan) modelden **aynı eğriyle** kesilmeli; yoksa açık kapının kenarı testere olur.
+- `W` bel hizasındaki genişliktir. Büyük olursa iç kapı döşemesi dışarı çıkar, kemer çizgisinde kesik siyah çizgi görünür.
+- `kemer` `[|x|, yarıçap]` çamurluk ağzından küçük olmalı; büyükse tekerin arkasında paçalık gibi sarkar ya da kasada ince siyah yay çıkar.
+- `zC, zD, hIn` iç döşemenin sınırı. Arkası alçalan kasada tavandan ve arka camın kenarından dışarı taşar: arka üstten bak.
+- Yan cam boyası aynayı da boyar: önde `|x|` sınırını aynanın iç kenarından küçük tut.
+- Ön cam kesimi yan camı, arka cam kesimi sileceği içine alabilir; içeriden (`ic`) bak, görüşü kapatan parça kalmasın.
+- Cam ile siyah bant arasında beyaz kalan şerit: bandı `gen()` ile büyüt, cam dibindeki siyah plastiği üstten görünüşten ayrıca boya.
+- Lamba yatağının noktaları lamba çizimiyle aynı olmalı; değilse lambanın yanında siyah sivri uç çıkar.
+- İnce derzi `derz()` ile çiz, `boya()` ile değil: başka renk boyada kenarı beyazlaşır.
+- `kesit()` tek üçgenin içinde kalan küçük şekli kesemez. Amblem için dokulu disk ekle (`a.arma`).
+- Buruşuk ızgara: üç tekerin boşalan doku yerine `yeni_uv` ile taşı, kabartmasını düzle, deseni çiz (Egea).
+- Amblemdeki yazı önde ve arkada ters çıkabilir, ikisine de bak.
+- Fotoğraftaki galeri yazısı, filigran, plaka çizilmez. Sonradan takma parça (cam rüzgârlığı gibi) eklenmez.
