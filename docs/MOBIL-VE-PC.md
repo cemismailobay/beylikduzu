@@ -247,3 +247,13 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Emoji yerine `IKON` (`lib/harita.js`, 16 yeni ikon). Bu dosya değişince `game.js` içindeki `harita.js?v=` de artırılır.
 - Telefonda iş sürerken hız göstergesi çubuğun sağına geçer, iş paneli üstüne binmez.
 - Telefon ve bilgisayar taklidinde gerçek tıklamayla denendi: ayarların kaydı, varsayılana dönme, alışveriş, ev alma, arsa ve inşa, kargo turu, dik ekran. Denenmedi: gerçek iPhone, odadayken duraklat ekranı.
+
+## Dev 27: işletmeler baştan (görünüm, duvar boyama ve dekor, fabrika, oynanış)
+
+- **Görünüm `lib/isletme.js`**: oyun kuralı yok, yalnız çizim. `Yapi` bütün küçük parçaları malzeme başına tek ağda birleştirir. Telefon taklidi, Orta, aynı eşyalar: restoran 346 çizimden 167'ye, fabrika 330'dan 272'ye indi; üçgen sayısı aynı (245 bin, 310 bin), kare 16,7 ms. Bina ilk kurulumda 20-28 ms, sonra 4-8 ms (eskisi 1-2 ms).
+- Tavan artık içeride de çizilir, yalnız kamera tavanın üstüne çıkınca gizlenir. İç ışık gerçek lamba değil: `uIc` malzemenin kendi rengini parlatır (gündüz 0,1, gece 0,65). Zemin rengi bilerek kısık (`#d2cdc5`): parlak zemin Yüksek ayarda parlama efektiyle ekranı sislendiriyordu.
+- **Dekor** `b.dk = { w: [[desen, renk] x3], f: zemin, a: [[süs, duvar, x, y, ek]] }`. Eşyadan ayrı kurulur (`dekorKur`), boya değişince müşteriler yerinde kalır. Odada `plu`, `plc`, `pls` ile gider; `dekorTemiz` bilinmeyen her şeyi atar. İnşa çubuğunda dört mod: eşya, boya, duvar süsü, zemin (`buildMod`).
+- **Fabrika**: makine parçaları `userData.an(t, çalışıyor)` ile oynar, forklift makine ile sevkiyat arasında gezer, koli yığını gerçek stoktur.
+- **Oynanış**: işletme seviyesi (`b.px`), üç görev (`b.gv`), zamanlama (`zamanla`, E ya da dokunma), servis kombosu, müdavim (`b.md`), gurme, fenomen, aceleci müşteri, yoğun saat, sipariş (`b.sp`, `b.so`), hız verme ve arıza. Arıza 40 saniyede kendiliğinden geçer, geciken sipariş %60 öder: kimse ceza yemez.
+- Eski kayıtlar olduğu gibi açılır, yeni alanlar yoksa varsayılan gelir.
+- Denendi: gerçek dokunma ve tıklamayla boya, süs, zemin, pişirme, kombo, sipariş, arıza (telefon Orta ve Düşük, bilgisayar Yüksek); iki oyunculu oda (aynı bilgisayar); 45 kez yeniden kurmada bellek sabit; çiftlik. Denenmedi: gerçek iPhone, internet üzerinden oda, uzun oynanışta para dengesi.
