@@ -25,9 +25,18 @@ const phoneQuality = q => PHONE && q === 'yuksek' ? 'orta' : q;
 const GPU = (() => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return { none: true, name: '' }; const e = g.getExtension('WEBGL_debug_renderer_info'); const name = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); return { name: String(name), webgl2: !!c.getContext && g instanceof (window.WebGL2RenderingContext || Object) }; } catch (e) { return { name: '' }; } })();
 const WEAK_GPU = /intel|uhd|hd graphics|iris|mali|adreno|powervr|swiftshader|llvmpipe|basic render|microsoft|vega [0-9] |radeon\(tm\) graphics|apple gpu|geforce (gtx? )?\d{3,4}m\b|geforce mx|geforce gt |radeon r[579] m/i.test(GPU.name); /* eski dizüstü kartları (ör. GT 840M) Yüksek'te 16-20 FPS: varsayılan Orta */
 /* telefon belleği dolunca Safari sayfayı sessizce kapatıp yeniden açar (contextlost bile gelmez), oyun aynı ayarla yine çöker. Oyundayken her 5 sn 'bdz_run' yazılır, sayfadan düzgün çıkınca/arka plana geçince silinir; açılışta tazeyse çökmüş demektir: kalite bir basamak düşer */
+const SON_RUN = store.get('bdz_run'); /* düzgün çıkışta silinir; doluysa önceki oturum kapandı */
 const CRASHED = (() => { const t = +store.get('bdz_run') || 0; store.set('bdz_run', ''); if (!t || Date.now() - t > 60000) return null; const q = store.get('bdz_q') || (IS_TOUCH ? 'orta' : 'yuksek'); if (q === 'dusuk') return PHONE ? 'dusuk' : null; const nq = !PHONE && q === 'yuksek' ? 'orta' : 'dusuk'; store.set('bdz_q', nq); return nq; })();
 { const off = () => store.set('bdz_run', ''); addEventListener('pagehide', off); document.addEventListener('visibilitychange', () => { if (document.hidden) off(); }); } /* baştan kurulur: yüklenirken çıkılınca da silinsin (yoksa sonraki açılış çökme sanılıp kalite düşüyordu) */
 const QUAL = phoneQuality(['dusuk', 'orta', 'yuksek'].includes(store.get('bdz_q')) ? store.get('bdz_q') : (IS_TOUCH ? 'orta' : GPU.none ? 'dusuk' : WEAK_GPU || !GPU.webgl2 ? 'orta' : 'yuksek'));
+/* açılış yarım kaldıysa (telefon sayfayı kapattı ya da ekran hiç gelmedi) işaret durur: sonraki giriş kayıtlı yerde değil Perlavista'da ve hafif başlar. CRASHED yalnız son 60 saniyeye bakar, sonra denenince aynı yerde yine kapanıyordu */
+const TAKILDI = PHONE && (store.get('bdz_acilis') === '1' || (store.get('bdz_acilis') === null && !!SON_RUN)); /* işaret henüz yoksa eski sürümün kapanma izine bakılır */ let acKare = -1;
+/* kara kutu (telefon): son adımlar ve saniyelik durum depoya yazılır. Safari sayfayı kapatınca hata kaydı kalmıyor, sonraki açılışta menüdeki düğmeyle okunur */
+const SON_IZ = TAKILDI ? [store.get('bdz_iz'), store.get('bdz_iz2')].filter(Boolean).join('\n') : '', IZ = []; let izT = 0;
+function iz(m) { if (!PHONE) return; IZ.push((performance.now() / 1000).toFixed(1) + ' ' + m); if (IZ.length > 10) IZ.shift(); store.set('bdz_iz', IZ.join('\n')); }
+function stepIz(dt) { if (!PHONE || (izT -= dt) > 0) return; izT = 1; const I = renderer.info; store.set('bdz_iz2', 'SON: ' + [(performance.now() / 1000).toFixed(0) + ' sn', 'yer ' + Math.round(me.x) + ',' + Math.round(me.z), 'geo ' + I.memory.geometries, 'doku ' + I.memory.textures, 'prog ' + I.programs.length, 'cizim ' + I.render.calls, 'insan ' + Object.values(PV).reduce((a, v) => a + (v.sim?.npcs.length || 0), 0), 'kuyruk ' + chunkQ.length, QUAL].join(', ')); }
+if (SON_IZ) addEventListener('load', () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.textContent = 'Geçen sefer kapandı: ayrıntıyı göster'; b.onclick = () => alert(SON_IZ); $('bSolo').after(b); });
+function acildiMi(e) { if (e?.type === 'pagehide') iz('cikis'); if (acKare >= 0 && renderer.info.render.frame - acKare > 60) store.set('bdz_acilis', ''); } addEventListener('pagehide', acildiMi);
 const LOW = QUAL === 'dusuk' || (QUAL === 'orta' && (IS_TOUCH || (navigator.hardwareConcurrency || 4) <= 4));
 const POST = QUAL === 'yuksek' || (!IS_TOUCH && QUAL === 'orta'); /* efekt yolu: kenar yumuşatma sahne tamponunda, canvas'ta ikinci kez yapılmaz */
 const PBR = QUAL !== 'dusuk', SHADOWS = QUAL === 'yuksek', SMK_LO = QUAL !== 'yuksek'; // SMK_LO: Orta/Düşük'te lastik dumanı az
@@ -89,7 +98,7 @@ const sarea = R => { let a = 0; for (let i = 0, j = R.length - 1; i < R.length; 
 function pip(x, z, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const xi = poly[i][0], zi = poly[i][1], xj = poly[j][0], zj = poly[j][1]; if (((zi > z) != (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; }
 const col = c => new THREE.Color(c);
 function toast(t, ms = 2200) { const e = $('toast'); e.textContent = String(t).replace(/\p{Extended_Pictographic}\uFE0F?\s*/gu, '').trim().replace(/!+(\s+)(?=\S)/g, '.$1').replace(/!+$/, ''); /* bildirimler sade: emoji ve ünlem tek yerde temizlenir */ e.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.opacity = 0, ms); }
-function setLoad(t, p) { $('ltext').textContent = t; $('lyuz').textContent = Math.round(p * 100) + '%'; $('lbar').style.transform = 'scaleX(' + p.toFixed(3) + ')'; $('loading').dataset.a = p >= .5 ? 3 : p >= .35 ? 2 : p > .05 ? 1 : 0; }
+function setLoad(t, p) { iz(String(t)); $('ltext').textContent = t; $('lyuz').textContent = Math.round(p * 100) + '%'; $('lbar').style.transform = 'scaleX(' + p.toFixed(3) + ')'; $('loading').dataset.a = p >= .5 ? 3 : p >= .35 ? 2 : p > .05 ? 1 : 0; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- maske (sınır dışı + deniz) ----------
@@ -214,7 +223,7 @@ function gpuNotice(msg, retry=false) {
   }
 }
 canvas.addEventListener('webglcontextlost', e => {
-  e.preventDefault();
+  e.preventDefault(); iz('grafik baglantisi koptu');
   const nq = QUAL === 'yuksek' ? 'orta' : 'dusuk';
   store.set('bdz_q',nq);
   if(!PHONE) {
@@ -6420,7 +6429,7 @@ async function login(name, pw, ephemeral=false) { const guest = !name; if (!gues
   else if (!a) { isNew = true; a = { name, ph, created: Date.now() }; const old = store.get('bdz_eco'); if (old && !guest && !store.get('bdz_eco_moved')) { try { a.eco = JSON.parse(old); a.pos = JSON.parse(store.get('bdz_pos') || 'null'); store.set('bdz_eco_moved', key); push = true; } catch (e) {} } }
   if (cloud === false) setTimeout(() => toast('⚠ Sunucuya bağlanılamadı: kayıt şimdilik bu cihazda tutuluyor', 4500), 2500);
   CLOUDS.c = cloud || null; CLOUDS.pw = cloud === false ? pw : null; CLOUDS.dirty = push || isNew;
-  const e = a.eco && typeof a.eco.money === 'number' ? a.eco : { money: START_MONEY, biz: {}, t: Date.now(), earned: 0 }; for (const k of Object.keys(ECO)) delete ECO[k]; Object.assign(ECO, e); if (!ECO.biz) ECO.biz = {};
+  const e = a.eco && typeof a.eco.money === 'number' ? a.eco : { money: START_MONEY, biz: {}, t: Date.now(), earned: 0 }; for (const k of Object.keys(ECO)) delete ECO[k]; Object.assign(ECO, e); bizOnar();
   if (!a.m1m) a.m1m = 1; // (test dönemindeki 1.000.000 tamamlama kaldırıldı; mevcut bakiyeler korunur)
   ECO.guns = ECO.guns || {}; if (ECO.ammo) for (const w of [1, 2, 3]) if (ECO.ammo[w]) gun.ammo[w] = ECO.ammo[w].slice();
   ACC = { key, name, a, ephemeral }; if(!ephemeral) store.set(key, JSON.stringify(a)); return isNew ? 'new' : 'ok'; }
@@ -6619,11 +6628,13 @@ const PV = {}; // id → { key, g, roof, segs, items: [{mesh, it, ...sim}] , sim
 function plotKey(id) { const o = plotOwner(id); if (o === 'me') { const b = ECO.biz[id]; return 'me|' + b.k + '|' + b.nm + '|' + JSON.stringify(b.it) + '|' + (b.up.moto || 0); } if (o) return 'o|' + o.n + '|' + o.k + '|' + o.nm + '|' + JSON.stringify(o.it || []); return 'sale'; }
 const kitSil = g => g.traverse(m => { m.userData.birak?.(); if (m.isInstancedMesh) m.dispose(); if (m.userData.kit) m.geometry?.dispose(); const t = m.userData.sus && m.material.map; if (t && !t.userData.kal) { t.dispose(); m.material.dispose(); } });
 /* üç basamak: 2 = içi dolu, 1 = yalnız dış cephe, 0 = görüntüsü yok (kendi işletmemse hesabı sürer). Telefon 28 işletmeyi birden taşıyamıyordu */
-const IC_M = PHONE ? (CRASHED ? 45 : 110) : 260 /* telefonda insan 55 m'den (Orta 110) sonra zaten çizilmiyor; önceki oturum bellekten kapandıysa yalnız içinde olduğun işletme kurulur */, DIS_M = PHONE && CRASHED ? 250 : 420, BOSG = new THREE.Group();
-function pvSev(p) { if (BUILD?.id === p.id) return 2; const d = Math.hypot(p.x - me.x, p.z - me.z), e = PV[p.id]?.sev || 0; const ic = (ECO.biz[p.id] || PNET[p.id])?.k === 'farm' ? Math.max(CRASHED ? 60 : 170, IC_M) : IC_M; /* çiftliğin içi açıkta */ return d < ic * (e === 2 ? 1.15 : 1) ? 2 : d < DIS_M * (e ? 1.1 : 1) ? 1 : 0; }
+const IC_M = PHONE ? (CRASHED || TAKILDI ? 45 : 110) : 260 /* telefonda insan 55 m'den (Orta 110) sonra zaten çizilmiyor; önceki oturum bellekten kapandıysa yalnız içinde olduğun işletme kurulur */, DIS_M = PHONE && (CRASHED || TAKILDI) ? 250 : 420, BOSG = new THREE.Group();
+function pvSev(p) { if (BUILD?.id === p.id) return 2; const d = Math.hypot(p.x - me.x, p.z - me.z), e = PV[p.id]?.sev || 0; const ic = (ECO.biz[p.id] || PNET[p.id])?.k === 'farm' ? Math.max(CRASHED || TAKILDI ? 60 : 170, IC_M) : IC_M; /* çiftliğin içi açıkta */ return d < ic * (e === 2 ? 1.15 : 1) && (!PHONE || e === 2 || performance.now() > ACIK.t) ? 2 : d < DIS_M * (e ? 1.1 : 1) ? 1 : 0; }
+/* telefonda içi dolu işletme, varıştan sonra şehir verisi sıkışınca kurulur: ilk saniyelerde bellek tepede. Oyuncu bir şey alır ya da inşaya girerse (refreshPlot) beklenmez */
+const ACIK = { t: 0, x: 1e9, z: 1e9 };
 const pvKey = p => { const s = pvSev(p); return !s && !isMine(p.id) ? undefined : s + '|' + (s ? plotKey(p.id) : 'me|' + JSON.stringify(ECO.biz[p.id].it)); };
 /* karede en çok bir arsa kurulur, en yakından başlar */
-let kurT = 0; function bizKur(dt) { if ((kurT -= dt) > 0) return; let en = null, ed = 1e12; for (const p of PLOTS) { const d = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (d < ed && pvKey(p) !== PV[p.id]?.key) { en = p; ed = d; } } if (en) buildPV(en); else kurT = 0.25; }
+let kurT = 0; function bizKur(dt) { if (Math.hypot(me.x - ACIK.x, me.z - ACIK.z) > 150) ACIK.t = performance.now() + (acKare < 0 ? 10000 : 5000); ACIK.x = me.x; ACIK.z = me.z; if ((kurT -= dt) > 0) return; let en = null, ed = 1e12; for (const p of PLOTS) { const d = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (d < ed && !BIZ_HATA.has(p.id) && pvKey(p) !== PV[p.id]?.key) { en = p; ed = d; } } if (en) { const sv = pvSev(en); if (sv) iz('arsa ' + en.id + ' ' + (ECO.biz[en.id]?.k || '') + ' basamak ' + sv); try { buildPV(en); } catch (e) { bizHata(en.id, e); } if (PHONE && sv) kurT = sv === 2 ? 0.5 : 0.08; } else kurT = 0.25; }
 function disposePV(v) { scene.remove(v.g); kitSil(v.g); for (const s of v.segs) delSeg(s); }
 function buildPV(p) { const old = PV[p.id], sev = pvSev(p), key = pvKey(p); if (old && old.key === key) return old;
   const ben = isMine(p.id), keepSim = ben ? old?.sim : null; if (old) { if (old.sim) clearNpcs(old.sim); disposePV(old); } if (!key) { delete PV[p.id]; return null; }
@@ -6649,7 +6660,7 @@ function dekorKur(v, b, p) { if (b.k === 'farm') return; const S = BSPEC[b.k], d
   for (let i = 0; i < 3; i++) { const [u, vv, ry, en] = duvarYeri(S, i), w = new THREE.Group(); w.position.set(u, 0, vv); w.rotation.y = ry; g.add(w); const m = duvarYuz(en, S.h, dk.w[i]); m.userData.kit = 1; w.add(m); v.duvar.push({ w, m, en }); }
   const bi = susBilgi(b); for (const s of dk.a) { const m = SUS[s[0]].ciz(s[4], bi); m.position.set(s[2], s[3], 0.012); m.traverse(q => { if (q.isMesh) { q.userData.sus = 1; if (!q.userData.kit) q.userData.kit = 1; } }); v.duvar[s[1]].w.add(m); v.sus.push(m); if (m.userData.guncelle || m.userData.saat) v.canli.push(m); }
   v.g.add(g); if (eski) { v.g.remove(eski); kitSil(eski); } }
-function refreshPlot(id) { const p = PLOTS[id - 1]; if (p) buildPV(p); }
+function refreshPlot(id) { ACIK.t = 0; const p = PLOTS[id - 1]; if (p) buildPV(p); }
 function updateBizVis() { for (const p of PLOTS) { const v = PV[p.id]; if (v?.sev !== 2 || !v.dek || BUILD) continue; const o = plotOwner(p.id), b = o === 'me' ? ECO.biz[p.id] : o; if (b && v.dkS !== JSON.stringify(b.dk || 0)) dekorKur(v, b, p); } }
 
 // ---------- simülasyon ----------
@@ -6690,6 +6701,14 @@ function motoRate(b) { return (b.up.cook > 0) ? [0, 40, 90, 180][b.up.moto || 0]
 function fabRate(b) { const ms = b.it.filter(i => BIZI.fab[i[0]]?.m).map(i => BIZI.fab[i[0]].m).sort((a, c) => c.val - c.raw - (a.val - a.raw)); const pk = b.it.some(i => i[0] === 'paket') ? 1.3 : 1; let r = 0;
   if (!(b.up.sales > 0)) return 0; ms.slice(0, b.up.worker || 0).forEach(m => { r += 60 / (m.t / spd(b)) * (m.val * pk - m.raw); }); return Math.min(r, 60 / 35 * TRUCKCAP[b.up.truck || 0] * 400); }
 function newBizData(p, k, nm) { return { id: p.id, k, nm, it: [], up: {}, menu: k === 'cafe' ? ['turk', 'espresso'] : ['cay', 'corba'], rating: 3, stock: 0, made: 0, sold: 0, earned: 0 }; }
+
+/* girişte kayıt onarımı: eksik alan tamamlanır, bilinmeyen eşya ayıklanır. Tanınmayan işletme silinmez, ECO.bizEski'ye kaldırılır */
+function bizOnar() { const nesne = q => q && typeof q === 'object' && !Array.isArray(q) ? q : {}, dizi = q => Array.isArray(q) ? q : []; ECO.biz = nesne(ECO.biz);
+  for (const id of Object.keys(ECO.biz)) { const b = ECO.biz[id], p = PLOTS[id - 1]; if (!p || !BSPEC[b?.k]) { if (b) (ECO.bizEski ||= {})[id] = b; delete ECO.biz[id]; continue; }
+    const v = newBizData(p, b.k, b.nm || 'İşletme'); for (const k in v) if (b[k] == null || (typeof v[k] === 'number' && !Number.isFinite(b[k]))) b[k] = v[k]; b.id = +id; b.nm = String(b.nm); b.up = nesne(b.up); b.menu = dizi(b.menu).filter(q => DISH[q]); b.it = dizi(b.it).filter(i => Array.isArray(i) && BIZI[b.k][i[0]] && [1, 2, 3].every(j => Number.isInteger(i[j])));
+    if (b.ort) b.ort = dizi(b.ort).filter(o => o && Number.isFinite(o.pct)); if (b.md) b.md = dizi(b.md).filter(q => Array.isArray(q) && DISH[q[1]]); if (b.gv) b.gv = dizi(b.gv); if (b.px != null && !Number.isFinite(b.px)) b.px = null; if (b.sp && !BIZI.fab[b.sp.m]?.m) b.sp = null; if (b.so) b.so = dizi(b.so).filter(q => BIZI.fab[q?.m]?.m); } }
+/* hata veren işletme atlanır, oyun durmaz; hata metni ekrana ve 'bdz_hata'ya yazılır */
+const BIZ_HATA = new Set(); function bizHata(id, e) { if (BIZ_HATA.has(+id)) return; BIZ_HATA.add(+id); const m = (ECO.biz[id]?.nm || 'Arsa ' + id) + ': ' + (e?.message || e); console.warn('işletme atlandı', id, e); store.set('bdz_hata', m.slice(0, 200)); toast('Bir işletme yüklenemedi, ekran görüntüsü at: ' + m.slice(0, 120), 9000); }
 
 // ---------- işletmeyi oynatan kısım: seviye, görev, zamanlama, kombo, müdavim, yoğun saat, fabrika siparişi ----------
 const SEVX = L => 60 * L * (L + 1), isSev = b => { let L = 1; while (L < 30 && (b.px || 0) >= SEVX(L)) L++; return L; }, isCarp = b => 1 + 0.03 * (isSev(b) - 1);
@@ -6911,18 +6930,18 @@ function sendTruck(sim, b) { if (sim.truckAway > 0) return false; const n = Math
   b.stock -= n; b.val = Math.max(0, (b.val || 0) - per * n); b.sold = (b.sold || 0) + n; grvSay(b, 'sevk', n); isPx(b, n); sim.truckAway = 35; const [x, z] = p2w(sim.p, PW / 2 - 6, BSPEC.fab.cv + BSPEC.fab.D / 2 + 4); bank(sim, b, v, x, z, n + ' ürün'); return true; }
 
 // tüm işletmeler: maaşlar, ilerleme
-function stepBiz(dt) { if (!PLOTS.length) return; ecoSaveT -= dt; if (ecoSaveT <= 0) { ecoSaveT = 4; if (ecoDirty) saveEco(); } bizKur(dt);
-  for (const id in ECO.biz) { if (!isMine(+id)) continue; const b = ECO.biz[id], v = PV[id]; if (!v || !v.sim) continue; const sim = v.sim; sim.b = b;
-    const near = v.sev === 2 && (sim.p.x - me.x) ** 2 + (sim.p.z - me.z) ** 2 < Math.min(160, IC_M) ** 2;
+function stepBiz(dt) { if (!PLOTS.length) return; ecoSaveT -= dt; if (ecoSaveT <= 0) { ecoSaveT = 4; if (ecoDirty) saveEco(); } bizKur(dt); stepIz(dt);
+  for (const id in ECO.biz) { if (!isMine(+id) || BIZ_HATA.has(+id)) continue; try { const b = ECO.biz[id], v = PV[id]; if (!v || !v.sim) continue; const sim = v.sim; sim.b = b;
+    const near = v.sev === 2 && (!PHONE || performance.now() > ACIK.t) && (sim.p.x - me.x) ** 2 + (sim.p.z - me.z) ** 2 < Math.min(160, IC_M) ** 2;
     // maaşlar dakikada bir
     sim.wageT -= dt; if (sim.wageT <= 0) { sim.wageT = 60; const w = wageOf(b); if (w > 0) { if (ECO.money >= w) { addMoney(-w); b.wages = (b.wages || 0) + w; if (sim.unpaid) toast(b.nm + ': maaşlar ödendi, personel işbaşında', 2500); sim.unpaid = false; } else { if (!sim.unpaid) toast('⚠️ ' + b.nm + ': maaş ödenemedi, personel çalışmıyor!', 3500); sim.unpaid = true; } } }
     if (RL(b.k)) stepRest(sim, b, dt, near); else stepFab(sim, b, dt, near); isCanli(v, b, sim, dt, near);
     if (v.roof) { const [u, vv] = w2p(sim.p, me.x, me.z), S = BSPEC[b.k]; v.roof.visible = !(BUILD && BUILD.id === +id && !BUILD.duv) && !(Math.abs(u) < S.W / 2 && vv > S.cv - S.D / 2 && vv < S.cv + S.D / 2 && camera.position.y > S.h - 0.3); }
-    const now = performance.now(); while (sim.inc.length && now - sim.inc[0][0] > 300000) sim.inc.shift(); }
+    const now = performance.now(); while (sim.inc.length && now - sim.inc[0][0] > 300000) sim.inc.shift(); } catch (e) { bizHata(id, e); } }
   for (const id in PV) { const v = PV[id]; if (v.roof && !isMine(+id)) { const p = PLOTS[id - 1], o = PNET[id]; if (!o) continue; const [u, vv] = w2p(p, me.x, me.z), S = BSPEC[o.k]; v.roof.visible = !(Math.abs(u) < S.W / 2 && vv > S.cv - S.D / 2 && vv < S.cv + S.D / 2 && camera.position.y > S.h - 0.3); } }
   uIc.value = 0.1 * TOD.day + 0.65 * TOD.night; stepZmn(dt); isHud(dt); stepOrt(); stepPops(dt); bzSend(dt); stepRemoteNpcs(dt); }
 // çevrimdışı kazanç: sadece tamamen personelle dönen işletmeler, %30 verimle, en fazla 2 saat
-function offlineEarnings() { const mins = Math.min(120, (Date.now() - (ECO.t || Date.now())) / 60000); if (mins < 1) return; let tot = 0; for (const id in ECO.biz) { const b = ECO.biz[id]; b.id = +id; b.up = b.up || {}; const r = autoRatePerMin(b); if (r > 0) { const v = r * mins * 0.3; tot += v - ortCut(b, v); b.earned = (b.earned || 0) + v; } }
+function offlineEarnings() { const mins = Math.min(120, (Date.now() - (ECO.t || Date.now())) / 60000); if (mins < 1) return; let tot = 0; for (const id in ECO.biz) { const b = ECO.biz[id]; let r = 0; try { r = autoRatePerMin(b); } catch (e) { bizHata(id, e); } if (r > 0) { const v = r * mins * 0.3; tot += v - ortCut(b, v); b.earned = (b.earned || 0) + v; } }
   if (tot >= 1) { addMoney(Math.round(tot)); setTimeout(() => toast('💰 Sen yokken işletmelerin ' + fmtTL(tot) + ' kazandı', 5000), 2500); } }
 
 // ---------- etkileşim (E tuşu) ----------
@@ -7459,7 +7478,7 @@ async function start(mode, code) {
   if (starting || started) return; starting = true;
   if(localRooms && mode!=='solo') { $('name').value=''; $('pass').value=''; }
   const nm0 = $('name').value.trim().slice(0, 14), lr = await login(nm0, $('pass').value,localRooms && mode!=='solo'); const nm = nm0 || 'Misafir' + Math.floor(Math.random() * 100); if (lr !== 'ok' && lr !== 'new') { alertBox(lr); starting = false; return; }
-  me.name=nm; if(!ACC.ephemeral)store.set('bdz_name',nm0);
+  me.name=nm; if(!ACC.ephemeral)store.set('bdz_name',nm0); if (PHONE) store.set('bdz_acilis', '1'); if (TAKILDI) ACC.a.pos = null;
   me.color = '#' + new THREE.Color().setHSL(Math.random(), 0.7, 0.5).getHexString();
   if (IS_TOUCH) goFull(true);
   if(PHONE)store.set('bdz_run',Date.now());
@@ -7480,6 +7499,7 @@ async function start(mode, code) {
   if (mode === 'host') { const link = location.origin + location.pathname + '?oda=' + net.code; if(!localRooms)navigator.clipboard?.writeText(link).catch(() => {}); toast('Oda kodu: ' + net.code + (localRooms?' · Aynı tarayıcıda ikinci sekmeden katıl':' — link kopyalandı, kankalarına at!'), 6000); }
   else toast(!nm0 ? '👤 Misafir olarak oynuyorsun. İlerlemen için nick + şifre ile gir' : lr === 'new' ? '👤 Yeni hesap açıldı: ' + me.name + ' (şifreni unutma!)' : '👋 Tekrar hoş geldin ' + me.name + ' · ' + fmtTL(ECO.money), 4000);
   const giris = girisSinema().catch(e => { console.warn('giriş', e); for (const id of ['loading', 'bigmap']) $(id).classList.add('hidden'); HORT = false; });
+  if (PHONE) giris.then(() => { acKare = renderer.info.render.frame; setTimeout(acildiMi, 20000); }); if (TAKILDI) setTimeout(() => toast('Geçen sefer oyun açılamadı, seni Perlavista\'dan başlattık. İşletmelerin ve paran duruyor', 7000), 4500);
   setupPerla();
   if (ACC.needLook && !ACC.ephemeral) giris.then(() => setTimeout(() => openStyle('create'), 500));
 }
