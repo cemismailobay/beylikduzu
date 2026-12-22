@@ -72,18 +72,23 @@ def kesit(s, eks, yol, sec, kapali=True):
 class Araba:
     """tekeri gövdeye bitişik, renksiz model: boya() ile bölge boyanır, bitir() .bin ve dokuları yazar. aks: [(z, y)] ön, arka; tr: teker yarıçapı"""
     def __init__(s, glb, boy, aks, tr, govde, at=lambda P: np.zeros(len(P), bool), hazirla=None):
-        s.P, s.NL, s.UV, s.N, s.kab = yukle(glb, boy); a = ~at(s.P); s.P, s.NL, s.UV, s.N = s.P[a], s.NL[a], s.UV[a], s.N[a]; s.aks, s.tr = aks, tr
+        s.P, s.NL, s.UV, s.N, s.kab = yukle(glb, boy); a = ~at(s.P); s.P, s.NL, s.UV, s.N = s.P[a], s.NL[a], s.UV[a], s.N[a]; s.aks, s.tr = aks, tr; s.tek = (1, 1); s.tx0 = .58  # tek: oyuna giden teker (aks sırası, yan); modelde ön tekerler dönükse arka seçilir. tx0: tekerin iç sınırı
         if hazirla: hazirla(s)  # dokuya işlenmeden önce: kesit(), yeni_uv()
         s.KON, s.TID = konum(s.P, s.UV); s.cen = s.P.mean(1); s.ka = s.TID >= 0; s.aks, s.tr = aks, tr
         s.x, s.y, s.z = np.moveaxis(s.KON, 2, 0); s.ax = np.abs(s.x); s.nx, s.ny, s.nz = np.moveaxis(s.N[s.TID], 2, 0); s.tw = np.zeros(len(s.P), int)
-        for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > .58)] = i + 1
+        for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > s.tx0)] = i + 1
         s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.arma = []; s.kes = np.zeros(len(s.P), bool)
         for az, ay in aks: r = np.hypot(s.z - az, s.y - ay); s.boya(s.kk & ((r < tr * 1.13) | (r < tr * 1.35) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.4 * r)), '#0b0b0c')  # davlumbaz içi
-    def tekerler(s): return [(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < s.tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > .58) for az, ay in s.aks]
+    def tekerler(s): return [(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < s.tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > s.tx0) for az, ay in s.aks]
     def yeni_uv(s, t, xy, olcek, px, ayna=True, dondur=False):
         """t üçgenlerine önden/arkadan düz izdüşümle yeni, daha keskin doku yeri: xy sol alt köşe (m), px sol alt piksel, olcek piksel/m"""
         q = s.P[t][..., :2].copy(); q[..., 0] = np.abs(q[..., 0]) if ayna else q[..., 0]; q = q - np.array(xy); q = q[..., ::-1] if dondur else q; s.UV[t] = (q * olcek + np.array(px)) / R
     def boya(s, b, r): b = b & s.kk; s.C[b] = hx(r); s.mask[b] = 0; return b
+    def derz(s, b, p, X, Y, w=.0022, k=.22, px=1 / 326):
+        """ince koyu derz: boya payı kalır, renk k'ya kadar koyulur (her araba renginde koyu çizgi). px: dokuda bir noktanın boyu, m"""
+        d = np.full(X.shape, 9.)
+        for (x0, y0), (x1, y1) in zip(p, p[1:]): c, e = x1 - x0, y1 - y0; t = np.clip(((X - x0) * c + (Y - y0) * e) / (c * c + e * e), 0, 1); d = np.minimum(d, np.hypot(X - x0 - t * c, Y - y0 - t * e))
+        o = np.clip((w + px / 2 - d) / px, 0, 1); m = b & s.kk & (o > 0); s.C[m] *= 1 - (1 - k) * o[m][:, None]
     def yuz(s, b, e=.5): return ornek(b.astype(float), s.UV).mean(1) > e
     def camla(s, i, b): t = s.yuz(b); s.cam[t & (s.cen[:, 0] < 0) if i == 3 else t & (s.cen[:, 0] > 0) if i == 2 else t] = i
     def lamba(s, b, dogrusal): s.isik.append((b, lin(hx(dogrusal))))
@@ -110,9 +115,11 @@ class Araba:
                 q = np.vstack([t for t, c in s.ek if c == r]); n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); E.append((q, np.repeat(n[:, None], 3, 1), np.full((len(q), 3, 2), [(i + 8) / R, (j + 8) / R]), np.tile(lin(hx(r)), (len(q), 1))))
             parca[1] = ('detail', *[np.concatenate([a, *b]) for a, b in zip(parca[1][1:], zip(*E))])
         parca += [('g%d' % i, P[(s.cam == i) & g], s.NL[(s.cam == i) & g], None, None) for i in range(4)]
-        t = (tw == 1) & (cen[:, 0] > 0); q = P[t].copy(); mer = np.array([(q[..., 0].min() + q[..., 0].max()) / 2, s.aks[0][1], s.aks[0][0]]); q -= mer; rr = np.hypot(q[..., 1], q[..., 2]); q[..., 1:] *= np.where(rr < jk, jy / jk, (jy + (rr - jk) * (s.tr - jy) / (s.tr - jk)) / np.maximum(rr, 1e-6))[..., None]
-        al = ~((q[..., 0].mean(1) < -.02) & (N[t][:, 0] < -.5)); al &= ~(getattr(s, 'tekerIc', False) & (q[..., 0].mean(1) < -.02) & (np.abs(N[t][:, 0]) > .5)); dn = np.array([-1, 1, -1]);  # tekerIc: iç yüz karşı yanda jantın önüne çıkıyorsa (Navigator) o da atılır
-        k = al & ~((q[..., 0].mean(1) < -.02) & (np.abs(N[t][:, 0]) > .5)); n, u, c = s.NL[t], s.UV[t], ort[t]  # k: kopyada iç yarının yassı yüzleri öne geçip göbeği örtüyordu
+        ti, ty = s.tek; t = (tw == ti) & (cen[:, 0] * ty > 0); dn = np.array([-1, 1, -1]); q = P[t].copy(); mer = np.array([(q[..., 0].min() + q[..., 0].max()) / 2, s.aks[ti - 1][1], s.aks[ti - 1][0]]); q -= mer; tN, tNL = N[t], s.NL[t]
+        if ty < 0: q, tN, tNL = q * dn, tN * dn, tNL * dn; mer = -mer
+        rr = np.hypot(q[..., 1], q[..., 2]); q[..., 1:] *= np.where(rr < jk, jy / jk, (jy + (rr - jk) * (s.tr - jy) / (s.tr - jk)) / np.maximum(rr, 1e-6))[..., None]
+        al = ~((q[..., 0].mean(1) < -.02) & (tN[:, 0] < -.5)); al &= ~(getattr(s, 'tekerIc', False) & (q[..., 0].mean(1) < -.02) & (np.abs(tN[:, 0]) > .5));  # tekerIc: iç yüz karşı yanda jantın önüne çıkıyorsa (Navigator) o da atılır
+        k = al & ~((q[..., 0].mean(1) < -.02) & (np.abs(tN[:, 0]) > .5)); n, u, c = tNL, s.UV[t], ort[t]  # k: kopyada iç yarının yassı yüzleri öne geçip göbeği örtüyordu
         parca.append(('wheel', np.vstack([q[al], q[k] * dn]), np.vstack([n[al], n[k] * dn]), np.vstack([u[al], u[k]]), np.vstack([c[al], c[k]])))  # dönük kopya: jant iki yandan da dışa bakar
         print('teker', [int((tw == i).sum()) for i in (1, 2)], 'boya', boy.sum(), 'detay', det.sum(), 'cam', [int(((s.cam == i) & g).sum()) for i in range(4)], 'atilan', int((~g & (tw == 0)).sum()), 'dokuRenk', s.renk.round(5).tolist(), 'tekerX', mer[0].round(3), 'genislik', np.ptp(q[..., 0]).round(3))
         v = P[boy | det].reshape(-1, 3); uc = lambda h, k: [h, round(float(k(v[(np.abs(v[:, 0]) < .34) & (np.abs(v[:, 1] - h) < .09), 2])), 3)]

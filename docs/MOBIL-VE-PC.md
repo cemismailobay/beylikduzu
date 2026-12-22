@@ -187,3 +187,11 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Hız (telefon taklidi, 20 araba): eskiyle fark ölçüm gürültüsü içinde. Testte "Target crashed" görülürse önce kalan playwright tarayıcılarını kapat; bellek dolunca oluyor.
 - Her dokulu araba telefonda yaklaşık 12 MB ekran belleği ekler (Orta). Beş kasa daha dokulu olunca toplamı ölç.
 - Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 19: yeni Clio
+- `hatch` kullanıcının GLB'siyle yenilendi (`tools/arac/clio_doku.py`). Ekranda 27.789 yerine 9.390 üçgen; GLB'nin 12.136 üçgeninin çoğu görünmeyen iç parçaydı, `gorunur()` atıyor.
+- Modelde ön tekerler 7-8 derece dönüktü. Oyun tek tekeri dördüne kopyalar, dönük teker yalpalar. Yeni GLB'de önce teker eksenini ölç, düz olanı `a.tek = (aks, yan)` ile seç.
+- Kemer iç kaplaması (`kemer`) kasa ağzından büyük olursa tekerin arkasında paçalık gibi sarkar.
+- `W` kasanın bel hizasındaki genişliğidir. Büyük verilirse iç kapı döşemesi dışarı çıkar, kemer çizgisinde kesik siyah çizgi görünür.
+- Ölçüm (telefon taklidi, Orta, 20 Clio): 10,30 ms ve 10,30 ms, çizilen üçgen 1,16 milyondan 0,59 milyona. Doku belleği 73 MB'den 85 MB'ye: araba dokusu yalnız araba görününce ekran belleğine girer, tür başına 12 MB.
+- Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.

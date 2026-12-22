@@ -23,11 +23,7 @@ def hazirla(a):
     a.iz = iz
 a = Araba(glb, 4.532, [(1.347, .30), (-1.303, .30)], .30, '#f1f2f1', hazirla=hazirla)
 x, y, z, ax, nx, ny, nz, kk, boya = a.x, a.y, a.z, a.ax, a.nx, a.ny, a.nz, a.kk, a.boya; px = 1 / 326
-def derz(b, p, X, Y_, w=.0022, k=.22):
-    """ince koyu derz: boya payı kalır, renk k'ya kadar koyulur"""
-    d = np.full(X.shape, 9.)
-    for (x0, y0), (x1, y1) in zip(p, p[1:]): c, e = x1 - x0, y1 - y0; t = np.clip(((X - x0) * c + (Y_ - y0) * e) / (c * c + e * e), 0, 1); d = np.minimum(d, np.hypot(X - x0 - t * c, Y_ - y0 - t * e))
-    o = np.clip((w + px / 2 - d) / px, 0, 1); m = b & kk & (o > 0); a.C[m] *= 1 - (1 - k) * o[m][:, None]
+derz = lambda *k: a.derz(*k)
 # yan camlar, siyah çerçeve, camlar
 ys = (ax > .4) & (ax < .86) & (np.abs(nx) > .25) & (y > .9); boya(ys & cokgen(CER, z, y), SI)
 for p in (ON, AR, KE):
