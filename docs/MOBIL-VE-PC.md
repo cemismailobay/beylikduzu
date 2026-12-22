@@ -279,3 +279,11 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - `bizOnar` girişte işletme kaydını onarır; hata veren işletme `BIZ_HATA` ile atlanır. Önceden tek eksik alan oyunu 7. karede donduruyordu.
 - Çözünürlük zaten sınırlı: telefonda temel oran 1 ve piksel tavanı var (`pixelBudget`); yalnız Netlik ayarı 1,5 ya da 2'ye çıkarır.
 - Denenmedi: gerçek iPhone.
+
+## Dev 30: açılıştaki bellek tepesi (2026-12-22, dal `calisma/acilis-bellek`)
+
+- Şehir kurulurken büyüyen diziler (`GA`) artık `boy()` ile taşınır: eski tampon çöp toplayıcı beklenmeden o an boşalır (`ArrayBuffer.transfer`). Önceden 385 MB taslak ile 310 MB son hal üst üste biniyordu. Tarayıcı desteklemiyorsa eski kopyalama yolu çalışır.
+- Telefonda yükleme ekranı şehrin sıkışmasını en çok 8 sn bekler (`idxBekle`), oyuna sıkışmış şehirle girilir. Bilgisayarda bekleme yok.
+- Ölçüm (telefon taklidi, Düşük, 28 işletme, sanayi): yüklenirken sayfa belleği tepesi 1341 → 998 MB, oyuna girince 1069 → 831 MB, girişteki dizi belleği 488 → 299 MB. Açılış yaklaşık 6 sn uzadı (18,4 → 25 sn). Ekran kartı tepesi aynı (~500 MB).
+- Şehrin bütün köşe verisi eski sürümle bayt bayt aynı (3597 ağ telefonda, 3651 ağ bilgisayarda). Gerçek iPhone'da denenmedi.
+- Geri dönüş: `5820bb2`.

@@ -528,10 +528,12 @@ const matWater = PBR ? new THREE.MeshStandardMaterial({ color: 0x1f5f8a, roughne
 // ---------- parça (chunk) geometri birikimi ----------
 const chunks = new Map();
 // büyüyen Float32 dizisi: JS sayı dizisinin yarı belleği (telefonda harita kurulurken bellek taşıp sayfa yeniden yükleniyordu)
+/* boy: tamponu yeni boya taşır ve eskisini çöp toplayıcıyı beklemeden O AN bırakır. Kopyalayınca şehir biterken taslak (385 MB) ile son hali (310 MB) üst üste biniyordu (iPhone'un açılışta kapanmasının en olası sebebi). transfer yoksa (Safari 17.4 öncesi) eski yol: kopya. */
+const boy = (a, n) => { const T = a.constructor; if (a.buffer.transfer) return new T(a.buffer.transfer(n * T.BYTES_PER_ELEMENT)); const b = new T(n); b.set(n < a.length ? a.subarray(0, n) : a); return b; };
 class GA { constructor(T = Float32Array, k = 1) { this.T = T; this.k = k; this.a = new T(192); this.length = 0; }
-  push() { const k = arguments.length; if (this.length + k > this.a.length) { const b = new this.T(Math.max(Math.ceil(this.a.length * 1.5), this.length + k)); b.set(this.a); this.a = b; }
+  push() { const k = arguments.length; if (this.length + k > this.a.length) this.a = boy(this.a, Math.max(Math.ceil(this.a.length * 1.5), this.length + k));
     if (this.k === 1) for (let i = 0; i < k; i++) this.a[this.length++] = arguments[i]; else for (let i = 0; i < k; i++) this.a[this.length++] = Math.round(arguments[i] * this.k); return this.length; }
-  arr() { return this.a.slice(0, this.length); }
+  arr() { const a = boy(this.a, this.length); this.a = null; return a; } /* tek seferlik: taslak biter */
   attr(n) { return new THREE.BufferAttribute(this.arr(), n, this.k !== 1); } }
 const gaL = (o, keys) => { for (const k of keys) o[k] = new GA(); return o; };
 /* zemin/çizgi katmanı: normal Int8, renk Uint8 (0..2 aralığı, gölgelendiricide x2), yüzey Uint8 → köşe başına 52 yerine 32 bayt */
@@ -543,6 +545,7 @@ function wallColors(buf){
   for(let i=0;i<n;i++) if(src[i]>1 || src[i]<0)return buf.attr(3);
   const dst=new Uint16Array(n);
   for(let i=0;i<n;i++)dst[i]=Math.round(src[i]*65535);
+  boy(src,0); buf.a=null;
   return new THREE.BufferAttribute(dst,3,true);
 }
 function chunk(x, z) {
@@ -777,7 +780,7 @@ function idxWorker() { if (IDXW.w || !IDXW.ok) return IDXW.w; try {
       onmessage = e => { const out = [], tr = []; for (const L of e.data) { const g = { attributes: {}, index: null, setAttribute(k, a) { this.attributes[k] = a; }, setIndex(i) { this.index = i; } }; for (const [k, a, s, n] of L) g.attributes[k] = new THREE.BufferAttribute(a, s, n);
           if (L.length) for (const _ of indexIt(g)); const A = Object.entries(g.attributes).map(([k, a]) => [k, a.array]); for (const [, a] of A) tr.push(a.buffer); if (g.index) tr.push(g.index.array.buffer); out.push({ A, I: g.index && g.index.array }); } postMessage(out, tr); };`;
     const url = URL.createObjectURL(new Blob([kod], { type: 'text/javascript' })); IDXW.w = new Worker(url); URL.revokeObjectURL(url);
-    IDXW.w.onmessage = e => { const c = IDXW.c; IDXW.c = null; if (!c) return; c.group.children.forEach((m, i) => { const r = e.data[i], g = m.geometry; for (const [k, a] of r.A) { const o = g.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(a, o.itemSize, o.normalized)); } if (r.I) g.setIndex(new THREE.BufferAttribute(r.I, 1)); m.userData.idx = 1; idxDrop(m); }); c.idx = true; idxSend(); };
+    IDXW.w.onmessage = e => { const c = IDXW.c; IDXW.c = null; if (!c) return; c.group.children.forEach((m, i) => { const r = e.data[i], g = m.geometry; for (const [k, a] of r.A) { const o = g.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(a, o.itemSize, o.normalized)); boy(o.array, 0); } if (r.I) g.setIndex(new THREE.BufferAttribute(r.I, 1)); m.userData.idx = 1; idxDrop(m); }); c.idx = true; idxSend(); };
     IDXW.w.onerror = IDXW.w.onmessageerror = idxKapat;
   } catch (e) { idxKapat(e); } return IDXW.w; }
 function idxSend() { if (IDXW.c) { if (performance.now() - IDXW.t > 15000) idxKapat('cevap yok'); return; } if (idxDone || !idxWorker()) return; let c = null; for (const q of chunkQ) if (!q[1].idx) { c = q[1]; break; }
@@ -813,6 +816,8 @@ function idxDrop(m) { if (PHONE || DBG) return; /* bulucu köşe dizilerini okur
 function idxChunk(c) { if (c.idx || c === IDXW.c) return; c.idx = true; c.work = null; for (const m of c.group.children) idxMesh(m); }
 let idxJob = null; // arka plan: karede ~2 ms, yakındaki parçadan başlayarak (birleştirilmemiş parçalar bellekte iki kat yer tutar)
 let idxDone = false;
+/* telefon: şehir oyuna girmeden, yükleme ekranında sıkışır (en çok 8 sn). Yoksa sıkışmamış şehir, karakter ve doku yüklenişiyle aynı saniyelere biniyordu; iPhone bir kez tam "Hazır"da kapandı. Yetişmeyen kısım eskisi gibi oyunda sürer. */
+async function idxBekle() { const t = performance.now(); for (let k = 0; !idxDone && IDXW.ok && performance.now() - t < 8000; k++) { idxSend(); if (k % 20 === 0) { let n = 0; for (const c of chunks.values()) if (c.idx) n++; setLoad('Şehir yerleşiyor…', 0.95 + 0.05 * n / chunks.size); } await sleep(100); } }
 function stepIdx() { if (idxDone || !started) return; if (idxWorker()) return idxSend(); if (chunkQ.length || detJob) return; const t0 = performance.now();
   while (performance.now() - t0 < 1) { if (!idxJob) { let bd = 1e18; for (const c of chunks.values()) if (!c.idx) { const d = (c.cx - me.x) ** 2 + (c.cz - me.z) ** 2; if (d < bd) { bd = d; idxJob = { c, i: 0, it: null }; } } if (!idxJob) { idxDone = true; return; } }
     if (advanceChunk(idxJob.c)) idxJob = null;
@@ -7484,7 +7489,7 @@ async function start(mode, code) {
   if(PHONE)store.set('bdz_run',Date.now());
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); lobbyViewStop();
   try {
-    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([MAP_P.catch(mapFetch), loadTerrain()]); for (const p of PLOTS) terrFlat(p.x, p.z, 24 + TGS, 24 + TGS, 24); /* arsa zemini eğimli arazide çimen/karo arasından titriyordu */ K = MAP.k; ORIGIN = MAP.origin; { const sp = ACC.a.pos; ORIGIN && await yukHarita(...(sp && mode !== 'join' ? sp : ll2xz(28.62748, 41.01601))); } await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
+    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([MAP_P.catch(mapFetch), loadTerrain()]); for (const p of PLOTS) terrFlat(p.x, p.z, 24 + TGS, 24 + TGS, 24); /* arsa zemini eğimli arazide çimen/karo arasından titriyordu */ K = MAP.k; ORIGIN = MAP.origin; { const sp = ACC.a.pos; ORIGIN && await yukHarita(...(sp && mode !== 'join' ? sp : ll2xz(28.62748, 41.01601))); } await buildWorld(); if (PHONE) await idxBekle(); spawnCars(); setupMapUI(); setupChat(); }
     if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; if(!localRooms)lobbyHostStart(); history.replaceState(null, '', '?' + (SIM ? 'telefon=1&' : '') + 'oda=' + code); unplaceAll(); }
     if (mode === 'join') { setLoad('Odaya bağlanılıyor…', 0.95); await net.startClient(code); net.code = code; unplaceAll(); }
   } catch (e) { if(PHONE)store.set('bdz_run',''); console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); if(localRooms)net.peer?.destroy(); net.mode = 'solo'; starting = false; if(!localRooms)setTimeout(lobbyView, 500); return; }
