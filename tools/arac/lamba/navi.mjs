@@ -1,6 +1,6 @@
 // Lincoln Navigator 2004 (kullanıcının fotoğrafları): iki yuvarlak reflektör, turuncu yan sinyal; arkada krom LED'li dış parça ve kırmızı iç parça
-import { govde, veri, cizgi, alan, kutucuk, daire } from './ortak.mjs';
-export const kutu = { on: [-1.43, 1.055, .64, .31, 45], ar: [-.82, 1.145, .68, .33, 45], boy: 512 };
+import { yaziF, govde, veri, cizgi, alan, kutucuk, daire } from './ortak.mjs';
+export const kutu = { on: [-1.43, 1.055, .64, .31, 45], ar: [-.82, 1.145, .68, .33, 45], boy: 512, yazi: [1.5, .768, .08] };
 const ON = 'M10 250 L94 66 Q118 22 160 18 L562 11 Q586 12 592 38 L622 238 Q623 251 608 251Z', TUR = 'M468 34 Q520 32 536 58 L578 130 L604 226 L520 230 Q520 130 468 34Z';
 const cubuk = (x, y, rx, ry, n) => { let s = ''; for (let i = 1; i < n; i++) { const q = x - rx + 2 * rx * i / n; s += `M${q} ${y - ry}Q${q + (q - x) * .18} ${y} ${q} ${y + ry}`; } return s; };
 const ref = (x, y, rx, ry, i) => `<clipPath id="d${i}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/></clipPath>` + daire(x, y, rx + 8, ry + 8, '#5d6871') + daire(x, y, rx + 5, ry + 5, '#eef3f6') + daire(x, y, rx, ry, 'url(#r)') + `<g clip-path="url(#d${i})">` + cizgi(cubuk(x, y, rx, ry, 9), '#55626c', 5, 'opacity=".55"') + '</g>' + daire(x, y, rx * .3, ry * .3, '#e8eef2', 'stroke="#59656e" stroke-width="4"') + daire(x, y, rx * .12, ry * .12, '#6d7982');
@@ -15,3 +15,5 @@ export const arka = {
     + alan(KI, '#4e070d') + alan('M356 34 L418 38 Q430 42 434 56 L464 280 Q464 288 454 289 L364 293Z', 'url(#a)') + alan('M360 216 L456 212 L464 280 Q464 288 454 289 L364 293Z', '#ee2c37') + cizgi([60, 80, 100, 120, 140, 160, 180, 200].map(y => `M360 ${y}H446`).join(''), '#7d0c14', 2.5, 'opacity=".6"') + cizgi('M345 14 L353 311', '#101214', 9), 7),
   veri: veri(AR, alan('M356 34 L418 38 Q430 42 434 56 L464 280 L364 293Z', '#060') + alan('M360 216 L456 212 L464 286 L364 293Z', '#0a0') + kutucuk(232, 135, 128, 34, 17, '#080'), alan('M356 34 L418 38 Q430 42 434 56 L464 280 L364 293Z', '#00c') + led(11, '#00f') + sira.map(y => kutucuk(232, y, 168, 19, 5, '#003')).join(''))
 };
+// arka yazı, bagaj kapağına dik bakıştan (soldan sağa)
+export const yazi = yaziF('LINCOLN', 250, 40, 36, 'Bahnschrift, Arial', 1.35, 3, 700, true) + yaziF('NAVIGATOR', 1250, 40, 36, 'Bahnschrift, Arial', 1.35, 2, 700, true);

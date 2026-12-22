@@ -30,11 +30,11 @@ d = np.hypot(ax - .7375, y - .559); boya(o & (d < .062), '#8d9196'); boya(o & (d
 b = boya(o & (z > 2.3) & (ax < .385) & (y > .478) & (y < .578), '#1b1c1e'); boya(b & (np.abs((y * 45) % 1 - .5) < .25), '#5b5e61'); boya(o & (ax < .18) & (y > .30) & (y < .47), '#141518'); boya(o & (ax > .36) & (ax < .52) & (y > .295) & (y < .355), SI); boya(y < .262, GR)
 # yan: kapı kolları, yazı, ayna
 for u, v in ((.09, 1.02), (-.985, 1.035)): boya((ax > .8) & (np.abs(z - u) < .13) & (np.abs(y - v) < .024), KR)
-boya((ax > .85) & yazi('NAVIGATOR', -(z - .72) * np.sign(x), y - .70, .03, .038), '#5b5f63'); boya((ax > .90) & (y > 1.1) & (z > .55) & (y < 1.215), GR); boya((ax > .92) & (y > 1.1) & (z > .55) & (nz < -.55), '#3c444c')
+boya((ax > .90) & (y > 1.1) & (z > .55) & (y < 1.215), GR); boya((ax > .92) & (y > 1.1) & (z > .55) & (nz < -.55), '#3c444c')
 # arka: kırmızı iç, krom dış stop; plaka çevresi krom, yazılar, basamak
 r = kk & (z < -2.05); st = boya(r & (nz < -.2) & cokgen([(.80, 1.09), (.69, 1.075), (.645, .858), (.80, .85)], ax, y), '#a5121a'); boya(st & (y < .99) & (y > .87) & (ax > .69), '#d9252e'); kr = boya(r & (ax >= .80) & cokgen(yan((1988, 348), (2130, 344), (2130, 460), (1958, 460)), z, y), '#a2aab1')
 boya(kr & (np.abs((y * 42) % 1 - .5) < .2), '#747c84'); boya(kr & (np.abs(y - 1.0) < .02), '#b3121c'); boya(kr & (np.abs(y - .885) < .014) & (z > -2.3), '#b3121c'); boya(r & (np.abs(ax - .80) < .005) & (y > .85) & (y < 1.09), '#1a1b1d'); a.lamba(st, '#b3121c')
 boya(r & cokgen([(-.01, 1.015), (.375, 1.015), (.39, .985), (.385, .95), (.305, .764), (-.01, .762)], ax, y), KR); boya(r & (ax < .245) & (y > .788) & (y < .968), '#1c1e20'); boya(r & (ax > .175) & (ax < .245) & (y > .80) & (y < .955), '#dde2e6')
-t = r & (nz < -.3); boya(t & yazi('LINCOLN', -x + .50, y - .728, .034, .046), '#4c5054'); boya(t & yazi('NAVIGATOR', -x - .50, y - .728, .034, .042), '#4c5054'); boya(t & cokgen([(-.02, 1.172), (.02, 1.172), (.012, 1.085), (-.012, 1.085)], x, y), '#0c0d0f'); boya(t & (np.abs(x) < .003) & (y > 1.10) & (y < 1.16), KR)
+t = r & (nz < -.3); boya(t & cokgen([(-.02, 1.172), (.02, 1.172), (.012, 1.085), (-.012, 1.085)], x, y), '#0c0d0f'); boya(t & (np.abs(x) < .003) & (y > 1.10) & (y < 1.16), KR)
 boya(r & (ny > .6) & (z < -2.38) & (ax < .62) & (y > .48) & (y < .68), '#232528'); boya(r & (ax < .15) & (np.abs(y - 1.70) < .014) & (nz < -.2), '#d8dcdf'); boya(r & (y < .262), GR)
-a.bitir(cikti + '/navi', dict(f=2.62, r=-2.62, y0=.4, h=1.745, W=1.96, zA=.95, zB=.42, zC=-2.12, zD=-2.27, belt=1.14, hIn=1.68, hood=1.2, tail=1.18), .245, .24, kol='#b3b8bc', cukur='#2c2e30', plaka=(.385, .872), derin=.11)
+a.tekerIc = True; a.bitir(cikti + '/navi', dict(f=2.62, r=-2.62, y0=.4, h=1.745, W=1.96, zA=.95, zB=.42, zC=-2.12, zD=-2.27, belt=1.14, hIn=1.68, hood=1.2, tail=1.18), .245, .24, kol='#b3b8bc', cukur='#2c2e30', plaka=(.385, .872), derin=.11)

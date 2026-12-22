@@ -86,7 +86,8 @@ class Araba:
             parca[1] = ('detail', *[np.concatenate([a, *b]) for a, b in zip(parca[1][1:], zip(*E))])
         parca += [('g%d' % i, P[(s.cam == i) & g], s.NL[(s.cam == i) & g], None, None) for i in range(4)]
         t = (tw == 1) & (cen[:, 0] > 0); q = P[t].copy(); mer = np.array([(q[..., 0].min() + q[..., 0].max()) / 2, s.aks[0][1], s.aks[0][0]]); q -= mer; rr = np.hypot(q[..., 1], q[..., 2]); q[..., 1:] *= np.where(rr < jk, jy / jk, (jy + (rr - jk) * (s.tr - jy) / (s.tr - jk)) / np.maximum(rr, 1e-6))[..., None]
-        al = ~((q[..., 0].mean(1) < -.02) & (N[t][:, 0] < -.5)); dn = np.array([-1, 1, -1]); k = al & ~((q[..., 0].mean(1) < -.02) & (np.abs(N[t][:, 0]) > .5)); n, u, c = s.NL[t], s.UV[t], ort[t]  # k: kopyada iç yarının yassı yüzleri öne geçip göbeği örtüyordu
+        al = ~((q[..., 0].mean(1) < -.02) & (N[t][:, 0] < -.5)); al &= ~(getattr(s, 'tekerIc', False) & (q[..., 0].mean(1) < -.02) & (np.abs(N[t][:, 0]) > .5)); dn = np.array([-1, 1, -1]);  # tekerIc: iç yüz karşı yanda jantın önüne çıkıyorsa (Navigator) o da atılır
+        k = al & ~((q[..., 0].mean(1) < -.02) & (np.abs(N[t][:, 0]) > .5)); n, u, c = s.NL[t], s.UV[t], ort[t]  # k: kopyada iç yarının yassı yüzleri öne geçip göbeği örtüyordu
         parca.append(('wheel', np.vstack([q[al], q[k] * dn]), np.vstack([n[al], n[k] * dn]), np.vstack([u[al], u[k]]), np.vstack([c[al], c[k]])))  # dönük kopya: jant iki yandan da dışa bakar
         print('teker', [int((tw == i).sum()) for i in (1, 2)], 'boya', boy.sum(), 'detay', det.sum(), 'cam', [int(((s.cam == i) & g).sum()) for i in range(4)], 'atilan', int((~g & (tw == 0)).sum()), 'dokuRenk', s.renk.round(5).tolist(), 'tekerX', mer[0].round(3), 'genislik', np.ptp(q[..., 0]).round(3))
         v = P[boy | det].reshape(-1, 3); uc = lambda h, k: [h, round(float(k(v[(np.abs(v[:, 0]) < .34) & (np.abs(v[:, 1] - h) < .09), 2])), 3)]
