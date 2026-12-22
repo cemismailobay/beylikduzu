@@ -223,3 +223,18 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Açılış belleği (telefon taklidi, Orta): oyun süreci tepe 1.313-1.355 MB, yayındaki sürüm 1.427-1.438 MB.
 - Oda: `node tools/arac/olc/online.js` iki oyuncuyla 15 dokulu arabayı denedi; karşı taraftaki sapma en çok 0,54 m, dolmuş ve pikapta yolculuk çalışıyor. Bulunan hata: `nc` paketi kaybolursa sürücüsüz araba katılanda harita dışında doğuyordu, artık `snap.nc` yeri de taşıyor.
 - Denenmedi: gerçek iPhone, internet üzerinden oda (test aynı bilgisayarda), 3-4 oyuncu, ağır hasar.
+
+## Dev 24: yeni harita ekranı, ışınlanma ve giriş sineması, çarpışmada yangın yok
+
+- **Harita** `lib/harita.js`: uzakta hazır resim (telefon 1024, bilgisayar 2048 piksel), yaklaşınca `map.json`'dan gerçek çizgi. Harita açıkken arkadaki 3B çizilmez (`HORT`). Telefon taklidi: uçuşta ortalama 16,4 ms; ilk açılışta tek seferlik ~200 ms.
+- **Işınlanma** `isinlan({ n, git })`: önce ışınlanır, harita hedefe uçarken şehir yüklenir, harita ile aynı ölçekte 3B'ye geçilir, kamera iner (`dalisKam`), binalar merkezden dışa yükselir (`KUR` / `uKur`, arazi gölgelendiricisinde; kapalıyken yalnız bir karşılaştırma). Toplam 3,7 sn, dokununca 4 kat hızlanır. Hareketi azalt ayarında uçuş yok.
+- **Giriş**: yükleme ekranında ilçenin haritası gerçek adımlarla (kara, yollar, binalar) belirir. Hareketler yalnız transform ve opacity. `?peerhost=` ile açılan testlerde sinema atlanır; `&giris=1` ile açılır.
+- **Hasar**: çarpma, sert iniş ve direk `crashHit` kullanır: hasar eskisinin %40'ı, can 30'un altına inmez, araba yanmaz. Kurşun ve patlama yine yakar. 90 km/s ile 60 çarpma ve iki oyunculu odada 25 çarpma denendi.
+- Denenmedi: gerçek iPhone, zayıf Android.
+
+## Dev 25: mini harita, işletme ve arsa menüleri
+
+- Mini harita büyük haritanın çizerini kullanır: çevrenin karesi uzaklaşınca bir kez çizilir (`mmZemin`), her karede yalnız döndürülür. Telefon taklidinde çizim 0,04 ms. Eski ayrı harita resmi (telefon 1024, bilgisayar 2048 piksel) silindi; araç içi ekran da aynı kareyi kullanır.
+- Arabada görüş hızla açılır (400-780 m), ev, görev, arkadaş ve polis kenara yapışır. Telefonda dokununca büyük harita açılır (bakış alanı `lookzone` üstünü örttüğü için oradan dinlenir).
+- `#bizp` menüleri (işletme, arsa, garaj, benzin, dükkan, ev, profil) ortak stile geçti. Yeni: satılık arsa listesi (yakın, ucuz, iyi konum sırası), haritada arsaya dokunma, tek ekranda tür seçip satın alma.
+- Denenmedi: gerçek iPhone, inşa modunun yeni renkleri.
