@@ -3,7 +3,7 @@ import * as THREE from './lib/three.module.min.js';
 import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBELoader, GLTFLoader, SkeletonUtils } from './lib/addons.js';
 import { track, lead, suspension, impact as crashDamage, pursuitStep } from './lib/simulation.js';
 import { LocalPeer } from './lib/local-room.js';
-import { isletmeKur, uIc, esya, eskiMi, servis, kabuk, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=1';
+import { isletmeKur, uIc, esya, eskiMi, servis, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=2';
 import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=3';
 const localRooms=location.host==='127.0.0.1:18765' && typeof BroadcastChannel==='function';
 const RoomPeer=localRooms ? LocalPeer : window.Peer;
@@ -6543,7 +6543,9 @@ function cy(g, r, h, c, x, y, z, mat) { const m = new THREE.Mesh(CYLG, mat || la
 function sp(g, r, c, x, y, z, mat) { const m = new THREE.Mesh(SPHG, mat || lam(c)); m.scale.setScalar(r); m.position.set(x, y, z); m.castShadow = SHADOWS; g.add(m); return m; }
 const glowM = c => MATS['g' + c] || (MATS['g' + c] = new THREE.MeshBasicMaterial({ color: c }));
 const bizGlass = new THREE.MeshPhysicalMaterial ? new THREE.MeshStandardMaterial({ color: 0x9fc6d8, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false }) : lam('#9fc6d8');
-function itemMesh(kind, type) { const g = new THREE.Group(), I = BIZI[kind][type]; if (!eskiMi(type) && !(kind === 'farm' && type !== 'raf')) return esya(type, I);
+const CFK = {}; /* çiftlik eşyası da tek kalıptan çoğalır */
+function itemMesh(kind, type) { return !eskiMi(type) && !(kind === 'farm' && type !== 'raf') ? esya(type, BIZI[kind][type]) : (CFK[type] ||= ciftlikEsya(kind, type)).clone(); }
+function ciftlikEsya(kind, type) { const g = new THREE.Group();
   if (kind === 'farm') { if (type === 'depo') { for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.2, 14), new THREE.MeshStandardMaterial({ color: '#e8d27a', roughness: 0.95 })); b.rotation.z = Math.PI / 2; b.position.set(-0.7 + (i % 2) * 1.4, 0.55 + Math.floor(i / 2) * 0.95, -0.3 + (i % 2) * 0.4); b.castShadow = true; g.add(b); } bx(g, 2.9, 0.1, 1.9, '#8d6e63', 0, 0.05, 0); g.traverse(o => { if (o.isMesh) o.matrixAutoUpdate = true; }); return g; }
     if (type === 'paket') { bx(g, 2.9, 0.1, 0.9, '#6d4c41', 0, 0.85, 0); for (const a of [-1.3, 1.3]) bx(g, 0.1, 0.85, 0.8, '#5d4037', a, 0.42, 0); for (let i = 0; i < 4; i++) bx(g, 0.5, 0.28, 0.4, '#a1887f', -1.0 + i * 0.6, 1.04, 0); for (let i = 0; i < 4; i++) sp(g, 0.07, '#e53935', -1.1 + i * 0.6, 1.2, 0.05); g.traverse(o => { if (o.isMesh) o.matrixAutoUpdate = true; }); return g; } }
   switch (type) {
@@ -6581,14 +6583,14 @@ function buildSaleSign(p, g, text, sub, col = '#2e7d32') { const s = new THREE.G
   bx(s, 0.12, 2.4, 0.12, '#555', -1.4, 1.2, 0); bx(s, 0.12, 2.4, 0.12, '#555', 1.4, 1.2, 0);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3), new THREE.MeshBasicMaterial({ map: signTexture(text, col, '#fff') })); m.position.set(0, 2.55, 0.07); s.add(m);
   const m2 = m.clone(); m2.rotation.y = Math.PI; m2.position.z = -0.07; s.add(m2);
-  if (sub) { const n = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.5), new THREE.MeshBasicMaterial({ map: signTexture(sub, '#fff', '#222') })); n.position.set(0, 1.65, 0.07); s.add(n); } return s; }
+  if (sub) { const n = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.5), new THREE.MeshBasicMaterial({ map: signTexture(sub, '#fff', '#222') })); n.position.set(0, 1.65, 0.07); s.add(n); } s.traverse(q => { if (q.isMesh && q.material.map) q.userData.kit = q.userData.sus = 1; }); return s; }
 /* zemin deseni dokuda: ayrı ince karo/tahta kutuları, arazi eğimindeki zeminle titreşip (z-fighting) bozuk görünüyordu */
 const PFM = {}; function plotFloorMat(kind, W, D) { const k = kind + W + 'x' + D; if (PFM[k]) return PFM[k]; const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); let rx = 1, ry = 1;
   { x.fillStyle = '#7cb342'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 160; i++) { x.fillStyle = i % 3 ? 'rgba(141,110,99,.55)' : 'rgba(85,139,47,.5)'; x.beginPath(); x.ellipse(Math.random() * 256, Math.random() * 256, 3 + Math.random() * 10, 2 + Math.random() * 6, Math.random() * 3, 0, 7); x.fill(); } rx = W / 8; ry = D / 8; }
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return PFM[k] = MAT({ color: '#ffffff', map: t }); }
 function buildShell(p, kind, name, g, segs, b) { const S = BSPEC[kind], W = S.W, D = S.D, cv = S.cv, fr = cv + D / 2, bk = cv - D / 2, dw = S.door;
   if (kind === 'farm') return buildFarmShell(p, name, g, segs, S);
-  const K = kabuk(kind, S, name, (b.it || []).filter(i => /^masa/.test(i[0]) && BIZI[kind][i[0]]).map(i => itemCenter(kind, i))), roof = K.cati; g.add(K.g, roof);
+  const K = kabuk(kind, S, name), roof = K.cati; g.add(K.g, roof); roof.vinc = K.vinc;
   // çarpışma (kapı boşluğu açık)
   const W2 = (u0, v0, u1, v1) => { const a = p2w(p, u0, v0), b = p2w(p, u1, v1); segs.push(addSeg(a[0], a[1], b[0], b[1])); };
   W2(-W / 2, bk, W / 2, bk); W2(-W / 2, bk, -W / 2, fr); W2(W / 2, bk, W / 2, fr); W2(-W / 2, fr, -dw / 2, fr); W2(dw / 2, fr, W / 2, fr);
@@ -6615,33 +6617,40 @@ function canPlace(kind, items, type, ci, cj, r, skip = -1) { const S = BSPEC[kin
 // ---------- görsel yönetimi: her arsa için grup (kabuk + eşyalar) ----------
 const PV = {}; // id → { key, g, roof, segs, items: [{mesh, it, ...sim}] , sim }
 function plotKey(id) { const o = plotOwner(id); if (o === 'me') { const b = ECO.biz[id]; return 'me|' + b.k + '|' + b.nm + '|' + JSON.stringify(b.it) + '|' + (b.up.moto || 0); } if (o) return 'o|' + o.n + '|' + o.k + '|' + o.nm + '|' + JSON.stringify(o.it || []); return 'sale'; }
-const kitSil = g => g.traverse(m => { if (m.userData.kit) m.geometry?.dispose(); const t = m.userData.sus && m.material.map; if (t && !t.userData.kal) { t.dispose(); m.material.dispose(); } });
+const kitSil = g => g.traverse(m => { m.userData.birak?.(); if (m.isInstancedMesh) m.dispose(); if (m.userData.kit) m.geometry?.dispose(); const t = m.userData.sus && m.material.map; if (t && !t.userData.kal) { t.dispose(); m.material.dispose(); } });
+/* üç basamak: 2 = içi dolu, 1 = yalnız dış cephe, 0 = görüntüsü yok (kendi işletmemse hesabı sürer). Telefon 28 işletmeyi birden taşıyamıyordu */
+const IC_M = PHONE ? (CRASHED ? 45 : 110) : 260 /* telefonda insan 55 m'den (Orta 110) sonra zaten çizilmiyor; önceki oturum bellekten kapandıysa yalnız içinde olduğun işletme kurulur */, DIS_M = PHONE && CRASHED ? 250 : 420, BOSG = new THREE.Group();
+function pvSev(p) { if (BUILD?.id === p.id) return 2; const d = Math.hypot(p.x - me.x, p.z - me.z), e = PV[p.id]?.sev || 0; const ic = (ECO.biz[p.id] || PNET[p.id])?.k === 'farm' ? Math.max(CRASHED ? 60 : 170, IC_M) : IC_M; /* çiftliğin içi açıkta */ return d < ic * (e === 2 ? 1.15 : 1) ? 2 : d < DIS_M * (e ? 1.1 : 1) ? 1 : 0; }
+const pvKey = p => { const s = pvSev(p); return !s && !isMine(p.id) ? undefined : s + '|' + (s ? plotKey(p.id) : 'me|' + JSON.stringify(ECO.biz[p.id].it)); };
+/* karede en çok bir arsa kurulur, en yakından başlar */
+let kurT = 0; function bizKur(dt) { if ((kurT -= dt) > 0) return; let en = null, ed = 1e12; for (const p of PLOTS) { const d = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (d < ed && pvKey(p) !== PV[p.id]?.key) { en = p; ed = d; } } if (en) buildPV(en); else kurT = 0.25; }
 function disposePV(v) { scene.remove(v.g); kitSil(v.g); for (const s of v.segs) delSeg(s); }
-function buildPV(p) { const old = PV[p.id]; const key = plotKey(p.id); if (old && old.key === key) return old;
-  const keepSim = old && old.sim && old.key.startsWith('me|') && key.startsWith('me|') ? old.sim : null; if (old) disposePV(old);
+function buildPV(p) { const old = PV[p.id], sev = pvSev(p), key = pvKey(p); if (old && old.key === key) return old;
+  const ben = isMine(p.id), keepSim = ben ? old?.sim : null; if (old) { if (old.sim) clearNpcs(old.sim); disposePV(old); } if (!key) { delete PV[p.id]; return null; }
   if (keepSim) { keepSim.npcs = []; keepSim.cust = []; keepSim.staff = []; keepSim.orders = []; keepSim.carry = null; keepSim.G = keepSim.seats = keepSim.sts = null; }
-  const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; scene.add(g); const v = { key, g, segs: [], items: [], roof: null, sim: null };
-  buildPlotBase(p, g); const o = plotOwner(p.id);
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; g.visible = sev > 0; if (sev) scene.add(g); const v = { key, sev, g, segs: [], items: [], roof: null, sim: null };
+  if (sev) buildPlotBase(p, g); const o = plotOwner(p.id);
   if (!o) buildSaleSign(p, g, p.loc > 1 ? 'ÖZEL ARSA' : 'SATILIK ARSA', fmtTL(p.price) + ' · Konum ' + stars(p.loc));
-  else { const b = o === 'me' ? ECO.biz[p.id] : o; if (o === 'me') b.px ??= (b.served || 0) * 10 + (b.made || 0) * 3; /* seviye gelmeden önceki emek de sayılır */ v.roof = buildShell(p, b.k, b.nm, g, v.segs, b); dekorKur(v, b, p);
-    if (o !== 'me') buildSaleSign(p, g, (o.n || '?') + "'in arsası", null, '#0d47a1');
-    for (const it of b.it || []) { if (!BIZI[b.k][it[0]]) continue; const m = itemMesh(b.k, it[0]); const [cx, cz] = itemCenter(b.k, it); m.position.set(cx, 0.11, cz); m.rotation.y = -it[3] * Math.PI / 2; g.add(m);
+  else { const b = o === 'me' ? ECO.biz[p.id] : o; if (o === 'me') b.px ??= (b.served || 0) * 10 + (b.made || 0) * 3; /* seviye gelmeden önceki emek de sayılır */ if (sev) v.roof = buildShell(p, b.k, b.nm, g, v.segs, b); if (sev === 2) { dekorKur(v, b, p); if (RL(b.k)) { const [ta, ye] = lambalar(b.k, BSPEC[b.k], (b.it || []).filter(i => /^masa/.test(i[0])).map(i => itemCenter(b.k, i))); v.roof.add(ta); g.add(ye); } }
+    if (sev && o !== 'me') buildSaleSign(p, g, (o.n || '?') + "'in arsası", null, '#0d47a1');
+    for (const it of b.it || []) { if (!BIZI[b.k][it[0]]) continue; const [cx, cz] = itemCenter(b.k, it); if (sev < 2) { v.items.push({ mesh: BOSG, it, cx, cz }); continue; } const m = itemMesh(b.k, it[0]); m.position.set(cx, 0.11, cz); m.rotation.y = -it[3] * Math.PI / 2; g.add(m);
       const [w, d] = footprint(b.k, it); const a = p2w(p, cx - w / 2 + 0.15, cz - d / 2 + 0.15), bb = p2w(p, cx + w / 2 - 0.15, cz - d / 2 + 0.15), c = p2w(p, cx + w / 2 - 0.15, cz + d / 2 - 0.15), dd = p2w(p, cx - w / 2 + 0.15, cz + d / 2 - 0.15);
       if (!BIZI[b.k][it[0]].seats) for (const [s0, s1] of [[a, bb], [bb, c], [c, dd], [dd, a]]) v.segs.push(addSeg(s0[0], s0[1], s1[0], s1[1]));
       v.items.push({ mesh: m, it, cx, cz }); }
-    if (FL(b.k)) { v.truck = kamyon(); v.truck.position.set(PW / 2 - 6, 0.06, BSPEC.fab.cv + BSPEC.fab.D / 2 + 4.2); v.truck.rotation.y = Math.PI / 2; g.add(v.truck); }
-    if (RL(b.k) && o === 'me' && (b.up.moto || 0) > 0) for (let i = 0; i < b.up.moto; i++) { const m = motoMesh(); m.position.set(PW / 2 - 3 - i * 1.4, 0.06, BSPEC.rest.cv + BSPEC.rest.D / 2 + 3); g.add(m); } }
+    /* süren üretim basamak değişince kaybolmaz */ if (keepSim && old.items.length === v.items.length) v.items.forEach((x, i) => { const e = old.items[i]; if (e.it[0] === x.it[0]) { x.run = e.run; x.prog = e.prog; x.hz = e.hz; } });
+    if (sev && FL(b.k)) { v.truck = kamyon(); v.truck.position.set(PW / 2 - 6, 0.06, BSPEC.fab.cv + BSPEC.fab.D / 2 + 4.2); v.truck.rotation.y = Math.PI / 2; g.add(v.truck); }
+    if (sev === 2 && RL(b.k) && o === 'me' && (b.up.moto || 0) > 0) for (let i = 0; i < b.up.moto; i++) { const m = motoMesh(); m.position.set(PW / 2 - 3 - i * 1.4, 0.06, BSPEC.rest.cv + BSPEC.rest.D / 2 + 3); g.add(m); } }
   g.traverse(m => { if (m.isMesh) { m.receiveShadow = SHADOWS; } });
   PV[p.id] = v; if (o === 'me') v.sim = keepSim || newSim(p); if (v.sim) v.sim.v = v; return v; }
 /* duvar yüzleri, zemin ve süsler: eşyadan ayrı kurulur, boya değişince müşteriler ve makineler yerinde kalır */
 const susBilgi = b => ({ ad: b.nm, menu: RL(b.k) ? (b.menu || []).filter(q => DISH[q]).map(q => [DISH[q].n, DISH[q].p]) : [], veri: RL(b.k) ? [['Puan', (b.rating ?? 3).toFixed(1).replace('.', ',') + ' / 5'], ['Doyurulan müşteri', String(b.served || 0)], ['Seviye', String(isSev(b))]] : [['Üretilen', String(b.made || 0)], ['Satılan', String(b.sold || 0)], ['Seviye', String(isSev(b))]] });
-function dekorKur(v, b, p) { if (b.k === 'farm') return; const S = BSPEC[b.k], dk = dekorTemiz(b.k, b.dk), g = new THREE.Group(); if (v.dek) { v.g.remove(v.dek); kitSil(v.dek); } v.dek = g; v.dkS = JSON.stringify(b.dk || 0); v.duvar = []; v.sus = []; v.canli = []; v.dalga = [];
+function dekorKur(v, b, p) { if (b.k === 'farm') return; const S = BSPEC[b.k], dk = dekorTemiz(b.k, b.dk), g = new THREE.Group(), eski = v.dek; v.dek = g; v.dkS = JSON.stringify(b.dk || 0); v.duvar = []; v.sus = []; v.canli = []; v.dalga = [];
   const z = fbx(g, S.W, 0.08, S.D, '#fff', 0, 0.07, S.cv, zeminMat(dk.f, S.W, S.D)); z.receiveShadow = SHADOWS; z.castShadow = false; v.zemin = z;
   for (let i = 0; i < 3; i++) { const [u, vv, ry, en] = duvarYeri(S, i), w = new THREE.Group(); w.position.set(u, 0, vv); w.rotation.y = ry; g.add(w); const m = duvarYuz(en, S.h, dk.w[i]); m.userData.kit = 1; w.add(m); v.duvar.push({ w, m, en }); }
   const bi = susBilgi(b); for (const s of dk.a) { const m = SUS[s[0]].ciz(s[4], bi); m.position.set(s[2], s[3], 0.012); m.traverse(q => { if (q.isMesh) { q.userData.sus = 1; if (!q.userData.kit) q.userData.kit = 1; } }); v.duvar[s[1]].w.add(m); v.sus.push(m); if (m.userData.guncelle || m.userData.saat) v.canli.push(m); }
-  v.g.add(g); }
+  v.g.add(g); if (eski) { v.g.remove(eski); kitSil(eski); } }
 function refreshPlot(id) { const p = PLOTS[id - 1]; if (p) buildPV(p); }
-function updateBizVis(px, pz) { let yeni = 0; for (const p of PLOTS) { const near = (p.x - px) ** 2 + (p.z - pz) ** 2 < 420 * 420; let v = PV[p.id]; if (near && v?.dek && v.key === plotKey(p.id)) { const o = plotOwner(p.id), b = o === 'me' ? ECO.biz[p.id] : o; if (b && !BUILD && v.dkS !== JSON.stringify(b.dk || 0)) dekorKur(v, b, p); } if (near && (!v || v.key !== plotKey(p.id)) && !yeni++) v = buildPV(p); if (v) v.g.visible = near; } }
+function updateBizVis() { for (const p of PLOTS) { const v = PV[p.id]; if (v?.sev !== 2 || !v.dek || BUILD) continue; const o = plotOwner(p.id), b = o === 'me' ? ECO.biz[p.id] : o; if (b && v.dkS !== JSON.stringify(b.dk || 0)) dekorKur(v, b, p); } }
 
 // ---------- simülasyon ----------
 function newSim(p) { return { p, npcs: [], cust: [], staff: [], orders: [], spawnT: 3, wageT: 60, carry: null, unpaid: false, rate: 0, inc: [], truckT: 0, truckAway: 0, prod: {} }; }
@@ -6720,7 +6729,7 @@ function isHud(dt) { if ((isHudT -= dt) > 0) return; isHudT = 0.25; const p = !J
 /* canlı görüntü: makineler, akvaryum, saat, ekran, forklift, vinç, sevkiyat kolileri */
 function isCanli(v, b, sim, dt, near) { const t = performance.now() / 1000; for (let i = (v.dalga || []).length - 1; i >= 0; i--) { const d = v.dalga[i]; d.r.value += dt * 9; if (d.r.value > d.son) { v.dalga.splice(i, 1); if (!v.dalga.length) dekorKur(v, b); } } if (!near) return; const yakin = (sim.p.x - me.x) ** 2 + (sim.p.z - me.z) ** 2 < 60 * 60; if (!yakin) return;
   const dolu = FL(b.k) && v.items.some(x => x.run); for (const x of v.items) x.mesh.userData.an?.(t * (x.hz > 0 ? 1.8 : 1), RL(b.k) || (x.it[0] === 'paket' ? dolu : !!x.run && !x.bozuk)); v.cT = (v.cT || 0) - dt; if (v.cT <= 0) { v.cT = 3; const bi = susBilgi(b), j = JSON.stringify(bi); for (const m of v.canli || []) { m.userData.saat?.(TOD.h); if (m.userData.guncelle && m.userData.j !== j) { m.userData.j = j; m.userData.guncelle(bi); } } }
-  if (b.k !== 'fab') return; const vn = v.roof.userData.vinc; if (vn) vn.position.z = BSPEC.fab.cv + Math.sin(t * 0.17) * (BSPEC.fab.D / 2 - 2.5);
+  if (b.k !== 'fab') return; const vn = v.roof.vinc; if (vn) vn.position.z = BSPEC.fab.cv + Math.sin(t * 0.17) * (BSPEC.fab.D / 2 - 2.5);
   if (!v.koli) { v.koli = new THREE.InstancedMesh(stokKoli(), kitMat('m'), 60); v.koli.frustumCulled = false; const S = BSPEC.fab; for (let i = 0; i < 60; i++) v.koli.setMatrixAt(i, new THREE.Matrix4().makeTranslation(3.6 + (i % 5) * 0.62, 0.09 + Math.floor(i / 15) * 0.43, S.cv + S.D / 2 + 2.6 + (Math.floor(i / 5) % 3) * 0.52)); v.g.add(v.koli); } v.koli.count = Math.min(60, b.stock || 0);
   const ms = v.items.filter(x => BIZI.fab[x.it[0]]?.m); let f = v.fk; if (!f && ms.length) { f = v.fk = { g: forklift(), u: 0, v: BSPEC.fab.cv + 6, yaw: 0, path: [], i: 0, yuk: 0, bek: 1 }; v.g.add(f.g); } if (!f) return; f.g.visible = ms.length > 0; f.g.userData.yuk.visible = !!f.yuk;
   if (f.bek > 0) { f.bek -= dt; f.g.userData.catal.position.y = Math.max(0, Math.sin(Math.max(0, f.bek) * 2.4)) * 0.35; return; } if (f.i >= f.path.length) { const S = BSPEC.fab, son = [2.4, S.cv + S.D / 2 + 3.2]; sim.G = sim.G || cellsOf(sim); let h; if (f.yuk) h = son; else { const l = ms.filter(x => x.run); if (!l.length) { f.bek = 2; return; } h = accessPt('fab', sim.G, rasg(l)); } const kapi = [doorIn('fab'), doorOut('fab')], yol = f.yuk ? [...pathInside(sim, 'fab', f.u, f.v, ...kapi[0]), kapi[1], son] : [...(f.v > S.cv + S.D / 2 ? [kapi[1], kapi[0]] : []), ...pathInside(sim, 'fab', ...(f.v > S.cv + S.D / 2 ? kapi[0] : [f.u, f.v]), ...h)]; f.path = yol; f.i = 0; f.don = 1; return; }
@@ -6743,9 +6752,9 @@ function bzRecv(m) { if (isMine(m.id)) return; const v = PV[m.id]; if (!v || !v.
   for (const e of m.n) { const [nid, u, vv, ry, pose, bt, L] = e; seen.add(nid); let r = R.map.get(nid);
     if (!r) { if (!L) continue; const ch = npcChar(L[0], L[1], L[2] ? { pants: L[2] } : undefined); r = { ch, u: u / 10, v: vv / 10, tu: u / 10, tv: vv / 10, yaw: ry / 100, t: 0, ph: 0 }; ch.position.set(r.u, 0.11, r.v); v.g.add(ch); R.map.set(nid, r); }
     r.tu = u / 10; r.tv = vv / 10; r.tyaw = ry / 100; r.pose = pose; setBubble(r, bt || null); }
-  for (const [nid, r] of R.map) if (!seen.has(nid)) { v.g.remove(r.ch); R.map.delete(nid); } }
+  for (const [nid, r] of R.map) if (!seen.has(nid)) { releaseAvatar(r.ch); R.map.delete(nid); } }
 function stepRemoteNpcs(dt) { const now = performance.now();
-  for (const id in RNPC) { const R = RNPC[id]; if (now - R.t > 3000 || isMine(+id)) { for (const r of R.map.values()) R.g.remove(r.ch); delete RNPC[id]; continue; } if (!R.g.visible) continue;
+  for (const id in RNPC) { const R = RNPC[id]; if (now - R.t > 3000 || isMine(+id)) { for (const r of R.map.values()) releaseAvatar(r.ch); delete RNPC[id]; continue; } if (!R.g.visible) continue;
     for (const r of R.map.values()) { const dx = r.tu - r.u, dz = r.tv - r.v, d = Math.hypot(dx, dz), k = Math.min(1, dt * 8); r.u += dx * k; r.v += dz * k; r.t += dt;
       let dy = (r.tyaw ?? r.yaw) - r.ch.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.ch.rotation.y += dy * Math.min(1, dt * 10); r.ch.position.set(r.u, 0.11, r.v);
       if (r.pose) sitPose(r.ch, r.t, r.pose === 2); else { const mv = d > 0.03; r.ph += dt * 7 * (mv ? 1 : 0); animChar(r.ch, r.ph, mv ? 0.55 : 0, dt); } } } }
@@ -6761,7 +6770,7 @@ function stepWalker(o, dt, sim) { if (!o.path || o.pi >= o.path.length) { animCh
   if (L < 0.08) { o.pi++; return o.pi >= o.path.length; } const st = Math.min(L, o.sp * dt); o.u += du / L * st; o.v += dv / L * st; o.yaw = Math.atan2(du, dv); o.ph = (o.ph || 0) + dt * o.sp * 2.3; animChar(o.ch, o.ph, 0.5, dt); placeNpc(o, sim); return false; }
 function placeNpc(o, sim) { o.ch.position.set(o.u, 0.11, o.v); o.ch.rotation.y = o.yaw; }
 function addNpc(sim, ch, u, v) { const o = { ch, u, v, yaw: 0, t: 0 }; sim.v.g.add(ch); placeNpc(o, sim); sim.npcs.push(o); return o; }
-function dropNpc(sim, o) { sim.v.g.remove(o.ch); sim.npcs = sim.npcs.filter(x => x !== o); }
+function dropNpc(sim, o) { releaseAvatar(o.ch); /* iskelet dokusu ekran kartında kalıyordu */ sim.npcs = sim.npcs.filter(x => x !== o); }
 function doorIn(kind) { const S = BSPEC[kind]; return [0, S.cv + S.D / 2 - 0.6]; }
 function doorOut(kind) { const S = BSPEC[kind]; return [0, S.cv + S.D / 2 + 1.2]; }
 function pathFromDoor(sim, kind, u, v) { const G = sim.G || (sim.G = cellsOf(sim)); const a = cellOf(kind, ...doorIn(kind)), b = cellOf(kind, u, v); const p = astar(kind, G, a, b); return p ? [doorOut(kind), doorIn(kind), ...p, [u, v]] : null; }
@@ -6778,7 +6787,7 @@ function stepRest(sim, b, dt, near) { const p = sim.p, S = bizState(b); sim.S = 
   sim.spawnT -= dt; const used = new Set(sim.cust.map(c => c.seat.key));
   if (sim.spawnT <= 0) { sim.spawnT = 60 / arrivalPerMin(b, p, amb) * (0.6 + Math.random() * 0.8) / (sim.rush ? 3 : sim.fenT > 0 ? 2 : 1); const free = seats.filter(s => !used.has(s.key));
     if (free.length && menu.length && sim.cust.length < 24) { const seat = free[Math.floor(Math.random() * free.length)], T = musteriTur(sim, b), sv = T.md ? T.md[0] : (Math.random() * 1e6) | 0; const path = pathFromDoor(sim, 'rest', seat.u, seat.v);
-      if (path) { const su = (Math.random() - 0.5) * PW * 0.8, c = addNpc(sim, npcChar(PED_SHIRTS[sv % PED_SHIRTS.length], sv), su, PD / 2 - 0.5); c.seat = seat; c.st = 'come'; c.dish = T.md ? T.md[1] : menu[Math.floor(Math.random() * menu.length)]; c.sv = sv; c.md = T.md; c.tur = T.tur; if (T.md) { const n = (MDT[T.md[3]] ||= nameTag(T.md[3])).clone(); n.position.y = 2.85; c.ch.add(n); } walkTo(c, [[su, BSPEC.rest.cv + BSPEC.rest.D / 2 + 1.8], ...path], 1.5); c.wait = 0; sim.cust.push(c); } } }
+      if (path) { const su = (Math.random() - 0.5) * PW * 0.8, c = addNpc(sim, npcChar(PED_SHIRTS[sv % PED_SHIRTS.length], sv), su, PD / 2 - 0.5); c.seat = seat; c.st = 'come'; c.dish = T.md ? T.md[1] : menu[Math.floor(Math.random() * menu.length)]; c.sv = sv; c.md = T.md; c.tur = T.tur; if (T.md) { const n = (MDT[T.md[3]] ||= nameTag(T.md[3])).clone(); n.userData.privateTag = false; /* yazısı ortak */ n.position.y = 2.85; c.ch.add(n); } walkTo(c, [[su, BSPEC.rest.cv + BSPEC.rest.D / 2 + 1.8], ...path], 1.5); c.wait = 0; sim.cust.push(c); } } }
   for (const c of [...sim.cust]) { c.t += dt;
     if (c.st === 'come') { if (stepWalker(c, dt, sim)) { c.st = 'order'; c.wait = 0; c.yaw = c.seat.yaw; c.u = c.seat.u; c.v = c.seat.v; placeNpc(c, sim); setBubble(c, c.md ? 'md' : c.tur || '📝'); } continue; }
     if (c.st === 'order' || c.st === 'food') { sitPose(c.ch, c.t, false); c.wait += dt; if (c.wait > (c.st === 'order' ? 50 : 100) * (c.tur === 'acele' ? 0.6 : 1)) { leaveCust(sim, b, c, true); } continue; }
@@ -6794,7 +6803,7 @@ function stepRest(sim, b, dt, near) { const p = sim.p, S = bizState(b); sim.S = 
   if (motoRate(b) > 0) bank(sim, b, motoRate(b) * dt / 60); }
 function leaveCust(sim, b, c, angry) { setBubble(c, angry ? '😠' : '😊'); if (c.plate) { c.ch.remove(c.plate); c.plate = null; } if (angry) { b.rating = Math.max(1, (b.rating ?? 3) * 0.9 + 0.1); sim.orders = sim.orders.filter(o => o.cust !== c); for (const s of sim.sts || []) { if (s.ready && s.ready.cust === c) { s.ready = null; showPlate(sim, s, false); } if (s.cook && s.cook.ord.cust === c) s.cook = null; } if (sim.carry && sim.carry.cust === c) sim.carry = null; }
   c.st = 'leave'; resetPose(c.ch); const path = pathInside(sim, 'rest', c.u, c.v, ...doorIn('rest')); walkTo(c, [...path, doorOut('rest'), [(Math.random() - 0.5) * PW * 0.8, PD / 2 + 0.5]], 1.6); setTimeout(() => setBubble(c, null), 1500); }
-function clearNpcs(sim) { for (const o of sim.npcs) sim.v.g.remove(o.ch); sim.npcs = []; sim.cust = []; sim.staff = []; sim.orders = []; sim.carry = null; for (const s of sim.sts || []) { s.cook = null; s.ready = null; s.cookStaff = null; showPlate(sim, s, false); } }
+function clearNpcs(sim) { for (const o of sim.npcs) releaseAvatar(o.ch); sim.npcs = []; sim.cust = []; sim.staff = []; sim.orders = []; sim.carry = null; for (const s of sim.sts || []) { s.cook = null; s.ready = null; s.cookStaff = null; showPlate(sim, s, false); } }
 function showPlate(sim, s, on) { if (on && !s.plate) { const g = servis(s.ready.dish, !!DISH[s.ready.dish].cafe); g.position.set(s.cx, 1.09, s.cz); sim.v.g.add(g); s.plate = g; } else if (!on && s.plate) { sim.v.g.remove(s.plate); s.plate = null; } }
 function setStationBubble(s, t = s.ready ? '🍽️' : s.cook ? '⏳' : null) { if (s.sbt === t) return; s.sbt = t; if (s.sb) { s.mesh.remove(s.sb); s.sb = null; } if (t) { s.sb = bubble(t); s.sb.position.set(0, 2.9, 0); s.mesh.add(s.sb); } }
 function ensureStaff(sim, b, sts) { const want = { waiter: Math.min(4, b.up.waiter || 0), cook: Math.min(3, b.up.cook || 0) }; if (sim.unpaid) { want.waiter = want.cook = 0; }
@@ -6902,9 +6911,9 @@ function sendTruck(sim, b) { if (sim.truckAway > 0) return false; const n = Math
   b.stock -= n; b.val = Math.max(0, (b.val || 0) - per * n); b.sold = (b.sold || 0) + n; grvSay(b, 'sevk', n); isPx(b, n); sim.truckAway = 35; const [x, z] = p2w(sim.p, PW / 2 - 6, BSPEC.fab.cv + BSPEC.fab.D / 2 + 4); bank(sim, b, v, x, z, n + ' ürün'); return true; }
 
 // tüm işletmeler: maaşlar, ilerleme
-function stepBiz(dt) { if (!PLOTS.length) return; ecoSaveT -= dt; if (ecoSaveT <= 0) { ecoSaveT = 4; if (ecoDirty) saveEco(); }
-  for (const id in ECO.biz) { if (!isMine(+id)) continue; const b = ECO.biz[id], v = PV[id]; if (!v || !v.sim) { const p = PLOTS[id - 1]; if (p) buildPV(p); continue; } const sim = v.sim; sim.b = b;
-    const near = (sim.p.x - me.x) ** 2 + (sim.p.z - me.z) ** 2 < 160 * 160 && v.g.visible;
+function stepBiz(dt) { if (!PLOTS.length) return; ecoSaveT -= dt; if (ecoSaveT <= 0) { ecoSaveT = 4; if (ecoDirty) saveEco(); } bizKur(dt);
+  for (const id in ECO.biz) { if (!isMine(+id)) continue; const b = ECO.biz[id], v = PV[id]; if (!v || !v.sim) continue; const sim = v.sim; sim.b = b;
+    const near = v.sev === 2 && (sim.p.x - me.x) ** 2 + (sim.p.z - me.z) ** 2 < Math.min(160, IC_M) ** 2;
     // maaşlar dakikada bir
     sim.wageT -= dt; if (sim.wageT <= 0) { sim.wageT = 60; const w = wageOf(b); if (w > 0) { if (ECO.money >= w) { addMoney(-w); b.wages = (b.wages || 0) + w; if (sim.unpaid) toast(b.nm + ': maaşlar ödendi, personel işbaşında', 2500); sim.unpaid = false; } else { if (!sim.unpaid) toast('⚠️ ' + b.nm + ': maaş ödenemedi, personel çalışmıyor!', 3500); sim.unpaid = true; } } }
     if (RL(b.k)) stepRest(sim, b, dt, near); else stepFab(sim, b, dt, near); isCanli(v, b, sim, dt, near);
@@ -7010,7 +7019,7 @@ function goPlot(p) { if (me.ride) leaveRide(); const [x, z] = p2w(p, 0, PD / 2 -
 
 // ---------- inşa modu: yukarıdan bakış, ızgaraya eşya yerleştir ----------
 const ghostOk = new THREE.MeshBasicMaterial({ color: 0x4caf50, transparent: true, opacity: 0.35, depthWrite: false }), ghostBad = new THREE.MeshBasicMaterial({ color: 0xf44336, transparent: true, opacity: 0.35, depthWrite: false });
-function startBuild(p) { const b = ECO.biz[p.id]; BUILD = { id: p.id, p, b, mod: 'esya', duv: 0, sel: null, r: 0, del: false, mov: false, carry: null, zoom: 1, ci: 0, cj: 0, ghost: null }; document.exitPointerLock?.(); for (const k in keys) keys[k] = false;
+function startBuild(p) { refreshPlot(p.id); const b = ECO.biz[p.id]; BUILD = { id: p.id, p, b, mod: 'esya', duv: 0, sel: null, r: 0, del: false, mov: false, carry: null, zoom: 1, ci: 0, cj: 0, ghost: null }; document.exitPointerLock?.(); for (const k in keys) keys[k] = false;
   $('buildbar').classList.remove('hidden'); $('touch')?.classList.add('bhide'); $('hud').classList.add('building');
   const S = BSPEC[b.k], g = new THREE.Group(); const lines = []; for (let i = 0; i <= S.W; i++) lines.push(-S.W / 2 + i, 0.13, S.cv - S.D / 2, -S.W / 2 + i, 0.13, S.cv + S.D / 2); for (let j = 0; j <= S.D; j++) lines.push(-S.W / 2, 0.13, S.cv - S.D / 2 + j, S.W / 2, 0.13, S.cv - S.D / 2 + j);
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3)); g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 })));
