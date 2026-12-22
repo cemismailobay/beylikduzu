@@ -268,3 +268,14 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Açılıştaki asıl yük şehrin kendisi: telefonda ~360 MB köşe verisi ekran kartı bağlantısı koparsa diye RAM'de tutuluyor. Sıradaki bellek işi bu.
 - Yeni işletme parçası eklerken ölç: 28 dolu işletme + iki tur gezi, doku sayısı turdan tura artmamalı.
 - Denenmedi: gerçek iPhone.
+
+## Dev 29: iPhone sanayide kapanıyor, açılış kurtarma ve kara kutu
+
+- Belirti (kullanıcı): aynı hesap bilgisayarda ve Android'de açılıyor, iPhone 12 mini'de sanayide Safari sayfayı yeniden başlatıyor. Kesin sebep bilinmiyor.
+- Ölçüm (telefon taklidi, Düşük, 28 işletme): bellek ilk ~8 saniyede tepede (şehir verisi sıkışmadan), sonra dizi 388 → 282 MB, ekran kartı 566 → 443 MB. Beklerken büyüyen bir şey yok. Yük payı: insan modelinin ilk yüklenişi ~48 MB, dış cepheler ~38 MB, eşya ve süs 10 MB'ın altında. Perlavista toplamı aynı düzeyde ama orada kapanmıyor.
+- Telefonda işletme içi ve insanlar varıştan 10 sn (sonraki ışınlanmalarda 5 sn) sonra, sırayla kurulur (`ACIK`); alışveriş ve inşa beklemez. Açılış tepesi 566 → 531 MB.
+- `bdz_acilis`: açılış yarım kaldıysa sonraki giriş Perlavista'dan ve hafif başlar (`TAKILDI`). `CRASHED` yalnız son 60 saniyeye baktığı için aynı yerde yeniden kapanma döngüsü kırılmıyordu.
+- Kara kutu: `iz()` son adımları, `stepIz` saniyelik durumu depoya yazar; kapanmadan sonra menüde "Geçen sefer kapandı: ayrıntıyı göster".
+- `bizOnar` girişte işletme kaydını onarır; hata veren işletme `BIZ_HATA` ile atlanır. Önceden tek eksik alan oyunu 7. karede donduruyordu.
+- Çözünürlük zaten sınırlı: telefonda temel oran 1 ve piksel tavanı var (`pixelBudget`); yalnız Netlik ayarı 1,5 ya da 2'ye çıkarır.
+- Denenmedi: gerçek iPhone.
