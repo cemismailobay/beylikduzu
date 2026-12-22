@@ -150,6 +150,11 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Demir parmaklıklı bina (`v` 2) modern apartman oldu: bir sütun panel korkuluklu balkon, bir sütun pencere. 2,5 cm’lik çubuklar telefonda çizgi çizgi görünüyordu. İnce, sık tekrarlanan parça ekleme; dokuya ya da panele çevir. Örnek noktada yakın detay 59 bin → 22 bin üçgen.
 - Gerçek iPhone 12 mini’de henüz denenmedi. Kullanıcı atmayı hızlı sürüşte ve bina yüklenirken yaşıyor.
 
+### Dev 15 — driftte kaybolan kapılar
+
+- iPhone’da fren ya da drift basılınca kapılar kayboluyordu. `pmk` bitleri `exp2` ile bölünerek okunuyordu, Apple ekran kartındaki küçük yuvarlama kapıları kopmuş gösteriyordu. Artık tam sayı işlemi (`uint`, `>>`, `&`) kullanılır.
+- Gölgelendiricide bit okurken `exp2`, `pow` ve ondalık bölme kullanma. Masaüstünde görünmez: `exp2(i) * 1.00000024` yazıp taklit ederek dene.
+
 ## Önceki ölçümlerin kapsamı
 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.
