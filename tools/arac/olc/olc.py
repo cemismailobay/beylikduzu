@@ -1,5 +1,5 @@
 # Yeni GLB'yi ölçer: blender -b --factory-startup -P tools/arac/olc/olc.py -- <ad> <dusuk.glb> <gerçek boy m> [ön_z,arka_z,aks_y,yarıçap | on:u0,v0,en,boy,açı | ar:u0,v0,en,boy,açı ...]
-# ek yoksa: v_yan/on/arka/ust.jpg (400 piksel = 1 m; yandan u=960+z*400, v=320-(y-.775)*400; önden x=(u-480)/400; arkadan x=(480-u)/400)
+# ek yoksa: v_yan/on/arka/ust.jpg (400 piksel = 1 m; yandan u=960+z*400, v=320-(y-.775)*400, uzun ya da yüksek araçta başka: çıktıdaki 'piksel' satırı; önden x=(u-480)/400; arkadan x=(480-u)/400)
 # teker: eksen sapması (4 dereceden çoksa o tekeri seçme), boş doku yerleri. on:/ar: lamba kutusu düzleminden çizim (2 piksel = 1 mm)
 import os, sys; A = sys.argv[sys.argv.index('--') + 1:]; B0 = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(B0)); sys.dont_write_bytecode = True
 from doku_ortak import *
@@ -38,7 +38,10 @@ def teker(zo, za, ya, tr):
                 st.append((s, c))
         if not en[0]: break
         _, x, y, w, q = en; print('boş doku', x * 8, y * 8, 'boy', w * 8, q * 8); f[y:y + q, x:x + w] = False
-if len(A) == 3: cek('v_yan', (-10, 0, .775), (0, 0, .775), 4.8, 1.6); cek('v_on', (0, -10, .775), (0, 0, .775), 2.4, 1.6); cek('v_arka', (0, 10, .775), (0, 0, .775), 2.4, 1.6); cek('v_ust', (0, 0, 10), (0, 0, 0), 2.4, 4.8)
+if len(A) == 3:
+    _, H, L = np.ptp(P.reshape(-1, 3), axis=0); g = max(4.8, round(L + .2, 1)); h = max(1.6, round(H + .1, 1)); o = h / 2 - .025
+    cek('v_yan', (-10, 0, o), (0, 0, o), g, h); cek('v_sol', (10, 0, o), (0, 0, o), g, h); cek('v_on', (0, -10, o), (0, 0, o), 2.4, h); cek('v_arka', (0, 10, o), (0, 0, o), 2.4, h); cek('v_ust', (0, 0, 10), (0, 0, 0), 2.4, g)
+    print('piksel: yan z=(u-%d)/400  y=%.4f-v/400 ; ön x=(u-480)/400 ; üst v: z=(v-%d)/400' % (g * 200, o + h / 2, g * 200))
 for t in A[3:]:
     k = t.split(':'); v = tuple(map(float, k[-1].split(',')))
     if len(k) == 1: teker(*v)
