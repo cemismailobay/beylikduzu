@@ -69,12 +69,12 @@ def kesit(s, eks, yol, sec, kapali=True):
             m = (n == 2) & ~k[:, i]; O += [np.stack([M[m, c], M[m, j], F[m, c]], 1), np.stack([F[m, i], F[m, j], M[m, j]], 1), np.stack([F[m, i], M[m, j], M[m, c]], 1)]; I += [np.where(m)[0]] * 3
         F = np.concatenate(O); I = np.concatenate(I); s.P, s.NL, s.UV, s.N = F[..., :3], F[..., 3:6], F[..., 6:8], s.N[I]
     return len(s.P) - n0
-def oy(s, eks, p, sec):
+def oy(s, eks, p, sec, esik=.03):
     """p çokgenini eks izdüşümünde üçgenlere işle: çizginin geçtiği her üçgen en az parçayla bölünür, çokgen tek üçgenin içinde kalsa da olur. Döner: çokgenin içinde kalan parçalar. sec(noktalar): hangi yüzeyler"""
     from mathutils.geometry import delaunay_2d_cdt
     p = np.array(p, float); m = len(p); u, v = p[:, 0], p[:, 1]
     if (u * np.roll(v, -1) - np.roll(u, -1) * v).sum() < 0: p = p[::-1]
-    Q = s.P[:, :, list(eks)]; aday = (Q.max(1) > p.min(0)).all(1) & (Q.min(1) < p.max(0)).all(1) & (np.abs(s.N[:, 3 - sum(eks)]) > .03); F = np.concatenate([s.P, s.NL, s.UV], 2); kal = np.ones(len(F), bool); yF, yI, yic = [], [], []
+    Q = s.P[:, :, list(eks)]; s.ata = np.arange(len(s.P)); aday = (getattr(s, 'tw', np.zeros(len(s.P))) == 0) & (Q.max(1) > p.min(0)).all(1) & (Q.min(1) < p.max(0)).all(1) & (np.abs(s.N[:, 3 - sum(eks)]) > esik); F = np.concatenate([s.P, s.NL, s.UV], 2); kal = np.ones(len(F), bool); yF, yI, yic = [], [], []
     for t in np.where(aday)[0]:
         q = Q[t]; e1, e2 = q[1] - q[0], q[2] - q[0]; D = e1[0] * e2[1] - e1[1] * e2[0]
         if abs(D) < 1e-10: continue
@@ -85,9 +85,9 @@ def oy(s, eks, p, sec):
         kal[t] = False
         for g, o in zip(fo, of):
             if 0 in o: yF.append(G[g if D > 0 else g[::-1]]); yI.append(t); yic.append(1 in o)
-    kenar = lambda: (np.abs(s.N[:, 3 - sum(eks)]) <= .03) & cokgen([tuple(q) for q in p], *s.P.mean(1)[:, list(eks)].T) & sec(s.P.mean(1))  # çizime dik duran yüzler kesilmez, ortası içerideyse alınır
+    kenar = lambda: (np.abs(s.N[:, 3 - sum(eks)]) <= .03) & (esik <= .03) & cokgen([tuple(q) for q in p], *s.P.mean(1)[:, list(eks)].T) & sec(s.P.mean(1))  # çizime dik duran yüzler kesilmez, ortası içerideyse alınır
     if not yF: return kenar()
-    F = np.concatenate([F[kal], np.array(yF)]); I = np.concatenate([np.where(kal)[0], yI]).astype(int); s.P, s.NL, s.UV, s.N = F[..., :3], F[..., 3:6], F[..., 6:8], s.N[I]; k = np.concatenate([np.zeros(kal.sum(), bool), yic]); k &= sec(s.P.mean(1)); return k | kenar()
+    F = np.concatenate([F[kal], np.array(yF)]); I = s.ata = np.concatenate([np.where(kal)[0], yI]).astype(int); s.P, s.NL, s.UV, s.N = F[..., :3], F[..., 3:6], F[..., 6:8], s.N[I]; k = np.concatenate([np.zeros(kal.sum(), bool), yic]); k &= sec(s.P.mean(1)); return k | kenar()
 def yuvar(p, r, n=2):
     """çokgenin köşelerini r (m, tek sayı ya da köşe başına liste) kadar kırp, n kez: yuvarlak köşe"""
     p = [np.array(q, float) for q in p]; r = list(r) if np.ndim(r) else [r] * len(p)
@@ -109,7 +109,7 @@ class Araba:
         for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > s.tx0)] = i + 1
         s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.arma = []; s.jant = None; s.kes = np.zeros(len(s.P), bool)
         for k, r in enumerate(s.duzr): i, j = s.yer(k); assert (s.TID[j:j + 32, i:i + 32] < 0).all(), ('düz renk yeri dolu', k); b = np.s_[j:j + 32, i:i + 32]; s.C[b] = hx(r); s.mask[b] = 0; s.kab[b] = (.5, .5, 1); s.dolu = (s.dolu if k else s.TID >= 0); s.dolu[b] = True
-        for az, ay in aks: r = np.hypot(s.z - az, s.y - ay); s.boya(s.kk & ((r < tr * 1.13) | (r < tr * 1.35) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.4 * r)), '#0b0b0c')  # davlumbaz içi
+        for az, ay in aks: r = np.hypot(s.z - az, s.y - ay); s.boya(s.kk & ((r < tr * 1.13) | (r < tr * 1.35) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.4 * r) | (r < tr * 1.45) & (np.abs(s.nx) < .5) & (s.ax > .4) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.6 * r)), '#0b0b0c')  # davlumbaz içi
     def tekerler(s): return [(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < s.tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > s.tx0) for az, ay in s.aks]
     def yer(s, k): i, j, sut = s.duzyer; return i + k % sut * 32, j + k // sut * 32
     def duz(s, t, r):
@@ -121,6 +121,15 @@ class Araba:
         for e in ((1, -1) if ayna else (1,)):
             t = oy(s, eks, [(u * e if eks[0] == 0 else u, v) for u, v in p], sec)
             if r: s.duz(t, r)
+    def hat(s, eks, p, sec, r=None, cam=None, ayna=False, esik=.03):
+        """bolge() gibi, ama Araba kurulduktan sonra: çizgiyi modele kes; r düz renk, cam 0 ön 1 arka 2 yan (sol ve sağ kendisi ayrılır), ikisi de yoksa yalnız keser (sonraki boya() kenarı düzgün olur). esik: eks düzlemine bakış alt sınırı"""
+        for e in ((1, -1) if ayna else (1,)):
+            n = len(s.P); t = oy(s, eks, [(u * e if eks[0] == 0 else u, v) for u, v in p], sec, esik); I = s.ata; s.tw, s.cam, s.kes = s.tw[I], s.cam[I], s.kes[I]; s.cen = s.P.mean(1); yeni = np.zeros(n + 1, int); yeni[I[::-1]] = np.arange(len(I))[::-1]; yeni[n] = -1; s.TID = yeni[np.where(s.TID < 0, n, s.TID)]; t &= s.tw == 0
+            if r:
+                s.hatyer = getattr(s, 'hatyer', {})
+                if r not in s.hatyer: k, i, j = s.bosyer(24, 24); s.C[k] = hx(r); s.hatyer[r] = ((i + 12) / R, (j + 12) / R)
+                s.UV[t] = s.hatyer[r]
+            if cam is not None: s.cam[t] = np.where((cam == 2) & (s.cen[t, 0] < 0), 3, cam)
     def yeni_uv(s, t, xy, olcek, px, ayna=True, dondur=False):
         """t üçgenlerine önden/arkadan düz izdüşümle yeni, daha keskin doku yeri: xy sol alt köşe (m), px sol alt piksel, olcek piksel/m"""
         q = s.P[t][..., :2].copy(); q[..., 0] = np.abs(q[..., 0]) if ayna else q[..., 0]; q = q - np.array(xy); q = q[..., ::-1] if dondur else q; s.UV[t] = (q * olcek + np.array(px)) / R

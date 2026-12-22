@@ -94,6 +94,15 @@ leke |= koyu & kk & (kz > .06) & (np.abs(ky) < .3) & (kx > -.2) & (kx < .8) & ~y
 C[leke] = np.median(C[kk & (mask > .95)], 0); mask[leke] = 1
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 renk = np.median(lin(C[kk & (mask > .95)]), 0)
+# --- pişen dokuda okunmayan yazı ve amblemler silinip yeniden çizilir (gx sol +, gy yer 0, metre)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from doku_ortak import yazi
+gx, gy = -ky * K, (kz - P[tekerH][..., 2].min()) * K; arka_, on_ = kk & (kx > .8), kk & (kx < -.72); govdeC = np.median(C[kk & (mask > .95)], 0)
+sil = arka_ & (gy > .83) & (gy < 1.075) & (np.abs(gx) < .70) | on_ & (gy > .85) & (gy < 1.07) & (np.abs(gx) < .12) | kk & (np.abs(gx) > .8) & (np.abs(kx) < .45) & (gy > .36) & (gy < .56); C[sil] = govdeC; mask[sil] = 1
+halka_ = lambda u, v, p, q, w: np.abs(np.hypot(u / p, v / q) - 1 + w) < w; toy = lambda u, v, r: halka_(u, v, r, r * .72, .09) | halka_(u, v - r * .2, r * .62, r * .26, .17) | halka_(u, v + r * .02, r * .27, r * .62, .17)
+yz = arka_ & (toy(gx, gy - .955, .068) | yazi('PROACE', -gx - .47, gy - .955, .055, .068)) | on_ & toy(gx, gy - .93, .068); C[yz] = (.42, .44, .46); mask[yz] = 0
+pl_ = (np.abs(gx) < .28) & (arka_ & (gy > .598) & (gy < .735) | on_ & (gy > .472) & (gy < .628)); C[pl_] = (.075, .08, .09); mask[pl_] = 0
+# boya dokuda açık renk durur: koyu kasa rengi oyunda beyaza çevrilince dokudaki gürültü büyüyordu
+ACIK = np.array([.87962, .88792, .87962]); C = C * (1 - mask[..., None]) + srgb(np.clip(lin(C) / renk * ACIK, 0, 1)) * mask[..., None]; renk = ACIK
 
 # --- üçgen sınıfları
 B = np.array([(a, b, 14 - a - b) for a in range(1, 13) for b in range(1, 14 - a)]) / 14; ij = np.clip((np.einsum('kb,tbc->tkc', B, UV) * R).astype(int), 0, R - 1)

@@ -48,3 +48,9 @@ bash tools/arac/olc/sira.sh <en çok saniye> <komut>
 - Pikap: kasanın içine lamba ve stop yatağı boyası yansır; `lamba.x` ve yatak boyası iç duvarı dışarıda bırakmalı. Çift kabinde `bed` alanı silinirse dört kapı ve arka koltuk gelir.
 - 1,6 metreden yüksek araçta `olc.py` çizimi tavanı kesiyor; kabin üstünü ayrıca, merkezi yukarı alıp çiz.
 - Son kontrol BEYAZ boya ve Düşük ayarla yapılır: boya taşması koyu renkte görünmez (Hilux: tavanda haç, bagaj kapağında üçgen, çamurluk içi). Hepsi birden: `olc/hepsi.js dusuk`. Koyu leke görünce önce `a.C` rengini ölç, ışık yönüyle uğraşma.
+- **Keskin kenar:** siyah bölge, cam ve şerit boyayla değil kesimle yapılır. `hazirla` içinde `a.bolge(eksen, çokgen, sec, renk)`, sonrasında `a.hat(...)`: çizgi modele işlenir, içi düz renk olur, kenar her uzaklıkta keskin kalır. Köşe için `yuvar()`.
+- Neredeyse düz yüzeydeki sınırı (tavan ile cam arası) üstten (0, 2) çiz; önden y ile çizilirse yırtılır (M3).
+- `govde` her zaman açık renk (`#f1f2f1`) olur, gerçek renk `cols`'ta durur.
+- Teker çok geniş çıkarsa (`genislik`) fren ya da davlumbaz parçası karışmıştır: `a.tx0`'ı büyüt (M3).
+- Gövdede dokusu beyaz ama oyunda siyah görünen parça iç döşemedir: `zC`, `zD`, `hIn` küçült (Sprinter plaka çukuru).
+- Birden çok küme tek oturumda: `cek.js <ad> genel,yakin,kapi,far`. Oda testi: `online.js`. Çok arabayı döngüyle pişirirken her birinin GLB'sini yazdır (CLA'ya Corolla kasası pişmişti).

@@ -215,3 +215,11 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - `pickup` kullanıcının GLB'siyle yenilendi (`tools/arac/hilux_doku.py`); lamba çizimi çırağın. `bed` alanı kalktı: çift kabin, dört kapı ve arka koltuklar açıldı. Hız ve üçgen ölçümü commit mesajında.
 - Düşük ayarda siyah plastik ve cam çerçevesi boya gibi parlıyordu; `game.js` dokulu boya gölgelendiricisi parlamayı doku koyuluğuna göre kısıyor (yalnız Düşük). 14 dokulu araba Düşük ayarda beyaz boyayla kontrol edildi (`tools/arac/olc/hepsi.js`).
 - Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 23: Sprinter dolmuş, bütün arabalarda keskin hatlar, oda testi
+
+- `minibus` artık Mercedes Sprinter (`tools/arac/sprinter_doku.py`), gerçek boyu 6,9 m (eskisi 5,85 m). Araba kamerası ona göre 12,5 m geride. 20 dolmuş, telefon taklidi Orta: eski 10,5-10,8 ms, yeni 10,7-11,8 ms; ekrandaki üçgen 1,18 milyondan 677 bine indi.
+- Corolla, XC90, M3, 911, Navigator, Golf: cam, tavan ve siyah parça sınırları modele kesildi (`hat()`), yırtık kenar kalmadı. Araba başına üçgen 1.500-2.800 arttı (en çoğu 15.554). XC90, M3, 911, CLA, Proace dokusunda kasa açık renkle duruyor: koyu kasa beyaza boyanınca gürültü ve pembe leke çıkıyordu.
+- Açılış belleği (telefon taklidi, Orta): oyun süreci tepe 1.313-1.355 MB, yayındaki sürüm 1.427-1.438 MB.
+- Oda: `node tools/arac/olc/online.js` iki oyuncuyla 15 dokulu arabayı denedi; karşı taraftaki sapma en çok 0,54 m, dolmuş ve pikapta yolculuk çalışıyor. Bulunan hata: `nc` paketi kaybolursa sürücüsüz araba katılanda harita dışında doğuyordu, artık `snap.nc` yeri de taşıyor.
+- Denenmedi: gerçek iPhone, internet üzerinden oda (test aynı bilgisayarda), 3-4 oyuncu, ağır hasar.
