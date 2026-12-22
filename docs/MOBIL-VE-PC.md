@@ -238,3 +238,12 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Arabada görüş hızla açılır (400-780 m), ev, görev, arkadaş ve polis kenara yapışır. Telefonda dokununca büyük harita açılır (bakış alanı `lookzone` üstünü örttüğü için oradan dinlenir).
 - `#bizp` menüleri (işletme, arsa, garaj, benzin, dükkan, ev, profil) ortak stile geçti. Yeni: satılık arsa listesi (yakın, ucuz, iyi konum sırası), haritada arsaya dokunma, tek ekranda tür seçip satın alma.
 - Denenmedi: gerçek iPhone, inşa modunun yeni renkleri.
+
+## Dev 26: ayarlar, işler, dükkan, ev, profil ve inşa çubuğu yeni menü tarzında
+
+- `#pause` artık `#bizp` ile aynı pencere stilini kullanır (`:is(#bizp,#pause)`). Ayarlar üç sekme: oyun ve ses, grafik, kontroller. Açılır listeler gizli `<select>` olarak durur, `secYap()` yanına düğmelerini çizer; değer ve `onchange` yine `<select>`'te.
+- İşletme menüsünün sekme dinleyicisi `#bizC .tabs button` oldu; eskisi sayfadaki bütün `.tabs` düğmelerini sahipleniyordu. Yeni sekmelerde dinleyiciyi kendi penceresine daralt.
+- İnşa çubuğundaki resimler eşyanın kendi modeli: `esyaResim()` her türü bir kez 160 piksel çizer, kare başına bir tane (`esyaCiz`). Bilgisayarda çubuk ilk açılırken en uzun kare 100 ms, sonra 17 ms. Küçük sahne y=400'de durur, yoksa arazi kaydırması modeli kadrajdan atar.
+- Emoji yerine `IKON` (`lib/harita.js`, 16 yeni ikon). Bu dosya değişince `game.js` içindeki `harita.js?v=` de artırılır.
+- Telefonda iş sürerken hız göstergesi çubuğun sağına geçer, iş paneli üstüne binmez.
+- Telefon ve bilgisayar taklidinde gerçek tıklamayla denendi: ayarların kaydı, varsayılana dönme, alışveriş, ev alma, arsa ve inşa, kargo turu, dik ekran. Denenmedi: gerçek iPhone, odadayken duraklat ekranı.
