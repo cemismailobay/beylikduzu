@@ -4927,7 +4927,7 @@ function stepCar(dt) {
   c.moved = true; spinWheels(c, c.v * dt); if (P && hb) { const W = c.mesh.userData.wheels, e = (thr > 0 && sp < 5 ? 22 * dt : -c.v * dt) / 0.34; if (W) W[2].rotation.x += e, W[3].rotation.x += e; } /* el freni arka tekeri kilitler; gazla birlikte yerinde döndürür */ c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw;
   carAir(c, dt); me.x = c.x; me.z = c.z; me.y = (c.gy || 0) + (c.ah || 0);
   // kamera yavaşça arkaya dönsün
-  if (P) { if (!lookId && performance.now() - (me.bakT || 0) > 900 && c.v > 2) { const hz = 3 + 2 * Math.min(1, c.v / P.hiz); let d = c.yaw - (c.kd ? 0.95 * c.kda : 0) + c.yr * (1 / hz + (c.kd ? 0 : 0.08)) + Math.PI - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * (1 - Math.exp(-dt * hz)); } } /* gidilen yöne ve virajın içine bakar; fareye dokununca 0,9 sn bekler */
+  if (P) { if (!lookId && performance.now() - (me.bakT || 0) > 900 && Math.abs(c.v) > 2) { const hz = 3 + 2 * Math.min(1, Math.abs(c.v) / P.hiz); let d = c.yaw - (c.kd ? 0.95 * c.kda : 0) + c.yr * (1 / hz + (c.kd ? 0 : 0.08)) + Math.PI - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * (1 - Math.exp(-dt * hz)); } } /* gidilen yöne ve virajın içine bakar; fareye dokununca 0,9 sn bekler */
   else if (!lookId && document.pointerLockElement !== canvas && Math.abs(c.v) > 2) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); }
   const chp = carHp(c); c.kmh = Math.round(Math.hypot(c.v, ks) * 3.6); $('speed').innerHTML = (P ? '<b class="vt">' + (c.vt < 0 ? 'R' : c.vt) + '</b>' : '') + c.kmh + ' <small>km/sa</small><div class="nos' + (nos ? ' on' : '') + '"><i style="width:' + Math.round(NOS.v * 100) + '%"></i></div><div class="chp"><i style="width:' + Math.round(chp) + '%;background:' + (chp > 50 ? '#66bb6a' : chp > 25 ? '#ffb300' : '#e53935') + '"></i></div><div class="fu' + (c.fuel < 15 ? ' low' : '') + '"><svg class="ic"><use href="#i-fuel"/></svg><b><i style="width:' + Math.round(c.fuel) + '%"></i></b></div>';
 }
@@ -6288,6 +6288,8 @@ function stepAracSes(c) { const P = c && CAR_SPECS[c.ty].mw; if (!P) { SND.mw?.s
   const kay = !yer ? 0 : Math.max(kis((a - 0.13) / 0.35) * kis(S / 10), hb && S > 5 ? 0.55 : 0, hb && c.thrIn > 0.5 && S < 5 ? 0.6 : 0, c.vt === 1 && c.thrIn > 0.8 && S > 0.5 && S < 5 ? 0.3 : 0);
   M.ayar({ dev: c.dev || P.ros, yuk: yak ? Math.max(0, c.thrIn || 0) : 0, kes: c.vs > 0, arka: 0.5 - 0.5 * Math.cos(me.yaw - c.yaw), ic: fps, kayma: kay, hiz: S, geri: c.vt < 0 && c.v < -0.2, nos: c.nos && !paused });
   if (c.vses) M.tek('vites', c.vses === -2 ? 0.5 : 0.28); c.vses = 0; if (c.pat) M.tek('pat', c.pat * (fps ? 0.45 : 0.8)); c.pat = 0; return true; }
+const sesKis = () => SND.amb?.gain.setTargetAtTime(0, AC.currentTime, 0.06); /* telefonda duraklayınca ve sekme gizlenince döngü durur: motor çalmaya devam etmesin (dönünce stepSound açar) */
+document.addEventListener('visibilitychange', () => { if (document.hidden) sesKis(); });
 function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SND.on) return; }
   const t = AC.currentTime, k = (x, v, tc = 0.25) => x.gain.setTargetAtTime(v, t, tc), live = !paused && !document.hidden && !me.dead, A = live ? SET.amb / 100 : 0, out = !INT, day = TOD.day, night = TOD.night;
   k(SND.amb, A, 0.15);
@@ -7308,7 +7310,7 @@ let frameDue = 0;
 function frameEarly(now) { if (!GFX.fps) return false; const step = 1000 / GFX.fps; if (now < frameDue - 2) return true; frameDue = Math.min(now, Math.max(frameDue, now - step)) + step; return false; }
 function loop(now) { if (window.__top) return;
   requestAnimationFrame(loop); if(PHONE && (gpuLost || document.hidden || (paused && net.mode=== 'solo' && !PHOTO.on && !SHOW && !STYLE))) {
-    if (frameMeter) frameMeter.start = 0;
+    if (frameMeter) frameMeter.start = 0; sesKis();
     last=now;window.__lastNow=now;return;
   }
   if (frameEarly(now)) return;

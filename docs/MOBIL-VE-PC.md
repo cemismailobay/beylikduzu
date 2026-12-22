@@ -343,3 +343,14 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Telefonda ortam haritası olmadığı için `gokMat` boyanın üstüne ucuz bir yansıma ekliyordu; her renge aynı gri-mavi ışık geniş alanda bindiğinden kırmızı pembeye, siyah griye, gece bütün arabalar griye dönüyordu.
 - Yeni yansıma gerçek cila gibi: yansıyan yön hesaplanır (ufuk parlak, tepe koyu, yer karanlık), beyaz parlaklık yalnız yatık bakışta (Schlick), kalan pay boyanın kendi renginde. Telefonda dokulu boyanın metal payı 0: yansıtacak harita yokken yalnız karartıyordu.
 - Altı arabada (Punto, Clio, M3, Golf, 911, XC90) gündüz ve gece, Orta ve Düşük'te yan yana bakıldı. 18 arabalı sahnede çizim 8,13/8,45 → 7,88/8,17 ms. Bilgisayarda Orta ve Yüksek değişmedi (orada gerçek ortam haritası var).
+
+## Dev 38: M3'te yeni motor, yol tutuş, kamera ve ses (2026-12-23, dal `calisma/araba-fizik`)
+
+- Yalnız `CAR_SPECS.x.mw` değeri olan araba (şimdilik M3) yeni sürüşü kullanır; öbürleri eski hesapta. 16 arabanın aynı tuşlarla 6 saniyelik yolu eski sürümle binde birine kadar aynı.
+- `lib/surus.js`: devir, 6 vites, vites arası güç kesilmesi ve ardından itiş, gaz kesince motor freni, hızla ağırlaşan direksiyon, el freniyle giren ve gaz + direksiyonla açısı tutulan drift. Kendi içinde 1/120 sn adım atar: 20 FPS ile 120 FPS aynı yere varır (fark 1 m'den az). Denetimi `node tools/surus/dene.mjs` (~1 sn, oyun açılmaz).
+- M3 değerleri (eski → yeni): 0-100 1,7 → 2,6 sn; 0-200 5,7 → 9 sn; 100-0 fren 15 → 22 m; son hız aynı (205, nitroyla ~240 km/sa), çünkü telefondaki şehir yüklemesi hıza bağlı.
+- `lib/motorses.js`: V8 motor, egzoz, patlama, vites, geri vites, lastik ve nitro sesi hesaplanır, dosya yok. Tamponlar binince kare başına bir tane hazırlanır (toplam ~1 MB). Lastik yalnız kayınca öter. Denetimi `node tools/surus/ses.mjs`. Eski motor sesi 76 Hz'de toplanıyordu, telefon hoparlöründe neredeyse duyulmuyordu.
+- Telefonda duraklayınca ve sekme gizlenince döngü durduğu için ses de `sesKis` ile kapatılır.
+- Kamera (`stepKam`): hızda ve gazda geriler, görüş açısı bilgisayarda en çok 13°+6° (nitro), telefonda 7°+3° açılır. Telefon taklidinde Düşük ayarda 173 km/sa: kare 16,9 → 16,9 ms, çizim 103 → 105.
+- Gövde yaylanırken tekerler yerde kalır (önceden tekerler de gövdeyle eğiliyordu).
+- Gerçek iPhone'da denenmedi. Geri dönüş: `CAR_SPECS.m3.mw` satırını silmek eski sürüşü geri getirir.
