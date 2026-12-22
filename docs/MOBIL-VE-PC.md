@@ -132,6 +132,15 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Aynı bakışta telefon taklidi: Orta 6,4 → 6,8 ms, Düşük 5,0 → 5,4 ms. Gerçek telefonda ve çok oyunculu odada denenmedi.
 - Açık: PC Yüksek ayarında bazı yerlerde yere uzun, düz bir gölge şeridi düşüyor (nedeni bulunmadı).
 
+### Dev 13 — ayrı lamba dokusu (Volvo XC90)
+
+- Farı ve stopu boya dokusuna çizme: orada bir nokta yaklaşık 1 cm, kenarlar yırtık durur. Lamba `tools/arac/lamba/<ad>.mjs` içinde mm ölçüsüyle SVG olarak çizilir, `node tools/arac/lamba.mjs <ad>` dokuyu üretir (PC 1024 px, telefon 512 px).
+- `CAR_SPECS.<tip>.lamba` olan arabada `lambaDoku` bu dokuyu köşeye 45° bakan düzlemden yansıtır. Sol yarı görünüş, sağ yarı veri: R bölge, G gündüz/park ışığı, B kısa-uzun far ya da fren. İçi camın 2 cm arkasındaymış gibi kayar. Eski lamba boyası `<ad>_doku.py` içinden çıkarılmalı.
+- Gündüz farı kullanılan arabada hep yanar. Kırılan far `pmk` biti ile söner.
+- Dokulu arabada kabartma dokusu Düşük ayarda da şart (`kabart`, 512 px): düşük poligonlu kasanın düz yüzeyi o dokudadır, onsuz bagaj kapağı göçük durur.
+- Yeni araba kodunu Düşük ayarda da aç: orada malzeme Phong, `roughnessmap_fragment` yok, yanlış yere eklenen kod arabayı bozar.
+- Aynı bakış, telefon taklidi: Orta 6,4 → 6,4 ms, Düşük 5,5 → 5,0 ms (ölçüm oynaması kadar). Gerçek telefonda ve çok oyunculu odada denenmedi.
+
 ## Önceki ölçümlerin kapsamı
 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.
