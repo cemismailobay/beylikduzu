@@ -141,6 +141,15 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Yeni araba kodunu Düşük ayarda da aç: orada malzeme Phong, `roughnessmap_fragment` yok, yanlış yere eklenen kod arabayı bozar.
 - Aynı bakış, telefon taklidi: Orta 6,4 → 6,4 ms, Düşük 5,5 → 5,0 ms (ölçüm oynaması kadar). Gerçek telefonda ve çok oyunculu odada denenmedi.
 
+### Dev 14 — şehir belleği ve balkonlu bina
+
+- Köşe birleştirme (`indexIt`) artık arka plan işçisinde (`IDXW`). Ana döngüde karede 1 ms ile telefonda hiç bitmiyordu: 4 kat yavaş işlemcide 20 sn sürüşten sonra 972 bölgenin 951’i sıkışmamıştı. Şimdi bütün şehir masaüstünde 8 saniyede bitiyor.
+- Aynı sürüş (telefon taklidi, 4 kat yavaş işlemci): dizi belleği 478 → 303 MB, FPS 37 → 47, 60 ms üstü kare 17 → 6, en uzun kare 683 → 97 ms, en yakın eksik bölge 155 → 290 m.
+- 274 parçanın köşe verisi önce ve sonra birebir aynı (PC’de 304). İşçi hata verirse, açılamazsa ya da 15 sn susarsa eski yol sürer; denendi. Parçanın aslı cevap gelene kadar tutulur.
+- İlk saniyelerdeki tepe bellek düşmedi (728 → 766 MB, çöp dahil; işçinin kendi belleği bu sayıda yok). Sıradaki fikir: uzak bölgeleri telefonun depolamasına (OPFS/IndexedDB) yazıp yalnız yakını bellekte tutmak.
+- Demir parmaklıklı bina (`v` 2) modern apartman oldu: bir sütun panel korkuluklu balkon, bir sütun pencere. 2,5 cm’lik çubuklar telefonda çizgi çizgi görünüyordu. İnce, sık tekrarlanan parça ekleme; dokuya ya da panele çevir. Örnek noktada yakın detay 59 bin → 22 bin üçgen.
+- Gerçek iPhone 12 mini’de henüz denenmedi. Kullanıcı atmayı hızlı sürüşte ve bina yüklenirken yaşıyor.
+
 ## Önceki ölçümlerin kapsamı
 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.

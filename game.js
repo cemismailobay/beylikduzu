@@ -418,10 +418,10 @@ let fitTimer;
 addEventListener('resize', PHONE ? ()=>{clearTimeout(fitTimer);fitTimer=setTimeout(fitView,160);} : fitView); addEventListener('orientationchange', () => setTimeout(fitView, 300));
 
 // pencere dokuları (128px, cam kısmı parlak → pürüzlülük haritası otomatik)
-function texPair(draw) {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.scale(2, 2); draw(g);
+function texPair(draw, W = 128) {
+  const c = document.createElement('canvas'); c.width = W; c.height = 128; const g = c.getContext('2d'); g.scale(2, 2); draw(g);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const r = document.createElement('canvas'); r.width = r.height = 128; const rg = r.getContext('2d'); const src = g.getImageData(0, 0, 128, 128), out = rg.createImageData(128, 128);
+  const r = document.createElement('canvas'); r.width = W; r.height = 128; const rg = r.getContext('2d'); const src = g.getImageData(0, 0, W, 128), out = rg.createImageData(W, 128);
   for (let i = 0; i < src.data.length; i += 4) { const R = src.data[i], G = src.data[i + 1], B = src.data[i + 2]; const glass = B > R + 18 && B > 60; const v = glass ? 28 : 235; out.data[i] = out.data[i + 1] = out.data[i + 2] = v; out.data[i + 3] = 255; }
   rg.putImageData(out, 0, 0); const rt = new THREE.CanvasTexture(r); rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.anisotropy = 8;
   return [t, rt]; }
@@ -434,9 +434,12 @@ const WIN = WINP[0];
 const WINP2 = texPair(g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
   g.fillStyle = glassGrad(g, 16, 46, '#365775', '#a8c6dc'); g.fillRect(0, 16, 64, 30); g.fillStyle = '#e8e8e8'; for (const x of [0, 21, 42]) g.fillRect(x, 16, 2, 30);
   g.fillStyle = '#cfcfcf'; g.fillRect(0, 46, 64, 4); g.fillStyle = '#00000018'; g.fillRect(0, 50, 64, 2); });
-const WINP3 = texPair(g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
-  g.fillStyle = '#c9c4bb'; g.fillRect(6, 8, 52, 46); g.fillStyle = glassGrad(g, 12, 46, '#3f5870', '#8fa9c0'); g.fillRect(12, 12, 18, 34); g.fillRect(34, 12, 18, 22);
-  g.fillStyle = '#f4f4f4'; g.fillRect(4, 38, 56, 3); g.fillRect(4, 52, 56, 4); for (let x = 6; x < 60; x += 6) g.fillRect(x, 40, 2, 13); });
+/* modern apartman: bir sütun panel korkuluklu balkon, bir sütun pencere. Yakın detay (buildDetailCell, v 2) aynı ölçüleri kullanır */
+const WINP3 = texPair(g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 64);
+  g.fillStyle = '#e2e0da'; g.fillRect(8, 10, 48, 44); g.fillStyle = glassGrad(g, 12, 54, '#3a536b', '#93b0c8'); g.fillRect(10, 12, 21, 42); g.fillRect(33, 12, 21, 42);
+  g.fillStyle = '#00000030'; g.fillRect(3, 33, 58, 5); g.fillStyle = '#c9d2d6'; g.fillRect(2, 38, 60, 18); g.fillStyle = '#f2f3f3'; g.fillRect(2, 37, 60, 2); g.fillStyle = '#e6e4df'; g.fillRect(1, 57, 62, 4); g.fillStyle = '#00000026'; g.fillRect(2, 61, 60, 3);
+  g.fillStyle = '#d8d8d8'; g.fillRect(77, 13, 38, 34); g.fillStyle = glassGrad(g, 14, 46); g.fillRect(79, 15, 16, 30); g.fillRect(97, 15, 16, 30); g.fillStyle = '#c4c4c0'; g.fillRect(75, 47, 42, 3); }, 256);
+for (const t of WINP3) t.repeat.set(0.5, 1); /* cephede 1 birim = 1 bölme, doku 2 bölme */
 const wallMat = P => worldDetail(MAT({ map: P[0], roughnessMap: PBR ? P[1] : null, vertexColors: true, rough: 1, metal: 0.05 }), { grime: 1, tag: 'w' });
 const matWall = wallMat(WINP), matWall1 = wallMat(WINP2), matWall2 = wallMat(WINP3);
 for (const m of [matWall, matWall1, matWall2]) m.defines = Object.assign(m.defines || {}, { TERR_BASE: '' });
@@ -619,7 +622,7 @@ const detM = MAT({ vertexColors: true, rough: 0.62, metal: 0.05 }), detGlassM = 
 for (const m of [detM, detGlassM]) m.defines = Object.assign(m.defines || {}, { TERR_BASE: '' });
 const FRAME_COLS = ['#efefea', '#efefea', '#efefea', '#3b3d40', '#6b4a32', '#d9d6cf'];
 function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDetailJob kare bütçesiyle sürer
-  /* tipli diziler (GA): düz JS dizisi hücre başına yüzlerce MB geçici bellek yapıyor, telefonda sürerken sekme çöküyordu */ const A = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, Gl = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, In = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, tmp = new THREE.Color(); /* In: 2.5 cm'lik balkon demirleri, yalnız yakında çizilir (hücrenin üçgenlerinin çoğu) */
+  /* tipli diziler (GA): düz JS dizisi hücre başına yüzlerce MB geçici bellek yapıyor, telefonda sürerken sekme çöküyordu */ const A = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, Gl = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, tmp = new THREE.Color();
   // duvara hizalı kutu: s (kenar boyunca), y, o (duvardan dışarı) merkez; w, hh, d boyutlar; arka yüz çizilmez
   let ex, ez, ux, uz, nx, nz;
   const quad = (T, a, b, c, d, n, cc) => { T.p.push(...a, ...b, ...c, ...a, ...c, ...d); for (let k = 0; k < 6; k++) { T.n.push(...n); T.c.push(cc.r, cc.g, cc.b); } };
@@ -631,13 +634,13 @@ function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDeta
     quad(T, P(s0, y0, o0), P(s0, y0, o1), P(s0, y1, o1), P(s0, y1, o0), [-ux, 0, -uz], cc); // yan
     quad(T, P(s1, y0, o1), P(s1, y0, o0), P(s1, y1, o0), P(s1, y1, o1), [ux, 0, uz], cc);
     if (back) quad(T, P(s1, y0, o0), P(s0, y0, o0), P(s0, y1, o0), P(s1, y1, o0), [-nx, 0, -nz], cc); };
-  for (const b of list) { const ta0 = A.p.length, tg0 = Gl.p.length, ti0 = In.p.length; try {
+  for (const b of list) { const ta0 = A.p.length, tg0 = Gl.p.length; try {
     const H = hash(b.cx | 0, b.cz | 0), H2 = hash(b.cz | 0, 17 + (b.cx | 0));
     const fc = col(b.v === 1 ? '#2f3236' : FRAME_COLS[Math.floor(H * FRAME_COLS.length)]), sill = col('#d8d3ca'), shut = col(H2 < 0.5 ? '#e6e6e2' : '#8a8f94');
-    const balc = b.v === 2 ? 2 : b.v === 0 ? (H2 < 0.3 ? 0 : H2 < 0.55 ? 1 : H2 < 0.8 ? 3 : 4) : 0; // 0 yok, 1 beton korkuluk, 2 demir parmaklık, 3 cam korkuluk, 4 kapalı (camlı) balkon
-    const slabC = b.wc.clone().multiplyScalar(0.92), rail = col(H < 0.5 ? '#2e2f31' : '#d0d0d0'), acC = col('#e9e9e6');
+    const balc = b.v === 2 ? 2 : b.v === 0 ? (H2 < 0.3 ? 0 : H2 < 0.55 ? 1 : H2 < 0.8 ? 3 : 4) : 0; // 0 yok, 1 beton korkuluk, 2 panel korkuluk (modern apartman), 3 cam korkuluk, 4 kapalı (camlı) balkon
+    const slabC = b.wc.clone().multiplyScalar(0.92), rail = col(H < 0.5 ? '#2e2f31' : '#d0d0d0'), acC = col('#e9e9e6'), panel = col(['#c3ced3', '#59646b', '#e9e6df', '#96683f'][Math.floor(H2 * 4)]), kanat = b.wc.clone().lerp(tmp.set('#ffffff'), 0.35); let uB = 0; /* duvar dokusunun kaçıncı bölmesi (building ile aynı sayım) */
     const th = (b.h - b.y0) / (b.h / 3.2), nF = Math.floor((b.h - b.y0) / th + 0.01);
-    for (let i = 0; i < b.R.length; i++) { const a = b.R[i], c = b.R[(i + 1) % b.R.length]; const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz); if (L < 2.5) continue;
+    for (let i = 0; i < b.R.length; i++) { const a = b.R[i], c = b.R[(i + 1) % b.R.length]; const dx = c[0] - a[0], dz = c[1] - a[1], L = Math.hypot(dx, dz), u0 = uB; if (L >= 0.05) uB += Math.max(1, Math.round(L / 3.6)); if (L < 2.5) continue;
       ex = a[0]; ez = a[1]; ux = dx / L; uz = dz / L; nx = -uz; nz = ux; const nT = Math.max(1, Math.round(L / 3.6)), tw = L / nT;
       for (let f = 0; f < nF; f++) { const fy = b.y0 + f * th; if (b.hd && fy > b.hd) break; /* hd: yakın detay bu yüksekliğe kadar (gökdelende üst katlar ~40 bin üçgen ediyordu) */
         for (let t = 0; t < nT; t++) { if ((t & 3) === 3) yield; const sc = (t + 0.5) * tw, hs = hash((ex * 7 + t * 13 + f * 31) | 0, (ez * 3 + i) | 0);
@@ -645,9 +648,9 @@ function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDeta
             const yb = fy + th * (64 - 46) / 64, yt = fy + th * (64 - 16) / 64; box(A, sc, yb - 0.05, 0.09, tw + 0.01, 0.12, 0.18, fc); box(A, sc, yt + 0.04, 0.12, tw + 0.01, 0.1, 0.24, fc);
             for (const q of [0, 21 / 64, 42 / 64]) box(A, t * tw + q * tw + 0.03, (yb + yt) / 2, 0.05, 0.06, yt - yb, 0.1, fc); continue; }
           // pencere boşluğu (doku ile aynı yer)
-          const x0 = b.v === 2 ? 6 : 12, x1 = b.v === 2 ? 58 : 52, yTop = b.v === 2 ? 8 : 12, yBot = b.v === 2 ? 54 : 46;
+          const bal2 = b.v === 2 && !((u0 + t) & 1), x0 = b.v !== 2 ? 12 : bal2 ? 8 : 13, x1 = b.v !== 2 ? 52 : bal2 ? 56 : 51, yTop = b.v !== 2 ? 12 : bal2 ? 10 : 13, yBot = b.v !== 2 ? 46 : bal2 ? 54 : 47;
           const ww = tw * (x1 - x0) / 64, wy0 = fy + th * (64 - yBot) / 64, wy1 = fy + th * (64 - yTop) / 64, wh = wy1 - wy0, wc = t * tw + tw * (x0 + x1) / 128;
-          const isBal = balc && f > 0 && (b.v === 2 || (t % 2 === (i % 2)));
+          const isBal = balc && f > 0 && (b.v === 2 ? bal2 : t % 2 === (i % 2));
           // çerçeve (4 parça) dışarı 0.12 çıkık: pencere içeride kalmış gibi
           const fr = 0.09, dp = 0.16; box(A, wc, wy1 + fr / 2, dp / 2, ww + fr * 2, fr, dp, fc); box(A, wc - ww / 2 - fr / 2, (wy0 + wy1) / 2, dp / 2, fr, wh, dp, fc); box(A, wc + ww / 2 + fr / 2, (wy0 + wy1) / 2, dp / 2, fr, wh, dp, fc);
           box(A, wc, (wy0 + wy1) / 2, 0.06, 0.06, wh, 0.05, fc); // orta kayıt
@@ -656,9 +659,11 @@ function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDeta
           if (isBal) { const bd = 1.25, bw = Math.min(tw - 0.2, ww + 1.4), sy = fy + 0.06;
             box(A, wc, sy, bd / 2, bw, 0.18, bd, slabC, true);
             if (balc === 1) { box(A, wc, sy + 0.55, bd - 0.07, bw, 0.95, 0.14, slabC); box(A, wc - bw / 2 + 0.07, sy + 0.55, bd / 2, 0.14, 0.95, bd, slabC); box(A, wc + bw / 2 - 0.07, sy + 0.55, bd / 2, 0.14, 0.95, bd, slabC); }
-            else if (balc === 2 || balc === 3) { const gl = balc === 3; box(A, wc, sy + 1.02, bd - 0.03, bw, 0.05, 0.07, rail); box(A, wc - bw / 2 + 0.03, sy + 1.02, bd / 2, 0.06, 0.05, bd, rail); box(A, wc + bw / 2 - 0.03, sy + 1.02, bd / 2, 0.06, 0.05, bd, rail);
-              if (gl) { box(Gl, wc, sy + 0.55, bd - 0.03, bw, 0.9, 0.02, tmp.set('#9fb8c8'), true); }
-              else for (let q = -bw / 2 + 0.12; q < bw / 2; q += 0.13) box(In, wc + q, sy + 0.55, bd - 0.03, 0.025, 0.92, 0.025, rail); }
+            else if (balc === 2) { /* üç yanı tek parça panel + küpeşte, iki yanda kat boyu kanat: çubuk yok, uzakta titremez */
+              box(A, wc, sy + 0.58, bd - 0.05, bw - 0.1, 0.86, 0.05, panel); for (const q of [-1, 1]) { box(A, wc + q * (bw / 2 - 0.08), sy + 0.58, bd / 2, 0.05, 0.86, bd - 0.1, panel); box(A, wc + q * (bw / 2 + 0.05), fy + th / 2, bd * 0.36, 0.1, th, bd * 0.72, kanat); }
+              box(A, wc, sy + 1.05, bd - 0.05, bw, 0.06, 0.09, rail); }
+            else if (balc === 3) { box(A, wc, sy + 1.02, bd - 0.03, bw, 0.05, 0.07, rail); box(A, wc - bw / 2 + 0.03, sy + 1.02, bd / 2, 0.06, 0.05, bd, rail); box(A, wc + bw / 2 - 0.03, sy + 1.02, bd / 2, 0.06, 0.05, bd, rail);
+              box(Gl, wc, sy + 0.55, bd - 0.03, bw, 0.9, 0.02, tmp.set('#9fb8c8'), true); }
             else { // kapalı balkon: alt dolu, üst cam, alüminyum doğrama
               box(A, wc, sy + 0.5, bd - 0.05, bw, 0.9, 0.1, slabC); box(A, wc - bw / 2 + 0.05, sy + 0.5, bd / 2, 0.1, 0.9, bd, slabC); box(A, wc + bw / 2 - 0.05, sy + 0.5, bd / 2, 0.1, 0.9, bd, slabC);
               const gy0 = sy + 0.95, gy1 = fy + th - 0.05; box(Gl, wc, (gy0 + gy1) / 2, bd - 0.05, bw, gy1 - gy0, 0.02, tmp.set('#9fb8c8'), true); box(Gl, wc - bw / 2 + 0.05, (gy0 + gy1) / 2, bd / 2, 0.02, gy1 - gy0, bd, tmp, true); box(Gl, wc + bw / 2 - 0.05, (gy0 + gy1) / 2, bd / 2, 0.02, gy1 - gy0, bd, tmp, true);
@@ -670,16 +675,16 @@ function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDeta
       // zemin kat kaidesi + çatı harpuştası
       box(A, L / 2, b.y0 + 0.25, 0.04, L, 0.5, 0.08, tmp.copy(b.wc).multiplyScalar(0.7));
       if (b.v !== 1) box(A, L / 2, b.h + 0.72, 0.03, L + 0.06, 0.08, 0.16, sill); }
-  } finally { tbMark(A, ta0, b.cx, b.cz); tbMark(Gl, tg0, b.cx, b.cz); tbMark(In, ti0, b.cx, b.cz); } yield; }
+  } finally { tbMark(A, ta0, b.cx, b.cz); tbMark(Gl, tg0, b.cx, b.cz); } yield; }
   const g = new THREE.Group();
-  for (const [T, M] of [[A, detM], [Gl, detGlassM], [In, detM]]) if (T.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', T.p.attr(3)); yield; tbAttr(geo, T); yield; geo.setAttribute('normal', T.n.attr(3)); geo.setAttribute('color', T.c.attr(3)); yield; geo.computeBoundingSphere(); yield;
-    const m = new THREE.Mesh(geo, M); m.castShadow = SHADOWS && M === detM; m.receiveShadow = SHADOWS; if (M === detGlassM) m.renderOrder = 1; if (T === In) { m.userData.ince = 1; m.visible = false; } g.add(m); }
+  for (const [T, M] of [[A, detM], [Gl, detGlassM]]) if (T.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', T.p.attr(3)); yield; tbAttr(geo, T); yield; geo.setAttribute('normal', T.n.attr(3)); geo.setAttribute('color', T.c.attr(3)); yield; geo.computeBoundingSphere(); yield;
+    const m = new THREE.Mesh(geo, M); m.castShadow = SHADOWS && M === detM; m.receiveShadow = SHADOWS; if (M === detGlassM) m.renderOrder = 1; g.add(m); }
   return g; }
-let detBusy = 0, detJob = null; const INCE_R = 85 * 85;
+let detJob = null;
 /* bir hücre 100-300 ms sürüyordu (sürüşte takılma): her karede ~4 ms ilerlenir */
 function stepDetailJob() { if (!detJob) return; const t0 = performance.now(); let r; while (!(r = detJob.it.next()).done) if (performance.now() - t0 > 1.25) return; scene.add(r.value); dCells.set(detJob.k, { g: r.value, x: detJob.x, z: detJob.z }); detJob = null; }
 function updateDetail(px, pz) { if (!DET_R) return; const radius = DET_R * viewScale(), r = Math.ceil(radius / DG), ci = Math.floor(px / DG), cj = Math.floor(pz / DG);
-  for (const [k, c] of dCells) { const dx = c.x - px, dz = c.z - pz; if (dx * dx + dz * dz > (radius + 60) ** 2) { scene.remove(c.g); c.g.traverse(o => o.geometry && o.geometry.dispose()); dCells.delete(k); } else for (const m of c.g.children) if (m.userData.ince) m.visible = dx * dx + dz * dz < INCE_R; }
+  for (const [k, c] of dCells) { const dx = c.x - px, dz = c.z - pz; if (dx * dx + dz * dz > (radius + 60) ** 2) { scene.remove(c.g); c.g.traverse(o => o.geometry && o.geometry.dispose()); dCells.delete(k); } }
   const todo = []; for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) { const k = i * 100000 + j; if (dCells.has(k) || !dGrid.has(k)) continue; const x = (i + .5) * DG, z = (j + .5) * DG, d2 = (x - px) ** 2 + (z - pz) ** 2; if (d2 < radius * radius) todo.push([d2, k, x, z]); }
   todo.sort((a, b) => a[0] - b[0]); if (!detJob && todo.length) { const [, k, x, z] = todo[0]; detJob = { k, x, z, it: buildDetailCell(dGrid.get(k)) }; } }
 function triN(A, ax, ay, az, bx, by, bz, cx, cy, cz, c) { // normalli üçgen, yukarı bakar
@@ -752,9 +757,25 @@ function updateChunks(px, pz) {
     if (on && !c.seen) chunkQ.push([d2, c]); else c.group.visible = on; }
   chunkQ.sort((a, b) => a[0] - b[0]);
 }
+/* köşe birleştirme arka plan işçisinde (Worker): ana döngüde karede 1 ms ile telefonda hiç bitmiyordu, bellek hep iki kat dolu kalıyordu. İşçi aynı indexIt kodunu çalıştırır; parça işçiye kopya gider, aslı cevap gelene kadar durur: işçi ölürse şehirde delik kalmaz.
+   Sırada görünecek parça varsa o, yoksa en yakın parça işlenir, hep tek parça. İşçi açılamaz, hata verir ya da 15 sn susarsa eski yol (advanceChunk) sürer. */
+const IDXW = { w: null, c: null, ok: !DBG, t: 0 };
+function idxKapat(e) { console.warn('birleştirme işçisi kapandı', e?.message || e); IDXW.w?.terminate(); IDXW.w = IDXW.c = null; IDXW.ok = false; }
+function idxWorker() { if (IDXW.w || !IDXW.ok) return IDXW.w; try {
+    const kod = 'const THREE = { BufferAttribute: class { constructor(a, s, n) { this.array = a; this.itemSize = s; this.normalized = !!n; this.count = a.length / s; } } };\n' + indexIt.toString() + `
+      onmessage = e => { const out = [], tr = []; for (const L of e.data) { const g = { attributes: {}, index: null, setAttribute(k, a) { this.attributes[k] = a; }, setIndex(i) { this.index = i; } }; for (const [k, a, s, n] of L) g.attributes[k] = new THREE.BufferAttribute(a, s, n);
+          if (L.length) for (const _ of indexIt(g)); const A = Object.entries(g.attributes).map(([k, a]) => [k, a.array]); for (const [, a] of A) tr.push(a.buffer); if (g.index) tr.push(g.index.array.buffer); out.push({ A, I: g.index && g.index.array }); } postMessage(out, tr); };`;
+    const url = URL.createObjectURL(new Blob([kod], { type: 'text/javascript' })); IDXW.w = new Worker(url); URL.revokeObjectURL(url);
+    IDXW.w.onmessage = e => { const c = IDXW.c; IDXW.c = null; if (!c) return; c.group.children.forEach((m, i) => { const r = e.data[i], g = m.geometry; for (const [k, a] of r.A) { const o = g.attributes[k]; g.setAttribute(k, new THREE.BufferAttribute(a, o.itemSize, o.normalized)); } if (r.I) g.setIndex(new THREE.BufferAttribute(r.I, 1)); m.userData.idx = 1; idxDrop(m); }); c.idx = true; idxSend(); };
+    IDXW.w.onerror = IDXW.w.onmessageerror = idxKapat;
+  } catch (e) { idxKapat(e); } return IDXW.w; }
+function idxSend() { if (IDXW.c) { if (performance.now() - IDXW.t > 15000) idxKapat('cevap yok'); return; } if (idxDone || !idxWorker()) return; let c = null; for (const q of chunkQ) if (!q[1].idx) { c = q[1]; break; }
+  if (!c) { let bd = 1e18; for (const k of chunks.values()) if (!k.idx) { const u = (k.cx - me.x) ** 2 + (k.cz - me.z) ** 2; if (u < bd) { bd = u; c = k; } } } if (!c) { idxDone = true; return; }
+  IDXW.c = c; IDXW.t = performance.now(); try { IDXW.w.postMessage(c.group.children.map(m => m.userData.idx ? [] : Object.entries(m.geometry.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized]))); } catch (e) { idxKapat(e); } }
 // Öncelikli ve arka plan işlerinde aynı üreteci sürdür, büyük parçayı tek karede bitirmeye zorlama.
 function advanceChunk(c) {
   if (c.idx) return true;
+  if (idxWorker()) { idxSend(); return false; }
   const list = c.group.children;
   c.cursor ??= 0;
   while (c.cursor < list.length) {
@@ -770,16 +791,18 @@ function stepChunks() {
   while (chunkQ.length && count < (IS_TOUCH ? 1 : 2)) {
     const c = chunkQ[0][1];
     if (advanceChunk(c)) { chunkQ.shift(); c.group.visible = c.seen = true; count++; }
+    else if (IDXW.w) { const h = chunkQ.findIndex(q => q[1].idx); if (h < 0) return; chunkQ.unshift(...chunkQ.splice(h, 1)); } /* işçi çalışırken hazır olanı göster */
     if (performance.now() >= until) return;
   }
 }
 /* köşe birleştirme (indexGeo) girişte tüm haritada ~15 milyon köşe için yapılıyordu: yükleme ekranında 20+ sn. Artık parça ilk görünmeden hemen önce ya da oyunda boş zamanda (yakından uzağa) yapılır. */
 function idxMesh(m) { for (const _ of idxIt(m)); } /* arka planda yarım kalmış iş varsa baştan ve tek seferde yapılır, öteki c.idx görünce bırakılır */
-function* idxIt(m) { if (m.userData.idx) return; yield* indexIt(m.geometry); m.userData.idx = 1; if (PHONE || DBG) return; /* bulucu köşe dizilerini okur */ for (const k in m.geometry.attributes) m.geometry.attributes[k].onUpload(dropArr); if (m.geometry.index) m.geometry.index.onUpload(dropArr); }
-function idxChunk(c) { if (c.idx) return; c.idx = true; c.work = null; for (const m of c.group.children) idxMesh(m); }
+function* idxIt(m) { if (m.userData.idx) return; yield* indexIt(m.geometry); m.userData.idx = 1; idxDrop(m); }
+function idxDrop(m) { if (PHONE || DBG) return; /* bulucu köşe dizilerini okur */ for (const k in m.geometry.attributes) m.geometry.attributes[k].onUpload(dropArr); if (m.geometry.index) m.geometry.index.onUpload(dropArr); }
+function idxChunk(c) { if (c.idx || c === IDXW.c) return; c.idx = true; c.work = null; for (const m of c.group.children) idxMesh(m); }
 let idxJob = null; // arka plan: karede ~2 ms, yakındaki parçadan başlayarak (birleştirilmemiş parçalar bellekte iki kat yer tutar)
 let idxDone = false;
-function stepIdx() { if (idxDone || !started || chunkQ.length || detJob) return; const t0 = performance.now();
+function stepIdx() { if (idxDone || !started) return; if (idxWorker()) return idxSend(); if (chunkQ.length || detJob) return; const t0 = performance.now();
   while (performance.now() - t0 < 1) { if (!idxJob) { let bd = 1e18; for (const c of chunks.values()) if (!c.idx) { const d = (c.cx - me.x) ** 2 + (c.cz - me.z) ** 2; if (d < bd) { bd = d; idxJob = { c, i: 0, it: null }; } } if (!idxJob) { idxDone = true; return; } }
     if (advanceChunk(idxJob.c)) idxJob = null;
   }
@@ -6379,7 +6402,7 @@ async function cloudSave(now) { if (!ACC || ACC.key === 'bdz_guest' || CLOUDS.bu
   catch (e) { CLOUDS.dirty = true; } finally { CLOUDS.busy = false; } }
 function flushProgress(){ if(ACC){ saveEco(); cloudSave(true); } }
 addEventListener('pagehide',flushProgress);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushProgress(); else {last=performance.now(); window.__lastNow=last; fpsT=fpsC=0;} });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushProgress(); else { IDXW.t=performance.now(); last=performance.now(); window.__lastNow=last; fpsT=fpsC=0;} });
 let ecoDirty = false, ecoSaveT = 0;
 function saveEco(now) { ECO.t = Date.now(); saveAcc(); ecoDirty = false; }
 function addMoney(v, x, z, label) { ECO.money = Math.max(0, ECO.money + v); if (v > 0) ECO.earned = (ECO.earned || 0) + v; ecoDirty = true; updateMoney(v); if (x !== undefined) moneyPop(v, x, z, label); }
