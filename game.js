@@ -6623,7 +6623,7 @@ function buildPV(p) { const old = PV[p.id]; const key = plotKey(p.id); if (old &
   const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.yaw; scene.add(g); const v = { key, g, segs: [], items: [], roof: null, sim: null };
   buildPlotBase(p, g); const o = plotOwner(p.id);
   if (!o) buildSaleSign(p, g, p.loc > 1 ? 'ÖZEL ARSA' : 'SATILIK ARSA', fmtTL(p.price) + ' · Konum ' + stars(p.loc));
-  else { const b = o === 'me' ? ECO.biz[p.id] : o; v.roof = buildShell(p, b.k, b.nm, g, v.segs, b); dekorKur(v, b, p);
+  else { const b = o === 'me' ? ECO.biz[p.id] : o; if (o === 'me') b.px ??= (b.served || 0) * 10 + (b.made || 0) * 3; /* seviye gelmeden önceki emek de sayılır */ v.roof = buildShell(p, b.k, b.nm, g, v.segs, b); dekorKur(v, b, p);
     if (o !== 'me') buildSaleSign(p, g, (o.n || '?') + "'in arsası", null, '#0d47a1');
     for (const it of b.it || []) { if (!BIZI[b.k][it[0]]) continue; const m = itemMesh(b.k, it[0]); const [cx, cz] = itemCenter(b.k, it); m.position.set(cx, 0.11, cz); m.rotation.y = -it[3] * Math.PI / 2; g.add(m);
       const [w, d] = footprint(b.k, it); const a = p2w(p, cx - w / 2 + 0.15, cz - d / 2 + 0.15), bb = p2w(p, cx + w / 2 - 0.15, cz - d / 2 + 0.15), c = p2w(p, cx + w / 2 - 0.15, cz + d / 2 - 0.15), dd = p2w(p, cx - w / 2 + 0.15, cz + d / 2 - 0.15);
