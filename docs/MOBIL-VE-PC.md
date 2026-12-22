@@ -279,3 +279,22 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - `bizOnar` girişte işletme kaydını onarır; hata veren işletme `BIZ_HATA` ile atlanır. Önceden tek eksik alan oyunu 7. karede donduruyordu.
 - Çözünürlük zaten sınırlı: telefonda temel oran 1 ve piksel tavanı var (`pixelBudget`); yalnız Netlik ayarı 1,5 ya da 2'ye çıkarır.
 - Denenmedi: gerçek iPhone.
+
+## Dev 30: açılıştaki bellek tepesi (2026-12-22, dal `calisma/acilis-bellek`)
+
+- Şehir kurulurken büyüyen diziler (`GA`) artık `boy()` ile taşınır: eski tampon çöp toplayıcı beklenmeden o an boşalır (`ArrayBuffer.transfer`). Önceden 385 MB taslak ile 310 MB son hal üst üste biniyordu. Tarayıcı desteklemiyorsa eski kopyalama yolu çalışır.
+- Telefonda yükleme ekranı şehrin sıkışmasını en çok 8 sn bekler (`idxBekle`), oyuna sıkışmış şehirle girilir. Bilgisayarda bekleme yok.
+- Ölçüm (telefon taklidi, Düşük, 28 işletme, sanayi): yüklenirken sayfa belleği tepesi 1341 → 998 MB, oyuna girince 1069 → 831 MB, girişteki dizi belleği 488 → 299 MB. Açılış yaklaşık 6 sn uzadı (18,4 → 25 sn). Ekran kartı tepesi aynı (~500 MB).
+- Şehrin bütün köşe verisi eski sürümle bayt bayt aynı (3597 ağ telefonda, 3651 ağ bilgisayarda). Gerçek iPhone'da denenmedi.
+- Geri dönüş: `5820bb2`.
+
+## Dev 31: hazır şehir (2026-12-22, dal `calisma/hazir-sehir`)
+
+- Telefon şehrin görüntüsünü kendisi kurmaz: 250 m'lik 972 kare bilgisayarda paketlenir (`tools/sehir/paketle.js` → `assets/sehir/`, 28,5 MB), telefon yalnız çevresindekileri açar, uzaklaşınca bellekten siler. Kod: `lib/sehir.js` (indirme, depolama, çözme; kendi işçisinde) ve game.js'te `PKT`, `pktAkis`, `pktIste`, `pktBekle`, `pktIndir`. Bilgisayar eskisi gibi kurar.
+- **Her yayında** `game.js?v=` artırıldıktan sonra `node tools/sehir/paketle.js` çalıştır (~80 sn). Paket sürüme bağlıdır; sürüm tutmazsa, paket inmezse ya da tarayıcı eskiyse telefon şehri eskisi gibi kendisi kurar (yavaş ve çok bellekli ama bozulmaz). Şehir değişmediyse kare dosyaları da değişmez.
+- Yolları kuran kod telefonda hâlâ çalışır (çarpışma, trafik, tabela için), yalnız köşe biriktirmez (`SAY`). Sıradaki kazanç bu veriyi de paketlemek: açılış süresi.
+- Düşük ile Orta arasında yalnız zemin rengi, doku numarası ve yol çizgileri farklı; aynı dosyada ayrı akış olarak durur.
+- İnen kare telefonun depolamasında (Cache API, `bdz-sehir`) kalır. Kalanı oyun sırasında arkadan iner; Ayarlar > Grafik > "Şehri telefona indir" ile kapanır.
+- Ölçüm (telefon taklidi, Düşük, 28 işletme, sanayi), yayındaki sürüm → Dev 30 → bu sürüm: yüklenirken sayfa belleği tepesi 1341 → 998 → 574 MB; girişteki dizi belleği 488 → 299 → 106 MB; açılış 18,4 → 25 → 16,5 sn. Ekran kartı tepesi aynı (~500 MB).
+- 200 km/s düz gidişte görüş mesafesi içinde boş kare çıkmadı. FPS ve en uzun kare eskisiyle aynı.
+- Denendi: paket yok, işçi açılmıyor, internet kesik, grafik bağlantısı kopması, iki kişilik oda, işletme oynanışı, bilgisayarda bayt bayt aynı şehir. **Gerçek iPhone'da denenmedi.**
