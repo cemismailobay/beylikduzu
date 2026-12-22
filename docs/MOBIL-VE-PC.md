@@ -332,3 +332,9 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Tam gövde klibi** (`tamOyna`, `stepTam`, `R.tam`): kalça konumu dahil. Sıçrama `Jump_Start`, dururken konma `Jump_Land` (düşüş hızına göre), ölüm `Death01`, kaza/patlama/araba çarpması `Hit_Knockback`, savrulunca kalkma `LayToIdle`. Klip bitince bozulan kemikler `R.geri` ile geri konur (AnimationMixer değişmeyen kemiği yeniden yazmaz).
 - Arabadan savrulan oyuncu kendi ekranında ayakta kayıyordu (`animChar` pozu siliyordu), düzeldi.
 - 9-21 sn boş duran karakter kollarını bağlar (`stepKol`), kıpırdayınca bırakır. Hasar yiyince irkilir.
+
+## Dev 36: nişanda sabit kollar (2026-12-23, dal `calisma/minik-isler`)
+
+- Sallanma üç yerden geliyordu: seri ateşte her mermide namlu 3,4° kalkıp eller 4,5 cm geri gidiyordu; yürürken bel dönüşü namluyu 5,4° sağa sola çeviriyordu; kalça sallanınca omuz silahtan 8 cm kayıyordu.
+- Görünen geri tepme artık silah başına (`TEPME`); nişanın yukarı kayması (`WEPS.kv/kh`) değişmedi. Nişanda bel ve sırt sabit (`aimPose`, `nisK`), silah kalçayla birlikte kayar (`silahOmuz`), dipçik omuzda kalır.
+- Ölçüm (AK, telefon taklidi): yürürken namlu 5,4° → 0°; ateşte el titremesi 0,8-1,1 → 0,24; el ile omuz arası oynama yürürken ~1 cm.

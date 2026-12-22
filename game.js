@@ -3310,7 +3310,8 @@ function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >=
     const pxOn = R.px >= fr - 1, B = U.body, full = pxOn && !R.pxU || Math.abs(B.rotation.x) + Math.abs(B.rotation.z) > 0.2 || B.position.y < 0.8;
     if (!full && R.af < fr - 1) continue;
     if (!full) { const k = Math.min(1, ddt * 8); for (const n in R.act) { const tw = (R.tw || {})[n] || 0; R.w[n] += (tw - R.w[n]) * k; R.act[n].setEffectiveWeight(R.w[n]); } R.faz += ddt * (R.adim || 0) * Math.min(1, (R.w.walk || 0) + (R.w.jog || 0) + (R.w.run || 0)); for (const n in RIG_ADIM) if (R.act[n]) R.act[n].time = (R.faz % 1) * R.act[n].getClip().duration; if (R.geri) { for (const [a, b] of R.geri) a.copy(b); R.geri = null; } /* karıştırıcı değişmeyen kemiği yeniden yazmaz */ R.mix.update(ddt); if (!pxOn && !U.swim) { rigArms(g, R); stepBakis(R, ddt, R.w.idle || 0); stepKol(g, R, ddt); stepTek(R, ddt, R.w.idle || 0); if (d2 < 1600 && !R.tam) stepDurus(g, R, ddt); } if (R.tam) { stepTam(R, ddt); if (R.egX || R.egZ) R.egX = R.egZ = R.sc.rotation.x = R.sc.rotation.z = 0; } }
-    if ((full || U.swim) && (R.egX || R.egZ)) R.egX = R.egZ = R.sc.rotation.x = R.sc.rotation.z = 0;
+    if (!full && pxOn && U.w && U.nisK > 0.02) klipPoz(R, 'Idle_Loop', 0, U.nisK * 0.94, 0); /* nişanda omuz, köprücük ve sırt sabit; bacaklar yürür */
+    if ((full || U.swim || pxOn) && (R.egX || R.egZ)) R.egX = R.egZ = R.sc.rotation.x = R.sc.rotation.z = 0;
     if (full || pxOn && !R.tam?.tut) rigApply(g, full ? null : RIG_UPPER);
     if(g===mesh && STEAL?.grip && R.bones.hand_l) {
       const target=R.bones.hand_l.getWorldPosition(new THREE.Vector3()).lerp(STEAL.hand,STEAL.grip);
@@ -3371,7 +3372,9 @@ function rigApply(g, only) { const U = g.userData, R = U.rig, L = U.limbs; g.upd
     p.getWorldQuaternion(_rq).multiply(R.ref[pk]); b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_rq2); b.quaternion.copy(_rq2.invert().multiply(_rq));
     if (pk === 'body') { U.body.getWorldPosition(_rv).add(_rv2.copy(R.pelOff).applyQuaternion(U.body.getWorldQuaternion(_rq2))); b.position.copy(b.parent.worldToLocal(_rv)); }
     b.updateMatrixWorld(true); }
-  if (ik) rigAimIK(R, g.getWorldQuaternion(new THREE.Quaternion()), U.guns[U.w], U.w); }
+  if (ik) { if (U.nisK > 0.02) silahOmuz(R, U.guns[U.w], U.nisK); rigAimIK(R, g.getWorldQuaternion(new THREE.Quaternion()), U.guns[U.w], U.w); } }
+/* yürüyüşte kalça sağa sola ve aşağı yukarı gider; silah da aynı kadar kayar, dipçik omuzda kalır (konumu her karede aimPose baştan verir) */
+let KAL0 = null; function silahOmuz(R, gm, k) { if (!KAL0) { const t = RIG.clips?.Idle_Loop?.tracks.find(q => q.name === 'pelvis.position'); if (!t) return; KAL0 = new THREE.Vector3().fromArray(t.values); } const P = R.bones.pelvis; _rv.copy(P.position).sub(KAL0).multiplyScalar(k); P.parent.getWorldQuaternion(_rq); _rv.applyQuaternion(_rq).multiplyScalar(P.parent.getWorldScale(_rv2).x); gm.parent.getWorldQuaternion(_rq2); gm.position.add(_rv.applyQuaternion(_rq2.invert()).divideScalar(gm.parent.getWorldScale(_rv2).x)); }
 /* iki kemik IK (gerçek iskelet): omuz -> dirsek (pole yönünde) -> bilek hedefi; sonra el silaha göre döner, parmaklar kavrar */
 const _ia = new THREE.Vector3(), _ib = new THREE.Vector3(), _ic = new THREE.Vector3(), _id = new THREE.Vector3(), _ie = new THREE.Vector3(), _iq = new THREE.Quaternion(), _iq2 = new THREE.Quaternion(), _iq3 = new THREE.Quaternion();
 function rotW(b, qw) { b.parent.getWorldQuaternion(_iq2); b.getWorldQuaternion(_iq3); b.quaternion.copy(_iq2.invert().multiply(qw.multiply(_iq3))); b.updateMatrixWorld(true); }
@@ -6110,10 +6113,12 @@ function showGun(ch, w) { if (!ch.userData.guns) attachGuns(ch); if (ch.userData
    n: nişanda silahın yeri (gövdeye göre), a: alçakta yeri + [eğim, yana dönüş], y: gövde dönüşü [nişan, alçak], b: başın [eğilme, yana yatma] */
 const GUN_AIM = { 1: { n: [-0.15, 0.52, 0.2], a: [-0.1, 0.2, 0.2, 0.62, 0.42], y: [-0.55, -0.25], b: [0.2, -0.22] }, 2: { n: [-0.15, 0.49, 0.32], a: [-0.1, 0.18, 0.3, 0.6, 0.4], y: [-0.55, -0.25], b: [0.16, -0.22] }, 3: { n: [-0.02, 0.53, 0.5], a: [-0.03, 0.14, 0.36, 0.7, 0.06], y: [-0.1, -0.05], b: [0.05, 0] } };
 const _aY = new THREE.Vector3(0, 1, 0), _aQ = new THREE.Quaternion(), _aE = new THREE.Euler();
-function aimPose(ch, w, pitch = 0, k = 1, d = 1) { if (!w) return; rigPx(ch, true); const U = ch.userData, L = U.limbs, c = U.chest, G = GUN_AIM[w], j = 1 - k, yw = G.y[0] * k + G.y[1] * j; c.rotation.set(-pitch * 0.55 * k + 0.05 * k, yw, 0);
+/* görünen geri tepme: [yukarı, geriye (m), namlu kalkması (radyan)]. Seri ateşte her mermide 3,4° ve 4,5 cm oynayınca kollar sallanıyor görünüyordu; asıl geri tepme (nişanın yukarı kayması) ayrı ve değişmedi */
+const TEPME = { 1: [0.003, 0.013, 0.014], 2: [0.012, 0.045, 0.06], 3: [0.008, 0.022, 0.05] };
+function aimPose(ch, w, pitch = 0, k = 1, d = 1) { if (!w) return; rigPx(ch, true); ch.userData.nisK = k * d; { const B = ch.userData.body, e = 1 - k * d; B.rotation.y *= e; B.rotation.z *= e; B.position.x *= e; B.position.y = 0.93 + (B.position.y - 0.93) * e; } /* nişanda bel yürüyüşle sallanmaz: silah gövdeye bağlı */ const U = ch.userData, L = U.limbs, c = U.chest, G = GUN_AIM[w], j = 1 - k, yw = G.y[0] * k + G.y[1] * j; c.rotation.set(-pitch * 0.55 * k + 0.05 * k, yw, 0);
   U.head.rotation.set((G.b[0] - pitch * 0.35) * k, -yw, G.b[1] * k);
-  const gm = U.guns?.[w]; if (gm) { const s = gm.scale.x, kk = U.kick || 0; gm.position.set(G.n[0] * k + G.a[0] * j, G.n[1] * k + G.a[1] * j + kk * 0.012, G.n[2] * k + G.a[2] * j - kk * 0.045).applyAxisAngle(_aY, -yw); /* silah hedefe bakar, gövde yan durur */
-    gm.quaternion.setFromAxisAngle(_aY, -yw).multiply(_aQ.setFromEuler(_aE.set(-pitch * 0.45 * k + G.a[3] * j - kk * 0.06, G.a[4] * j, 0))); }
+  const gm = U.guns?.[w]; if (gm) { const s = gm.scale.x, kk = U.kick || 0, tp = TEPME[w]; gm.position.set(G.n[0] * k + G.a[0] * j, G.n[1] * k + G.a[1] * j + kk * tp[0], G.n[2] * k + G.a[2] * j - kk * tp[1]).applyAxisAngle(_aY, -yw); /* silah hedefe bakar, gövde yan durur */
+    gm.quaternion.setFromAxisAngle(_aY, -yw).multiply(_aQ.setFromEuler(_aE.set(-pitch * 0.45 * k + G.a[3] * j - kk * tp[2], G.a[4] * j, 0))); }
   L.aL.rotation.set(-0.95, 0, -0.05); L.eL.rotation.x = -0.9; L.aR.rotation.set(-1.35, 0, -0.55); L.eR.rotation.x = -0.35;
   if (d < 1) { const e = d * d * (3 - 2 * d); for (const p of [L.aL, L.aR, U.head, c]) p.rotation.set(p.rotation.x * e, p.rotation.y * e, p.rotation.z * e); L.eL.rotation.x *= e; L.eR.rotation.x *= e; } }
 // silah çekme/bırakma (bizde ve online oyuncularda aynı): kollar ~0.4 sn'de kalkar/iner, silah yolun yarısında ele gelir/gider
