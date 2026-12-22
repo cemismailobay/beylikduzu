@@ -338,3 +338,4 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Sallanma üç yerden geliyordu: seri ateşte her mermide namlu 3,4° kalkıp eller 4,5 cm geri gidiyordu; yürürken bel dönüşü namluyu 5,4° sağa sola çeviriyordu; kalça sallanınca omuz silahtan 8 cm kayıyordu.
 - Görünen geri tepme artık silah başına (`TEPME`); nişanın yukarı kayması (`WEPS.kv/kh`) değişmedi. Nişanda bel ve sırt sabit (`aimPose`, `nisK`), silah kalçayla birlikte kayar (`silahOmuz`), dipçik omuzda kalır.
 - Ölçüm (AK, telefon taklidi): yürürken namlu 5,4° → 0°; ateşte el titremesi 0,8-1,1 → 0,24; el ile omuz arası oynama yürürken ~1 cm.
+- Aynı sabitleme silah eldeyken nişan almadan da çalışır (`nisK = d`): namlu yürürken 6,4° → 0°, koşarken 13,7° → 0°.
