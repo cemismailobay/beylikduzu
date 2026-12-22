@@ -3243,7 +3243,7 @@ function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return
   const bind = {}; for (const k in bones) bind[k] = bones[k].quaternion.clone(); /* bağ (dik) pozu: duruşta bacak/gövde buna çekilir */
   const mix = new THREE.AnimationMixer(sc), act = {}; for (const [k, n] of Object.entries(RIG_CLIPS)) { if (!RIG.clips[n]) continue; const a = mix.clipAction(RIG.clips[n]); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); act[k] = a; }
   act.idle.time = Math.random() * 3; act.walk.time = Math.random(); mix.update(0);
-  const R = U.rig = { sc, bones, bind, mix, act, w: { idle: 1, walk: 0, jog: 0, run: 0, jump: 0, swim: 0, swimI: 0 }, ref: null, af: -1, faz: Math.random() }; for (const k in RIG_ADIM) if (act[k]) act[k].timeScale = 0; /* adım klipleri R.faz ile oynatılır */
+  const R = U.rig = { sc, bones, bind, mix, act, w: { idle: 1, walk: 0, jog: 0, run: 0, jump: 0, swim: 0, swimI: 0 }, ref: null, af: -1 };
   // şapka / gözlük: kafa kemiğine bağlı, karakter yönünde duran tutucu
   if (o.hat || o.glasses) { const h = new THREE.Group(); bones.Head.add(h); R.hatH = h; }
   R.fing = Object.values(bones).filter(b => /^(index|middle|ring|pinky|thumb)_0[123]_/.test(b.name)); R.ph = Math.random() * 20;
@@ -3275,11 +3275,10 @@ function rigRef(g) { const U = g.userData, R = U.rig; const saved = R.act.idle.t
     R.hatH.scale.setScalar(1 / R.sc.scale.x); R.hatH.position.add(_rv.set(0, RIG.hatY, RIG.hatZ).applyQuaternion(R.hatH.quaternion).divideScalar(R.sc.scale.x)); R.hatH.add(rigAccessories(U.o)); }
   g.position.copy(ox); g.quaternion.copy(oq); g.visible = ov; R.act.idle.time = saved; R.mix.update(0); animChar(g, 0, 0); }
 // her karede: o karede canlanan karakterleri gerçek kemiklere uygula
-/* yürüyüş: gerçek hıza göre yürü / koş / depar karışımı, adım sıklığı ayak kaymayacak şekilde hıza bağlı */
-/* bir tam adım döngüsünde (sol + sağ) alınan yol, m: klip hızı x klip süresi. Üç klip de sol ayak öndeyken başlar, aynı fazda oynatılınca geçişte ayaklar birbirine girmez */
-const RIG_ADIM = { walk: 1.67, jog: 3.17, run: 3.73 };
+/* yürüyüş: gerçek hıza göre yürü / koş / depar karışımı, klip hızı ayak kaymayacak şekilde hıza bağlı (RIG_V: klibin kendi m/sn hızı) */
+const RIG_V = { walk: 1.25, jog: 3.4, run: 5.6 };
 function rigAnim(g, amt, air, dt = 0.016) { const R = g.userData.rig; if (!R) return; R.af = RIG.f; const A = R.act, p = g.position;
-  if (R.lp) { const d = Math.hypot(p.x - R.lp[0], p.z - R.lp[1]) / Math.max(dt, 1e-3); R.sp += ((d > 25 ? R.sp : d) - R.sp) * Math.min(1, dt * 10); } else R.sp = 0; R.lp = [p.x, p.z];
+  if (R.lp) { const d = Math.hypot(p.x - R.lp[0], p.z - R.lp[1]) / Math.max(dt, 1e-3); R.sp += ((d > 25 ? R.sp : d) - R.sp) * Math.min(1, dt * 7); } else R.sp = 0; R.lp = [p.x, p.z];
   let t;
   if (g.userData.swim) t = { swim: amt > 0.25 ? 1 : 0, swimI: amt > 0.25 ? 0 : 1 };
   else if (air) t = { jump: 1 };
@@ -3287,7 +3286,7 @@ function rigAnim(g, amt, air, dt = 0.016) { const R = g.userData.rig; if (!R) re
   else { const v = R.sp > 0.35 ? R.sp : amt > 0.8 ? 8 : amt > 0.45 ? 4 : 1.3;
     const wW = Math.max(0, Math.min(1, (3.1 - v) / 0.9)), wR = A.run ? Math.max(0, Math.min(1, (v - 5.2) / 1.6)) : 0, wJ = Math.max(0, 1 - wW - wR);
     t = { walk: wW, jog: A.jog ? wJ : 0, run: wR + (A.jog ? 0 : wJ) };
-    R.adim = 0; let tw = 0; for (const k in RIG_ADIM) { const w = t[k] || 0; tw += w; R.adim += w * v / RIG_ADIM[k]; } R.adim = Math.max(0.45, Math.min(2.4, R.adim / (tw || 1))); /* döngü / sn */ }
+    if (A.walk) A.walk.timeScale = Math.max(0.6, Math.min(1.9, v / RIG_V.walk)); if (A.jog) A.jog.timeScale = Math.max(0.7, Math.min(1.6, v / RIG_V.jog)); if (A.run) A.run.timeScale = Math.max(0.8, Math.min(1.7, v / RIG_V.run)); }
   for (const k in A) if (!(k in t)) t[k] = 0; R.tw = t; if (!R.inL) { R.inL = true; RIG.list.push(g); } }
 function rigPx(g, upper) { const R = g.userData.rig; if (!R) return; R.px = RIG.f; R.pxU = upper ? 1 : 0; if (!R.inL) { R.inL = true; RIG.list.push(g); } }
 /* karakter mesafe kademesi: uzakta (birkaç piksel) karakter hiç çizilmez ve canlandırılmaz, orta mesafede göz/kaş çizilmez. Gizleme kamera katmanıyla: oyunun visible mantığına dokunmaz */
@@ -3309,22 +3308,20 @@ function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >=
     const d2 = g.parent === scene ? (g.position.x - camera.position.x) ** 2 + (g.position.z - camera.position.z) ** 2 : 0; if (d2 > 90 * 90 && (fr + (i & 3)) % 4) continue; const ddt = d2 > 90 * 90 ? dt * 4 : dt;
     const pxOn = R.px >= fr - 1, B = U.body, full = pxOn && !R.pxU || Math.abs(B.rotation.x) + Math.abs(B.rotation.z) > 0.2 || B.position.y < 0.8;
     if (!full && R.af < fr - 1) continue;
-    if (!full) { const k = Math.min(1, ddt * 8); for (const n in R.act) { const tw = (R.tw || {})[n] || 0; R.w[n] += (tw - R.w[n]) * k; R.act[n].setEffectiveWeight(R.w[n]); } R.faz += ddt * (R.adim || 0) * Math.min(1, (R.w.walk || 0) + (R.w.jog || 0) + (R.w.run || 0)); for (const n in RIG_ADIM) if (R.act[n]) R.act[n].time = (R.faz % 1) * R.act[n].getClip().duration; if (R.geri) { for (const [a, b] of R.geri) a.copy(b); R.geri = null; } /* karıştırıcı değişmeyen kemiği yeniden yazmaz */ R.mix.update(ddt); if (!pxOn && !U.swim) { rigArms(g, R); stepBakis(R, ddt, R.w.idle || 0); stepKol(g, R, ddt); stepTek(R, ddt, R.w.idle || 0); if (d2 < 1600 && !R.tam) stepDurus(g, R, ddt); } if (R.tam) { stepTam(R, ddt); if (R.egX || R.egZ) R.egX = R.egZ = R.sc.rotation.x = R.sc.rotation.z = 0; } }
+    if (!full) { const k = Math.min(1, ddt * 8); for (const n in R.act) { const tw = (R.tw || {})[n] || 0; R.w[n] += (tw - R.w[n]) * k; R.act[n].setEffectiveWeight(R.w[n]); } if (R.geri) { for (const [a, b] of R.geri) a.copy(b); R.geri = null; } /* karıştırıcı değişmeyen kemiği yeniden yazmaz */ R.mix.update(ddt); if (!pxOn && !U.swim) { rigArms(g, R); stepBakis(R, ddt, R.w.idle || 0); stepKol(g, R, ddt); stepTek(R, ddt, R.w.idle || 0); if (d2 < 1600 && !R.tam) stepDurus(g, R); } if (R.tam) { stepTam(R, ddt); } }
     if (!full && pxOn && U.w && U.nisK > 0.02) klipPoz(R, 'Idle_Loop', 0, U.nisK * 0.94, 0); /* nişanda omuz, köprücük ve sırt sabit; bacaklar yürür */
-    if ((full || U.swim || pxOn) && (R.egX || R.egZ)) R.egX = R.egZ = R.sc.rotation.x = R.sc.rotation.z = 0;
     if (full || pxOn && !R.tam?.tut) rigApply(g, full ? null : RIG_UPPER);
     if(g===mesh && STEAL?.grip && R.bones.hand_l) {
       const target=R.bones.hand_l.getWorldPosition(new THREE.Vector3()).lerp(STEAL.hand,STEAL.grip);
       rigIK2(R.bones,'l',target,new THREE.Vector3(0,-1,0));
     }
   } }
-/* koşu ve yumruk duruşu. Kliplerde gövde deparda 40° öne yatık, baş koşarken 26°, yumrukta 35° yere bakıyor: gövde gerçek koşucu gibi dikleşir (kalkarken öne, fren yaparken arkaya, dönüşte içe yatar), baş hep gidilen yere bakar */
+/* koşu ve yumruk duruşu. Kliplerde gövde deparda 40° öne yatık, baş koşarken 26°, yumrukta 35° yere bakıyor: baş hep gidilen yere bakar, koşarken yumrukta gövde de dikleşir. Koşunun kendisi (anında kalkış, öne yatık gövde) kullanıcının isteğiyle eski hali */
 const _ksq = new THREE.Quaternion(), _ksq2 = new THREE.Quaternion(), _ksv = new THREE.Vector3(), _ksv2 = new THREE.Vector3(), _ksx = new THREE.Vector3(), _ksy = new THREE.Vector3();
 function kemikCevir(b, eks, a) { if (!b || Math.abs(a) < 1e-4) return; b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_ksq); _ksq2.setFromAxisAngle(eks, a); b.quaternion.premultiply(_ksq.clone().invert().multiply(_ksq2).multiply(_ksq)); }
-function stepDurus(g, R, dt) { const W = R.w, B = R.bones, ko = Math.min(1, (W.jog || 0) + (W.run || 0)), yur = W.walk || 0, tek = R.tekW || 0, k = 1 - Math.exp(-dt * 7), ry = g.rotation.y, iv = ((R.sp - (R.spO ?? R.sp)) / Math.max(dt, 1e-3)); R.spO = R.sp; let dy = ry - (R.ryO ?? ry); R.ryO = ry; dy = Math.atan2(Math.sin(dy), Math.cos(dy)) / Math.max(dt, 1e-3);
-  const yer = ko + yur * 0.5; R.egX = (R.egX || 0) + (Math.max(-0.16, Math.min(0.2, iv * 0.026)) * yer - (R.egX || 0)) * k; R.egZ = (R.egZ || 0) + (Math.max(-0.17, Math.min(0.17, -dy * R.sp * 0.011)) * ko - (R.egZ || 0)) * k; R.sc.rotation.x = R.egX; R.sc.rotation.z = R.egZ;
+function stepDurus(g, R) { const W = R.w, B = R.bones, ko = Math.min(1, (W.jog || 0) + (W.run || 0)), yur = W.walk || 0, tek = R.tekW || 0;
   const aw = Math.max(ko, yur * 0.8, tek, (W.idle || 0) * 0.55); if (aw < 0.03 || !B.Head || !B.neck_01 || !B.pelvis) return; g.updateMatrixWorld(true); g.getWorldQuaternion(_raq2); _ksx.set(1, 0, 0).applyQuaternion(_raq2); _ksy.set(0, 1, 0); const ters = _raq2.clone().invert();
-  if (ko > 0.03) { B.pelvis.getWorldPosition(_ksv); B.neck_01.getWorldPosition(_ksv2).sub(_ksv).applyQuaternion(ters); const e = (0.12 + 0.12 * (W.run || 0) + R.egX - Math.atan2(_ksv2.z, _ksv2.y)) * ko; for (const n of ['spine_01', 'spine_02', 'spine_03']) kemikCevir(B[n], _ksx, Math.max(-0.3, Math.min(0.1, e * 0.52)) /* üst üste dönen üç kemik: boyuna düşen pay ~%64 */); g.updateMatrixWorld(true); }
+  if (ko * tek > 0.03) { B.pelvis.getWorldPosition(_ksv); B.neck_01.getWorldPosition(_ksv2).sub(_ksv).applyQuaternion(ters); const e = (0.24 - Math.atan2(_ksv2.z, _ksv2.y)) * ko * tek; for (const n of ['spine_01', 'spine_02', 'spine_03']) kemikCevir(B[n], _ksx, Math.max(-0.3, Math.min(0.1, e * 0.52)) /* üst üste dönen üç kemik: boyuna düşen pay ~%64 */); g.updateMatrixWorld(true); }
   if (!R.yuz) { _ksq.identity(); for (let b = B.Head; b && b !== R.sc; b = b.parent) _ksq.premultiply(R.bind?.[b.name] || b.quaternion); R.yuz = new THREE.Vector3(0, 0, 1).applyQuaternion(_ksq.invert()); } /* yüzün baktığı yön, baş kemiğinin kendi ekseninde */
   for (const [n, a] of [['neck_01', 0.45], ['Head', 1]]) { _ksv.copy(R.yuz).applyQuaternion(B.Head.getWorldQuaternion(_ksq)).applyQuaternion(ters); kemikCevir(B[n], _ksx, (Math.asin(Math.max(-1, Math.min(1, _ksv.y))) + 0.03) * aw * a); kemikCevir(B[n], _ksy, -Math.atan2(_ksv.x, _ksv.z) * tek * 0.85 * a); B[n].updateMatrixWorld(true); } }
 /* kollar gövdeye daha yakın (klipteki "kaslı adam" açık kol duruşu yerine dik ve doğal), yürürken biraz daha az */
@@ -4835,12 +4832,8 @@ const GRAV = 22;
 function pushFromCars(p, r) { // araba gövdesi: uzunluk boyunca 3 daire
   for (const arr of vehicleLists) for (const c of arr) { if (!c || !c.vis) continue; const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > 16) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     const hl = CAR_SPECS[c.ty].L / 2 - 0.85; for (const o of [-hl, 0, hl]) { const cx = c.x + fx * o, cz = c.z + fz * o, ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez), R = 0.95 + r; if (d < R) { const q = d || 0.01; p.x = cx + ex / q * R; p.z = cz + ez / q * R; } } } }
-/* Shift'siz normal yürüyüş hızı (m/sn): Walk_Loop ayak kaymadan bu hızda oynar; Shift / koş tuşu depar. Depara bir anda çıkılmaz: yürüyüş ~0,15 sn, tam depar ~1,5 sn, depardan durma ~0,6 sn */
-const WALK_V = 1.75, KOS_V = 8;
-/* gövde hızı (me.hx, me.hz) hedefe ivmeyle gider: k = eldeki pay (havada az, silahla nişanda çok) */
-function kosuIvme(tx, tz, dt, k) { const n = performance.now(); if (n - (me.hT || 0) > 250) me.hx = me.hz = 0; me.hT = n; const v = Math.hypot(me.hx, me.hz), ux = v > 0.05 ? me.hx / v : 0, uz = v > 0.05 ? me.hz / v : 0; let dx = tx - me.hx, dz = tz - me.hz;
-  if (v <= 0.05) { const d = Math.hypot(dx, dz), a = Math.min(d, 12 * k * dt); if (d > 0) { me.hx += dx / d * a; me.hz += dz / d * a; } return; }
-  const boy = dx * ux + dz * uz, yx = dx - ux * boy, yz = dz - uz * boy, yan = Math.hypot(yx, yz), ab = boy > 0 ? Math.min(boy, (v < 1.9 ? 12 : 1 + 8.5 * Math.max(0, 1 - v / 9.6)) * k * dt) : Math.max(boy, -14 * k * dt), ay = Math.min(yan, 20 * k * dt); me.hx += ux * ab; me.hz += uz * ab; if (yan > 1e-4) { me.hx += yx / yan * ay; me.hz += yz / yan * ay; } }
+/* Shift'siz normal yürüyüş hızı (m/sn): Walk_Loop ayak kaymadan bu hızda oynar; Shift / koş tuşu 9 m/sn depar */
+const WALK_V = 1.75;
 function walkAmt(v) { return v < 0.15 ? 0 : v <= 4.5 ? 0.6 * v / 4.5 : Math.min(0.95, 0.6 + (v - 4.5) / 4.5 * 0.35); }
 function floorY() { return INT ? INT.y : groundH(me.x, me.z, me.y); }
 function stepWalk(dt) { COLY = me.y;
@@ -4849,17 +4842,16 @@ function stepWalk(dt) { COLY = me.y;
   let fx = 0, fz = 0;
   if (keys.KeyW || keys.ArrowUp) fz -= 1; if (keys.KeyS || keys.ArrowDown) fz += 1; if (keys.KeyA || keys.ArrowLeft) fx -= 1; if (keys.KeyD || keys.ArrowRight) fx += 1;
   fx += input.mx; fz += input.mz; const len = Math.hypot(fx, fz); if (len > 1) { fx /= len; fz /= len; }
-  const run = (keys.ShiftLeft || keys.ShiftRight || me.run); me.swim = !INT && blocked(me.x, me.z) === 2; if (me.swim && gun.w) setWeapon(0); const sp = (me.swim ? (run ? 3.6 : 2.2) : run ? KOS_V : WALK_V) * Math.min(1, len);
+  const run = (keys.ShiftLeft || keys.ShiftRight || me.run); me.swim = !INT && blocked(me.x, me.z) === 2; if (me.swim && gun.w) setWeapon(0); const sp = (me.swim ? (run ? 3.6 : 2.2) : run ? 9 : WALK_V) * Math.min(1, len);
   const s = Math.sin(me.yaw), c = Math.cos(me.yaw);
-  const gx = fx * c + fz * s, gz = -fx * s + fz * c, gl = Math.hypot(gx, gz) || 1, x0 = me.x, z0 = me.z; kosuIvme(gx / gl * sp, gz / gl * sp, dt, me.swim ? 0.4 : me.y > floorY() + 0.08 ? 0.35 : gun.w && (gun.aimK || 0) > 0.3 ? 1.7 : 1); const vx = me.hx, vz = me.hz;
+  const vx = (fx * c + fz * s) * sp, vz = (-fx * s + fz * c) * sp;
   const p = { x: me.x + vx * dt, z: me.z + vz * dt }; if (INT) { intWalk(p); me.x = p.x; me.z = p.z; } else { collide(p, 0.4); pushFromCars(p, 0.4);
   const bl = blocked(p.x, p.z); if (!bl || bl === 2) { me.x = p.x; me.z = p.z; } else if (me.swim && bl === 3 && !(me.seaT > performance.now())) { me.seaT = performance.now() + 4000; toast('🛟 Dubaları geçemezsin, daha açığa yüzmek yasak', 2200); } else if (blocked(me.x, me.z) & 1) { /* sıkıştıysa kaçmasına izin ver */ me.x = p.x; me.z = p.z; } }
   const gy = INT ? INT.y : groundH(me.x, me.z, me.y); if (input.jump && me.y <= gy + 0.001 && !me.swim) me.vy = 7.5; input.jump = false;
   if (me.swim) { me.vy = 0; me.y += (-1.15 - me.y) * Math.min(1, dt * 3); } // yüzme: başı su üstünde
   else { me.vy -= GRAV * dt; me.y += me.vy * dt; if (me.y < gy) { if (me.vy < -13) selfHurt((-me.vy - 13) * 7); me.y = gy; me.vy = 0; } }
-  { const v = Math.hypot(vx, vz), g = Math.hypot(me.x - x0, me.z - z0) / Math.max(dt, 1e-3); if (g < v * 0.7) { me.hx *= g / v; me.hz *= g / v; } /* duvara koşan hızını yitirir */ me.spS = Math.min(v, g); me.moving = me.spS > 0.15 ? me.spS : 0; }
-  const rg = !me.swim && mesh.userData.rig; if (rg) me.phase = rg.faz * 2 * Math.PI; /* ayak sesi klipteki adımla aynı anda */ else me.phase += dt * 2 * Math.PI * (me.swim ? 0.35 * me.spS : 0.72 + 0.125 * me.spS) * Math.min(1, me.spS / 0.6); /* adım sıklığı hızla orantılı */
-  if (sp > 0.1 && !fps && !(gun.w && (gun.aimK || 0) > 0.3)) { const target = me.spS > 1.5 ? Math.atan2(vx, vz) : Math.atan2(gx, gz); let d = target - mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); mesh.rotation.y += d * Math.min(1, dt * 12); }
+  me.moving = sp > 0.1 ? sp : 0; me.spS = (me.spS || 0) + (sp - (me.spS || 0)) * Math.min(1, dt * 10); me.phase += dt * 2 * Math.PI * (me.swim ? 0.35 * me.spS : 0.72 + 0.125 * me.spS) * Math.min(1, me.spS / 0.6); /* adım sıklığı hızla orantılı */
+  if (sp > 0.1 && !fps && !(gun.w && (gun.aimK || 0) > 0.3)) { const target = Math.atan2(vx, vz); let d = target - mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); mesh.rotation.y += d * Math.min(1, dt * 12); }
   if (fps) mesh.rotation.y = me.yaw + Math.PI; else if (gun.w && (gun.aimK || 0) > 0.3) { let d = me.yaw + Math.PI - mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); mesh.rotation.y += d * Math.min(1, dt * 18); }
   mesh.userData.swim = me.swim;
 }

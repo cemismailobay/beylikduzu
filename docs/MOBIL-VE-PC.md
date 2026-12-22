@@ -316,13 +316,11 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - **Giriş ekranı** yeniden yazıldı (index.html, "giriş ekranı" bölümü). Arkadaki harita yükleme ekranının kendisidir (`#loading.bekle`): Oyna denince panel gider (`menuKapat`), harita düzleşir ve `yukHarita` onu durduğu yerden oyuncunun yerine yaklaştırır; hata olursa `menuAc` geri getirir. Resim ve ışık rotaları `assets/ui/harita.webp` (130 KB) ve `harita.json`; map.json ya da harita renkleri değişince `node tools/harita/giris.js`. Resim, yükleme haritası belirince bellekten çıkar. Arabalı kapak yarış menüsü için `assets/ui/yaris/kapak.webp`, şimdilik yüklenmiyor. Eski iki kat stil silindi. `alertBox` ve `showErr` menüdeki ilk `<small>`'a (`#mnot`) yazar.
 - **Ölüm ekranı**: sebep `OLUM` tablosundan (silah numarası → simge, cümle); `body.oldu` sırasında ekran düğmeleri gizli.
 
-## Dev 34: gerçekçi koşu ve bakış (2026-12-22, dal `calisma/minik-isler`)
+## Dev 34: bakış (2026-12-23, dal `calisma/minik-isler`)
 
-- **İvme** (`kosuIvme`): karakterin hızı artık bir anda değişmez. Yürüyüş ~0,15 sn, tam depar ~1,5 sn (eskiden 0,3 sn), depardan durma ~0,6 sn. Ters yöne dönerken önce fren yapar, duvara çarpınca hız yiter, havada yön az değişir. Son hız 9 → 8 m/sn (`KOS_V`).
-- **Adım eşleme** (`R.faz`, `RIG_ADIM`): yürüme, koşu ve depar klipleri tek fazdan oynar; üçü de sol ayak öndeyken başlıyor. Geçişte ayaklar birbirine girmez, ayak sesi adımla aynı anda.
-- **Duruş** (`stepDurus`): klipler deparda 40° öne yatık ve başı 26° yere bakıyordu; koşarken yumrukta bakış 73° aşağıdaydı. Gövde ~16° dikleşir, kalkarken öne, frende arkaya, dönüşte içe yatar; baş hep ileri bakar. 40 m içindeki bütün karakterlerde çalışır (yayalar ve odadaki arkadaşlar dahil).
-- İskelet süresi (telefon taklidi, 4 kat yavaş işlemci) 1,23 → 1,05 ms, yani ek yük ölçülmedi.
-- Bilinen eski hata: yüzerken karakter suyun üstünde görünmüyor (bu değişiklikten önce de öyleydi).
+- Klipler başı koşarken 26°, koşarken yumrukta 73° yere baktırıyordu. `stepDurus` başı hep ileri baktırır; koşarken yumruk atınca gövdeyi de dikleştirir. 40 m içindeki bütün karakterlerde çalışır.
+- **Koşunun kendisi eski hali:** anında kalkış, 9 m/sn, öne yatık gövde. İvmeli kalkış, eşleşik adımlar ve dik gövde denendi (`e0da77c`), kullanıcı beğenmedi, geri alındı: yeniden ekleme.
+- Bilinen eski hata: yüzerken karakter suyun üstünde görünmüyor.
 
 ## Dev 35: karakter hareketleri (2026-12-23, dal `calisma/minik-isler`)
 
