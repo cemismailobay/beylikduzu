@@ -189,6 +189,7 @@ kbd{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Consolas,monosp
 #menu .row{gap:8px;align-items:center}#menu .row input{margin:8px 0 0}#menu .row button{margin-top:8px;padding:0 20px}
 #menu .qrow{margin:12px 0 4px}#menu .qrow label.f{margin:0;flex:none}
 #qual{flex:1;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--t1);font-size:14px}
+html.touch .telac,html.touch .telac+br{display:none}#menu .telac{color:var(--acc)}
 #menu small{color:var(--t3);opacity:1;font-size:12px;line-height:1.6;margin-top:12px}
 #menu details.credits{opacity:1;color:var(--t3);margin-top:8px}#menu details.credits a{color:var(--t2)}
 #rooms .rh{display:flex;align-items:center;gap:8px;color:var(--t2);opacity:1}#rooms .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
@@ -327,7 +328,7 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
     <div class="row"><input id="code" maxlength="6" placeholder="Oda kodu"><button id="bJoin" class="ghost">Katıl</button></div>
     <div id="rooms" class="hidden"><div class="rh"><i class="dot"></i>Açık odalar</div><div id="roomlist"></div></div>
     <div class="row qrow"><label class="f" for="qual">Grafik</label><select id="qual"><option value="yuksek">Yüksek (gölgeli, bilgisayar)</option><option value="orta">Orta (telefon)</option><option value="dusuk">Düşük (eski telefon)</option></select></div>
-    <small>Bilgisayar: WASD yürü · Fare bak · Shift koş · Space zıpla · E arabaya bin/in · V kamera (FPS/TPS) · M harita<br>Harita verisi © OpenStreetMap katkıcıları</small>
+    <small>Bilgisayar: WASD yürü · Fare bak · Shift koş · Space zıpla · E arabaya bin/in · V kamera (FPS/TPS) · M harita<br><a class="telac" href="telefon.html">📱 Telefon görünümünde aç (joystickli)</a><br>Harita verisi © OpenStreetMap katkıcıları</small>
     <details class="credits"><summary>Emeği geçenler</summary><small>3B araba modelleri (Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; oyun için sadeleştirildi, iç mekân ve jantlar oyunun kendi parçalarıyla değiştirildi):<br>
       Fiat Egea: <a href="https://sketchfab.com/models/c70f3955a9cd442f8c719f8c198ec3df" target="_blank" rel="noopener">"Fiat Tipo Sedan"</a>, niev<br>
       Toyota Corolla: <a href="https://www.meshy.ai" target="_blank" rel="noopener">Meshy AI</a> ile üretildi<br>
@@ -417,6 +418,6 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261221z14-fps10"></script>
+<script type="module" src="game.js?v=20261222g"></script>
 </body>
 </html>

@@ -39,6 +39,13 @@ for (const PHONE of [true,false]) for (const QUAL of ['dusuk','orta']) {
   `)
   test(PHONE,QUAL,assert)
 }
+// Ekran hızı ne olursa olsun sınır tutmalı, 60 Hz'te kare atlanmamalı.
+for (const [hz,fps,want] of [[59.94,60,59.94],[60,60,60],[60.1,60,60.1],[90,60,60],[120,60,60],[144,60,60],[165,60,60],[60,30,30],[90,30,30],[120,30,30],[30,60,30],[90,0,90]]) {
+  const early = Function('GFX', part('let frameDue =', 'function loop(now)')+';return frameEarly')({fps})
+  let n=0
+  for(let i=1;i<=hz*20;i++) if(!early(Math.round(i*10000/hz)/10)) n++
+  assert(Math.abs(n/20-want)<=want*.04, hz+' Hz, sınır '+fps+' -> '+n/20)
+}
 ;(async()=>{
   const T=await import('data:text/javascript;base64,'+fs.readFileSync('lib/three.module.min.js').toString('base64'))
   const wheels=Function('c','g','I','SPc','_cm',`
@@ -59,5 +66,5 @@ for (const PHONE of [true,false]) for (const QUAL of ['dusuk','orta']) {
     assert.equal(matrices[moto?0:1].elements[5],.84)
     assert(g.userData.wheels.every(w=>w.position.y===.34&&w.scale.y===1))
   }
-  console.log('OK: 4 grafik profili, ölçek kurtarma, 30 FPS seçimi, motor ve araba tekerleri')
+  console.log('OK: ekran hızları, 4 grafik profili, ölçek kurtarma, 30 FPS seçimi, motor ve araba tekerleri')
 })().catch(e=>{console.error(e.message);process.exitCode=1})

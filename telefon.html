@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beylikdüzü: telefon görünümü</title>
+<style>html,body{margin:0;height:100%;background:#0b0c0e;overflow:hidden}iframe{position:absolute;left:50%;top:50%;width:844px;height:390px;border:10px solid #1d2024;border-radius:40px;background:#000}</style></head>
+<body><iframe id="tel" title="Oyun" allow="autoplay; fullscreen; clipboard-write"></iframe>
+<script>
+/* Oyunu bilgisayarda telefon ekranı ölçüsünde açar. Gerçek telefon doğrudan oyuna gider. */
+const q = new URLSearchParams(location.search), tel = document.getElementById('tel');
+if (/iPhone|iPod|iPad|Android/i.test(navigator.userAgent)) location.replace('./' + location.search);
+else { q.set('telefon', '1'); tel.src = './?' + q; tel.onload = () => tel.contentWindow.focus(); }
+const boyut = () => { tel.style.transform = 'translate(-50%,-50%) scale(' + Math.min(innerWidth / 872, innerHeight / 418) + ')'; };
+boyut(); addEventListener('resize', boyut);
+</script></body></html>

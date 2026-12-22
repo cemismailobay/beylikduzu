@@ -113,6 +113,43 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 5. Ağ davranışı değiştiyse telefon ve bilgisayarı aynı odaya bağla. Sürücü, yolcu, araçtan inme, konum ve hasar eşleşmesini iki taraftan doğrula.
 6. Ölçülen değerleri, oyuncu geri bildirimini ve henüz denenmeyen noktaları ayrı yaz. Sorun çıkarsa tek özelliği kapatabileceğin bir geri dönüş yolu bırak.
 
+### Dev 11 — FPS sınırı, ses ve dubalar
+
+- `frameEarly()` sıradaki karenin zamanını tutar. Eski kural 90 Hz ekranda 60 FPS sınırını 45 yapıyordu, `dynQual()` da bunu yavaşlık sanıp kaliteyi kısıyordu. `tools/fps-check.cjs` 30–165 Hz arasını sınar.
+- Ses, dokunuş veya tuşla geri açılır (`suspended` ve iPhone’un `interrupted` durumu).
+- Deniz dubaları 400 m hücrelere bölündü (`buildBuoys`). Şehirde 68 bin üçgen boşa çiziliyordu. Mobil Orta, aynı iki bakış: 237 → 177 bin ve 292 → 237 bin üçgen.
+- `telefon.html` oyunu bilgisayarda 844×390 telefon çerçevesinde açar (`?telefon=1`, `SIM`): telefon profili, dokunmatik düğmeler, 3 kat yoğunluk. Grafik ayarları `_tel` ekiyle ayrı saklanır. Hız ölçümü telefonun yerini tutmaz.
+- **Kaybolan zemin:** `updateGroundVis()` uzaklığı 2 km’lik parçanın ortasına ölçüyordu. Telefon Orta’da haritanın %5,4’ünde (Düşük’te %9,4) ayağın altındaki zemin siliniyordu. Artık parçanın kenarına ölçülür. Büyük parçalarda görünürlüğü hep kenardan ölç, `VIEW` değişince de doğru kalır.
+- **Gelmeyen yer dokuları:** `loadGround()` düşen dosyayı artan aralıkla 6 kez yeniden dener. Eskiden tek hata bütün dokuları kapalı bırakıyordu.
+- Telefon taklidi ve bilgisayar Orta ile denendi. Gerçek telefonda, 90 Hz ekranda ve gerçek bir aramayla denenmedi. Geri dönüş: bu commit geri alınır.
+
+### Dev 12 — farlar ve gece araba görünümü
+
+- Lambanın kendisi parlar (`lambaMat`): `lampPts()` far ve stop köşelerini bulur, `pid` değerine 0,3 ekler. Işık durumu `pmk` sayısının 14–19. bitlerindedir (`litBits`). Araba malzemesinde köşe verisi sınırı (16) dolu: yeni `attribute` eklersen malzeme derlenmez ve araba kaybolur.
+- Yuvarlak nokta yalnız uzakta görünür (22–47 m arası açılır), hale bakış açısına göre söner. Trafik ve arkadaş arabalarının yola düşen ışığı tek örnekli çizimdir (`HL.beam`).
+- Yeni arabada far yanlış yanarsa: ızgara yanıyorsa `farX` (en küçük yatay uzaklık) ver. 0,5 m altındaki sis farı ve 0,62 m altındaki reflektör yanmaz.
+- `gokMat`: telefonda ve Düşük ayarda ortam yansıması olmadığı için koyu araba gece karaltı oluyordu. Dokusuz gökyüzü yansıması eklendi.
+- Aynı bakışta telefon taklidi: Orta 6,4 → 6,8 ms, Düşük 5,0 → 5,4 ms. Gerçek telefonda ve çok oyunculu odada denenmedi.
+- Açık: PC Yüksek ayarında bazı yerlerde yere uzun, düz bir gölge şeridi düşüyor (nedeni bulunmadı).
+
+### Dev 13 — ayrı lamba dokusu (Volvo XC90)
+
+- Farı ve stopu boya dokusuna çizme: orada bir nokta yaklaşık 1 cm, kenarlar yırtık durur. Lamba `tools/arac/lamba/<ad>.mjs` içinde mm ölçüsüyle SVG olarak çizilir, `node tools/arac/lamba.mjs <ad>` dokuyu üretir (PC 1024 px, telefon 512 px).
+- `CAR_SPECS.<tip>.lamba` olan arabada `lambaDoku` bu dokuyu köşeye 45° bakan düzlemden yansıtır. Sol yarı görünüş, sağ yarı veri: R bölge, G gündüz/park ışığı, B kısa-uzun far ya da fren. İçi camın 2 cm arkasındaymış gibi kayar. Eski lamba boyası `<ad>_doku.py` içinden çıkarılmalı.
+- Gündüz farı kullanılan arabada hep yanar. Kırılan far `pmk` biti ile söner.
+- Dokulu arabada kabartma dokusu Düşük ayarda da şart (`kabart`, 512 px): düşük poligonlu kasanın düz yüzeyi o dokudadır, onsuz bagaj kapağı göçük durur.
+- Yeni araba kodunu Düşük ayarda da aç: orada malzeme Phong, `roughnessmap_fragment` yok, yanlış yere eklenen kod arabayı bozar.
+- Aynı bakış, telefon taklidi: Orta 6,4 → 6,4 ms, Düşük 5,5 → 5,0 ms (ölçüm oynaması kadar). Gerçek telefonda ve çok oyunculu odada denenmedi.
+
+### Dev 14 — şehir belleği ve balkonlu bina
+
+- Köşe birleştirme (`indexIt`) artık arka plan işçisinde (`IDXW`). Ana döngüde karede 1 ms ile telefonda hiç bitmiyordu: 4 kat yavaş işlemcide 20 sn sürüşten sonra 972 bölgenin 951’i sıkışmamıştı. Şimdi bütün şehir masaüstünde 8 saniyede bitiyor.
+- Aynı sürüş (telefon taklidi, 4 kat yavaş işlemci): dizi belleği 478 → 303 MB, FPS 37 → 47, 60 ms üstü kare 17 → 6, en uzun kare 683 → 97 ms, en yakın eksik bölge 155 → 290 m.
+- 274 parçanın köşe verisi önce ve sonra birebir aynı (PC’de 304). İşçi hata verirse, açılamazsa ya da 15 sn susarsa eski yol sürer; denendi. Parçanın aslı cevap gelene kadar tutulur.
+- İlk saniyelerdeki tepe bellek düşmedi (728 → 766 MB, çöp dahil; işçinin kendi belleği bu sayıda yok). Sıradaki fikir: uzak bölgeleri telefonun depolamasına (OPFS/IndexedDB) yazıp yalnız yakını bellekte tutmak.
+- Demir parmaklıklı bina (`v` 2) modern apartman oldu: bir sütun panel korkuluklu balkon, bir sütun pencere. 2,5 cm’lik çubuklar telefonda çizgi çizgi görünüyordu. İnce, sık tekrarlanan parça ekleme; dokuya ya da panele çevir. Örnek noktada yakın detay 59 bin → 22 bin üçgen.
+- Gerçek iPhone 12 mini’de henüz denenmedi. Kullanıcı atmayı hızlı sürüşte ve bina yüklenirken yaşıyor.
+
 ## Önceki ölçümlerin kapsamı
 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.
