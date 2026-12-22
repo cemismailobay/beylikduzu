@@ -209,3 +209,8 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Ölçüm (telefon taklidi, Orta, 20 araba): 11,6 ms'den 10,5 ms'ye, çizilen üçgen 1,70 milyondan 0,55 milyona, doku belleği 73 MB'den 85 MB'ye.
 - Ortak araç: koyu parça kenarının iç 3 pikseli boya payı alır, renkli boyada ince beyaz çizgi çıkmaz. Boş doku yerleri en yakın görünen renkle dolar. Egea ve Clio da bununla yeniden pişirildi; eski dokulu arabalar bir daha pişirilirse onlar da yararlanır.
 - Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 22: yeni Toyota Hilux
+
+- `pickup` kullanıcının GLB'siyle yenilendi (`tools/arac/hilux_doku.py`); lamba çizimi çırağın. `bed` alanı kalktı: çift kabin, dört kapı ve arka koltuklar açıldı. Hız ve üçgen ölçümü commit mesajında.
+- Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.

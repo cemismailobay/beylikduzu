@@ -45,3 +45,5 @@ bash tools/arac/olc/sira.sh <en çok saniye> <komut>
 - Makinede `python` komutu yok: Python betiği Blender ile, gerisi node ile çalışır.
 - `cek.js` aynı adlı resmin üstüne yazar. Öncesini karşılaştıracaksan önce kopyala.
 - Kusur ararken en çok birkaç çekim: en güçlü nedeni düzelt, bir kez pişir, bir kez bak.
+- Pikap: kasanın içine lamba ve stop yatağı boyası yansır; `lamba.x` ve yatak boyası iç duvarı dışarıda bırakmalı. Çift kabinde `bed` alanı silinirse dört kapı ve arka koltuk gelir.
+- 1,6 metreden yüksek araçta `olc.py` çizimi tavanı kesiyor; kabin üstünü ayrıca, merkezi yukarı alıp çiz.
