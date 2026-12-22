@@ -202,3 +202,10 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - `sira.sh`: Blender ve oyun testi aynı anda tek tane çalışır, ikincisi bekler. 14 GB bellekte iki tarayıcı oyunu çökertiyordu.
 - Taslak: `tools/arac/taslak/<ad>.json` ve `is/<ad>/cik` yalnız testte oyuna eklenir, `game.js` değişmez. Birden fazla kişi ya da ajan aynı anda ayrı arabada çalışabilir.
 - Çırak ajanı: `.claude/agents/cirak.md`. Taslak hazırlar; oyuna alma, sürüm ve yayın ustanın işidir.
+
+## Dev 21: yeni Peugeot 408
+
+- `suv` kullanıcının GLB'siyle yenilendi (`tools/arac/p408_doku.py`); lamba çizimi çırağın. Ekranda 53.719 yerine 8.899 üçgen.
+- Ölçüm (telefon taklidi, Orta, 20 araba): 11,6 ms'den 10,5 ms'ye, çizilen üçgen 1,70 milyondan 0,55 milyona, doku belleği 73 MB'den 85 MB'ye.
+- Ortak araç: koyu parça kenarının iç 3 pikseli boya payı alır, renkli boyada ince beyaz çizgi çıkmaz. Boş doku yerleri en yakın görünen renkle dolar. Egea ve Clio da bununla yeniden pişirildi; eski dokulu arabalar bir daha pişirilirse onlar da yararlanır.
+- Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.

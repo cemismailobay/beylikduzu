@@ -77,7 +77,7 @@ class Araba:
         s.KON, s.TID = konum(s.P, s.UV); s.cen = s.P.mean(1); s.ka = s.TID >= 0; s.aks, s.tr = aks, tr
         s.x, s.y, s.z = np.moveaxis(s.KON, 2, 0); s.ax = np.abs(s.x); s.nx, s.ny, s.nz = np.moveaxis(s.N[s.TID], 2, 0); s.tw = np.zeros(len(s.P), int)
         for i, (az, ay) in enumerate(aks): s.tw[(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > s.tx0)] = i + 1
-        s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.arma = []; s.kes = np.zeros(len(s.P), bool)
+        s.kk = s.ka & (s.tw[s.TID] == 0); s.C = np.tile(hx(govde), (R, R, 1)); s.mask = s.kk.astype(float); s.cam = np.full(len(s.P), -1); s.renk = lin(hx(govde)); s.isik = []; s.ek = []; s.arma = []; s.jant = None; s.kes = np.zeros(len(s.P), bool)
         for az, ay in aks: r = np.hypot(s.z - az, s.y - ay); s.boya(s.kk & ((r < tr * 1.13) | (r < tr * 1.35) & ((s.z - az) * s.nz + (s.y - ay) * s.ny < -.4 * r)), '#0b0b0c')  # davlumbaz içi
     def tekerler(s): return [(np.hypot(s.P[..., 2] - az, s.P[..., 1] - ay).max(1) < s.tr * 1.04) & (np.abs(s.P[..., 0]).min(1) > s.tx0) for az, ay in s.aks]
     def yeni_uv(s, t, xy, olcek, px, ayna=True, dondur=False):
@@ -93,6 +93,17 @@ class Araba:
     def camla(s, i, b): t = s.yuz(b); s.cam[t & (s.cen[:, 0] < 0) if i == 3 else t & (s.cen[:, 0] > 0) if i == 2 else t] = i
     def lamba(s, b, dogrusal): s.isik.append((b, lin(hx(dogrusal))))
     def parca(s, ucgen, r): s.ek.append((np.array(ucgen, float), r))  # modele eklenen düz renkli üçgenler (ör. düzgün ızgara); çıkarılacak üçgenler s.kes
+    def doldur(s, dolu, hedef, n):
+        """dolu noktaların boya, pay ve kabartmasını hedefe n piksel yay. Dokunun dört köşesi korunur: oyunun uv'si -1 olan parçaları köşeyi okur"""
+        i = np.arange(R); i = np.minimum(i, R - 1 - i) >= 32; hedef = hedef & (i[:, None] | i[None])
+        for _ in range(n):
+            yeni = dolu.copy()
+            for k, e in ((1, 0), (-1, 0), (1, 1), (-1, 1)):
+                m = hedef & ~yeni & np.roll(dolu, k, e)
+                for d in (s.C, s.mask, s.kab): d[m] = np.roll(d, k, e)[m]
+                yeni |= m
+            dolu = yeni
+        return dolu
     def bitir(s, yol, S, jk, jy, kol='#b9bdc2', cukur='#17181a', plaka=(.4, .6), derin=.062, cember=None):
         """jk: modelde jant kenarı, jy: gerçek orandaki kenar; plaka: ön ve arka plaka yüksekliği"""
         P, N, tw, cen = s.P, s.N, s.tw, s.cen
@@ -102,8 +113,10 @@ class Araba:
             d = np.hypot(s.z - az, s.y - ay); k = np.clip((s.ax - (np.percentile(s.ax[b], 99) - derin)) / .015, 0, 1)[..., None]; s.C[b] = (k * hx(kol) + (1 - k) * hx(cukur))[b]; s.C[b & (d >= jk)] = hx('#141415')
             if cember: s.C[b & (d < jk) & (d > jk - .032)] = hx(cember)
             s.C[b & (d < .028)] = hx('#6d7277')
+            if s.jant: s.jant(b & (d < jk), d)  # arabaya özel jant boyası
         g = gorunur(P, N, tw == 0) | (tw == 0) & np.logical_or.reduce([(np.hypot(cen[:, 2] - a, cen[:, 1] - b) < s.tr * 1.23) & (np.abs(cen[:, 0]) > .55) for a, b in s.aks]); bo = ornek(s.mask, s.UV).mean(1); ort = lin(ornek(s.C, s.UV)).mean(1)
-        g &= ~s.kes; det = g & (tw == 0) & (s.cam < 0) & (bo < .02); boy = g & (tw == 0) & (s.cam < 0) & ~det
+        g &= ~s.kes; gz = s.ka & (g | (tw > 0))[s.TID]; s.doldur(gz, ~gz, 8)  # GLB'de adalar 1-3 piksel arayla dizili: çizilmeyen komşunun koyusu ek yerlerine sızıyordu
+        det = g & (tw == 0) & (s.cam < 0) & (bo < .02); boy = g & (tw == 0) & (s.cam < 0) & ~det
         for b, r in s.isik: ort[det & s.yuz(b, .6)] = r
         parca = [('paint', P[boy], s.NL[boy], s.UV[boy], None), ('detail', P[det], s.NL[det], s.UV[det], ort[det])]
         for q, u in s.arma:  # dokulu ek parça (ör. arka amblem)
@@ -123,6 +136,10 @@ class Araba:
         parca.append(('wheel', np.vstack([q[al], q[k] * dn]), np.vstack([n[al], n[k] * dn]), np.vstack([u[al], u[k]]), np.vstack([c[al], c[k]])))  # dönük kopya: jant iki yandan da dışa bakar
         print('teker', [int((tw == i).sum()) for i in (1, 2)], 'boya', boy.sum(), 'detay', det.sum(), 'cam', [int(((s.cam == i) & g).sum()) for i in range(4)], 'atilan', int((~g & (tw == 0)).sum()), 'dokuRenk', s.renk.round(5).tolist(), 'tekerX', mer[0].round(3), 'genislik', np.ptp(q[..., 0]).round(3))
         v = P[boy | det].reshape(-1, 3); uc = lambda h, k: [h, round(float(k(v[(np.abs(v[:, 0]) < .34) & (np.abs(v[:, 1] - h) < .09), 2])), 3)]
+        # koyu parça kenarının iç 3 pikseli boya payı alır, rengi koyu kalır: pay sınırda yarıya inince renkli boyada ince beyaz çizgi çıkıyordu
+        b = s.mask > .5; kn = ~b & (lin(s.C).max(-1) < .06); kb = b.copy()
+        for _ in range(3): kb = kb | np.roll(kb, 1, 0) | np.roll(kb, -1, 0) | np.roll(kb, 1, 1) | np.roll(kb, -1, 1)
+        s.mask[kn & kb] = 1; s.mask[[0, 0, -1, -1], [0, -1, 0, -1]] = b[[0, 0, -1, -1], [0, -1, 0, -1]]
         bin_yaz(yol + '.bin', parca, dict(S, wR=s.tr, wf=s.aks[0][0], wr=s.aks[1][0]), dict(f=uc(plaka[0], np.max), r=uc(plaka[1], np.min))); doku_yaz(yol + '_renk', np.dstack([s.C, 1 - .5 * s.mask]), 92); doku_yaz(yol + '_kabart', np.dstack([s.kab, np.ones((R, R))]), 90)
 def cizgi(p, X, Y, w):
     """(X, Y) kırık çizgiye w'den yakın mı"""

@@ -36,3 +36,12 @@ bash tools/arac/olc/sira.sh <en çok saniye> <komut>
 - Buruşuk ızgara: üç tekerin boşalan doku yerine `yeni_uv` ile taşı, kabartmasını düzle, deseni çiz (Egea).
 - Amblemdeki yazı önde ve arkada ters çıkabilir, ikisine de bak.
 - Fotoğraftaki galeri yazısı, filigran, plaka çizilmez. Sonradan takma parça (cam rüzgârlığı gibi) eklenmez.
+- Kapıda, tavanda küçük koyu leke: GLB dokusunda parçalar 1-3 piksel arayla dizili, komşunun siyahı sızıyor. `bitir()` boşlukları kendisi doldurur; görünen iki parça komşuysa `a.doldur()` ile birini koru (Clio).
+- Dokunun dört köşesi değişmez: oyunun dokusuz parçaları köşeyi okur, boyanırsa çamurluk içinde soluk yay çıkar.
+- Siyah çukurun (sis yuvası, ızgara) sınırını da `kesit()` ile kes; yalnız `boya()` yetmez, kenar üçgeni boya sayılıp güneşte parlar.
+- Jantı özel boyamak için `a.jant = f(b, d)` (b: jant noktaları, d: göbeğe uzaklık). Yumuşak geçiş kir gibi durur, keskin sınır kullan.
+
+## Çalışma düzeni
+- Makinede `python` komutu yok: Python betiği Blender ile, gerisi node ile çalışır.
+- `cek.js` aynı adlı resmin üstüne yazar. Öncesini karşılaştıracaksan önce kopyala.
+- Kusur ararken en çok birkaç çekim: en güçlü nedeni düzelt, bir kez pişir, bir kez bak.
