@@ -9,4 +9,7 @@ Kasa hazır model değil: `alan.py` içindeki eğrilerle tanımlı matematiksel 
 
 Betikler bu klasörde çalıştırılır. `kenar.js` ve `kirp.js` fotoğrafları ister (`punto_on-capraz.webp`, `punto_arka-capraz.webp`; git dışında, `araba-fotograflari/`).
 
-Durum: oyuna girmedi, eski `punto.bin` duruyor. Kalan: teker kemeri kenarı temiz az üçgenli ağ, dokuya pişirme, iç mekân, kapılar, lamba dokusu.
+## Oyun hali
+1. `node pano.js` (çizimler), 2. `blender -b --factory-startup -P lamba.py`, 3. `node ../lamba.mjs punto5` (far ve stop), 4. `blender -b --factory-startup -P oyun.py -- <assets/cars>` (yaklaşık 1 dk; `DOKU=0` yalnız ağ).
+
+`oyun.py` kasayı simetrik azaltır, cam ve kapı kenarından keser, yüzeyden sapan kenarları böler, dokuyu yüzeyden hesaplar. `SINA` satırı yarık, ters ve kopuk üçgenleri sayar; bozuksa dosya yazılmaz. Sonra `CAR_MDL_V` artırılır.

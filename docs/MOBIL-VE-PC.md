@@ -170,3 +170,11 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.
 - Dev 4’te masaüstü tarayıcısında mobil kod yolu ile 65 saniyelik test yapıldı. Ayarlar beş kez açılıp kapandı, 3,2 saniyelik WebGL kesintisinden sonra sahne tekrar çizildi ve menü yeniden açıldı.
 - Dev 5’te çözünürlük sınırları, Dev 6’da efekt seçimi ve kaynak bırakma mantığı test edildi. Oyuncu telefonda belirgin akıcılık artışı ve bir miktar çözünürlük kaybı bildirdi. iPhone 12 mini’de gerçek FPS artışı ve güçlü bulanıklığın maliyeti henüz sayısal olarak ölçülmedi.
+
+## Dev 17: sıfırdan modellenen Punto
+- `punto` tipi artık `punto5` modelini kullanır (5 kapılı, 12.828 üçgen; eskisi 16.798). Hazır GLB yok: kasa iki fotoğraftan ölçülen matematiksel yüzeydir, yöntem `tools/arac/punto/OKU.md`. Geri dönüş: `CAR_SPECS.punto.mdl = 'punto'`, `doku`, `lamba`, `kapi`, `tekerX`, `kemer` alanlarını eski haline getirmek (`punto.bin` duruyor).
+- Kapı eğrisi (`egri`, `onEgri`) modelde aynı eğriden kesilmeli. Oyun üçgeni ağırlık merkezine göre kapıya verir; kesilmezse açık kapının kenarı testere gibi olur.
+- İnce koyu çizgide dokunun boya payı tam (`cizgi_boya`). Yoksa araba başka renge boyanınca çizginin kenarı beyazlaşır.
+- `lamba.tekYuz`: stop arka yüzünden yanmaz; gece cam içinden kırmızı çizgi görünüyordu.
+- `S.zC`, `S.zD`, `hIn` iç döşemenin sınırıdır; arkası daralan kasada tavandan ve çamurluktan dışarı taşabilir. Arka üstten ve çaprazdan bak.
+- Denendi: telefon taklidi Orta ve Düşük, bilgisayar Orta; gündüz, gece, fren, dört kapı, sürüş, iç kamera. Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
