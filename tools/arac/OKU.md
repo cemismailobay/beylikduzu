@@ -47,3 +47,4 @@ bash tools/arac/olc/sira.sh <en çok saniye> <komut>
 - Kusur ararken en çok birkaç çekim: en güçlü nedeni düzelt, bir kez pişir, bir kez bak.
 - Pikap: kasanın içine lamba ve stop yatağı boyası yansır; `lamba.x` ve yatak boyası iç duvarı dışarıda bırakmalı. Çift kabinde `bed` alanı silinirse dört kapı ve arka koltuk gelir.
 - 1,6 metreden yüksek araçta `olc.py` çizimi tavanı kesiyor; kabin üstünü ayrıca, merkezi yukarı alıp çiz.
+- Son kontrol BEYAZ boya ve Düşük ayarla yapılır: boya taşması koyu renkte görünmez (Hilux: tavanda haç, bagaj kapağında üçgen, çamurluk içi). Hepsi birden: `olc/hepsi.js dusuk`. Koyu leke görünce önce `a.C` rengini ölç, ışık yönüyle uğraşma.

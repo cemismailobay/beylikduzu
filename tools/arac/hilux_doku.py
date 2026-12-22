@@ -18,7 +18,6 @@ def hazirla(a):
     for C in (KAPI['egri'], KAPI['onEgri']): n += kesit(a, (2, 1), [(z, y) for y, z in C], yan, False)
     for s in (1, -1):
         m = lambda p: [(x * s, y) for x, y in p]; n += kesit(a, (0, 1), m(OC), lambda X: (X[..., 2] > .5) & (X[..., 1] > 1.36), False); n += kesit(a, (0, 1), m(AC), arkaSec, False)
-    print('kesim', n, 'ucgen eklendi')
 a = Araba(glb, 5.325, [(1.646, .41), (-1.41, .402)], .399, '#f1f2f1', hazirla=hazirla)
 x, y, z, ax, nx, ny, nz, kk, boya = a.x, a.y, a.z, a.ax, a.nx, a.ny, a.nz, a.kk, a.boya; derz = lambda *k: a.derz(*k, px=PX); gen = lambda p, e, o_: [(u * e, (v - o_) * e + o_) for u, v in p]
 # yan camlar, krom kemer çizgisi
@@ -27,17 +26,18 @@ for p in (ON, AR, UC):
     for i in (2, 3): a.camla(i, kk & ys & cokgen(p, z, y))
 boya(ys & cizgi(U((410, 223), (640, 239), (1000, 252), (1096, 246)), z, y, .008), KR)
 # ön ve arka cam, cam dibi
-boya(kk & (z > .5) & (z < 1.44) & (ny > .2) & (nz > .1) & (y > 1.36) & cokgen(gen(OC, 1.045, 1.6), ax, y), SI); boya(kk & (ny > -.5) & (y > 1.35) & cokgen([(-.01, 1.41), (.3, 1.40), (.6, 1.37), (.78, 1.29), (.81, 1.36), (.62, 1.465), (.48, 1.505), (-.01, 1.53)], ax, z), '#101113')
+boya(kk & (z > .5) & (z < 1.44) & (ny > .2) & (nz > .1) & (y > 1.36) & cokgen(gen(OC, 1.045, 1.6), ax, y), SI); boya(kk & (ny > -.5) & (y > 1.35) & cokgen([(-.01, 1.33), (.3, 1.32), (.6, 1.27), (.77, 1.19), (.815, 1.35), (.63, 1.475), (.48, 1.515), (-.01, 1.54)], ax, z), '#101113')
 ark = kk & (z < -.8) & (z > -.925) & (nz < -.4); boya(ark & cokgen(gen(AC, 1.06, 1.59), ax, y), SI); a.camla(0, kk & (z > .5) & (ny > .2) & cokgen(OC, ax, y)); a.camla(1, ark & cokgen(AC, ax, y))
 # arka kasa: içi ve üst kenarı mat siyah, krom bar
-boya(kk & (z < -.90) & (z > -2.56) & (ax < .80) & (y > .55) & (y < 1.47), GR); boya(kk & (z < -.90) & (y > 1.395) & (y < 1.48) & (ny > .3), GR); boya(kk & (z < -.93) & (y > 1.45), KR); boya(kk & (z < -.75) & (y > 1.385) & (y < 1.45) & (ax > .74) & (z > -1.75) & (z < -1.25) | kk & (z < -.76) & (z > -1.12) & (y > 1.395) & (y < 1.455) & (ax > .74), GR)
+boya(kk & (z < -.90) & (z > -2.56) & ~((z < -2.5) & (nz < -.3)) & (ax < .80) & (y > .55) & (y < 1.47), GR); boya(kk & (z < -.90) & (y > 1.395) & (y < 1.48) & (ny > .3), GR); boya(kk & (z < -.93) & (y > 1.45), KR); boya(kk & (z < -.75) & (y > 1.385) & (y < 1.45) & (ax > .74) & (z > -1.75) & (z < -1.25) | kk & (z < -.76) & (z > -1.12) & (y > 1.395) & (y < 1.455) & (ax > .74), GR)
+for zc, yc in ((1.646, .41), (-1.41, .402)): rr = np.hypot(z - zc, y - yc); boya(kk & (y > .3) & (rr < .72) & (ax > .4) & ((rr < .64) & (np.abs(nx) < .5) & ((z - zc) * nz + (y - yc) * ny < -.15 * rr) | (ax < .84) & (rr < .62) & (np.abs(z - zc) < .5)), '#0b0b0c')  # çamurluğun içi
 # yan: çamurluk kaplaması, basamak, derzler, krom kollar, ayna
 el = lambda zc, a1, a2: (np.abs(z - zc) / np.where(z < zc, a1, a2)) ** 2.4 + (np.maximum(y - .41, 0) / .775) ** 2.4 < 1
 kap = kk & (ax > .86) & (y > .3); boya(kap & (el(1.646, .50, .58) | el(-1.41, .575, .58)) & (z < 2.25), GR); boya(kk & (y < .5) & (z < 2.05), GR); boya(kk & (y < .56) & (z < -1.9), GR)
 for u0, u1, v0, v1 in ((522, 594, 219, 239), (1742, 1824, 246, 271)): boya(kap & cokgen(V((u0, v0), (u1, v0), (u1 - 10, v1), (u0 + 14, v1)), z, y), KR)
 yk = kk & (np.abs(nx) > .4) & (ax > .7) & (ax < 1.0); dz = lambda p: derz(yk, p, z, y); dz(U((668, 45), (680, 240)) + V((1161, 200), (1155, 465))); dz(U((330, 62), (318, 90), (318, 230)) + V((815, 250), (830, 350), (845, 430), (868, 461), (1000, 464), (1155, 466), (1530, 474), (1552, 465), (1572, 400), (1590, 300), (1597, 200), (1590, 110)))
 for zc, yc in ((-.6125, 1.2375), (.275, 1.1925)): kol = yk & (np.abs(z - zc) < .13) & (np.abs(y - yc) < .034); boya(kol & (ax > .925), KR); boya(kol & (ax <= .925) & (np.abs(z - zc) < .06), '#3a3d40')
-ay = kk & (ax > .90) & (y > 1.29) & (y < 1.52) & (z > .82) & (z < 1.2); boya(ay, KR); boya(ay & (y < 1.375), GR); boya(ay & (nz < -.5), '#3c444c'); boya(kk & (y > 1.875) & (z > .3), SI)
+ay = kk & (ax > .90) & (y > 1.29) & (y < 1.52) & (z > .82) & (z < 1.2); boya(ay, KR); boya(ay & (y < 1.375), GR); boya(ay & (nz < -.5), '#3c444c'); boya(kk & (ax < .05) & (y > 1.86) & (z > .43), SI)
 # ön: krom altıgen, panjur, amblem, far yatağı, sis, alt açıklık, plaka
 o = kk & (z > 1.9); q = (ax - z) * .7071; DIS = [(-.01, 1.215), (.43, 1.215), (.50, 1.165), (.60, 1.02), (.672, .875), (.625, .745), (.54, .682), (.46, .682), (.40, .725), (-.01, .728)]; IC = [(-.01, 1.135), (.44, 1.135), (.53, 1.0), (.58, .90), (.525, .80), (.47, .765), (-.01, .765)]
 FAR = [(22, 100), (200, 75), (400, 52), (550, 33), (628, 30), (640, 65), (620, 110), (570, 190), (530, 230), (400, 242), (370, 238), (340, 220), (250, 216), (85, 222)]; L1 = lambda p: [(-1.42 + u / 1000, 1.24 - v / 1000) for u, v in p]

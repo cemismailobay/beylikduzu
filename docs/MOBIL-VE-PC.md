@@ -213,4 +213,5 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 ## Dev 22: yeni Toyota Hilux
 
 - `pickup` kullanıcının GLB'siyle yenilendi (`tools/arac/hilux_doku.py`); lamba çizimi çırağın. `bed` alanı kalktı: çift kabin, dört kapı ve arka koltuklar açıldı. Hız ve üçgen ölçümü commit mesajında.
+- Düşük ayarda siyah plastik ve cam çerçevesi boya gibi parlıyordu; `game.js` dokulu boya gölgelendiricisi parlamayı doku koyuluğuna göre kısıyor (yalnız Düşük). 14 dokulu araba Düşük ayarda beyaz boyayla kontrol edildi (`tools/arac/olc/hepsi.js`).
 - Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
