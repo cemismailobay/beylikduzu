@@ -118,6 +118,7 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - `frameEarly()` sıradaki karenin zamanını tutar. Eski kural 90 Hz ekranda 60 FPS sınırını 45 yapıyordu, `dynQual()` da bunu yavaşlık sanıp kaliteyi kısıyordu. `tools/fps-check.cjs` 30–165 Hz arasını sınar.
 - Ses, dokunuş veya tuşla geri açılır (`suspended` ve iPhone’un `interrupted` durumu).
 - Deniz dubaları 400 m hücrelere bölündü (`buildBuoys`). Şehirde 68 bin üçgen boşa çiziliyordu. Mobil Orta, aynı iki bakış: 237 → 177 bin ve 292 → 237 bin üçgen.
+- `telefon.html` oyunu bilgisayarda 844×390 telefon çerçevesinde açar (`?telefon=1`, `SIM`): telefon profili, dokunmatik düğmeler, 3 kat yoğunluk. Grafik ayarları `_tel` ekiyle ayrı saklanır. Hız ölçümü telefonun yerini tutmaz.
 - Telefon taklidi ve bilgisayar Orta ile denendi. Gerçek telefonda, 90 Hz ekranda ve gerçek bir aramayla denenmedi. Geri dönüş: bu commit geri alınır.
 
 ## Önceki ölçümlerin kapsamı

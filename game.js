@@ -7,12 +7,15 @@ const localRooms=location.host==='127.0.0.1:18765' && typeof BroadcastChannel===
 const RoomPeer=localRooms ? LocalPeer : window.Peer;
 
 const $ = id => document.getElementById(id);
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+/* telefon.html: bilgisayarda telefon görünümü (?telefon=1). Grafik ayarları ayrı saklanır, bilgisayarınki değişmesin */
+const SIM = new URLSearchParams(location.search).get('telefon') === '1'; if (SIM) Object.defineProperty(window, 'devicePixelRatio', { get: () => 3 });
+const storeKey = k => SIM && /^bdz_(q|gfx2?|res5|run)$/.test(k) ? k + '_tel' : k;
+const store = { get(k) { try { return localStorage.getItem(storeKey(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(storeKey(k), v); } catch (e) {} } };
 function showErr(m) { const s = document.querySelector('#menu small'); if (s) s.textContent = 'Hata: ' + String(m).slice(0,160); const l = $('loading'); if (l && !l.classList.contains('hidden')) { l.classList.add('hidden'); $('menu')?.classList.remove('hidden'); } }
 addEventListener('error', e => showErr(e.message || e)); addEventListener('unhandledrejection', e => showErr(e.reason?.message || e.reason));
-const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const IS_TOUCH = SIM || matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 // Dokunmatik Windows bilgisayarlar masaüstü grafik yolunda kalır.
-const PHONE = /iPhone|iPod|iPad|Android/i.test(navigator.userAgent) ||
+const PHONE = SIM || /iPhone|iPod|iPad|Android/i.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const phoneQuality = q => PHONE && q === 'yuksek' ? 'orta' : q;
 // grafik kalitesi: dusuk / orta / yuksek (menüden seçilir)
@@ -4275,7 +4278,7 @@ let fps = false, mesh;
 const keys = {};
 const input = { mx: 0, mz: 0, jump: false, gas: 0, brake: 0, hb: 0, nos: 0 };
 function lockLand() { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (e) {} }
-function goFull(enterOnly) { const d = document.documentElement; const quiet = enterOnly === true; try { if (document.fullscreenElement || document.webkitFullscreenElement) { if (!quiet) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else lockLand(); } else { const f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) { if (!quiet) toast('Tam ekran bu tarayıcıda yok (iPhone ise: Paylaş → Ana Ekrana Ekle)'); return; } const r = f.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(lockLand, () => { if (!quiet) toast('Tam ekran açılamadı'); }); else lockLand(); } } catch (e) { if (!quiet) toast('Tam ekran açılamadı'); } }
+function goFull(enterOnly) { const d = document.documentElement; const quiet = enterOnly === true; if (SIM) { const P = parent.document; if (!quiet) (P.fullscreenElement ? P.exitFullscreen() : P.documentElement.requestFullscreen())?.catch(() => {}); return; } /* çerçeve bozulmasın: dıştaki sayfa büyür */ try { if (document.fullscreenElement || document.webkitFullscreenElement) { if (!quiet) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else lockLand(); } else { const f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) { if (!quiet) toast('Tam ekran bu tarayıcıda yok (iPhone ise: Paylaş → Ana Ekrana Ekle)'); return; } const r = f.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(lockLand, () => { if (!quiet) toast('Tam ekran açılamadı'); }); else lockLand(); } } catch (e) { if (!quiet) toast('Tam ekran açılamadı'); } }
 if (IS_TOUCH) { document.documentElement.classList.add('touch'); document.getElementById('rotOk')?.addEventListener('click', () => document.documentElement.classList.add('rotok')); }
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 
@@ -7286,7 +7289,7 @@ async function start(mode, code) {
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); lobbyViewStop();
   try {
     if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([MAP_P.catch(mapFetch), loadTerrain()]); for (const p of PLOTS) terrFlat(p.x, p.z, 24 + TGS, 24 + TGS, 24); /* arsa zemini eğimli arazide çimen/karo arasından titriyordu */ K = MAP.k; ORIGIN = MAP.origin; await buildWorld(); spawnCars(); setupMapUI(); setupChat(); }
-    if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; if(!localRooms)lobbyHostStart(); history.replaceState(null, '', '?oda=' + code); unplaceAll(); }
+    if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; if(!localRooms)lobbyHostStart(); history.replaceState(null, '', '?' + (SIM ? 'telefon=1&' : '') + 'oda=' + code); unplaceAll(); }
     if (mode === 'join') { setLoad('Odaya bağlanılıyor…', 0.95); await net.startClient(code); net.code = code; unplaceAll(); }
   } catch (e) { if(PHONE)store.set('bdz_run',''); console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); if(localRooms)net.peer?.destroy(); net.mode = 'solo'; starting = false; if(!localRooms)setTimeout(lobbyView, 500); return; }
   if (mesh) scene.remove(mesh);
