@@ -257,3 +257,14 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - **Oynanış**: işletme seviyesi (`b.px`), üç görev (`b.gv`), zamanlama (`zamanla`, E ya da dokunma), servis kombosu, müdavim (`b.md`), gurme, fenomen, aceleci müşteri, yoğun saat, sipariş (`b.sp`, `b.so`), hız verme ve arıza. Arıza 40 saniyede kendiliğinden geçer, geciken sipariş %60 öder: kimse ceza yemez.
 - Eski kayıtlar olduğu gibi açılır: yayındaki sürümle (`ca22ac1`) kurulan kafe ve fabrika yeni sürümde açıldı; eşya, personel, menü ve stok aynı kaldı. İşletme seviyesi eski emekten başlar (müşteri başına 10, ürün başına 3 puan).
 - Denendi: gerçek dokunma ve tıklamayla boya, süs, zemin, pişirme, kombo, sipariş, arıza (telefon Orta ve Düşük, bilgisayar Yüksek); iki oyunculu oda (aynı bilgisayar); 45 kez yeniden kurmada bellek sabit; çiftlik. Denenmedi: gerçek iPhone, internet üzerinden oda, uzun oynanışta para dengesi.
+
+## Dev 28: çok işletmeli hesap telefonda açılmıyordu
+
+- Belirti (kullanıcı, telefon, Düşük ve Orta): çok işletmesi olan hesap sanayiye ışınlanınca oyun kapandı, kayıt orada kaldığı için bir daha açılmadı. Telefonun kendisinde hata kaydı yok; sebep ölçümlerden çıkarıldı.
+- Ölçüm (28 arsanın hepsi dolu, telefon taklidi): işletmelerin hepsi uzaktakiler dahil aynı anda içiyle kuruluyordu. İşletmedeki müşteri ve işçiler giderken `releaseAvatar` çağrılmıyordu: 28 işletmeyi iki tur gezince doku sayısı 53'ten 632'ye çıkıyordu (düzeltince 155).
+- **Üç basamak** (`pvSev`): içi dolu (telefon 110 m, bilgisayar 260 m), yalnız dış cephe (420 m), görüntüsüz (kendi işletmenin hesabı sürer). Karede en çok bir arsa kurulur (`bizKur`). Önceki oturum bellekten kapandıysa (`CRASHED`) telefonda sınır 45 m olur.
+- Bina, kamyon, forklift ve çiftlik eşyası tek kalıptan çoğalır; duvar dokusu kullanan kalmayınca silinir (`birak`).
+- Orta, 28 işletme: çizim 790 → 408, üçgen 464 bin → 363 bin, dizi belleği 432 → 408 MB, ekran kartı tepe 601 → 576 MB. Yakın görüntü aynı.
+- Açılıştaki asıl yük şehrin kendisi: telefonda ~360 MB köşe verisi ekran kartı bağlantısı koparsa diye RAM'de tutuluyor. Sıradaki bellek işi bu.
+- Yeni işletme parçası eklerken ölç: 28 dolu işletme + iki tur gezi, doku sayısı turdan tura artmamalı.
+- Denenmedi: gerçek iPhone.
