@@ -4548,7 +4548,7 @@ function nearestCar(r = 5) { let best = null, bd = r * r; for (const list of veh
 function toggleCar() {
   if (STEAL) return;
   if (me.ride) { leaveRide(); return; }
-  if (me.car) { const c = me.car, vx = Math.sin(c.yaw) * c.v + (c.kx || 0), vz = Math.cos(c.yaw) * c.v + (c.kz || 0); c.v = 0; c.kx = c.kz = 0; c.driver = null; screech(0); net.send({ t: 'exit', car: c.id, x: c.x, z: c.z, yaw: c.yaw });
+  if (me.car) { const c = me.car, vx = Math.sin(c.yaw) * c.v + (c.kx || 0), vz = Math.cos(c.yaw) * c.v + (c.kz || 0); c.v = 0; c.kx = c.kz = 0; c.driver = null; net.send({ t: 'exit', car: c.id, x: c.x, z: c.z, yaw: c.yaw });
     if (vx * vx + vz * vz > 1) { c.coast = 1; pushCar(c, vx, vz, (c.kw || 0)); sendPush(c, vx, vz, c.kw || 0); } c.kw = 0;
     const p = { x: c.x + Math.cos(c.yaw) * 2.2, z: c.z - Math.sin(c.yaw) * 2.2 }; collide(p, 0.4); if (!blocked(p.x, p.z)) { me.x = p.x; me.z = p.z; } else { me.x = c.x; me.z = c.z; }
     me.car = null; mesh.visible = !fps; $('speed').classList.add('hidden'); $('carBtns').classList.add('hidden'); $('tCar') && ($('tCar').textContent = 'Bin');
@@ -4574,7 +4574,7 @@ function leaveRide() { const c = me.ride; if (!c) return; const s = CARG[c.ty]?.
   me.y = groundH(me.x, me.z, c.gy ?? 0.6); me.vy = 0; mesh.visible = !fps; $('tCar') && ($('tCar').textContent = 'Bin'); }
 function stepRide(dt) { const c = me.ride; if (!c) return; if (c.ph || cars[c.id] !== c) { leaveRide(); return; } me.x = c.x; me.z = c.z; me.y = (c.gy ?? groundH(c.x, c.z)) + (c.ah || 0); me.vy = 0; me.moving = 0;
   if (!lookId && document.pointerLockElement !== canvas) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); } }
-function enterCar(c) { c.driver = me.id; me.car = c; if (TOD.night > 0.5 && !c.hl) setTimeout(() => me.car === c && !c.hl && toast('🌙 Hava karanlık · ' + (IS_TOUCH ? 'Far' : 'H') + ': farları aç', 2200), 600); lightBtn(c); c.kx = c.kz = c.kw = 0; if (c.pvx || c.pvz) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.v = c.pvx * fx + c.pvz * fz; c.kx = c.pvx - fx * c.v; c.kz = c.pvz - fz * c.v; c.pvx = c.pvz = c.pw = 0; c.coast = 0; } mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); $('tCar') && ($('tCar').textContent = 'İn'); me.yaw = c.yaw + Math.PI; }
+function enterCar(c) { c.driver = me.id; me.car = c; c.hl = c.hl || 1; /* binince ya da çalınca farlar açık */ lightBtn(c); c.kx = c.kz = c.kw = 0; if (c.pvx || c.pvz) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.v = c.pvx * fx + c.pvz * fz; c.kx = c.pvx - fx * c.v; c.kz = c.pvz - fz * c.v; c.pvx = c.pvz = c.pw = 0; c.coast = 0; } mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); $('tCar') && ($('tCar').textContent = 'İn'); me.yaw = c.yaw + Math.PI; }
 // ---------- GTA usulü: trafikteki arabanın şoförünü dışarı at, arabayı al ----------
 // ---------- yayalar: kaldırımda yürüyenler, arabadan atılanlar; vurulunca ya da ezilince ölürler ----------
 const peds = []; const SHOUTS = ['Abi ne yapıyorsun!', 'Polis çağırıyorum!', 'Arabam gitti yaa!', 'Hırsız var!', 'Kardeşim dur!', 'Bu ne ya!']; const PED_N = LOW ? 4 : IS_TOUCH ? 6 : 10;
@@ -4728,7 +4728,7 @@ function boardStep(a,dt) {
   if(t>=.24 && !a.unlatched){a.unlatched=true;if(intact){click(1700,.025,.15);if(a.own)sendCE(c,'dr',{h:100});}}
   c.dA[0]=open;
   const delay=a.live ? .64 : 0;
-  if(a.live&&!a.ej&&t>.95){a.ej=true;if(net.mode!=='client')ejectNPC(c.x,c.z,c.yaw,c.shirt,false);c.npc=false;screech(0);click(220,.08,.3,.1);}
+  if(a.live&&!a.ej&&t>.95){a.ej=true;if(net.mode!=='client')ejectNPC(c.x,c.z,c.yaw,c.shirt,false);c.npc=false;click(220,.08,.3,.1);}
   const q=(t-.78-delay)/.93, seat=CARG[c.ty].seats[0], enter=sm((q-.12)/.70);
   a.sit=sm((q-.08)/.69);a.fold=Math.sin(Math.PI*sm(q));a.lead=sm(q/.53);a.trail=sm((q-.43)/.55);
   a.grip=intact?sm(t/.21)*(1-sm((t-.53)/.23)):0;
@@ -4769,7 +4769,7 @@ function stepSteal(dt) { const S = STEAL, c = S.c; S.t += dt; const fx = Math.si
   // kapı: menteşe kapının önünde, dışa doğru açılır
   const open = S.t < T1 ? 0 : S.t < T2 ? sm((S.t - T1) / (T2 - T1)) : (S.own || S.t < T3 + 0.15) ? 1 : Math.max(0, 1 - (S.t - T3 - 0.15) / 0.25);
   if (!S.moto && c.dA) c.dA[0] = (c.pm || 0) & 2 ? 0 : open; // gerçek kapı: menteşesi önde, dışa açılır
-  if (S.live && !S.ej && S.t > T2 + 0.25) { S.ej = true; if (net.mode !== 'client') { ejectNPC(c.x, c.z, c.yaw, c.shirt, false); c.npc = false; } else c.npc = false; screech(0); click(220, 0.08, 0.3, 0.1); }
+  if (S.live && !S.ej && S.t > T2 + 0.25) { S.ej = true; if (net.mode !== 'client') { ejectNPC(c.x, c.z, c.yaw, c.shirt, false); c.npc = false; } else c.npc = false; click(220, 0.08, 0.3, 0.1); }
   if (S.t > T3) { const k = sm(Math.min(1, (S.t - T3) / (T4 - T3))); me.x = dx + (c.x - dx) * k; me.z = dz + (c.z - dz) * k; }
   if (S.t >= T4) endSteal(true); }
 function endSteal(ok) { const S = STEAL; STEAL = null; resetPose(mesh); if (S.c.dA) S.c.dA[0] = 0; S.c.hold = 0; me.moving = 0; if (S.own) { if (ok && S.c.vis !== false && !me.car) { me.x = S.c.x; me.z = S.c.z; enterCar(S.c); doorFx(S.c, 0, 1); } else if (S.c.driver === me.id) S.c.driver = null; return; } if (ok) stealCar(S.c, S.ej); }
@@ -4877,7 +4877,7 @@ function stepCar(dt) {
     const tr = Math.max(-0.085, Math.min(0.085, w * c.v * 0.0042 * rk)), tp = Math.max(-0.05, Math.min(0.05, -aL * 0.0035 * rk));
     suspension(c,tr,tp,dt); }
   // lastik dumanı + cızlama sesi, nitro alevi
-  const slip = ks + (hb && sp > 4 ? sp * 0.25 : 0); screech(moto ? 0 : (slip - 3) / 9);
+  const slip = ks + (hb && sp > 4 ? sp * 0.25 : 0);
   c.smT = (c.smT || 0) - dt; const lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
   if (c.smT <= 0 && !moto && slip > (SMK_LO ? 5 : 4.2)) { c.smT = SMK_LO ? 0.16 : 0.15; /* Orta/Düşük: daha seyrek, küçük ve kısa ömürlü (her bulut ayrı çizim) */ const rx = c.x + nfx * SP.wr, rz = c.z + nfz * SP.wr, hw = SP.W * 0.42; for (const s of [-1, 1]) puff(rx + lx * hw * s, (c.gy || 0) + 0.35, rz + lz * hw * s, FX.tsmoke, 1, (1.5 + Math.min(1.5, slip * 0.08)) * (SMK_LO ? 0.75 : 0.85), 1.1, SMK_LO ? 1 : 1.1, false, -0.5); }
   c.nsT = (c.nsT || 0) - dt; if (nos && c.nsT <= 0) { c.nsT = 0.05; puff(c.x + nfx * (SP.r - 0.1), (c.gy || 0) + 0.38, c.z + nfz * (SP.r - 0.1), FX.nos, 2, 0.45, 0.6, 0.18, true); }
@@ -4965,11 +4965,6 @@ function stepLights() { if (!HL) { const isik = dur => { const v = document.crea
   for (const [q, m] of [[HL.pts, n], [HL.rear, n2], [HL.halo, n], [HL.haloR, n2]]) { q.geometry.setDrawRange(0, m); imUp(q.geometry.attributes.position, m); imUp(q.geometry.attributes.color, m); q.visible = m > 0; }
   const c = me.car, sp = HL.sp; if (sp) { if (c && c.hl) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), S = CAR_SPECS[c.ty]; sp.position.set(0, S.hood, S.f).applyMatrix4(c.mesh.matrix); sp.position.y += (c.gy || 0) - c.mesh.matrix.elements[13]; const hi = c.hl === 2, ah = hi ? 70 : 24; sp.target.position.set(c.x + fx * (S.f + ah), (c.gy || 0) + (hi ? -0.4 : -1.9), c.z + fz * (S.f + ah));
       sp.distance = hi ? 150 : 58; sp.angle = hi ? 0.44 : 0.36; sp.penumbra = hi ? 0.45 : 0.65; sp.intensity = (hi ? 50 + 300 * night : 25 + 160 * night) * (S.moto ? 1 : (((c.pm || 0) >> 8 & 1) ? 0 : 0.5) + (((c.pm || 0) >> 9 & 1) ? 0 : 0.5)); } else sp.intensity = 0; } }
-// lastik cızlaması: döngüde çalan filtreli gürültü, sesi kaymaya göre
-let SCR = null;
-function screech(k) { k = Math.max(0, Math.min(1, k)); if (!SCR) { if (k <= 0) return; const ac = audio(); if (!ac) return; const n = ac.createBufferSource(); n.buffer = noiseBuf(); n.loop = true;
-    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 3; const g = ac.createGain(); g.gain.value = 0; n.connect(f).connect(g).connect(masterOut()); n.start(); SCR = { g, f, ac }; }
-  const t = SCR.ac.currentTime; SCR.g.gain.setTargetAtTime(k * 0.12, t, 0.08); SCR.f.frequency.setTargetAtTime(1150 + k * 450, t, 0.12); }
 // duvara/ağaca çarpma: hızın duvara dik kısmı sekerek söner, kalan kayar; sert çarpmada göçük, hasar, sürücüye hasar, yandan sert çarpmada takla
 function wallHit(c, h) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); let Vx = fx * c.v + (c.kx || 0), Vz = fz * c.v + (c.kz || 0); const vn = -(Vx * h.nx + Vz * h.nz); if (vn <= 0) return;
   const kick = vn * (1 + Math.max(.08, .29 - vn*.007)); Vx += h.nx*kick; Vz += h.nz*kick; if (vn > 3) { Vx *= 0.85; Vz *= 0.85; } c.v = Vx * fx + Vz * fz; c.kx = Vx - fx * c.v; c.kz = Vz - fz * c.v;
@@ -5082,7 +5077,7 @@ function boomSound(k) { const ac = audio(); if (!ac || k < 0.03) return; const t
   const o = ac.createOscillator(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.8); const og = ac.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.8 * k, t + 0.005); og.gain.exponentialRampToValueAtTime(0.001, t + 0.9); o.connect(og).connect(masterOut()); o.start(t); o.stop(t + 1); }
 // kendime hasar (kaza, düşme, patlama): online'da host üzerinden, tek başına oyunda direkt
 function selfHurt(dmg, w = 11) { dmg = Math.round(dmg); if (me.dead || dmg < 1 || INT) return;
-  if (net.mode === 'solo') { me.hp = Math.max(0, me.hp - dmg); updateHp(); $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); if (me.hp <= 0) { die(); $('deadby').textContent = w === 13 ? 'Kavgada bayıldın' : w === 10 ? '💥 Patlamada öldün' : w === 12 ? '🌊 Boğuldun' : '🚑 Kazada öldün'; setTimeout(() => me.dead && respawn(), 4000); } }
+  if (net.mode === 'solo') { me.hp = Math.max(0, me.hp - dmg); updateHp(); $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); if (me.hp <= 0) { die('', w); setTimeout(() => me.dead && respawn(), 4000); } }
   else if (net.mode === 'host') hostHit(net.myId, { to: net.myId, dmg, w }); else net.send({ t: 'hit', to: net.myId, dmg, w }); }
 // patlama: herkes kendi ekranında aynı patlamayı hesaplar (hasar gönderilmez, böylece çift sayılmaz)
 function explodeCar(c) { if (c.wreck) return; c.wreck = true; c.burn = 0; c.hp = 0; c.fireT = 14; c.smokeT = 70; c.wreckT = 0; c.gb = 15; c.npc = false; c.drvDead = c.traffic ? true : c.drvDead; c.v = 0; c.kx = c.kz = 0;
@@ -6219,7 +6214,7 @@ function gullSnd(v) { const t = AC.currentTime, o = AC.createOscillator(), f = A
   for (let i = 0; i < 3; i++) { const s = t + i * 0.32; o.frequency.setValueAtTime(1500, s); o.frequency.exponentialRampToValueAtTime(820, s + 0.25); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.04); g.gain.linearRampToValueAtTime(0, s + 0.26); }
   o.connect(f).connect(g).connect(ambOut()); o.start(t); o.stop(t + 1.1); }
 function sndInit() { if (SND.on || !audio() || AC.state !== 'running') return; SND.on = true;
-  SND.city = loopNoise('lowpass', 320); SND.traf = loopNoise('lowpass', 160, 1.5); SND.wave = loopNoise('lowpass', 650); SND.wind = loopNoise('bandpass', 500, 0.5);
+  SND.city = loopNoise('lowpass', 320); SND.traf = loopNoise('lowpass', 160, 1.5); SND.wave = loopNoise('lowpass', 650);
   /* gece cırcır böceği sesi (4400 Hz sürekli titreşim) çalar saat gibi ötüyordu: kaldırıldı */ SND.eng = engineVoice(); SND.eng2 = engineVoice(); }
 function seaNear() { let n = 0; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; for (const r of [25, 70]) if (blocked(me.x + Math.sin(a) * r, me.z + Math.cos(a) * r) >= 2) n += r === 25 ? 1 : 0.5; } return Math.min(1, n / 5); }
 function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SND.on) return; }
@@ -6229,11 +6224,11 @@ function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SN
   const c = me.car && !me.car.wreck && !me.car.sunk ? me.car : null; setEngine(SND.eng, c || { ty: 'sedan', v: 0 }, c ? (c.fuel > 0 ? c.thrIn || 0 : -1) : 0, c ? 1 : 0, dt);
   let nb = null, nd = 45; if (out) { for (const q of traffic) { if (!q.vis || q === c || q.drvDead) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < nd) { nd = d; nb = q; } } for (const q of cars) { if (!q || !q.vis || !q.driver || q === c) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < nd) { nd = d; nb = q; } } }
   setEngine(SND.eng2, nb || { ty: 'sedan', v: 0 }, nb ? Math.min(1, 0.25 + Math.abs(nb.v) / 12) : 0, nb && !c ? 0.7 / (1 + nd / 7) : 0, dt); // arabadayken yakındaki aracın motoru ikinci bir uğultu gibi üst üste biniyordu
-  // şehir + trafik uğultusu, rüzgâr (arabada hızla)
+  // şehir + trafik uğultusu. Arabadayken hepsi susar: kullanıcı yalnız motoru duymak istiyor (rüzgâr ve lastik gürültüsü de bu yüzden kalktı)
   let tr = 0; if (out) for (const q of traffic) { if (!q.vis) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 160) tr += Math.min(1, Math.abs(q.v) / 12) / (1 + d / 25); }
-  k(SND.city.g, out ? 0.05 * (0.55 + 0.45 * day) : 0.012); k(SND.traf.g, out ? Math.min(0.09, tr * 0.03) : 0); k(SND.wind.g, c ? Math.min(0.06, Math.abs(c.v) * Math.abs(c.v) / 6000) : 0, 0.1);
+  k(SND.city.g, c ? 0 : out ? 0.05 * (0.55 + 0.45 * day) : 0.012); k(SND.traf.g, out && !c ? Math.min(0.09, tr * 0.03) : 0);
   // deniz: yakında su varsa dalga sesi (yavaş dalgalanır) + bazen martı
-  SND.seaT -= dt; if (SND.seaT <= 0) { SND.seaT = 1; SND.sea = out ? seaNear() : 0; } const sw = SND.sea * (0.55 + 0.45 * Math.sin(t * 0.85) * Math.sin(t * 0.31 + 1)); k(SND.wave.g, 0.11 * sw, 0.4);
+  SND.seaT -= dt; if (SND.seaT <= 0) { SND.seaT = 1; SND.sea = out ? seaNear() : 0; } const sw = SND.sea * (0.55 + 0.45 * Math.sin(t * 0.85) * Math.sin(t * 0.31 + 1)); k(SND.wave.g, c ? 0 : 0.11 * sw, 0.4);
   // kuşlar gündüz, cırcır böceği gece
   SND.bird -= dt; if (SND.bird <= 0) { SND.bird = 2.5 + Math.random() * 7; if (live && out && day > 0.5 && !c) birdSnd(0.02 + Math.random() * 0.03); }
   SND.gull -= dt; if (SND.gull <= 0) { SND.gull = 6 + Math.random() * 12; if (live && out && SND.sea > 0.2 && day > 0.5) gullSnd(0.025 * SND.sea); }
@@ -6383,15 +6378,17 @@ function updateHp() { $('hpbar').style.width = Math.max(0, me.hp) + '%'; $('hpba
 function hitMarker(hs) { const h = $('hitm'); h.classList.remove('hidden'); h.classList.toggle('hs', !!hs); gun.hitT = 0.18; click(hs ? 3200 : 2600, 0.03, 0.12); }
 function killFeed(t) { const k = $('kills'); const d = document.createElement('div'); d.innerHTML = t; k.prepend(d); setTimeout(() => d.remove(), 6000); while (k.children.length > 5) k.lastChild.remove(); }
 const SPAWNS = ['perla', 'sezen', 'marmara', 'bizimkent', 'migros', 'yasam', 'akm'];
-function die(by) { me.dead = true; if (me.ride) leaveRide(); gun.fire = false; setScope(false); if (me.car) toggleCar(); fallPose(mesh, true); $('dead').classList.remove('hidden'); $('deadby').textContent = by ? by + ' seni vurdu' : ''; }
-function respawn() { me.dead = false; me.hp = 100; updateHp(); { const N = needs(); N.f = Math.max(N.f, 50); N.e = Math.max(N.e, 50); } fallPose(mesh, false); $('dead').classList.add('hidden'); const HM = ECO.home && HOUSES.find(H => H.id === ECO.home && myHome(H)); if (HM) { teleport(HM.x + HM.nx * 1.5, HM.z + HM.nz * 1.5); toast('🏠 Evinin önünde uyandın', 2200); updateAmmo(); return; } const id = SPAWNS[Math.floor(Math.random() * SPAWNS.length)]; const [x, z] = LM[id] || LM.perla; teleport(x + (Math.random() - 0.5) * 20, z + 35); updateAmmo(); }
+/* ölüm sebebi: silah/kaza numarası → simge ve cümle */
+const OLUM = { 9: ['araba', 'Araba çarptı'], 10: ['yildiz', 'Patlamaya yakalandın'], 11: ['araba', 'Kaza yaptın'], 12: ['dalga', 'Boğuldun'], 13: ['kisi', 'Kavgada bayıldın'] };
+function die(by, w) { const [ik, y] = OLUM[w] || ['nisan', 'Vuruldun']; $('deadik').innerHTML = ikonSvg(ik); $('deadt').textContent = w === 13 ? 'Bayıldın' : 'Öldün'; $('deadby').textContent = by ? by + (w === 9 ? ' sana çarptı' : w === 13 ? ' seni bayılttı' : ' seni vurdu') : y; $('deadyer').textContent = ECO.home ? 'Birazdan evinin önünde uyanacaksın' : 'Birazdan yeniden uyanacaksın'; me.dead = true; if (me.ride) leaveRide(); gun.fire = false; setScope(false); if (me.car) toggleCar(); fallPose(mesh, true); $('dead').classList.remove('hidden'); document.body.classList.add('oldu'); }
+function respawn() { me.dead = false; me.hp = 100; updateHp(); { const N = needs(); N.f = Math.max(N.f, 50); N.e = Math.max(N.e, 50); } fallPose(mesh, false); $('dead').classList.add('hidden'); document.body.classList.remove('oldu'); const HM = ECO.home && HOUSES.find(H => H.id === ECO.home && myHome(H)); if (HM) { teleport(HM.x + HM.nx * 1.5, HM.z + HM.nz * 1.5); toast('🏠 Evinin önünde uyandın', 2200); updateAmmo(); return; } const id = SPAWNS[Math.floor(Math.random() * SPAWNS.length)]; const [x, z] = LM[id] || LM.perla; teleport(x + (Math.random() - 0.5) * 20, z + 35); updateAmmo(); }
 // ağ olayları (host ve istemci ortak)
 const HP = {}; // host: oyuncu canları
 function netEvent(m) {
   if (m.t === 'sh') { if (m.id === net.myId) return; const a = new THREE.Vector3(...m.a), b = new THREE.Vector3(...m.b); tracer(a, b); const d = a.distanceTo(camera.position); gunSound(m.w, Math.min(1, 25 / (d + 5)) * (m.w === 2 ? 1.2 : 1), d); impact({ kind: m.k, p: b, nx: m.n?.[0], nz: m.n?.[1] }); const o = net.others[m.id]; if (o) { atisFx(m.w, a, o.mesh); o.mesh.userData.kick = 1; o.mesh.userData.shT = 0; } }
   else if (m.t === 'pn') { const o = m.id !== net.myId && net.others[m.id]; if (o) yumrukAt(o.mesh); }
   else if (m.t === 'hp') { if (m.id === net.myId) { const was = me.hp; me.hp = m.hp; updateHp(); if (m.hp < was) { $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); } if (m.hp > 0 && me.dead) respawn(); } }
-  else if (m.t === 'kill') { killFeed(`<b>${m.k}</b> ${['', '🔫 AK', '🎯 AWP', '🔫 DEAGLE', '', '', '', '', '', '🚗 EZDİ', '💥', '🚑', '🌊', 'yumruk'][m.w] || ''}${m.hs ? ' 💀' : ''} <b>${m.v}</b>`); if (m.id === net.myId) { die(m.kid === m.id ? '' : m.k); if (m.kid === m.id) $('deadby').textContent = m.w === 10 ? '💥 Patlamada öldün' : m.w === 12 ? '🌊 Boğuldun' : '🚑 Kazada öldün'; } if (m.kid === net.myId && m.id !== m.kid) { toast('Vurdun: ' + m.v + ' (+1 leş)', 2000); me.kills = (me.kills || 0) + 1; } }
+  else if (m.t === 'kill') { killFeed(`<b>${m.k}</b> ${['', '🔫 AK', '🎯 AWP', '🔫 DEAGLE', '', '', '', '', '', '🚗 EZDİ', '💥', '🚑', '🌊', 'yumruk'][m.w] || ''}${m.hs ? ' 💀' : ''} <b>${m.v}</b>`); if (m.id === net.myId) { die(m.kid === m.id ? '' : m.k, m.w); } if (m.kid === net.myId && m.id !== m.kid) { toast('Vurdun: ' + m.v + ' (+1 leş)', 2000); me.kills = (me.kills || 0) + 1; } }
 }
 function hostHit(from, m) { // sadece host
   const to = m.to; if (HP[to] === undefined) HP[to] = 100; if (HP[to] <= 0) return;
@@ -7250,7 +7247,6 @@ function loop(now) { if (window.__top) return;
   if ($('bigmap').classList.contains('hidden') && !me.dead && !paused && !uiBlock()) { if (me.car) stepCar(dt); else if (STEAL) stepSteal(dt); else if (!me.ride) stepWalk(dt); }
   if (STEAL && me.dead) endSteal(false);
   if (started && !paused && !PHOTO.on && NEED.eatT > 0) NEED.eatT -= dt; // açlık/enerji kaldırıldı; yalnız yeme pozu sayacı
-  if (SCR && (!me.car || paused || me.dead)) screech(0);
   mesh.position.set(me.x, me.y, me.z); mesh.userData.vy = me.vy; animChar(mesh, me.phase, me.car || me.ride ? 0 : walkAmt(me.moving ? me.spS || me.moving : 0), dt, me.y > floorY() + 0.08); if (me.dead) fallPose(mesh, true); if (STEAL?.pose && !me.dead) { if(STEAL.moto) workPose(mesh,STEAL.t,1.6); else boardPose(mesh,STEAL); } else if (NEED.eatT > 0 && !me.car) eatPose(mesh, performance.now() / 1000);
   updateOthers(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPolice(dt); stepPushed(dt); stepCarFx(dt); stepDebris(dt); stepPeds(dt); stepBiz(dt); } updateCamera(dt); if (DAL) dalisKam(now); stepRoadSigns(dt); if (INT) intCam(); if (PHOTO.on) photoCam(dt); if (BLOOM) BLOOM.enabled = !INT && !!GFX.bloom; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); stepProg(dt); stepKeeper(dt); stepSound(dt); if (DOORS.length) stepDoors(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
   streamWorld(dt);
@@ -7579,10 +7575,10 @@ function lobbyView() { if (NO_RTC || started) return; const ask = () => { if (st
   LOBBY.vtimer = setInterval(ask, 5000); }
 function lobbyViewStop() { clearInterval(LOBBY.vtimer); try { LOBBY.view?.destroy(); } catch (e) {} LOBBY.view = LOBBY.vconn = null; }
 function drawRooms() { const box = $('rooms'), L = $('roomlist'); if (!box) return; box.classList.remove('hidden'); L.innerHTML = '';
-  if (!LOBBY.list.length) { L.innerHTML = '<div class="none">Şu an açık oda yok. İlk odayı sen kur!</div>'; return; }
-  for (const [code, n, c] of LOBBY.list) { const b = document.createElement('button'); const full = c >= 4; b.innerHTML = '<span></span><i></i>'; b.firstChild.textContent = '🏠 ' + n; b.lastChild.textContent = c + '/4' + (full ? ' · dolu' : ' · Katıl ▶');
+  if (!LOBBY.list.length) { L.innerHTML = '<div class="none">Şu an açık oda yok, ilkini sen kur.</div>'; return; }
+  for (const [code, n, c] of LOBBY.list) { const b = document.createElement('button'); const full = c >= 4; b.innerHTML = '<span></span><i></i>'; b.firstChild.textContent = n; b.lastChild.textContent = c + '/4 · ' + (full ? 'dolu' : 'Katıl');
     if (full) b.style.opacity = 0.5; else b.onclick = () => { $('code').value = code; start('join', code); }; L.appendChild(b); } }
-function alertBox(t) { const s = document.querySelector('#menu small'); if(s){s.style.color='#ff8a80';s.textContent=t;} }
+function alertBox(t) { const s = document.querySelector('#menu small'); if(s){s.style.color='var(--bad)';s.textContent=t;} }
 $('name').value = store.get('bdz_name') || '';
 if(localRooms) $('bHost').title='Geçici misafir odası · T ile sohbete /konum yaz';
 if(PHONE)for(const id of ['qual','sQual']){
@@ -7593,7 +7589,7 @@ $('qual').value = QUAL; $('qual').onchange = e => { store.set('bdz_q', e.target.
 $('bSolo').onclick = () => start('solo');
 try { sessionStorage.removeItem('bdz_resume'); } catch {}
 const NO_RTC = typeof RTCPeerConnection === 'undefined';
-const rtcMsg = 'Online oyun bu önizleme penceresinde çalışmıyor (tarayıcı burada WebRTC bağlantısını engelliyor). Online için oyunun tek dosya halini (BEYLIKDUZU-ACIK-DUNYA.html) bilgisayarına indirip Chrome ile aç, ya da GitHub linkinden gir. Tek başına gez burada da çalışır.';
+const rtcMsg = 'Online oyun bu önizleme penceresinde çalışmıyor (tarayıcı burada WebRTC bağlantısını engelliyor). Online için oyunun tek dosya halini (BEYLIKDUZU-ACIK-DUNYA.html) bilgisayarına indirip Chrome ile aç, ya da GitHub linkinden gir. Oyna düğmesi burada da çalışır.';
 $('bHost').onclick = () => NO_RTC && !localRooms ? alertBox(rtcMsg) : start('host');
 $('bJoin').onclick = () => { if (NO_RTC && !localRooms) return alertBox(rtcMsg); const c = $('code').value.trim().toUpperCase(); if (c) start('join', c); };
 if (!NO_RTC && !localRooms) setTimeout(lobbyView, 300);
@@ -7601,8 +7597,8 @@ if(localRooms){
   $('bHost').textContent='Yerel oda kur · aynı tarayıcı';
   $('bJoin').textContent='Yerel katıl';
   setInterval(()=>{if(document.hidden && started && net.mode!=='solo')net.tick();},100);
-} else if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kur (bu pencerede kapalı ⓘ)'; }
-const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').textContent = 'Katıl ▶'; $('bJoin').className = ''; }
+} else if (NO_RTC) { $('bHost').style.opacity = 0.55; $('bJoin').style.opacity = 0.55; $('bHost').textContent = 'Oda kapalı'; }
+const qp = new URLSearchParams(location.search).get('oda'); if (qp) { $('code').value = qp.toUpperCase(); $('bJoin').className = 'hazir'; }
 /* ---- ?debug=1: zemin çakışma bulucu · F8: çevreyi tara (kırmızı direkler) · F9: sıradaki çakışmaya git ----
    Ekranda görünen yükseklik = katman y + arazi; arazi üçgenin yalnız köşelerinde örneklenip içinde doğrusal çekilir (gölgelendirici böyle yapar).
    Aynı noktada iki katmanın görünen sırası gerçek sırasından farklıysa ya da aralarında < 1 cm kaldıysa o nokta titrer (z-fighting). */

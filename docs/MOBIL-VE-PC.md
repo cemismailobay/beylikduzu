@@ -308,3 +308,10 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - On yerde, dört yöne bakışta ayrı çizilen parça toplamı 915 → 523. Çizim süresi (telefon taklidi, Orta, 4 kat yavaş işlemci), ikinci ölçüm: Perlavista 16,7 → 13,3 ms, McDonald's 20,4 → 16,8, sanayi 14,6 → 13,6, TÜYAP 11,8 → 9,7, Marmara Park 13,8 → 12,4. Ölçüm oynuyor: ilk turda Perlavista'da kazanç görünmedi (13,6 → 14,9).
 - Eski ve yeni görüntü piksel piksel karşılaştırıldı: telefonda fark yalnız hareketli arabalar; bilgisayarda (Yüksek) yükleme bittikten sonra aynı. Karşılaştırmayı ışınlanmadan en az 6 sn sonra yap, bina detayı geç gelir.
 - `signOn` tabelalarını `lmGroups`'a gölge ayarından önce ekleme: bilgisayarda yeni gölge düşürürler.
+
+## Dev 33: ufak işler (2026-12-22, dal `calisma/minik-isler`)
+
+- **Arabada yalnız motor sesi.** Hızla artan rüzgâr/yol gürültüsü (`SND.wind`) ve kayarken çıkan lastik cızlaması (`screech`) silindi; şehir, trafik ve dalga uğultusu arabadayken susar. Kullanıcı isteği: geri ekleme. Gerçek kayıt lastik sesi gelirse yeniden konuş.
+- **Farlar binince kısa farda yanar** (`enterCar`), çalınan arabada da. H / Far düğmesi eskisi gibi değiştirir.
+- **Giriş ekranı** yeniden yazıldı (index.html, "giriş ekranı" bölümü): kapak `assets/ui/menu.webp` oyunun kendi karesi, 100 KB. Eski iki kat stil silindi. `alertBox` ve `showErr` menüdeki ilk `<small>`'a (`#mnot`) yazar.
+- **Ölüm ekranı**: sebep `OLUM` tablosundan (silah numarası → simge, cümle); `body.oldu` sırasında ekran düğmeleri gizli.
