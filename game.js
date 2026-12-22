@@ -450,7 +450,9 @@ const GU = { gCol: { value: null }, gNor: { value: null }, gOn: { value: 0 }, uW
 async function loadGround() { if (!PBR) return;
   const N = GL_.length, col = new Uint8Array(GS * GS * 4 * N), nor = new Uint8Array(GS * GS * 4 * N); const cv = document.createElement('canvas'); cv.width = cv.height = GS; const cx = cv.getContext('2d', { willReadFrequently: true });
   const img = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-  const px = async src => { cx.clearRect(0, 0, GS, GS); cx.drawImage(await img(src), 0, 0, GS, GS); return cx.getImageData(0, 0, GS, GS).data; };
+  /* zayıf bağlantıda tek dosya düşünce bütün zemin dokuları oyun boyunca kapalı kalıyordu: artan aralıkla yeniden dene */
+  const imgTry = async (src, n = 0) => { try { return await img(src); } catch (e) { if (n >= 6) throw e; await new Promise(r => setTimeout(r, 1000 * 2 ** n)); return imgTry(src, n + 1); } };
+  const px = async src => { const im = await imgTry(src); cx.clearRect(0, 0, GS, GS); cx.drawImage(im, 0, 0, GS, GS); return cx.getImageData(0, 0, GS, GS).data; };
   for (let l = 0; l < N; l++) { const n = GL_[l]; const [c, r, m] = await Promise.all([px(ASSET('ground/' + n + '_c.jpg')), px(ASSET('ground/' + n + '_r.jpg')), px(ASSET('ground/' + n + '_n.jpg'))]);
     const o = l * GS * GS * 4; for (let i = 0; i < GS * GS * 4; i += 4) { col[o + i] = c[i]; col[o + i + 1] = c[i + 1]; col[o + i + 2] = c[i + 2]; col[o + i + 3] = r[i]; nor[o + i] = m[i]; nor[o + i + 1] = m[i + 1]; nor[o + i + 2] = m[i + 2]; nor[o + i + 3] = 255; } }
   const mk = d => { const t = new THREE.DataArrayTexture(d, GS, GS, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = GLITE ? 2 : 8; t.needsUpdate = true; return t; };
@@ -1534,7 +1536,7 @@ async function buildWorld() {
   const gMat = PBR ? groundTex(worldDetail(MAT({ vertexColors: true, rough: 0.92 }), { ground: 1, grime: 0.5, tag: 'fs' })) : worldDetail(MAT({ color: 0x9a958a }), { ground: 1, tag: 'g' }); gMat.defines = Object.assign(gMat.defines || {}, PBR ? { TERR_BASE: '' } : {}, TERR.H ? { GROUND_SEA: '' } : {});
   if (TERR.H) { // arazi zemini 1 km'lik parçalar halinde: ekran dışındakiler çizilmez
     gMat.depthFunc = THREE.LessDepth; /* zemin en son ve 'kesin küçük' derinlikle çizilir: yol/binanın kapattığı pikseller hiç hesaplanmaz (önce çizilince ~3 ms boşa gidiyordu), eşit derinlikte yine üstteki katman kazanır */
-    const T = 2048; for (let x = bx0; x < bx0 + bw + 1500; x += T) for (let z = bz0 - 750; z < bz0 + bh + 750; z += T) { const gm = new THREE.Mesh(terrGroundGeo(x, Math.min(x + T, bx0 + bw + 1500), z, Math.min(z + T, bz0 + bh + 750)), gMat); gm.receiveShadow = true; gm.renderOrder = 2; gm.userData.c = [x + T / 2, z + T / 2]; groundTiles.push(gm);
+    const T = 2048; for (let x = bx0; x < bx0 + bw + 1500; x += T) for (let z = bz0 - 750; z < bz0 + bh + 750; z += T) { const gm = new THREE.Mesh(terrGroundGeo(x, Math.min(x + T, bx0 + bw + 1500), z, Math.min(z + T, bz0 + bh + 750)), gMat); gm.receiveShadow = true; gm.renderOrder = 2; gm.userData.c = [x + T / 2, z + T / 2, T / 2]; groundTiles.push(gm);
       if (PBR) { const gg = gm.geometry, nv = gg.attributes.position.count; gg.setAttribute('color', new THREE.Float32BufferAttribute(new Array(nv * 3).fill(0.92), 3)); gg.setAttribute('surf', new THREE.Float32BufferAttribute(new Array(nv).fill(S_GND), 1)); } scene.add(gm); } }
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(bw + 1500, bh + 1500), gMat); ground.receiveShadow = true;
   if (PBR) { const gg = ground.geometry, nv = gg.attributes.position.count; gg.setAttribute('color', new THREE.Float32BufferAttribute(new Array(nv * 3).fill(0.92), 3)); gg.setAttribute('surf', new THREE.Float32BufferAttribute(new Array(nv).fill(S_GND), 1)); }
@@ -1722,7 +1724,8 @@ function buildTrees() {
 }
 const treeCells = [];
 const groundTiles = [];
-function updateGroundVis(px, pz) { const lim = (VIEW + 900) ** 2; for (const g of groundTiles) { const dx = g.userData.c[0] - px, dz = g.userData.c[1] - pz; g.visible = dx * dx + dz * dz < lim; } }
+/* uzaklık parçanın kenarına ölçülür: ortasına ölçülünce telefonda (VIEW 320) köşede duranın altındaki zemin bile siliniyordu */
+function updateGroundVis(px, pz) { const lim = (VIEW + 150) ** 2; for (const g of groundTiles) { const [cx, cz, h] = g.userData.c, dx = Math.max(0, Math.abs(cx - px) - h), dz = Math.max(0, Math.abs(cz - pz) - h); g.visible = dx * dx + dz * dz < lim; } }
 function updateLampVis(px, pz) { const D = LAMPI.disp; if (!D) return; D[2].visible = LAMPI.pool.visible;
   const ver = LAMPI.pole.instanceMatrix.version + LAMPI.bulb.instanceMatrix.version + LAMPI.pool.instanceMatrix.version;
   if (ver === LAMPI.ver && (px - LAMPI.lx) ** 2 + (pz - LAMPI.lz) ** 2 < 30 * 30) return; LAMPI.ver = ver; LAMPI.lx = px; LAMPI.lz = pz;

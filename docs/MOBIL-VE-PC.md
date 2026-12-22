@@ -119,6 +119,8 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Ses, dokunuş veya tuşla geri açılır (`suspended` ve iPhone’un `interrupted` durumu).
 - Deniz dubaları 400 m hücrelere bölündü (`buildBuoys`). Şehirde 68 bin üçgen boşa çiziliyordu. Mobil Orta, aynı iki bakış: 237 → 177 bin ve 292 → 237 bin üçgen.
 - `telefon.html` oyunu bilgisayarda 844×390 telefon çerçevesinde açar (`?telefon=1`, `SIM`): telefon profili, dokunmatik düğmeler, 3 kat yoğunluk. Grafik ayarları `_tel` ekiyle ayrı saklanır. Hız ölçümü telefonun yerini tutmaz.
+- **Kaybolan zemin:** `updateGroundVis()` uzaklığı 2 km’lik parçanın ortasına ölçüyordu. Telefon Orta’da haritanın %5,4’ünde (Düşük’te %9,4) ayağın altındaki zemin siliniyordu. Artık parçanın kenarına ölçülür. Büyük parçalarda görünürlüğü hep kenardan ölç, `VIEW` değişince de doğru kalır.
+- **Gelmeyen yer dokuları:** `loadGround()` düşen dosyayı artan aralıkla 6 kez yeniden dener. Eskiden tek hata bütün dokuları kapalı bırakıyordu.
 - Telefon taklidi ve bilgisayar Orta ile denendi. Gerçek telefonda, 90 Hz ekranda ve gerçek bir aramayla denenmedi. Geri dönüş: bu commit geri alınır.
 
 ## Önceki ölçümlerin kapsamı
