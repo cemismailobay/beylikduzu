@@ -1,0 +1,3 @@
+// Fotoğrafla oyunu yan yana koyar: node yanyana.js <çıktı.jpg> <sütun> <dosya=yazı> ...
+const { chromium, levha } = require('./ortak'); const [o, n, ...f] = process.argv.slice(2);
+(async () => { const b = await chromium.launch({ channel: 'chrome' }); try { await levha(b, f.map(x => x.split('=')), o, +n, 1800); console.log(o); } finally { await b.close(); } })();

@@ -170,3 +170,56 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.
 - Dev 4’te masaüstü tarayıcısında mobil kod yolu ile 65 saniyelik test yapıldı. Ayarlar beş kez açılıp kapandı, 3,2 saniyelik WebGL kesintisinden sonra sahne tekrar çizildi ve menü yeniden açıldı.
 - Dev 5’te çözünürlük sınırları, Dev 6’da efekt seçimi ve kaynak bırakma mantığı test edildi. Oyuncu telefonda belirgin akıcılık artışı ve bir miktar çözünürlük kaybı bildirdi. iPhone 12 mini’de gerçek FPS artışı ve güçlü bulanıklığın maliyeti henüz sayısal olarak ölçülmedi.
+
+## Dev 17: sıfırdan modellenen Punto
+- `punto` tipi artık `punto5` modelini kullanır (5 kapılı, 12.828 üçgen; eskisi 16.798). Hazır GLB yok: kasa iki fotoğraftan ölçülen matematiksel yüzeydir, yöntem `tools/arac/punto/OKU.md`. Geri dönüş: `CAR_SPECS.punto.mdl = 'punto'`, `doku`, `lamba`, `kapi`, `tekerX`, `kemer` alanlarını eski haline getirmek (`punto.bin` duruyor).
+- Kapı eğrisi (`egri`, `onEgri`) modelde aynı eğriden kesilmeli. Oyun üçgeni ağırlık merkezine göre kapıya verir; kesilmezse açık kapının kenarı testere gibi olur.
+- İnce koyu çizgide dokunun boya payı tam (`cizgi_boya`). Yoksa araba başka renge boyanınca çizginin kenarı beyazlaşır.
+- `lamba.tekYuz`: stop arka yüzünden yanmaz; gece cam içinden kırmızı çizgi görünüyordu.
+- `S.zC`, `S.zD`, `hIn` iç döşemenin sınırıdır; arkası daralan kasada tavandan ve çamurluktan dışarı taşabilir. Arka üstten ve çaprazdan bak.
+- Denendi: telefon taklidi Orta ve Düşük, bilgisayar Orta; gündüz, gece, fren, dört kapı, sürüş, iç kamera. Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 18: yeni Egea ve taksi
+- `sedan` ve `taxi` kullanıcının 4.940 üçgenlik GLB'siyle yenilendi (`tools/arac/egea_doku.py`). Ekranda 13.403 yerine 7.924 üçgen.
+- `doku_ortak.py` `kesit()`: cam, ızgara ve kapı kenarı modelden kesilir, kenar bıçak gibi olur. Kapı eğrisi `game.js` içindeki `kapi` değerinden okunur; değer değişirse yeniden pişir. Tek üçgenin içinde kalan küçük şekli kesemez, onun için `arma` ile dokulu disk eklenir.
+- Oyun yalnız sol ön tekerin dokusunu kullanır. Diğer üç tekerin yeri boşaltılıp ızgara ve ambleme verilir (`yeni_uv`), orada nokta 2-3 kat sık. Izgaranın buruşuk kabartması silinir, desen baştan çizilir.
+- Taksi tabelası `taksiTab`: yazı egea dokusunun boş yerinde, tavana oturur.
+- Hız (telefon taklidi, 20 araba): eskiyle fark ölçüm gürültüsü içinde. Testte "Target crashed" görülürse önce kalan playwright tarayıcılarını kapat; bellek dolunca oluyor.
+- Her dokulu araba telefonda yaklaşık 12 MB ekran belleği ekler (Orta). Beş kasa daha dokulu olunca toplamı ölç.
+- Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 19: yeni Clio
+- `hatch` kullanıcının GLB'siyle yenilendi (`tools/arac/clio_doku.py`). Ekranda 27.789 yerine 9.390 üçgen; GLB'nin 12.136 üçgeninin çoğu görünmeyen iç parçaydı, `gorunur()` atıyor.
+- Modelde ön tekerler 7-8 derece dönüktü. Oyun tek tekeri dördüne kopyalar, dönük teker yalpalar. Yeni GLB'de önce teker eksenini ölç, düz olanı `a.tek = (aks, yan)` ile seç.
+- Kemer iç kaplaması (`kemer`) kasa ağzından büyük olursa tekerin arkasında paçalık gibi sarkar.
+- `W` kasanın bel hizasındaki genişliğidir. Büyük verilirse iç kapı döşemesi dışarı çıkar, kemer çizgisinde kesik siyah çizgi görünür.
+- Ölçüm (telefon taklidi, Orta, 20 Clio): 10,30 ms ve 10,30 ms, çizilen üçgen 1,16 milyondan 0,59 milyona. Doku belleği 73 MB'den 85 MB'ye: araba dokusu yalnız araba görününce ekran belleğine girer, tür başına 12 MB.
+- Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 20: araba takımı ve çırak
+
+- Yeni araba tarifi tek yerde: `tools/arac/OKU.md`. Boş başlangıç: `sablon_doku.py`, `lamba/sablon.mjs`. Ölçüm, çekim ve hız betikleri: `tools/arac/olc/`.
+- `sira.sh`: Blender ve oyun testi aynı anda tek tane çalışır, ikincisi bekler. 14 GB bellekte iki tarayıcı oyunu çökertiyordu.
+- Taslak: `tools/arac/taslak/<ad>.json` ve `is/<ad>/cik` yalnız testte oyuna eklenir, `game.js` değişmez. Birden fazla kişi ya da ajan aynı anda ayrı arabada çalışabilir.
+- Çırak ajanı: `.claude/agents/cirak.md`. Taslak hazırlar; oyuna alma, sürüm ve yayın ustanın işidir.
+
+## Dev 21: yeni Peugeot 408
+
+- `suv` kullanıcının GLB'siyle yenilendi (`tools/arac/p408_doku.py`); lamba çizimi çırağın. Ekranda 53.719 yerine 8.899 üçgen.
+- Ölçüm (telefon taklidi, Orta, 20 araba): 11,6 ms'den 10,5 ms'ye, çizilen üçgen 1,70 milyondan 0,55 milyona, doku belleği 73 MB'den 85 MB'ye.
+- Ortak araç: koyu parça kenarının iç 3 pikseli boya payı alır, renkli boyada ince beyaz çizgi çıkmaz. Boş doku yerleri en yakın görünen renkle dolar. Egea ve Clio da bununla yeniden pişirildi; eski dokulu arabalar bir daha pişirilirse onlar da yararlanır.
+- Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 22: yeni Toyota Hilux
+
+- `pickup` kullanıcının GLB'siyle yenilendi (`tools/arac/hilux_doku.py`); lamba çizimi çırağın. `bed` alanı kalktı: çift kabin, dört kapı ve arka koltuklar açıldı. Hız ve üçgen ölçümü commit mesajında.
+- Düşük ayarda siyah plastik ve cam çerçevesi boya gibi parlıyordu; `game.js` dokulu boya gölgelendiricisi parlamayı doku koyuluğuna göre kısıyor (yalnız Düşük). 14 dokulu araba Düşük ayarda beyaz boyayla kontrol edildi (`tools/arac/olc/hepsi.js`).
+- Denenmedi: gerçek iPhone, çok oyunculu oda, ağır hasar.
+
+## Dev 23: Sprinter dolmuş, bütün arabalarda keskin hatlar, oda testi
+
+- `minibus` artık Mercedes Sprinter (`tools/arac/sprinter_doku.py`), gerçek boyu 6,9 m (eskisi 5,85 m). Araba kamerası ona göre 12,5 m geride. 20 dolmuş, telefon taklidi Orta: eski 10,5-10,8 ms, yeni 10,7-11,8 ms; ekrandaki üçgen 1,18 milyondan 677 bine indi.
+- Corolla, XC90, M3, 911, Navigator, Golf: cam, tavan ve siyah parça sınırları modele kesildi (`hat()`), yırtık kenar kalmadı. Araba başına üçgen 1.500-2.800 arttı (en çoğu 15.554). XC90, M3, 911, CLA, Proace dokusunda kasa açık renkle duruyor: koyu kasa beyaza boyanınca gürültü ve pembe leke çıkıyordu.
+- Açılış belleği (telefon taklidi, Orta): oyun süreci tepe 1.313-1.355 MB, yayındaki sürüm 1.427-1.438 MB.
+- Oda: `node tools/arac/olc/online.js` iki oyuncuyla 15 dokulu arabayı denedi; karşı taraftaki sapma en çok 0,54 m, dolmuş ve pikapta yolculuk çalışıyor. Bulunan hata: `nc` paketi kaybolursa sürücüsüz araba katılanda harita dışında doğuyordu, artık `snap.nc` yeri de taşıyor.
+- Denenmedi: gerçek iPhone, internet üzerinden oda (test aynı bilgisayarda), 3-4 oyuncu, ağır hasar.

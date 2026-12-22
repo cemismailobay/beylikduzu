@@ -2,12 +2,11 @@
 # blender -b --factory-startup -P tools/arac/xc90_doku.py -- <dusuk.glb> <assets/cars>
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from doku_ortak import *
-glb, cikti = map(os.path.abspath, sys.argv[sys.argv.index('--') + 1:]); a = Araba(glb, 4.953, [(1.575, .389), (-1.455, .389)], .381, '#121315', lambda P: (np.abs(P[..., 0]).max(1) > 1.15) | (P[..., 1].max(1) > 1.885))
+glb, cikti = map(os.path.abspath, sys.argv[sys.argv.index('--') + 1:]); a = Araba(glb, 4.953, [(1.575, .389), (-1.455, .389)], .381, '#f1f2f1', lambda P: (np.abs(P[..., 0]).max(1) > 1.15) | (P[..., 1].max(1) > 1.885))
 x, y, z, ax, nx, ny, nz, kk, boya = a.x, a.y, a.z, a.ax, a.nx, a.ny, a.nz, a.kk, a.boya; yan = lambda *p: [((1030 - u) / 400, .939 + (390 - v) / 400) for u, v in p]; SI, KR, GR = '#08090a', '#c9cdd1', '#17181a'
-ys = (ax > .4) & (ax < .95) & (np.abs(nx) > .3); CER = yan((664, 272), (757, 192), (925, 93), (1005, 77), (1105, 70), (1570, 71), (1680, 90), (1763, 222), (1530, 243), (1075, 255), (664, 272)); boya(ys & cokgen(CER[:-1], z, y), SI); boya(ys & cizgi(CER, z, y, .009), KR)
-for p in (yan((760, 196), (928, 98), (1008, 82), (1103, 76), (1077, 250), (800, 264)), yan((1166, 74), (1414, 74), (1414, 240), (1154, 249)), yan((1466, 75), (1570, 78), (1671, 95), (1752, 217), (1533, 236))):
-    for i in (2, 3): a.camla(i, kk & ys & cokgen(p, z, y))
-on = kk & (z > .05) & (z < 1.15) & (y > 1.289) & (y < 1.79) & (nz > .2) & (ny > .2) & (ax < np.interp(y, [1.289, 1.79], [.72, .585])); ar = kk & (z < -1.9) & (nz < -.2) & (y > 1.244) & (y < 1.63) & (ax < np.interp(y, [1.244, 1.63], [.635, .605])); boya(on | ar, SI); a.camla(0, on); a.camla(1, ar)
+ys = (ax > .4) & (ax < .95) & (np.abs(nx) > .3); yan_ = lambda X: (np.abs(X[..., 0]) > .4) & (np.abs(X[..., 0]) < .95) & (X[..., 1] > 1.1); CER = yan((664, 272), (757, 192), (925, 93), (1005, 77), (1105, 70), (1570, 71), (1680, 90), (1763, 222), (1530, 243), (1075, 255), (664, 272)); a.hat((2, 1), CER[:-1], yan_, SI, esik=.25); boya(ys & cizgi(CER, z, y, .009), KR)
+for p in (yan((760, 196), (928, 98), (1008, 82), (1103, 76), (1077, 250), (800, 264)), yan((1166, 74), (1414, 74), (1414, 240), (1154, 249)), yan((1466, 75), (1570, 78), (1671, 95), (1752, 217), (1533, 236))): a.hat((2, 1), p, yan_, cam=2, esik=.25)
+oc = lambda X: (X[..., 2] > .05) & (X[..., 2] < 1.2); ac = lambda X: X[..., 2] < -1.85; a.hat((0, 1), [(-.01, 1.270), (.735, 1.270), (.582, 1.805), (-.01, 1.805)], oc, SI, ayna=True, esik=.15); a.hat((0, 1), [(-.01, 1.298), (.705, 1.298), (.572, 1.775), (-.01, 1.775)], oc, cam=0, ayna=True, esik=.15); a.hat((0, 1), [(-.01, 1.225), (.655, 1.225), (.62, 1.645), (-.01, 1.645)], ac, SI, ayna=True, esik=.2); a.hat((0, 1), [(-.01, 1.252), (.62, 1.252), (.595, 1.62), (-.01, 1.62)], ac, cam=1, ayna=True, esik=.2)
 boya((ax > .53) & (y > 1.812) & (z < .35) & (z > -1.7), '#c3c6c9')  # tavan rayları
 # ön: ızgara, amblem, farlar (Thor'un çekici), sis çerçevesi
 o = kk & (z > 1.6); IZ = [(-.01, 1.012), (.42, 1.012), (.462, .985), (.458, .84), (.42, .795), (.25, .772), (-.01, .766)]

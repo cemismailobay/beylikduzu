@@ -7,7 +7,7 @@ x, y, z = np.moveaxis(KON, 2, 0); ax = np.abs(x); nx, ny, nz = np.moveaxis(N[TID
 # --- tekerler (gövdeye bitişik): dingil çevresindeki silindir
 AKS = [(1.4175, .3415), (-1.35, .3415)]; tw = np.zeros(len(P), int)
 for i, (az, ay) in enumerate(AKS): tw[(np.hypot(P[..., 2] - az, P[..., 1] - ay).max(1) < .354) & (np.abs(P[..., 0]).min(1) > .6)] = i + 1
-kk = ka & (tw[TID] == 0); BOYA = hx('#5d6064'); C = np.tile(BOYA, (R, R, 1)); mask = kk.astype(float)
+kk = ka & (tw[TID] == 0); BOYA = hx('#f1f2f1'); C = np.tile(BOYA, (R, R, 1)); mask = kk.astype(float)
 def boya(s, r): C[s] = hx(r) if isinstance(r, str) else r; mask[s] = 0
 def yildiz(s, u, v, r, zemin):
     d = np.hypot(u, v) / r; boya(s & (d < 1), zemin); a = np.arctan2(v, u); k = d > .86
@@ -42,8 +42,8 @@ boya(st & cokgen([(.31, .893), (.62, .924), (.93, .898), (.93, .884), (.62, .905
 boya(r & (z < -1.95) & (ax > .45) & (ax < .70) & (np.abs(y - .607) < .012), '#b3121c')  # tampon reflektörleri
 yildiz(r & (z < -2.05), x, y - .884, .055, '#6d7075'); boya(r & (z < -2.0) & (ax < .285) & (y > .49) & (y < .63), '#1a1c1f')
 boya(r & (z < -1.85) & (y < np.interp(ax, [.3, .66, .9], [.475, .45, .30])), '#131416'); dx, dy = np.abs(ax - .5), np.abs(y - .362); e = r & (z < -1.95); boya(e & (dx < .165) & (dy < .05), '#c4c8cc'); boya(e & (dx < .13) & (dy < .03), '#08090a')
-ay_ = kk & (ax > .92) & (y > .85) & (z > .3); boya(ay_, '#0c0d0f'); boya(ay_ & (nz < -.55), '#3c444c')
-for az, ay in AKS: boya(kk & (np.hypot(z - az, y - ay) < .392), '#0b0b0c')  # davlumbaz içi
+ay_ = kk & ((ax > .92) & (y > .85) | (ax > .885) & (y > .925) | (ax > .86) & (y > .955)) & (z > .3) & (z < .85); boya(ay_, '#0c0d0f'); boya(ay_ & (nz < -.55), '#3c444c')
+for az, ay in AKS: r_ = np.hypot(z - az, y - ay); boya(kk & ((r_ < .392) | (r_ < .50) & (np.abs(nx) < .5) & (ax > .4) & ((z - az) * nz + (y - ay) * ny < -.6 * r_)), '#0b0b0c')  # davlumbaz içi
 # --- teker: jant kenarı JK, kollar öne çıkan yüz; geometri gerçek orana çekilir
 JK, JY, TR = .272, .247, .341
 for i, (az, ay) in enumerate(AKS):
