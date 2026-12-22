@@ -15,8 +15,7 @@ boya((z > .70) & (z < .82) & (y > .925) & (y < .975) & (ax < .5), GR)
 # motor kapağı ızgarası: gümüş kanat, siyah aralık
 mk = (z < -1.5) & (z > -1.88) & (ax < .425) & (y > .925) & (y < 1.045); boya(mk & (ny < .62), '#0c0d0f')
 # ön: oval farlar, arma, gündüz farı, hava girişleri, dudak
-o = kk & (z > 1.5); e = np.hypot((ax - .70) / .138, (y - .752) / .122); far = boya(o & (e < 1), '#3a4046'); boya(far & (e < .9), '#aeb5bb'); d = np.hypot(ax - .715, y - .775); boya(far & (d < .05), '#e9eef2'); boya(far & (d < .042), '#30363d'); boya(far & (d < .02), '#8d98a3')
-boya(far & (e < .88) & cizgi([(.58, .722), (.70, .715), (.80, .735)], ax, y, .005), '#50575e'); boya(far & (e < .86) & (np.hypot((ax - .70) / 1.7, y - .685) < .02), '#eef3f7'); a.lamba(far, '#dfe5ea')
+o = kk & (z > 1.5)  # farlar ayrı dokuda: tools/arac/lamba/p911.mjs
 ar_ = np.hypot(x / .021, (y - .60) / .017); boya(o & (ar_ < 1), '#c79a35'); boya(o & (ar_ < .45), '#7a1a1c')
 boya(o & cokgen([(.44, .487), (.50, .507), (.70, .532), (.82, .505), (.82, .476), (.48, .47)], ax, y), '#4a5259'); boya(o & cizgi([(.47, .48), (.70, .487), (.81, .486)], ax, y, .007), '#f2f6f9')
 boya(o & cokgen([(.35, .467), (.82, .467), (.80, .30), (.74, .283), (.41, .283)], ax, y), SI); boya(o & cokgen([(-.01, .42), (.29, .42), (.32, .287), (-.01, .287)], ax, y), GR); boya(o & (y < .245) & (ax < .52), GR); boya(y < .185, GR)

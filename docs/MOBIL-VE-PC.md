@@ -159,6 +159,7 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 
 - Proace, CLA, Corolla, M3, Porsche, Navigator ve Golf de ayrı lamba dokusuna geçti. Kutu ölçüleri `CAR_SPECS.<tip>.lamba` ile `tools/arac/lamba/<ad>.mjs` içinde aynı olmalı, `lamba.mjs` farklıysa durur. Yeni lamba eskisini tamamen örter, boyayı yeniden pişirmek gerekmez.
 - `x: [ön, arka]` lambanın başladığı en küçük yan uzaklık. Porsche’de far önden bakınca kaputa taşıyordu, bununla kesildi. Lambayı her zaman tam önden de kontrol et.
+- Yatık far yüzeyi (Porsche 64°): kutunun altıncı sayısı yukarı eğimdir, çizim yüzeye dik bakıştan yapılır. Eğimsiz yansıtınca yuvarlak far önden ve üstten uzuyordu. `dip` alttaki çamurluk içine sızmayı keser. Yeni farı önden, üstten, yandan ve çaprazdan kontrol et.
 - Arka yazılar (PORSCHE, LINCOLN NAVIGATOR, VOLVO XC90) aynı dokunun altındaki şeritten arkaya dik yansıtılır (`yazi`). Açık boyalı arabada koyu krom kullan.
 - `gokMat` siyah plastikte kısıldı: çamurluk içi ve ön dudak telefonda beyaz parlıyordu.
 - Telefonda araba dokusu bir basamak keskin okunur (`-0.7`), yön süzmesi 2 → 4.
