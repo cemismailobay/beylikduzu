@@ -4,6 +4,7 @@ import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBE
 import { track, lead, suspension, impact as crashDamage, pursuitStep } from './lib/simulation.js';
 import { LocalPeer } from './lib/local-room.js';
 import { isletmeKur, uIc, esya, eskiMi, servis, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=2';
+import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
 import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=3';
 const localRooms=location.host==='127.0.0.1:18765' && typeof BroadcastChannel==='function';
 const RoomPeer=localRooms ? LocalPeer : window.Peer;
@@ -535,6 +536,9 @@ class GA { constructor(T = Float32Array, k = 1) { this.T = T; this.k = k; this.a
     if (this.k === 1) for (let i = 0; i < k; i++) this.a[this.length++] = arguments[i]; else for (let i = 0; i < k; i++) this.a[this.length++] = Math.round(arguments[i] * this.k); return this.length; }
   arr() { const a = boy(this.a, this.length); this.a = null; return a; } /* tek seferlik: taslak biter */
   attr(n) { return new THREE.BufferAttribute(this.arr(), n, this.k !== 1); } }
+/* hazır şehirde telefon köşe biriktirmez, yalnız sayar: yolları kuran kod çarpışma, trafik ve tabela için yine çalışır */
+class SAY { constructor() { this.length = 0; } push() { return this.length += arguments.length; } }
+const SAYB = new SAY(), say = (...K) => { const o = { p: new SAY() }; for (const k of K) o[k] = SAYB; return o; };
 const gaL = (o, keys) => { for (const k of keys) o[k] = new GA(); return o; };
 /* zemin/çizgi katmanı: normal Int8, renk Uint8 (0..2 aralığı, gölgelendiricide x2), yüzey Uint8 → köşe başına 52 yerine 32 bayt */
 const gaF = () => ({ p: new GA(), n: new GA(Int8Array, 127), c: new GA(Uint8ClampedArray, 127.5), s: new GA(Uint8Array) });
@@ -551,7 +555,7 @@ function wallColors(buf){
 function chunk(x, z) {
   const k = Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK); let c = chunks.get(k);
   if (!c) idxDone = false;
-  if (!c) chunks.set(k, c = { cx: (Math.floor(x / CHUNK) + .5) * CHUNK, cz: (Math.floor(z / CHUNK) + .5) * CHUNK, w: wallBuffers(), w1: wallBuffers(), w2: wallBuffers(), f: gaF(), d: gaF(), wa: Object.assign(gaL({}, 'p'), { cut: 1 }), group: null }); // cut: su da arazi ızgarasına kesilir (yoksa çimin altına girip çıkıyordu)
+  if (!c) chunks.set(k, c = { cx: (Math.floor(x / CHUNK) + .5) * CHUNK, cz: (Math.floor(z / CHUNK) + .5) * CHUNK, ...(PKT ? { w: say('n', 'u', 'c'), w1: say('n', 'u', 'c'), w2: say('n', 'u', 'c'), f: say('n', 'c', 's'), d: say('n', 'c', 's'), wa: Object.assign(say(), { cut: 1 }), group: null } : { w: wallBuffers(), w1: wallBuffers(), w2: wallBuffers(), f: gaF(), d: gaF(), wa: Object.assign(gaL({}, 'p'), { cut: 1 }), group: null }) }); // cut: su da arazi ızgarasına kesilir (yoksa çimin altına girip çıkıyordu)
   return c;
 }
 function triUp(A, ax, az, bx, bz, cx, cz, y, r, g, b) {
@@ -732,29 +736,51 @@ function* indexIt(geo) { const A = Object.values(geo.attributes), n = A[0].count
   for (const k in geo.attributes) { const a = geo.attributes[k], s = a.itemSize, src = a.array, dst = new src.constructor(m * s); for (let u = 0; u < m; u++) { if ((u & 8191) === 8191) yield; for (let i = 0, o = first[u] * s; i < s; i++) dst[u * s + i] = src[o + i]; } yeni[k] = new THREE.BufferAttribute(dst, s, a.normalized); yield; }
   for (const k in yeni) geo.setAttribute(k, yeni[k]); /* hepsi birden: yarıda kalırsa ağ bozuk çizilmesin */
   geo.setIndex(new THREE.BufferAttribute(n >= 65536 && m < 65536 ? new Uint16Array(remap) : remap, 1)); } /* GPU'ya yüklenince CPU kopyası silinir (telefon belleği) */
+/* şehir karesinin bir ağı: w0-w2 duvar, f zemin, d yol çizgisi, su. Hem yerinde kurulan hem paketten gelen kare buradan geçer */
+function kareAg(k, geo) { geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, { w0: matWall, w1: matWall1, w2: matWall2, f: matFlat, d: matDecal, su: matWater }[k]); ms.userData.kat = k; if (k === 'su') return ms; ms.receiveShadow = SHADOWS;
+  if (k === 'd') { ms.position.y = 0.003; ms.userData.lift = 1; /* 3 mm yukarı: yakında float hatası polygonOffset'i yenip çizgileri yırtıyordu */ ms.renderOrder = 1; } else { ms.castShadow = SHADOWS; if (TERR.H) ms.customDepthMaterial = BLD_DEPTH; } return ms; }
+/* ---------- HAZIR ŞEHİR (telefon): kareler assets/sehir paketinden gelir, yalnız çevredekiler bellekte durur ----------
+   Paket game.js sürümüne bağlıdır (tools/sehir/paketle.js). Sürüm tutmazsa, paket inmezse ya da tarayıcı eskiyse PKT null kalır ve şehir eskisi gibi telefonda kurulur. */
+let PKT = null; const SURUM = new URL(import.meta.url).searchParams.get('v'), PKT_ON = 220, PKT_SIL = 480; /* görüşün bu kadar ötesi önden açılır / bu kadar ötesi bellekten silinir (m) */
+async function paketAc() { if (!PHONE || !IS_TOUCH || DBG || window.__paketsiz || !sehirOlur()) return; try { const r = await fetch('assets/sehir/liste.json?v=' + SURUM, { signal: AbortSignal.timeout?.(8000) }), j = r.ok && await r.json(); if (j?.v !== SURUM) throw Error('paket sürümü ' + j?.v); PKT = { ...j, n: 0, x: 0, z: 0 }; iz('Hazır şehir'); pktYaz(); } catch (e) { iz('Hazır şehir yok: ' + e.message); } }
+const pktUrl = k => new URL('assets/sehir/' + k.replace(',', '_') + '.' + PKT.k[k] + '.bin', location.href).href;
+function pktSil(c) { scene.remove(c.group); for (const m of c.group.children) m.geometry.dispose(); c.group = null; c.seen = false; }
+function pktIste(k, c) { c.yol = true; PKT.n++; sehirIs({ url: pktUrl(k), dusuk: !PBR }).then(L => { const g = new THREE.Group(); g.visible = false; g.userData.chunk = 1; for (const { kat, A, I } of L) { const geo = new THREE.BufferGeometry(); for (const [ad, a, it, nor] of A) geo.setAttribute(ad, new THREE.BufferAttribute(a, it, nor)); if (I) geo.setIndex(new THREE.BufferAttribute(I, 1)); g.add(kareAg(kat, geo)); } c.group = g; c.hata = 0; scene.add(g); }, e => { c.hata = (c.hata || 0) + 1; c.bek = performance.now() + Math.min(8000, 500 * 2 ** c.hata); if (c.hata === 3) { console.warn('kare inmedi', k, e.message); toast('Şehrin bir parçası inmedi, internetini kontrol et', 3500); } })
+  .finally(() => { c.yol = false; PKT.n--; updateChunks(PKT.x, PKT.z); }); }
+function pktAkis(px, pz) { PKT.x = px; PKT.z = pz; const R = VIEW * viewScale() + CHUNK * 0.75, on = (R + PKT_ON) ** 2, sil = (R + PKT_SIL) ** 2, t = performance.now(), L = [];
+  for (const [k, c] of chunks) { const d = (c.cx - px) ** 2 + (c.cz - pz) ** 2; if (c.group) { if (d > sil) pktSil(c); } else if (d < on && !c.yol && !(c.bek > t)) L.push([d, k, c]); }
+  L.sort((a, b) => a[0] - b[0]); for (const [, k, c] of L) { if (PKT.n >= 5) break; pktIste(k, c); } }
+/* görüşteki kareler gelene kadar bekler (açılış, ışınlanma); internet kötüyse sonsuza kadar tutmaz */
+const pktEksik = () => { const R = (VIEW * viewScale() + CHUNK * 0.5) ** 2; for (const c of chunks.values()) if (!c.group && (c.cx - me.x) ** 2 + (c.cz - me.z) ** 2 < R) return true; return false; };
+async function pktBekle(ms) { if (!PKT) return; updateChunks(me.x, me.z); for (const t = performance.now(); pktEksik() && performance.now() - t < ms;) await sleep(40); }
+/* şehrin kalanı oyun sırasında boş zamanda telefonun depolamasına iner: ikinci giriş ve hızlı sürüş interneti beklemez. Ayarlar > Grafik'ten kapanır */
+const PIND = { i: 0, n: 0, hal: '' };
+async function pktIndir() { if (!PKT || PIND.hal || store.get('bdz_sehir') === '0') return; PIND.hal = 'iniyor'; PIND.n = chunks.size; pktYaz(); try { const K = [...chunks].sort((a, b) => (a[1].cx - me.x) ** 2 + (a[1].cz - me.z) ** 2 - (b[1].cx - me.x) ** 2 - (b[1].cz - me.z) ** 2).map(q => q[0]); PIND.n = K.length; await sehirIs({ kalsin: K.map(pktUrl) }); navigator.storage?.persist?.().catch(() => {});
+    for (PIND.i = 0; PIND.i < K.length; PIND.i++) { while (PKT.n || document.hidden || lagN) await sleep(300); if (store.get('bdz_sehir') === '0') { PIND.hal = ''; return; } await sehirIs({ url: pktUrl(K[PIND.i]), sakla: 1 }); if (PIND.i % 10 === 9) pktYaz(); await sleep(60); } PIND.hal = 'tamam'; } catch (e) { PIND.hal = ''; console.warn('şehir indirilemedi', e.message); if (e.message !== 'depo yok') setTimeout(pktIndir, 60000); } finally { pktYaz(); } }
+function pktYaz() { const e = $('gSehirN'); if (e) e.textContent = !PKT ? started ? 'Paket açılamadı, şehir telefonda kuruldu' : 'Yaklaşık 29 MB' : PIND.hal === 'tamam' ? 'Bütün şehir telefonunda' : PIND.hal ? '%' + Math.floor(PIND.i / PIND.n * 100) + ' indi, toplam ' + Math.round(PKT.boy / 1e6) + ' MB' : 'Toplam ' + Math.round(PKT.boy / 1e6) + ' MB, kapalıyken yalnız çevren iner'; }
 function finishChunks() {
+  if (PKT) { chunks.clear(); for (const k in PKT.k) { const [i, j] = k.split(',').map(Number); chunks.set(k, { cx: (i + .5) * CHUNK, cz: (j + .5) * CHUNK, group: null, idx: true }); } idxDone = true; return; }
   for (const c of chunks.values()) {
     const g = new THREE.Group(); g.visible = false; g.userData.chunk = 1; /* köşe birleştirmeden önce çizilmesin (stepChunks açar) */
-    for (const [W, M] of [[c.w, matWall], [c.w1, matWall1], [c.w2, matWall2]]) if (W.p.length) {
+    for (const [W, k] of [[c.w, 'w0'], [c.w1, 'w1'], [c.w2, 'w2']]) if (W.p.length) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(W.p.arr(), 3)); geo.setAttribute('normal', W.n.attr(3));
-      geo.setAttribute('uv', new THREE.BufferAttribute(W.u.arr(), 2)); geo.setAttribute('color', wallColors(W.c)); tbAttr(geo, W);
-      geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, M); ms.castShadow = ms.receiveShadow = SHADOWS; if (TERR.H) ms.customDepthMaterial = BLD_DEPTH; g.add(ms);
+      geo.setAttribute('uv', new THREE.BufferAttribute(W.u.arr(), 2)); geo.setAttribute('color', wallColors(W.c)); tbAttr(geo, W); g.add(kareAg(k, geo));
     }
     if (c.f.p.length) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(c.f.p.arr(), 3)); geo.setAttribute('normal', c.f.n.attr(3));
-      geo.setAttribute('color', c.f.c.attr(3)); geo.setAttribute('surf', c.f.s.attr(1)); if (DBG && c.f.t) { dbgPad(c.f, c.f.p.length / 3); geo.setAttribute('dtag', c.f.t.attr(1)); } tbAttr(geo, c.f); geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, matFlat); ms.castShadow = ms.receiveShadow = SHADOWS; if (TERR.H) ms.customDepthMaterial = BLD_DEPTH; g.add(ms);
+      geo.setAttribute('color', c.f.c.attr(3)); geo.setAttribute('surf', c.f.s.attr(1)); if (DBG && c.f.t) { dbgPad(c.f, c.f.p.length / 3); geo.setAttribute('dtag', c.f.t.attr(1)); } tbAttr(geo, c.f); g.add(kareAg('f', geo));
     }
     if (c.d.p.length) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(c.d.p.arr(), 3)); geo.setAttribute('normal', c.d.n.attr(3));
-      geo.setAttribute('color', c.d.c.attr(3)); geo.setAttribute('surf', c.d.s.attr(1)); geo.computeBoundingSphere(); const ms = new THREE.Mesh(geo, matDecal); ms.position.y = 0.003; ms.userData.lift = 1; /* 3 mm yukarı: yakında float hatası polygonOffset'i yenip çizgileri yırtıyordu */ ms.receiveShadow = SHADOWS; ms.renderOrder = 1; g.add(ms);
+      geo.setAttribute('color', c.d.c.attr(3)); geo.setAttribute('surf', c.d.s.attr(1)); g.add(kareAg('d', geo));
     }
     if (c.wa.p.length) {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(c.wa.p.arr(), 3));
       const n = new Float32Array(c.wa.p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; geo.setAttribute('normal', new THREE.BufferAttribute(n, 3));
-      geo.computeBoundingSphere(); g.add(new THREE.Mesh(geo, matWater));
+      g.add(kareAg('su', geo));
     }
     c.w = c.w1 = c.w2 = c.f = c.d = c.wa = null; c.group = g; scene.add(g);
   }
@@ -763,7 +789,8 @@ function finishChunks() {
 const chunkQ = [];
 function updateChunks(px, pz) {
   const lim = (VIEW * viewScale() + CHUNK * 0.75) ** 2; chunkQ.length = 0;
-  for (const c of chunks.values()) { const dx = c.cx - px, dz = c.cz - pz, d2 = dx * dx + dz * dz, on = d2 < lim; if(PHONE && c.seen && d2>(VIEW+CHUNK*1.65)**2){
+  if (PKT) pktAkis(px, pz);
+  for (const c of chunks.values()) { if (!c.group) continue; const dx = c.cx - px, dz = c.cz - pz, d2 = dx * dx + dz * dz, on = d2 < lim; if(PHONE && !PKT && c.seen && d2>(VIEW+CHUNK*1.65)**2){
       // Geometri dizileri korunur. Uzaklaşınca yalnız GPU tamponlarını boşalt.
       for(const m of c.group.children)m.geometry.dispose();
       c.seen=false;
@@ -4430,6 +4457,7 @@ function setupGfx() { const P = $('gfxBox'); if (!P) return; const opt = (id, ke
   const chk = (id, key, ok, why) => { const e = $(id); e.checked = ok && !!GFX[key]; e.disabled = !ok; e.previousElementSibling.lastElementChild.textContent = ok ? '' : why; e.parentElement.classList.toggle('dis', !ok); e.onchange = () => { GFX[key] = e.checked ? 1 : 0; saveGfx(); applyGfx(); }; };
   const r = $('gRes'), rv = $('gResV'); r.max = maxResolution; r.value = GFX.res; rv.textContent = GFX.res + '%'; r.oninput = () => { GFX.res = +r.value; rv.textContent = GFX.res + '%'; }; r.onchange = () => { if(PHONE) store.set('bdz_res5','1'); saveGfx(); applyGfx(); };
   opt('gView', 'view', [[0.55, 'Yakın'], [0.8, 'Orta'], [1, 'Uzak']]); opt('gTraf', 'traf', [[0.4, 'Az'], [1, 'Normal'], [1.5, 'Kalabalık']]); opt('gPed', 'ped', [[0.4, 'Az'], [1, 'Normal'], [1.6, 'Kalabalık']]); opt('gFps', 'fps', [[30, '30'], [60, '60'], [0, 'Sınırsız']]); $('gPxW').hidden = !PHONE; if (PHONE) { if (![1, 1.5, 2].includes(GFX.px)) GFX.px = 1; opt('gPx', 'px', [[1, 'Normal'], [1.5, 'Yüksek'], [2, 'Çok yüksek']]); }
+  $('gSehirW').hidden = !PHONE; { const e = $('gSehir'); e.value = store.get('bdz_sehir') === '0' ? '0' : '1'; e.onchange = () => { store.set('bdz_sehir', e.value); if (started) pktIndir(); pktYaz(); }; pktYaz(); }
   const q = 'Grafik kalitesi Yüksek olunca açılır'; chk('gSh', 'sh', SHADOWS, q); chk('gBloom', 'bloom', !!BLOOM, q); chk('gAo', 'ao', !!gtao, IS_TOUCH ? 'Telefonda kapalı (bellek)' : q); chk('gTone', 'tone', !!TONE, q); opt('gBlur', TONE ? 'blur' : 'liteBlur', [[0, 'Kapalı'], [1, 'Hafif'], [2, 'Güçlü']]); $('gBlur').disabled = false; chk('gAuto', 'auto', true, '');
   $('gReset').onclick = e => { e.stopPropagation(); Object.assign(GFX, { res: maxResolution, px: 1, view: 1, sh: 1, bloom: 1, ao: 1, tone: 1, blur: 1, liteBlur: 0, traf: 1, ped: 1, fps: PHONE ? 60 : 0, auto: 1 }); dynR = 1; saveGfx(); applyGfx(); setupGfx(); secYap(); toast('Grafik ayarları sıfırlandı', 1200); }; }
 // ---------- FOTO MODU (K): serbest kamera, zaman durdurma, saat, filtre, odak uzaklığı, eğim, sinema şeridi, PNG indirme ----------
@@ -5279,7 +5307,7 @@ async function isinlan(m) { if (!HAR || HAR.kilit) return; const bm = $('bigmap'
   if (kapali) { HAR.kay = [0, 0]; HAR.ac(); [HAR.cx, HAR.cz] = a; HAR.s = dalOlcek(); } else { HAR.cx -= HAR.kay[0] / HAR.s; HAR.cz -= HAR.kay[1] / HAR.s; HAR.kay = [0, 0]; HAR.boyut(); }
   await sinema(); }
 /* yalnız yakındaki parçalar beklenir, uzaktakiler yükseliş dalgasından önce yetişir */
-async function yakinHazir() { const t = performance.now(); for (let i = 0; i < 4 || (chunkQ.length && chunkQ[0][0] < 230 ** 2 && performance.now() - t < 1600); i++) await bekleKare(); }
+async function yakinHazir() { await pktBekle(9000); const t = performance.now(); for (let i = 0; i < 4 || (chunkQ.length && chunkQ[0][0] < 230 ** 2 && performance.now() - t < 1600); i++) await bekleKare(); }
 async function sinema() { const bm = $('bigmap'); document.body.classList.add('sinema'); HAR.kilit = true; HAR.hiz = 1; try {
   if (!STYLE_AZ.matches) await HAR.uc(me.x, me.z, dalOlcek()); else { HAR.cx = me.x; HAR.cz = me.z; HAR.s = dalOlcek(); }
   bm.classList.add('vardi'); KUR.set([me.x, me.z, STYLE_AZ.matches ? 1e5 : 14, 1]); HORT = false; await yakinHazir();
@@ -7489,7 +7517,7 @@ async function start(mode, code) {
   if(PHONE)store.set('bdz_run',Date.now());
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); lobbyViewStop();
   try {
-    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([MAP_P.catch(mapFetch), loadTerrain()]); for (const p of PLOTS) terrFlat(p.x, p.z, 24 + TGS, 24 + TGS, 24); /* arsa zemini eğimli arazide çimen/karo arasından titriyordu */ K = MAP.k; ORIGIN = MAP.origin; { const sp = ACC.a.pos; ORIGIN && await yukHarita(...(sp && mode !== 'join' ? sp : ll2xz(28.62748, 41.01601))); } await buildWorld(); if (PHONE) await idxBekle(); spawnCars(); setupMapUI(); setupChat(); }
+    if (!MAP) { setLoad('Arabalar hazırlanıyor…', 0.03); await carModelsReady(); setLoad('Harita indiriliyor…', 0.05); loadGround().catch(e => console.warn('zemin dokuları', e)); NAMES_P = loadNames(); [MAP] = await Promise.all([MAP_P.catch(mapFetch), loadTerrain()]); for (const p of PLOTS) terrFlat(p.x, p.z, 24 + TGS, 24 + TGS, 24); /* arsa zemini eğimli arazide çimen/karo arasından titriyordu */ K = MAP.k; ORIGIN = MAP.origin; { const sp = ACC.a.pos; ORIGIN && await yukHarita(...(sp && mode !== 'join' ? sp : ll2xz(28.62748, 41.01601))); } await paketAc(); await buildWorld(); if (PHONE) await idxBekle(); spawnCars(); setupMapUI(); setupChat(); }
     if (mode === 'host') { setLoad('Oda kuruluyor…', 0.95); code = code || Math.random().toString(36).slice(2, 6).toUpperCase(); await net.startHost(code); net.code = code; if(!localRooms)lobbyHostStart(); history.replaceState(null, '', '?' + (SIM ? 'telefon=1&' : '') + 'oda=' + code); unplaceAll(); }
     if (mode === 'join') { setLoad('Odaya bağlanılıyor…', 0.95); await net.startClient(code); net.code = code; unplaceAll(); }
   } catch (e) { if(PHONE)store.set('bdz_run',''); console.error(e); $('loading').classList.add('hidden'); $('menu').classList.remove('hidden'); alertBox('Bağlanamadı: ' + (e.message || e.type || e)); if(localRooms)net.peer?.destroy(); net.mode = 'solo'; starting = false; if(!localRooms)setTimeout(lobbyView, 500); return; }
@@ -7497,9 +7525,9 @@ async function start(mode, code) {
   { const sv = [...me.name].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) | 0; if (!ACC.a.look) { ACC.a.look = defLook(sv); ACC.needLook = true; } ACC.a.look.own = ACC.a.look.own || {}; me.color = ACC.a.look.sh; mesh = lookChar(ACC.a.look); } scene.add(mesh);
   const sp = ACC.a.pos; const [px, pz] = LM.perla;
   if (sp && !blocked(sp[0], sp[1]) && mode !== 'join') { me.x = sp[0]; me.z = sp[1]; } else { me.x = px; me.z = pz + 40; } // yeni oyuncu ve odaya katılan: Perlavista'da (arkadaşlar aynı yerde buluşsun)
-  teleport(me.x, me.z); await warmUp();
+  teleport(me.x, me.z); await pktBekle(12000); await warmUp();
   $('hud').classList.remove('hidden'); if (IS_TOUCH) setupTouch(); fitView(); updateHp(); audio();
-  started = true; store.set('bdz_run', Date.now()); if (!window.__runT) { window.__runT = setInterval(() => { if (started && !document.hidden) store.set('bdz_run', Date.now()); }, 5000); }
+  started = true; if (PKT) setTimeout(pktIndir, 15000); store.set('bdz_run', Date.now()); if (!window.__runT) { window.__runT = setInterval(() => { if (started && !document.hidden) store.set('bdz_run', Date.now()); }, 5000); }
   if (CRASHED) toast('Önceki oturum kesildi. Grafik ayarı "' + (CRASHED === 'orta' ? 'Orta' : 'Düşük') + '" yapıldı', 4000); applyGfx(); updateChunks(me.x, me.z); updateCarVis(me.x, me.z); updateTopL(); $('money').classList.remove('hidden'); offlineEarnings(); updateMoney(); { const S = stt(); if (Object.keys(ECO.biz || {}).length) S.biz = Math.max(S.biz || 0, 1); if ((ECO.garage || []).length) S.carbuy = Math.max(S.carbuy || 0, 1); if ((ECO.homes || []).length) S.home = Math.max(S.home || 0, 1); S.lv = lvOf(ECO.xp || 0); ECO.lv = S.lv; drawLv(); setTimeout(checkAch, 4000); } updateBizVis(me.x, me.z);
   if (mode === 'host') { const link = location.origin + location.pathname + '?oda=' + net.code; if(!localRooms)navigator.clipboard?.writeText(link).catch(() => {}); toast('Oda kodu: ' + net.code + (localRooms?' · Aynı tarayıcıda ikinci sekmeden katıl':' — link kopyalandı, kankalarına at!'), 6000); }
   else toast(!nm0 ? '👤 Misafir olarak oynuyorsun. İlerlemen için nick + şifre ile gir' : lr === 'new' ? '👤 Yeni hesap açıldı: ' + me.name + ' (şifreni unutma!)' : '👋 Tekrar hoş geldin ' + me.name + ' · ' + fmtTL(ECO.money), 4000);

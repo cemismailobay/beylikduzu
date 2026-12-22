@@ -9,6 +9,7 @@ Kod neredeyse tamamen tek dosyada: `game.js` (~5.5k uzun satır). `index.html` =
 - Çalışan mekanikleri bozma; yalnız ilgili sistemde hedefli, temiz değişiklik yap.
 - Birden fazla kişi çalışıyor: kendi dalında (branch) çalış, PR aç. Başlamadan `git pull` ve aşağıdaki kontrol.
 - Her yayında `index.html` içindeki `game.js?v=...` sürümünü artır (önbellek). `map.json` değişirse onun `?v=`'sini de artır.
+- Sürümü artırdıktan sonra `node tools/sehir/paketle.js` çalıştır ve `assets/sehir/` değişikliklerini de commit'le (telefonun hazır şehir paketi, sürüme bağlı). Unutulursa telefon şehri eskisi gibi kendisi kurar: oyun bozulmaz ama iPhone'da bellek dolabilir.
 
 ## Her geliştirmede mobil ve bilgisayar desteği
 
