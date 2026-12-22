@@ -354,3 +354,9 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Kamera (`stepKam`): hızda ve gazda geriler, görüş açısı bilgisayarda en çok 13°+6° (nitro), telefonda 7°+3° açılır. Telefon taklidinde Düşük ayarda 173 km/sa: kare 16,9 → 16,9 ms, çizim 103 → 105.
 - Gövde yaylanırken tekerler yerde kalır (önceden tekerler de gövdeyle eğiliyordu).
 - Gerçek iPhone'da denenmedi. Geri dönüş: `CAR_SPECS.m3.mw` satırını silmek eski sürüşü geri getirir.
+
+### Dev 38b: M3 ince ayarı (2026-12-23)
+
+- Kullanıcının kendi Most Wanted kurulumundaki M3 GTR sayıları (vites oranları, geçiş süresi, güç eğrisi, kamera uzaklığı) örnek alındı; o oyundan hiçbir dosya, ses ya da model eklenmedi.
+- Vites geçişi 0,13 → 0,24 sn, ardından daha sert itiş (`gecis`, `vurus`); vites aralıkları ve güç eğrisi (`vites`, `tork`) aynı orana çekildi. 0-100 2,5 sn, 0-200 8,9 sn (öncekiyle neredeyse aynı), son hız aynı.
+- Kamera dururken 4,8 m, son hızda 6,9 m ve biraz daha alçak (`kam`). Öbür arabaların kamerası aynı.

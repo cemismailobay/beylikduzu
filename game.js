@@ -2,7 +2,7 @@
 import * as THREE from './lib/three.module.min.js';
 import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBELoader, GLTFLoader, SkeletonUtils } from './lib/addons.js';
 import { track, lead, suspension, impact as crashDamage, pursuitStep } from './lib/simulation.js';
-import { sur } from './lib/surus.js?v=1';
+import { sur } from './lib/surus.js?v=2';
 import { ArabaSes } from './lib/motorses.js?v=1';
 import { LocalPeer } from './lib/local-room.js';
 import { isletmeKur, uIc, esya, eskiMi, servis, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=2';
@@ -3439,7 +3439,7 @@ const CAR_SPECS = {
   punto:   { lamba: { on: [-1.09, 0.875, 0.55, 0.24, 45], ar: [-0.64, 1.368, 0.285, 0.352, 45], boy: 640, tekYuz: 1, x: [0.4, 0.45], z: [1.4, -1.45], nokta: [[0.6, 0.745, 1.79], [0.64, 1.2, -1.62]] }, f: 2.0, r: -2.03, y0: 0.32, hood: 0.84, belt: 0.98, tail: 1.02, zA: 0.92, zB: 0.12, zC: -1.45, zD: -1.85, h: 1.49, wR: 0.31, W: 1.69, vmax: 33, acc: 8.5, cam: 8.5, w: 0, st: 'punto', rim: 'std', ad: 'Fiat Punto', cols: ['#f4f4f4', '#c0392b', '#2b2d30', '#9ea3a8', '#1e3f73'], doku: 'punto5', dokuRenk: [0.87962, 0.88792, 0.87962], tekerX: 0.7155, kemer: 0, /* sıfırdan modellenen 5 kapılı kasa (tools/arac/punto/oyun.py); eski kasa: mdl 'punto' */
     kapi: { zF: 0.648, onEgri: [[0.95, 0.585], [0.892, 0.63], [0.86, 0.648], [0.79, 0.64], [0.664, 0.625], [0.45, 0.627], [0.37, 0.622], [0.3, 0.6]], bp: -0.385, zR: [[-9, -1.432]], egri: [[1.062, -1.432], [0.948, -1.423], [0.86, -1.405], [0.81, -1.385], [0.745, -1.325], [0.675, -1.215], [0.6, -1.12], [0.494, -1.057], [0.4, -1.027], [0.33, -0.99]], kol: 0.15, kolY: 0.9, ust: 1.0, alt: 0.32 } },
   m3: { lamba: { on: [-1.24, 0.71, 0.68, 0.33, 45], ar: [-0.2, 0.945, 0.62, 0.3, 30], boy: 512, z: [1.6, -1.8], nokta: [[0.66, 0.565, 1.98], [0.69, 0.79, -2.09]] }, f: 2.31, r: -2.31, y0: 0.15, hood: 0.9, belt: 0.87, tail: 0.95, zA: 0.62, zB: 0.17, zC: -0.97, zD: -1.7, h: 1.33, wR: 0.325, W: 1.84, vmax: 57, acc: 17, cam: 9, w: 0, st: 'm3', rim: 'spor', seat: '#1b1b1d', ad: 'BMW M3 E92', cols: ['#5c636c'], doku: 'm3', dokuRenk: [0.87962, 0.88792, 0.87962], tekerX: 0.8, kemer: [0.79, 0.42], dz: -0.25, /* dokulu model (tools/arac/m3_doku.py) */
-    mw: { hiz: 57, vites: [16.5, 26.5, 36.5, 46.5, 56, 70], dev: 8300, ros: 850, guc: 17.5, cekis: 12.5, tut: 17.5, fren: 18, egz: [0.3, 0.25, -2.36] }, /* yeni sürüş (lib/surus.js) */
+    mw: { hiz: 57, vites: [18.8, 30.6, 42.5, 51, 58.4, 70], gecis: 0.24, vurus: 1.4, tork: [0.53, 0.63, 0.78, 0.94, 1, 0.97, 0.9, 0.83, 0.81], dev: 8300, ros: 850, guc: 17, cekis: 12, tut: 17.5, fren: 18, kam: [4.8, 6.9, 0.22], egz: [0.3, 0.25, -2.36] }, /* yeni sürüş (lib/surus.js); kam: dururken ve hızda kamera uzaklığı, yüksekliği */
     kapi: { zF: 0.765, bp: -0.5, zR: [[-9, -0.5]], iki: 1, kol: 0.11, kolY: 0.785, ust: 0.91, alt: 0.25 } },
   p911: { lamba: { on: [0.075, -1.055, 0.34, 0.47, 15, 64], onEn: 320, ar: [-0.09, 0.9, 0.62, 0.3, 30], boy: 704, yazi: [0.66, 0.803, 0.062], x: [0.4, 0.38], z: [1.3, -1.6], dip: 1.35, nokta: [[0.71, 0.775, 1.6], [0.66, 0.785, -1.98]] }, f: 2.25, r: -2.25, y0: 0.18, hood: 0.92, belt: 0.865, tail: 0.9, zA: 0.56, zB: 0.12, zC: -0.8, zD: -1.48, h: 1.315, wR: 0.35, W: 1.8, vmax: 63, acc: 18, cam: 9, w: 0, st: 'p911', rim: 'dia', seat: '#7a1f24', ad: 'Porsche 911 Carrera 2016', cols: ['#83888e'], doku: 'p911', dokuRenk: [0.87962, 0.88792, 0.87962], tekerX: 0.754, kemer: [0.77, 0.42], /* dokulu model (tools/arac/p911_doku.py) */
     kapi: { zF: 0.7, onEgri: [[0.89, 0.7], [0.6, 0.7], [0.3, 0.66]], bp: -0.52, zR: [[-9, -0.52]], iki: 1, kol: 0.112, kolY: 0.745, ust: 0.885, alt: 0.29 } },
@@ -5268,7 +5268,7 @@ function setNear(n) { if (camera.near !== n) { camera.near = n; camera.updatePro
 const KAM = { g: 0, f: 0, r: 0, t: 0 };
 function stepKam(c, P, dt) { const k = h => 1 - Math.exp(-dt * h); if (!P) { KAM.f += -KAM.f * k(6); KAM.g = KAM.r = 0; return; }
   const h = Math.min(1.15, Math.hypot(c.v, c.kx || 0, c.kz || 0) / P.hiz), n = c.nos ? 1 : 0; KAM.t += dt;
-  KAM.g += (1.0 * h * h + 0.04 * Math.max(-16, Math.min(14, c.ax || 0)) + 0.7 * n - KAM.g) * k(3.2); KAM.f += ((PHONE ? 7 : 13) * h * h + (PHONE ? 3 : 6) * n - KAM.f) * k(3); KAM.r += ((c.ay || 0) * 0.0013 - KAM.r) * k(4); KAM.s = Math.max(0, h - 0.6) * 0.02 + n * 0.012; }
+  KAM.g += ((P.kam[1] - P.kam[0]) * h * h + 0.04 * Math.max(-16, Math.min(14, c.ax || 0)) + 0.7 * n - KAM.g) * k(3.2); KAM.f += ((PHONE ? 7 : 13) * h * h + (PHONE ? 3 : 6) * n - KAM.f) * k(3); KAM.r += ((c.ay || 0) * 0.0013 - KAM.r) * k(4); KAM.s = Math.max(0, h - 0.6) * 0.02 + n * 0.012; }
 function updateCamera(dt) {
   if (BUILD) { mesh.visible = true; buildCam(); return; }
   if (STYLE) { styleCam(dt); return; }
@@ -5286,13 +5286,13 @@ function updateCamera(dt) {
   mesh.visible = !inCar; setNear(0.5); /* üçüncü şahısta kamera 4+ m geride: yakın düzlem 0.5 uzak derinlik hassasiyetini ~1.7 kat artırır (uzak titreme) */
   /* silah elde olsa da kamera aynı kalır (GTA gibi); yalnızca sağ tıkla nişan alınca yumuşakça omuz üstüne yaklaşır */
   const ads = gun.w && !inCar && !me.dead && gun.ads ? 1 : 0; CAMA = CAMA + (ads - CAMA) * Math.min(1, dt * 9);
-  const yakin = inCar && veh.ty !== 'minibus', /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) + KAM.g : 4.2 - 1.9 * CAMA, hgt = yakin ? (CAR_SPECS[veh.ty]?.h || 1.4) * 0.8 : inCar ? 1.6 : 1.55; /* arabanın boyuna göre: kuş bakışı değil, arkadan */
+  const yakin = inCar && veh.ty !== 'minibus', /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = mw ? mw.kam[0] + KAM.g : inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) : 4.2 - 1.9 * CAMA, hgt = yakin ? (CAR_SPECS[veh.ty]?.h || 1.4) * 0.8 : inCar ? 1.6 : 1.55; /* arabanın boyuna göre: kuş bakışı değil, arkadan */
   camT.set(me.x, me.y + hgt, me.z); if (!inCar && CAMA > 0.005) { camT.x += Math.cos(me.yaw) * 0.55 * CAMA; camT.z -= Math.sin(me.yaw) * 0.55 * CAMA; }
   const cp = Math.cos(me.pitch), dx = Math.sin(me.yaw) * cp, dz = Math.cos(me.yaw) * cp;
   const d = Math.min(dist, rayDist(camT.x, camT.z, dx, dz, dist) - 0.3);
   /* tünel / alt geçitte zemin y<0: taban sınırı oyuncuya göre (eskiden mutlak 0,4 idi, kamera tepeye fırlıyordu); dar yerde duvara değince kamera biraz yükselir */
   const lift = inCar ? 0 : Math.min(1.6, Math.max(0, dist - d) * 0.45), fl = Math.min(0.4, (veh ? veh.gy || 0 : me.y) + 0.4);
-  camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + (yakin ? 0.5 : inCar ? 1.5 : 0.3) + lift), camT.z + dz * d);
+  camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + (mw ? mw.kam[2] : yakin ? 0.5 : inCar ? 1.5 : 0.3) + lift), camT.z + dz * d);
   camera.lookAt(camT.x, camT.y + (yakin ? 0.15 : inCar ? 0.8 : 0.2), camT.z);
   if (mw) { camera.rotateZ(KAM.r); const t = KAM.t; camera.position.y += Math.sin(t * 41) * Math.sin(t * 23) * KAM.s; camera.position.x += Math.sin(t * 37) * KAM.s * 0.6; }
 }
