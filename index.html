@@ -177,7 +177,7 @@ kbd{margin-left:auto;font:500 12px/1 ui-monospace,SFMono-Regular,Consolas,monosp
 #qual{flex:1;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--t1);font-size:14px}
 #roomlist button{background:var(--s2);color:var(--t1);height:40px}#roomlist button:hover{background:var(--s3)}
 #loading{display:block;overflow:hidden;background:#0d2836;color:var(--t1);font-size:15px;transition:opacity .4s ease-out}#loading.hidden{display:none}#loading.cik{opacity:0;pointer-events:none}#loading:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,12,14,.78),rgba(10,12,14,.18) 52%,transparent),linear-gradient(0deg,rgba(10,12,14,.6),transparent 40%)}
-#lharita{position:absolute}#lharita canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scale(1.06);transition:opacity 1.5s ease-out,transform 2.2s var(--ease)}#lharita.ac{animation:lYak 26s cubic-bezier(.15,.5,.4,1) forwards}@keyframes lYak{to{transform:scale(1.9)}}#loading:is([data-a="1"],[data-a="2"],[data-a="3"]) .lzemin,#loading:is([data-a="2"],[data-a="3"]) .lyol,#loading[data-a="3"] .lbina{opacity:1;transform:none}
+#lharita{--w:max(102vw,106.8vh);position:absolute;left:0;top:0;width:var(--w);height:calc(var(--w)*.9556);transform-origin:0 0;transform:translate(calc(62vw - var(--w)*.68),calc(46vh - var(--w)*.42)) scale(1.35)}#loading.bekle #lharita{animation:hkay 48s ease-in-out infinite alternate}@keyframes hkay{to{transform:translate(calc(56vw - var(--w)*.86),calc(46vh - var(--w)*.52)) scale(1.5)}}#lresim{position:absolute;inset:0;width:100%;height:100%}#lharita canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scale(1.06);transition:opacity 1.5s ease-out,transform 2.2s var(--ease)}#loading:is([data-a="2"],[data-a="3"]) .lzemin,#loading:is([data-a="2"],[data-a="3"]) .lyol,#loading[data-a="3"] .lbina{opacity:1;transform:none}
 .lben{position:absolute;left:var(--x);top:var(--z);width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--acc)}.lben:before,.lben:after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid var(--acc);animation:lDal 2.4s ease-out infinite}.lben:after{animation-delay:1.2s}@keyframes lDal{from{transform:scale(.25);opacity:.9}to{transform:scale(2.4);opacity:0}}
 .lkutu{position:absolute;z-index:1;left:calc(clamp(20px,7vw,96px) + env(safe-area-inset-left));bottom:calc(clamp(24px,9vh,84px) + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 40px))}.lkutu .sign{font-size:clamp(20px,3vw,28px);padding:4px 14px}.lsat{display:flex;justify-content:space-between;gap:16px;margin:16px 0 8px;font-variant-numeric:tabular-nums}#lyuz{color:var(--t2)}#loading .bar{width:100%;height:4px;background:rgba(255,255,255,.16)}#loading .bar i{width:100%;background:var(--acc);transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease-out}
 #topl{color:var(--t2);font-size:12px}#topl b{color:var(--t1)}
@@ -263,10 +263,11 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 @keyframes shBar{from{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){:is(#crt,#show),:is(#crt,#show) *,:is(#crt,#show) ::after{animation:none!important;transition:none!important}}
 #touch:has(#carBtns:not(.hidden)) #tFire{display:none}
-/* ---- giriş ekranı: kapak oyunun kendi karesi (M3, Marmara Park, akşam) ---- */
-#menu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;overflow:hidden;background:var(--bg);padding:20px calc(24px + env(safe-area-inset-right)) 20px calc(clamp(20px,7vw,104px) + env(safe-area-inset-left))}
-.mbg{position:absolute;inset:0 -6% 0 0;background:url(assets/ui/menu.webp) 72% 62%/cover no-repeat;transform-origin:72% 70%;animation:mbg 26s var(--ease) both}@keyframes mbg{from{transform:scale(1.09)}to{transform:none}}
-#menu:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(12,14,16,.96),rgba(12,14,16,.88) 34%,rgba(12,14,16,.34) 62%,rgba(12,14,16,0) 82%);pointer-events:none}
+/* ---- giriş ekranı: arkada yükleme ekranının haritası durur (#loading.bekle). Oyna: panel gider, harita düzleşir ve oyuncunun yerine yaklaşır ---- */
+#menu{position:fixed;inset:0;z-index:20;display:flex;align-items:center;overflow:hidden;padding:20px calc(24px + env(safe-area-inset-right)) 20px calc(clamp(20px,7vw,104px) + env(safe-area-inset-left))}
+#menu:before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(12,14,16,.94),rgba(12,14,16,.8) 34%,rgba(12,14,16,.24) 62%,rgba(12,14,16,0) 80%);pointer-events:none}#menu,#menu .box{transition:opacity .4s ease-out,transform .45s var(--ease)}#menu.git{opacity:0;pointer-events:none}#menu.git .box{transform:translateX(-28px)}
+#loading.bekle{z-index:19}#legim{position:absolute;inset:0;transform-origin:50% 62%;transition:transform 1.7s cubic-bezier(.3,.1,.2,1)}#loading.bekle #legim{transform:perspective(1100px) rotateX(36deg) scale(1.32)}#loading .lkutu{transition:opacity .5s ease-out .3s}#loading.bekle .lkutu{opacity:0}#loading.bekle:after{background:linear-gradient(180deg,rgba(12,14,16,.72),rgba(12,14,16,0) 38%)}
+.lis{position:absolute;left:0;top:0;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:#ffe2a3;box-shadow:0 0 5px 1.5px rgba(255,196,84,.75);opacity:0}.lis.k{background:#ff8a7a;box-shadow:0 0 5px 1.5px rgba(255,84,66,.7)}#loading:not(.bekle) .lis{display:none}
 #menu .box{position:relative;z-index:2;width:min(384px,100%);max-height:100%;overflow-y:auto;scrollbar-width:none;animation:mgel .5s var(--ease) both}#menu .box::-webkit-scrollbar{display:none}@keyframes mgel{from{opacity:0;transform:translateY(10px)}}
 #menu h1{margin:3px 3px 18px;line-height:1}#menu h1 .sign{font-size:30px;padding:6px 16px}
 #menu :is(input,button,select){font-family:inherit}#mnot{display:block;min-height:20px;margin:0 0 12px;font-size:14px;line-height:1.45;color:var(--t2)}
@@ -278,13 +279,13 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 #rooms{margin-top:14px}#rooms .rh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2)}#rooms .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}#roomlist{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:156px;overflow:auto}#roomlist .none{font-size:13px;color:var(--t3)}#menu #roomlist button{display:flex;align-items:center;justify-content:space-between;width:100%;height:46px;font-weight:500}#roomlist i{font-style:normal;font-size:13px;color:var(--t2)}
 .malt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:14px;font-size:13px;color:var(--t2)}.malt label{display:flex;align-items:center;gap:8px}#menu select{height:34px;max-width:190px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--s2);color:var(--t1);font-size:13px}.malt a{color:var(--t2)}.malt details{flex:1 1 auto}.malt summary{cursor:pointer;padding:8px 0}.malt details[open]{flex-basis:100%}.malt details div{line-height:1.6;color:var(--t2)}html.touch .telac,html.touch .mtus{display:none}
 @media (max-height:480px){#menu{padding-top:10px;padding-bottom:10px}#menu h1{margin-bottom:10px}#menu h1 .sign{font-size:21px;padding:4px 12px}#mnot{margin-bottom:6px;font-size:13px;min-height:19px}#menu input,#menu button{height:42px}.hes input{margin-top:4px}#menu #bSolo{height:46px;margin-top:10px}.oda{margin-top:8px}#rooms{margin-top:8px}.malt{margin-top:6px}}
-@media (max-width:560px){#menu{align-items:flex-end;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}.mbg{inset:0 0 38%;background-position:78% 50%}#menu:before{background:linear-gradient(180deg,rgba(12,14,16,0) 20%,rgba(12,14,16,.92) 52%,#0c0e10 64%)}}
+@media (max-width:560px){#menu{align-items:flex-end;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}#menu:before{background:linear-gradient(180deg,rgba(12,14,16,0) 20%,rgba(12,14,16,.92) 52%,#0c0e10 64%)}}
 /* ---- ölüm ekranı ---- */
 #dead{position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,rgba(12,14,16,.62),rgba(12,14,16,.93));animation:olgel .7s var(--ease) both}@keyframes olgel{from{opacity:0}}html:not(.touch) #dead{backdrop-filter:grayscale(1)}
 #dead .rz{--r:var(--bad);width:52px;height:52px;margin-bottom:10px}#dead .rz svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #deadt{font-size:clamp(34px,6vw,56px);font-weight:600;line-height:1.1;letter-spacing:-.02em}#deadby{font-size:17px;color:var(--t1)}
 .oldol{width:200px;height:4px;margin:22px 0 8px;border-radius:2px;background:rgba(236,238,240,.16);overflow:hidden}.oldol i{display:block;height:100%;background:var(--acc);transform-origin:0 50%;animation:oldol 4s linear both}@keyframes oldol{from{transform:scaleX(0)}}#deadyer{font-size:14px;color:var(--t2)}body.oldu :is(#hud,#touch){visibility:hidden}
-@media (prefers-reduced-motion:reduce){.mbg,#menu .box,#dead{animation:none}}
+@media (prefers-reduced-motion:reduce){#menu .box,#dead,#loading.bekle #lharita{animation:none}#legim{transition:none}}
 </style>
 </head>
 <body>
@@ -313,7 +314,7 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 </defs></svg>
 
-<div id="menu"><div class="mbg" aria-hidden="true"></div>
+<div id="menu">
   <div class="box">
     <h1><span class="sign">Beylikdüzü</span></h1>
     <small id="mnot">Yeni nick hesap açar, boş bırakırsan misafirsin.</small>
@@ -342,7 +343,7 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
   </div>
 </div>
 
-<div id="loading" class="hidden" data-a="0"><div id="lharita" aria-hidden="true"></div><div class="lkutu"><b class="sign">BEYLİKDÜZÜ</b><div class="lsat"><span id="ltext">Harita yükleniyor…</span><span id="lyuz"></span></div><div class="bar"><i id="lbar"></i></div></div></div>
+<div id="loading" class="bekle" data-a="0"><div id="legim" aria-hidden="true"><div id="lharita"><img id="lresim" src="assets/ui/harita.webp" alt=""></div></div><div class="lkutu"><b class="sign">Beylikdüzü</b><div class="lsat"><span id="ltext">Harita yükleniyor…</span><span id="lyuz"></span></div><div class="bar"><i id="lbar"></i></div></div></div>
 
 <div id="photo" class="hidden"><div class="phh"><b><svg class="ic"><use href="#i-cam"/></svg> Foto modu</b><button id="phOpen" title="Paneli aç/kapat">☰</button></div><div class="pht">Sürükle: bak · WASD: hareket · Q/E: alçal / yüksel · Shift: hızlı · Tekerlek: yakınlaş · Boşluk: çek · ESC: çık</div><div id="phBody"></div></div>
 <div id="lbox" class="hidden"><i></i><i></i></div><div id="flash"></div>
@@ -412,6 +413,6 @@ html.touch #hp{left:calc(50% - 80px)}html.touch #needs{left:calc(50% - 80px)}
 </div>
 
 <script src="lib/peerjs.min.js"></script>
-<script type="module" src="game.js?v=20261222zc"></script>
+<script type="module" src="game.js?v=20261222zd"></script>
 </body>
 </html>
