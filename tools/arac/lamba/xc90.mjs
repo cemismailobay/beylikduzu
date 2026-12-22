@@ -1,5 +1,5 @@
-// Volvo XC90 far ve stopları, kullanıcının fotoğraflarından. Birim mm, 45° köşe düzlemi (lamba.mjs).
-// Ön kutu: X=(u+1.32)·1000, Y=(1.06-y)·1000. Arka kutu: X=(-0.86-u)·1000, Y=(1.68-y)·1000.
+// Volvo XC90 far ve stopları, kullanıcının fotoğraflarından. Birim mm (lamba.mjs).
+export const kutu = { on: [-1.32, 1.06, .56, .228, 45], ar: [-.86, 1.68, .36, .86, 45], boy: 1024 };
 const ON = 'M24 150 L27 96 Q30 80 52 70 Q140 36 250 25 Q400 12 500 9 Q524 8 532 28 Q540 50 528 84 Q520 112 492 130 Q450 158 404 165 Q330 173 240 172 L58 167 Q26 165 24 150Z';
 const T = 'M37 109 Q230 92 404 74 Q452 52 498 21 L524 27 Q520 48 505 57 Q462 82 441 93 Q418 128 402 163 L364 168 Q376 130 398 98 Q230 116 38 132 Q31 121 37 109Z'; // Thor'un çekici
 const kup = [[128, 68, 36, 19], [243, 53, 38, 20], [349, 42, 38, 19]];
