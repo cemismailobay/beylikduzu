@@ -1545,9 +1545,9 @@ function buildRoadSigns() { const t0 = performance.now(); nameEdges();
   cqGrid.clear(); console.log('tabela', { hiz: nSp, yon: nDr, mahalle: nMh, sokak: RSIGN.cand.length, adli: RN.edges.filter(E => E.nm).length, ms: Math.round(performance.now() - t0) }); }
 // yakındaki ~20 sokak adı levhası havuzdan (her birinin kendi küçük dokusu var, ad değişince yeniden çizilir)
 function stepRoadSigns(dt) { RSIGN.t -= dt; if (RSIGN.t > 0 || !RSIGN.cand.length) return; RSIGN.t = 0.6; const N = LOW ? 12 : 22, px = me.x, pz = me.z;
-  if (!RSIGN.pool.length) { const pg = new THREE.CylinderGeometry(0.045, 0.045, 2.9, 6); pg.translate(0, 1.45, 0); const pm = MAT({ color: 0x8e959c, rough: 0.5, metal: 0.5 }), plG = new THREE.BoxGeometry(1.3, 0.32, 0.03);
+  if (!RSIGN.pool.length) { const pg = new THREE.CylinderGeometry(0.045, 0.045, 2.9, 6); pg.translate(0, 1.45, 0); const pm = MAT({ color: 0x8e959c, rough: 0.5, metal: 0.5 }), plG = new THREE.BoxGeometry(1.3, 0.32, 0.03).toNonIndexed().translate(0, 2.72, 0), levG = birGeo([[pg, new THREE.Matrix4()], [plG, new THREE.Matrix4()]]), nd = levG.attributes.position.count - 12; levG.addGroup(0, nd, 0); levG.addGroup(nd, 12, 1); /* kutunun son iki yüzü (±z) yazılı */
     for (let i = 0; i < N; i++) { const cv = document.createElement('canvas'); cv.width = 320; cv.height = 80; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; const fm = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.55 });
-      const g = new THREE.Group(), pole = new THREE.Mesh(pg, pm), pl = new THREE.Mesh(plG, [pm, pm, pm, pm, fm, fm]); pl.position.set(0, 2.72, 0); pole.castShadow = pl.castShadow = SHADOWS; g.add(pole, pl); g.visible = false; scene.add(g); RSIGN.pool.push({ g, cv, tx, c: null }); } }
+      const g = new THREE.Mesh(levG, [pm, fm]); g.castShadow = SHADOWS; g.visible = false; scene.add(g); RSIGN.pool.push({ g, cv, tx, c: null }); } }
   const ci = Math.floor(px / 60), cj = Math.floor(pz / 60), near = []; for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) for (const c of RSIGN.grid.get(i * 100000 + j) || []) { const d = (c.x - px) ** 2 + (c.z - pz) ** 2; if (d < 130 * 130) near.push([d, c]); }
   near.sort((a, b) => a[0] - b[0]); const want = new Set(near.slice(0, N).map(n => n[1])); const free = RSIGN.pool.filter(s => !s.c || !want.has(s.c)); for (const s of RSIGN.pool) if (s.c && want.has(s.c)) want.delete(s.c);
   for (const c of want) { const s = free.pop(); if (!s) break; s.c = c; drawStreetName(s.cv.getContext('2d'), 320, 80, c.nm); s.tx.needsUpdate = true; s.g.position.set(c.x, groundH(c.x, c.z), c.z); s.g.rotation.y = Math.atan2(-c.uz, c.ux); s.g.visible = true; }
@@ -1679,6 +1679,8 @@ async function buildWorld() {
   if (!/[?&]bos=0/.test(location.search)) fillEmpty();
   finishChunks();
   streetFurniture(); try { buildTLights(); } catch (e) { console.warn('ışık', e); }
+  scene.traverse(o => { if (o.isMesh && Array.isArray(o.material)) yuzBirles(o); }); YUZG.clear();
+  lmGroups.push(...TABELA.splice(0)); for (const g of lmGroups) { if (g.isMesh || Object.keys(g.userData).length) continue; lamBirles(g); if (!g.position.x && !g.position.z) { const b = new THREE.Box3().setFromObject(g).getBoundingSphere(new THREE.Sphere()); if (b.radius > 0) g.userData.yer = [b.center.x, b.center.z, b.radius]; } } /* köşeleri dünya koordinatında olan bina: uzaklığı merkezinden ölçülür */
   NAMES = await (NAMES_P || loadNames()); try { buildRoadSigns(); } catch (e) { console.warn('yol tabelası', e); }
   buildTrees(); buildBuoys();
 }
@@ -1974,7 +1976,9 @@ for (const [x, z] of PLOT_RAW) GEN_CLEARS.push([x, z, 25]);   // sadece otomatik
 const PLANS = [];           // inşa edilecek mekanlar
 const EXTRA_CARS = [];      // [x, z, yaw] mekan otoparklarına araba
 const MATS = {};
-const lam = c => MATS[c] || (MATS[c] = MAT({ color: c }));
+/* geometrileri tek geometride toplar: [[geo, matris], ...], konum + normal + uv */
+function birGeo(L) { const A = { position: [3, []], normal: [3, []], uv: [2, []] }, g = new THREE.BufferGeometry(); for (const [q, m] of L) { const t = (q.index ? q.toNonIndexed() : q.clone()).applyMatrix4(m); for (const k in A) for (const v of t.attributes[k].array) A[k][1].push(v); } for (const k in A) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k][1], A[k][0])); g.computeBoundingSphere(); return g; }
+const LAMS = new Set(), lam = c => { let m = MATS[c]; if (!m) LAMS.add(m = MATS[c] = MAT({ color: c })); return m; };
 const glassM = PBR ? new THREE.MeshStandardMaterial({ color: 0x6f9fc0, roughness: 0.05, metalness: 0.8 }) : new THREE.MeshPhongMaterial({ color: 0x7fb2d4, shininess: 90, specular: 0xcfe6ff, emissive: 0x0a1822 });
 /* vitrin camı: içi görünsün (galerideki arabalar, silah rafları) */
 const showGlassM = PBR ? new THREE.MeshStandardMaterial({ color: 0xa9c8da, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.26, depthWrite: false }) : new THREE.MeshPhongMaterial({ color: 0xa9c8da, transparent: true, opacity: 0.3, shininess: 90, depthWrite: false });
@@ -2003,7 +2007,7 @@ function wallsGeo(R, y0, y1, uS = 3.6, vS = 3.2) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); return g;
 }
 function capGeo(R, y) { const A = { p: [], n: [] }; polyFlat(A, R, y, col('#fff')); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); return g; }
-const lmGroups = [];
+const lmGroups = [], TABELA = []; /* TABELA: signOn tabelaları; gölge ayarından sonra lmGroups'a katılır (uzakta gizlenir ama gölge düşürmez) */
 function styled(R, layers, roof = '#8d8d8d', parent = null) { // layers: [y0, y1, mat, uS, vS]
   const g = parent || new THREE.Group();
   for (const [y0, y1, mat, uS, vS] of layers) g.add(new THREE.Mesh(wallsGeo(R, y0, y1, uS, vS), mat));
@@ -2027,7 +2031,7 @@ function longestEdge(R, towardX, towardZ) { // yola bakan en uzun kenar
 function signOn(edge, text, bg, fg, y, w, h, font) { // kenara yapışık tabela
   const m = new THREE.MeshBasicMaterial({ map: textTex(text, bg, fg, 1024, Math.round(1024 * h / w), font || Math.round(1024 * h / w * 0.62)) });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.4), [lam(bg), lam(bg), lam(bg), lam(bg), m, lam(bg)]);
-  mesh.position.set(edge.mx + edge.nx * 0.4, y, edge.mz + edge.nz * 0.4); mesh.rotation.y = edge.ry; scene.add(mesh); return mesh;
+  mesh.position.set(edge.mx + edge.nx * 0.4, y, edge.mz + edge.nz * 0.4); mesh.rotation.y = edge.ry; scene.add(mesh); TABELA.push(mesh); return mesh;
 }
 
 // --- yerel koordinatlı model grubu ---
@@ -2131,6 +2135,15 @@ const INV = {
 };
 /* Model'in düz renkli parçalarını tek ağda birleştirir (kapı, vinç, şezlong: onlarca çizim çağrısı yerine bir); cam, tabela, dokulu parçalar kalır */
 const INV_VC = MAT({ vertexColors: true, rough: 0.8 });
+/* çok malzemeli kutu yüz başına bir çizim eder (tabela = 6 çizim). Aynı malzemeli yüzler yan yana dizilip tek çizime iner: 6 → 2, görüntü aynı */
+const YUZG = new Map();
+function yuzBirles(m) { const M = m.material, G = m.geometry, U = [...new Set(M)]; if (U.length === M.length || !G.index || G.groups.length < 2) return m; const k = G.uuid + M.map(q => U.indexOf(q)).join(); let g = YUZG.get(k);
+  if (!g) { g = new THREE.BufferGeometry(); for (const n in G.attributes) g.setAttribute(n, G.attributes[n]); const I = []; U.forEach((u, i) => { const b = I.length; for (const q of G.groups) if (M[q.materialIndex] === u) for (let j = 0; j < q.count; j++) I.push(G.index.array[q.start + j]); if (U.length > 1) g.addGroup(b, I.length - b, i); }); g.setIndex(I); g.computeBoundingSphere(); YUZG.set(k, g); }
+  m.geometry = g; m.material = U.length > 1 ? U : U[0]; return m; }
+/* bir binanın düz renkli (lam) parçaları tek ağda toplanır, renk köşeye yazılır. Pürüz lam ile aynı: görüntü değişmez. Sonradan oynayan parçaya userData koy, birleşmesin */
+const LAM_VC = MAT({ vertexColors: true });
+function lamBirles(g) { g.updateWorldMatrix(false, true); const ters = new THREE.Matrix4().copy(g.matrixWorld).invert(), K = new Map(); g.traverse(o => { if (!o.isMesh || !LAMS.has(o.material) || o.isInstancedMesh || o.children.length || !o.visible || o.renderOrder || Object.keys(o.userData).length) return; const k = SHADOWS && o.castShadow + '|' + o.receiveShadow; let l = K.get(k); if (!l) K.set(k, l = []); l.push(o); });
+  for (const L of K.values()) { if (L.length < 2) continue; const m = new THREE.Mesh(mergeColored(L.map(o => [o.geometry, '#' + o.material.color.getHexString(), new THREE.Matrix4().multiplyMatrices(ters, o.matrixWorld)])), LAM_VC); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; for (const o of L) o.removeFromParent(); g.add(m); } }
 function mergeModel(m) { const L = [], keep = []; for (const c of m.g.children) { const mt = c.material; if (c.isMesh && !Array.isArray(mt) && !mt.map && !mt.transparent && mt !== glassDark && mt !== glassM && mt.color) { c.updateMatrix(); L.push([c.geometry, '#' + mt.color.getHexString(), c.matrix.clone()]); } else keep.push(c); }
   if (L.length < 2) return; m.g.clear(); for (const c of keep) m.g.add(c); const ms = new THREE.Mesh(mergeColored(L), INV_VC); ms.castShadow = ms.receiveShadow = SHADOWS; m.g.add(ms); }
 /* Innovia yazıları tek doku atlasında, tek çizimde (her tabela 6 yüzlü kutu = 6 çizimdi; 24 tabela ~140 çizim ediyordu). Arka levhalar tek renkli ağda */
@@ -2669,7 +2682,7 @@ function buildLandmarks() {
     else if (p.sp) l.tc = [p.sp.x, p.sp.z, Math.hypot(...p.size) / 2]; else if (l.m === 'sezen') l.tc = [x, z, 18];
   }
 }
-function updateLandmarkVis(px, pz) { const lim = (VIEW + 100) ** 2; for (const g of lmGroups) { const dx = g.position.x - px, dz = g.position.z - pz; g.visible = (g.position.x === 0 && g.position.z === 0) || dx * dx + dz * dz < (g.userData.paint ? 180 * 180 : lim); } } /* vitrin/hurda arabaları (tam detay, tanesi 30-87 bin üçgen) yalnız yakında */
+function updateLandmarkVis(px, pz) { const lim = (VIEW + 100) ** 2; for (const g of lmGroups) { if (g.userData.yer) { const [x, z, r] = g.userData.yer; g.visible = Math.hypot(x - px, z - pz) - r < VIEW + 100; continue; } const dx = g.position.x - px, dz = g.position.z - pz; g.visible = (g.position.x === 0 && g.position.z === 0) || dx * dx + dz * dz < (g.userData.paint ? 180 * 180 : lim); } } /* vitrin/hurda arabaları (tam detay, tanesi 30-87 bin üçgen) yalnız yakında */
 
 // ================= İSİMLİ YERLER (OSM'deki her dükkan, okul, cami, durak…) =================
 const SIGNS = [];   // dinamik yazılı tabelalar: yakına gelince doku üretilir
@@ -6620,12 +6633,15 @@ function buildFarmShell(p, name, g, segs, S) { const W = S.W, D = S.D, cv = S.cv
   const W2 = (u0, v0, u1, v1) => { const a = p2w(p, u0, v0), b = p2w(p, u1, v1); segs.push(addSeg(a[0], a[1], b[0], b[1])); };
   W2(-W / 2, bk, W / 2, bk); W2(-W / 2, bk, -W / 2, fr); W2(W / 2, bk, W / 2, fr); W2(-W / 2, fr, -dw / 2, fr); W2(dw / 2, fr, W / 2, fr);
   return roof; }
-function buildPlotBase(p, g) { fbx(g, PW, 0.5, PD, '#9e9e9e', 0, -0.165, 0) /* üst yüz 0.085: çimen/park katmanlarının (≤0.06) üstünde, içerideki dükkan zemininin (0.03-0.11) altında; eskiden çimenle aynı (0.05) olup titriyordu */.receiveShadow = true; for (const [w, d, x, z] of [[PW, 0.3, 0, -PD / 2], [0.3, PD, -PW / 2, 0], [0.3, PD, PW / 2, 0]]) bx(g, w, 0.25, d, '#cfd8dc', x, 0.12, z); }
+let ARSAK = null; /* zemin + üç kenar tek ağ, bütün arsalar aynı kalıptan */
+function buildPlotBase(p, g) { if (!ARSAK) { arsaKur(ARSAK = new THREE.Group()); lamBirles(ARSAK); } for (const m of ARSAK.children) g.add(m.clone()); }
+function arsaKur(g) { fbx(g, PW, 0.5, PD, '#9e9e9e', 0, -0.165, 0) /* üst yüz 0.085: çimen/park katmanlarının (≤0.06) üstünde, içerideki dükkan zemininin (0.03-0.11) altında; eskiden çimenle aynı (0.05) olup titriyordu */.receiveShadow = true; for (const [w, d, x, z] of [[PW, 0.3, 0, -PD / 2], [0.3, PD, -PW / 2, 0], [0.3, PD, PW / 2, 0]]) bx(g, w, 0.25, d, '#cfd8dc', x, 0.12, z); }
+let LEVK = null; /* iki direk; ön ve arka levha */
 function buildSaleSign(p, g, text, sub, col = '#2e7d32') { const s = new THREE.Group(); s.position.set(-PW / 2 + 4, 0, PD / 2 - 1.2); g.add(s);
-  bx(s, 0.12, 2.4, 0.12, '#555', -1.4, 1.2, 0); bx(s, 0.12, 2.4, 0.12, '#555', 1.4, 1.2, 0);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3), new THREE.MeshBasicMaterial({ map: signTexture(text, col, '#fff') })); m.position.set(0, 2.55, 0.07); s.add(m);
-  const m2 = m.clone(); m2.rotation.y = Math.PI; m2.position.z = -0.07; s.add(m2);
-  if (sub) { const n = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.5), new THREE.MeshBasicMaterial({ map: signTexture(sub, '#fff', '#222') })); n.position.set(0, 1.65, 0.07); s.add(n); } s.traverse(q => { if (q.isMesh && q.material.map) q.userData.kit = q.userData.sus = 1; }); return s; }
+  LEVK ||= [new THREE.BoxGeometry(0.12, 2.4, 0.12), new THREE.PlaneGeometry(3.4, 1.3)].map((q, i) => birGeo(i ? [[q, M4(0, 0, 0.07, 0)], [q, M4(0, 0, -0.07, Math.PI)]] : [[q, M4(-1.4, 0, 0, 0)], [q, M4(1.4, 0, 0, 0)]]));
+  const dr = new THREE.Mesh(LEVK[0], lam('#555')); dr.position.y = 1.2; dr.castShadow = dr.receiveShadow = SHADOWS; s.add(dr);
+  const m = new THREE.Mesh(LEVK[1], new THREE.MeshBasicMaterial({ map: signTexture(text, col, '#fff') })); m.position.set(0, 2.55, 0); s.add(m);
+  if (sub) { const n = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.5), new THREE.MeshBasicMaterial({ map: signTexture(sub, '#fff', '#222') })); n.position.set(0, 1.65, 0.07); s.add(n); } s.traverse(q => { if (q.isMesh && q.material.map) { q.userData.sus = 1; if (q !== m) q.userData.kit = 1; } }); return s; }
 /* zemin deseni dokuda: ayrı ince karo/tahta kutuları, arazi eğimindeki zeminle titreşip (z-fighting) bozuk görünüyordu */
 const PFM = {}; function plotFloorMat(kind, W, D) { const k = kind + W + 'x' + D; if (PFM[k]) return PFM[k]; const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); let rx = 1, ry = 1;
   { x.fillStyle = '#7cb342'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 160; i++) { x.fillStyle = i % 3 ? 'rgba(141,110,99,.55)' : 'rgba(85,139,47,.5)'; x.beginPath(); x.ellipse(Math.random() * 256, Math.random() * 256, 3 + Math.random() * 10, 2 + Math.random() * 6, Math.random() * 3, 0, 7); x.fill(); } rx = W / 8; ry = D / 8; }

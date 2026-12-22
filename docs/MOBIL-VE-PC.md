@@ -298,3 +298,13 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Ölçüm (telefon taklidi, Düşük, 28 işletme, sanayi), yayındaki sürüm → Dev 30 → bu sürüm: yüklenirken sayfa belleği tepesi 1341 → 998 → 574 MB; girişteki dizi belleği 488 → 299 → 106 MB; açılış 18,4 → 25 → 16,5 sn. Ekran kartı tepesi aynı (~500 MB).
 - 200 km/s düz gidişte görüş mesafesi içinde boş kare çıkmadı. FPS ve en uzun kare eskisiyle aynı.
 - Denendi: paket yok, işçi açılmıyor, internet kesik, grafik bağlantısı kopması, iki kişilik oda, işletme oynanışı, bilgisayarda bayt bayt aynı şehir. **Gerçek iPhone'da denenmedi.**
+
+## Dev 32: dağınık parçaları birleştirme (2026-12-22, dal `calisma/parca-birlestir`)
+
+- **Tabela kutusu 6 değil 2 çizim** (`yuzBirles`): aynı malzemeli yüzler yan yana dizilir. `buildWorld` sonunda bütün çok malzemeli ağlara uygulanır.
+- **Özel binanın düz renkli parçaları tek ağ** (`lamBirles`, malzeme `LAM_VC`). Sonradan oynayacak parçaya `userData` koy, birleşmez.
+- Sokak adı levhası direğiyle tek ağ (3 yerine 2 çizim); satılık arsanın zemini, kenarı ve direkleri ortak kalıp (`ARSAK`, `LEVK`).
+- Köşeleri dünya koordinatında olan binalar (`styled`) ve `signOn` tabelaları uzakta da çiziliyordu; artık görüş + 100 m'de gizlenir (`userData.yer`, `TABELA`).
+- On yerde, dört yöne bakışta ayrı çizilen parça toplamı 915 → 523. Çizim süresi (telefon taklidi, Orta, 4 kat yavaş işlemci), ikinci ölçüm: Perlavista 16,7 → 13,3 ms, McDonald's 20,4 → 16,8, sanayi 14,6 → 13,6, TÜYAP 11,8 → 9,7, Marmara Park 13,8 → 12,4. Ölçüm oynuyor: ilk turda Perlavista'da kazanç görünmedi (13,6 → 14,9).
+- Eski ve yeni görüntü piksel piksel karşılaştırıldı: telefonda fark yalnız hareketli arabalar; bilgisayarda (Yüksek) yükleme bittikten sonra aynı. Karşılaştırmayı ışınlanmadan en az 6 sn sonra yap, bina detayı geç gelir.
+- `signOn` tabelalarını `lmGroups`'a gölge ayarından önce ekleme: bilgisayarda yeni gölge düşürürler.
