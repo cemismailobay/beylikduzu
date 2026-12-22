@@ -1,0 +1,19 @@
+// Lincoln Navigator 2004 (kullanıcının fotoğrafları): iki yuvarlak reflektör, turuncu yan sinyal; arkada krom LED'li dış parça ve kırmızı iç parça
+import { yaziF, govde, veri, cizgi, alan, kutucuk, daire } from './ortak.mjs';
+export const kutu = { on: [-1.43, 1.055, .64, .31, 45], ar: [-.82, 1.145, .68, .33, 45], boy: 512, yazi: [1.5, .768, .08] };
+const ON = 'M10 250 L94 66 Q118 22 160 18 L562 11 Q586 12 592 38 L622 238 Q623 251 608 251Z', TUR = 'M468 34 Q520 32 536 58 L578 130 L604 226 L520 230 Q520 130 468 34Z';
+const cubuk = (x, y, rx, ry, n) => { let s = ''; for (let i = 1; i < n; i++) { const q = x - rx + 2 * rx * i / n; s += `M${q} ${y - ry}Q${q + (q - x) * .18} ${y} ${q} ${y + ry}`; } return s; };
+const ref = (x, y, rx, ry, i) => `<clipPath id="d${i}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/></clipPath>` + daire(x, y, rx + 8, ry + 8, '#5d6871') + daire(x, y, rx + 5, ry + 5, '#eef3f6') + daire(x, y, rx, ry, 'url(#r)') + `<g clip-path="url(#d${i})">` + cizgi(cubuk(x, y, rx, ry, 9), '#55626c', 5, 'opacity=".55"') + '</g>' + daire(x, y, rx * .3, ry * .3, '#e8eef2', 'stroke="#59656e" stroke-width="4"') + daire(x, y, rx * .12, ry * .12, '#6d7982');
+export const on = {
+  renk: govde(ON, '#7d8890', alan('M20 250 L110 60 L620 40 L620 250Z', 'url(#krom)', 'opacity=".55"') + cizgi('M288 20 Q300 130 280 250M60 220 Q300 200 520 226', '#6b7780', 4, 'opacity=".6"') + ref(180, 124, 64, 74, 1) + ref(394, 128, 84, 92, 2) + daire(118, 200, 31, 31, '#e9eef1') + daire(118, 200, 25, 25, '#b98a72') + cizgi('M100 200H136M118 182V218M106 188L130 212', '#e8b98f', 2, 'opacity=".6"') + alan(TUR, '#e2691a', 'stroke="#7a3208" stroke-width="4"') + cizgi('M500 52 L556 200M520 60 L578 196', '#f7a04c', 5, 'opacity=".7"'), 7),
+  veri: veri(ON, daire(118, 200, 24, 24, '#0a0') + daire(180, 124, 22, 25, '#070') + daire(394, 128, 24, 27, '#070'), daire(394, 128, 84, 92, '#009') + daire(394, 128, 34, 37, '#00f') + daire(180, 124, 64, 74, '#006') + daire(180, 124, 22, 25, '#00d'))
+};
+const KR = 'M88 18 L340 14 L350 311 L16 311 Q8 310 10 300 Q28 150 60 40 Q68 20 88 18Z', KI = 'M340 18 L426 24 Q444 28 450 48 L482 286 Q482 302 466 304 L350 309Z', AR = KR + KI;
+const sira = [54, 78, 102, 168, 194, 220], led = (r, c) => sira.map(y => [168, 200, 232, 264, 296].map(x => daire(x, y, r, r, c)).join('')).join('');
+export const arka = {
+  renk: govde(AR, 'url(#krom)', alan('M30 230 Q60 60 100 30 L132 28 L136 236 L20 236Z', '#5f6b74', 'opacity=".45"') + sira.map(y => kutucuk(232, y, 168, 19, 5, '#77828a')).join('') + led(9.5, '#e6ebee') + led(4, '#8b969e') + kutucuk(232, 135, 128, 34, 17, '#c01a25', 'stroke="#5c0a10" stroke-width="3"') + cizgi('M14 242H348', '#4e5962', 5) + kutucuk(84, 276, 92, 42, 14, '#b51721', 'stroke="#5c0a10" stroke-width="3"') + kutucuk(258, 276, 132, 44, 6, '#cfd6da') + cizgi([200, 212, 224, 236, 248, 260, 272, 284, 296, 308].map(x => `M${x} 256V296`).join(''), '#8a959d', 3) + daire(206, 276, 20, 20, '#f2f5f6', 'stroke="#7d8992" stroke-width="3"')
+    + alan(KI, '#4e070d') + alan('M356 34 L418 38 Q430 42 434 56 L464 280 Q464 288 454 289 L364 293Z', 'url(#a)') + alan('M360 216 L456 212 L464 280 Q464 288 454 289 L364 293Z', '#ee2c37') + cizgi([60, 80, 100, 120, 140, 160, 180, 200].map(y => `M360 ${y}H446`).join(''), '#7d0c14', 2.5, 'opacity=".6"') + cizgi('M345 14 L353 311', '#101214', 9), 7),
+  veri: veri(AR, alan('M356 34 L418 38 Q430 42 434 56 L464 280 L364 293Z', '#060') + alan('M360 216 L456 212 L464 286 L364 293Z', '#0a0') + kutucuk(232, 135, 128, 34, 17, '#080'), alan('M356 34 L418 38 Q430 42 434 56 L464 280 L364 293Z', '#00c') + led(11, '#00f') + sira.map(y => kutucuk(232, y, 168, 19, 5, '#003')).join(''))
+};
+// arka yazı, bagaj kapağına dik bakıştan (soldan sağa)
+export const yazi = yaziF('LINCOLN', 250, 40, 36, 'Bahnschrift, Arial', 1.35, 3, 700, true) + yaziF('NAVIGATOR', 1250, 40, 36, 'Bahnschrift, Arial', 1.35, 2, 700, true);

@@ -155,6 +155,16 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - iPhone’da fren ya da drift basılınca kapılar kayboluyordu. `pmk` bitleri `exp2` ile bölünerek okunuyordu, Apple ekran kartındaki küçük yuvarlama kapıları kopmuş gösteriyordu. Artık tam sayı işlemi (`uint`, `>>`, `&`) kullanılır.
 - Gölgelendiricide bit okurken `exp2`, `pow` ve ondalık bölme kullanma. Masaüstünde görünmez: `exp2(i) * 1.00000024` yazıp taklit ederek dene.
 
+### Dev 16 — sekiz arabanın lambası, yazılar, siyah plastik
+
+- Proace, CLA, Corolla, M3, Porsche, Navigator ve Golf de ayrı lamba dokusuna geçti. Kutu ölçüleri `CAR_SPECS.<tip>.lamba` ile `tools/arac/lamba/<ad>.mjs` içinde aynı olmalı, `lamba.mjs` farklıysa durur. Yeni lamba eskisini tamamen örter, boyayı yeniden pişirmek gerekmez.
+- `x: [ön, arka]` lambanın başladığı en küçük yan uzaklık. Porsche’de far önden bakınca kaputa taşıyordu, bununla kesildi. Lambayı her zaman tam önden de kontrol et.
+- Yatık far yüzeyi (Porsche 64°): kutunun altıncı sayısı yukarı eğimdir, çizim yüzeye dik bakıştan yapılır. Eğimsiz yansıtınca yuvarlak far önden ve üstten uzuyordu. `dip` alttaki çamurluk içine sızmayı keser. Yeni farı önden, üstten, yandan ve çaprazdan kontrol et.
+- Arka yazılar (PORSCHE, LINCOLN NAVIGATOR, VOLVO XC90) aynı dokunun altındaki şeritten arkaya dik yansıtılır (`yazi`). Açık boyalı arabada koyu krom kullan.
+- `gokMat` siyah plastikte kısıldı: çamurluk içi ve ön dudak telefonda beyaz parlıyordu.
+- Telefonda araba dokusu bir basamak keskin okunur (`-0.7`), yön süzmesi 2 → 4.
+- Açık: egzoz uçları köşeli, Corolla reflektörlerinin kenarı pikselli. Gerçek iPhone’da denenmedi.
+
 ## Önceki ölçümlerin kapsamı
 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.

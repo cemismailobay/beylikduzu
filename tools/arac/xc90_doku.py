@@ -27,7 +27,6 @@ for u, v in ((.055, 1.112), (-1.0625, 1.144)): boya((ax > .8) & (np.abs(z - u) <
 boya((ax > .8) & cizgi([(.80, .515), (-.85, .537)], z, y, .015), KR)
 # arka: uzun stoplar, yazı, plaka, krom çıta, gri difüzör
 r = kk & (z < -1.93)
-for u in (-.255, -.127, .005, .13, .255): boya(r & (np.abs(x - u) < .016) & (np.abs(y - 1.209) < .012), KR)
 boya(r & (z < -2.1) & (ax < .27) & (y > .97) & (y < 1.14), '#141518'); boya(r & (ax < .84) & (y > .662) & (y < .702), KR); boya(r & (ax > .55) & (ax < .82) & (y > .638) & (y < .66), '#b3121c'); boya(r & (ax < .74) & (y > .432) & (y < .518), '#a5a4a2'); boya(r & (y < .43), GR)
 boya((ax > 1.0) & (y > 1.0) & (z > .3) & (nz < -.55), '#3c444c')
 a.bitir(cikti + '/xc90', dict(f=2.4765, r=-2.4765, y0=.4, h=1.84, W=1.95, zA=.95, zB=.1, zC=-1.9, zD=-2.2, belt=1.23, hIn=1.76, hood=1.2, tail=1.24), .28, .268, kol='#a3a7ac', cukur='#101113', plaka=(.654, 1.056))
