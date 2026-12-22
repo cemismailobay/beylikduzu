@@ -123,6 +123,15 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - **Gelmeyen yer dokuları:** `loadGround()` düşen dosyayı artan aralıkla 6 kez yeniden dener. Eskiden tek hata bütün dokuları kapalı bırakıyordu.
 - Telefon taklidi ve bilgisayar Orta ile denendi. Gerçek telefonda, 90 Hz ekranda ve gerçek bir aramayla denenmedi. Geri dönüş: bu commit geri alınır.
 
+### Dev 12 — farlar ve gece araba görünümü
+
+- Lambanın kendisi parlar (`lambaMat`): `lampPts()` far ve stop köşelerini bulur, `pid` değerine 0,3 ekler. Işık durumu `pmk` sayısının 14–19. bitlerindedir (`litBits`). Araba malzemesinde köşe verisi sınırı (16) dolu: yeni `attribute` eklersen malzeme derlenmez ve araba kaybolur.
+- Yuvarlak nokta yalnız uzakta görünür (22–47 m arası açılır), hale bakış açısına göre söner. Trafik ve arkadaş arabalarının yola düşen ışığı tek örnekli çizimdir (`HL.beam`).
+- Yeni arabada far yanlış yanarsa: ızgara yanıyorsa `farX` (en küçük yatay uzaklık) ver. 0,5 m altındaki sis farı ve 0,62 m altındaki reflektör yanmaz.
+- `gokMat`: telefonda ve Düşük ayarda ortam yansıması olmadığı için koyu araba gece karaltı oluyordu. Dokusuz gökyüzü yansıması eklendi.
+- Aynı bakışta telefon taklidi: Orta 6,4 → 6,8 ms, Düşük 5,0 → 5,4 ms. Gerçek telefonda ve çok oyunculu odada denenmedi.
+- Açık: PC Yüksek ayarında bazı yerlerde yere uzun, düz bir gölge şeridi düşüyor (nedeni bulunmadı).
+
 ## Önceki ölçümlerin kapsamı
 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.
