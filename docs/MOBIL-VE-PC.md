@@ -113,6 +113,13 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 5. Ağ davranışı değiştiyse telefon ve bilgisayarı aynı odaya bağla. Sürücü, yolcu, araçtan inme, konum ve hasar eşleşmesini iki taraftan doğrula.
 6. Ölçülen değerleri, oyuncu geri bildirimini ve henüz denenmeyen noktaları ayrı yaz. Sorun çıkarsa tek özelliği kapatabileceğin bir geri dönüş yolu bırak.
 
+### Dev 11 — FPS sınırı, ses ve dubalar
+
+- `frameEarly()` sıradaki karenin zamanını tutar. Eski kural 90 Hz ekranda 60 FPS sınırını 45 yapıyordu, `dynQual()` da bunu yavaşlık sanıp kaliteyi kısıyordu. `tools/fps-check.cjs` 30–165 Hz arasını sınar.
+- Ses, dokunuş veya tuşla geri açılır (`suspended` ve iPhone’un `interrupted` durumu).
+- Deniz dubaları 400 m hücrelere bölündü (`buildBuoys`). Şehirde 68 bin üçgen boşa çiziliyordu. Mobil Orta, aynı iki bakış: 237 → 177 bin ve 292 → 237 bin üçgen.
+- Telefon taklidi ve bilgisayar Orta ile denendi. Gerçek telefonda, 90 Hz ekranda ve gerçek bir aramayla denenmedi. Geri dönüş: bu commit geri alınır.
+
 ## Önceki ölçümlerin kapsamı
 
 - Dev 4 yerel araç testinde geometri dizileri 71.888.364 bayttan 25.546.386 bayta indi. Yaklaşık %64,5 azalma yalnızca testteki araç geometri dizilerini kapsar. Ek Blender kabini, toplam RAM ve gerçek cihaz GPU belleği bu ölçüme dahil değildi.

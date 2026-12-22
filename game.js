@@ -107,7 +107,9 @@ function buildMask() { MK = MAP.mask; MASK = new Uint8Array(MK.w * MK.h); let p 
 const SEA_EDGE = [];
 function buildBuoys() { if (!SEA_EDGE.length) return; const pts = []; for (const p of SEA_EDGE) if (!pts.some(o => (o[0] - p[0]) ** 2 + (o[1] - p[1]) ** 2 < 30 * 30)) pts.push(p); // ~30 m arayla dubalar
   const g = mergeColored([[new THREE.SphereGeometry(0.6, 12, 8), '#ff6d00', M4(0, 0.25, 0)], [new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6), '#eeeeee', M4(0, 1.1, 0)], [new THREE.SphereGeometry(0.16, 8, 6), '#ffeb3b', M4(0, 1.8, 0)]]);
-  const im = new THREE.InstancedMesh(g, MAT({ vertexColors: true, rough: 0.5 }), pts.length), m = new THREE.Matrix4(); pts.forEach(([x, z], i) => { m.makeTranslation(x, -0.15, z); im.setMatrixAt(i, m); }); im.computeBoundingSphere(); scene.add(im); }
+  /* 400 m hücreler: tek ağ bütün kıyıyı kapladığı için şehirde bile 252 dubanın hepsi (68 bin üçgen) çiziliyordu */
+  const M = MAT({ vertexColors: true, rough: 0.5 }), m = new THREE.Matrix4(), cells = new Map(); for (const p of pts) { const k = Math.floor(p[0] / 400) + ',' + Math.floor(p[1] / 400); let L = cells.get(k); if (!L) cells.set(k, L = []); L.push(p); }
+  for (const L of cells.values()) { const im = new THREE.InstancedMesh(g, M, L.length); L.forEach(([x, z], i) => { m.makeTranslation(x, -0.15, z); im.setMatrixAt(i, m); }); im.computeBoundingSphere(); scene.add(im); } }
 function blocked(x, z) { const i = Math.floor((x - MK.x0) / MK.c), j = Math.floor((z - MK.z0) / MK.c); if (i < 0 || j < 0 || i >= MK.w || j >= MK.h) return 1; return MASK[j * MK.w + i]; }
 
 // ---------- çarpışma ızgarası ----------
@@ -5999,7 +6001,9 @@ function stepFx(dt) {
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t -= dt; if (p.t <= 0) { scene.remove(p.s); p.s.material.dispose(); parts.splice(i, 1); continue; } p.s.position.addScaledVector(p.v, dt); p.v.y -= p.gr * dt; if (p.gr < 0) { p.v.x *= 1 - dt; p.v.z *= 1 - dt; p.v.y = Math.min(p.v.y, 3); } const k = p.t / p.life; p.s.material.opacity = k; p.s.scale.setScalar(p.size * (1.6 - k * 0.6)); }
   for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i]; t.t -= dt; t.l.material.opacity = Math.max(0, t.t / 0.07); if (t.t <= 0) { scene.remove(t.l); t.l.geometry.dispose(); t.l.material.dispose(); tracers.splice(i, 1); } } }
 // ses (WebAudio, prosedürel)
-let AC = null; function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+let AC = null; function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state !== 'running') AC.resume().catch(() => {}); return AC; }
+/* iPhone arama veya uygulama değişiminde sesi 'interrupted' yapar ve yalnız dokunuş anında geri açar */
+for (const ev of ['pointerup', 'touchend', 'keydown']) addEventListener(ev, () => { if (AC && AC.state !== 'running') audio(); }, true);
 let MG = null; function masterOut() { if (!MG) { MG = AC.createGain(); const cp = AC.createDynamicsCompressor(); cp.threshold.value = -16; cp.knee.value = 12; cp.ratio.value = 8; cp.attack.value = 0.003; cp.release.value = 0.25; const tg = AC.createGain(); tg.gain.value = 0.85; MG.connect(cp).connect(tg).connect(AC.destination); MG.gain.value = SET.vol / 100; MG.v = SET.vol; }
   else if (MG.v !== SET.vol) { MG.v = SET.vol; MG.gain.setTargetAtTime(SET.vol / 100, AC.currentTime, 0.03); } return MG; }
 /* aynı sesin üst üste spamlenmesini ve aşırı ses sayısını engelle */ const SGATE = new Map(); let VOX = 0;
@@ -6983,12 +6987,15 @@ function streamWorld(dt) {
   }
   lastVisX=x; lastVisZ=z;
 }
+/* FPS sınırı: sıradaki karenin zamanı tutulur. Eskiden son kareden sayılıyordu; 90 Hz ekranda 60 sınırı 45'e düşüyor, otomatik ayar da kaliteyi boşuna kısıyordu */
+let frameDue = 0;
+function frameEarly(now) { if (!GFX.fps) return false; const step = 1000 / GFX.fps; if (now < frameDue - 2) return true; frameDue = Math.min(now, Math.max(frameDue, now - step)) + step; return false; }
 function loop(now) { if (window.__top) return;
   requestAnimationFrame(loop); if(PHONE && (gpuLost || document.hidden || (paused && net.mode=== 'solo' && !PHOTO.on && !SHOW && !STYLE))) {
     if (frameMeter) frameMeter.start = 0;
     last=now;window.__lastNow=now;return;
   }
-  if (GFX.fps && now - last < 1000 / GFX.fps - 3) return;
+  if (frameEarly(now)) return;
   if (frameMeter && started) frameMeter.sample(now, now - last);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!started) return;
   const frozen = (paused || (PHOTO.on && PHOTO.frz)) && net.mode === 'solo';
