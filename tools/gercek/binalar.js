@@ -1,0 +1,3 @@
+// oyundaki binalar: node binalar.js x0 z0 x1 z1 -> numara merkezX merkezZ alan haritadakiYükseklik
+const m = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../map.json'), 'utf8')), [x0, z0, x1, z1] = process.argv.slice(2).map(Number); let n = 0;
+m.b.forEach((b, i) => { let x = 0, z = 0, X = 0, Z = 0, k = b[3].length / 2; for (let j = 0; j < b[3].length; j += 2) { x += b[3][j]; z += b[3][j + 1]; X += x / 4; Z += z / 4; } X /= k; Z /= k; if (X > x0 && X < x1 && Z > z0 && Z < z1) { n++; console.log(i, Math.round(X), Math.round(Z), b[2] + 'm2', b[0] ? 'h' + b[0] : '-'); } }); console.log('toplam', n);

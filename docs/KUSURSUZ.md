@@ -12,6 +12,7 @@ Hedef: oyunu **kusursuz** yapmak. Bu dosya, 2026-12'de yapılan zemin, yol işar
 1. **Haritadaki veri:** `map.json` → `b` (bina: `[yükseklik, kaide, alan, kodlu ayak izi]`), `a` (alan), `w` (su/havuz), `p` (yerler: `[ad, sınıf, alt sınıf, x, z]`), `r` (yollar). Kod çözme: `dec()` (delta / 4).
 2. **OSM, ayrıntı için:** Overpass `nwr(güney,batı,kuzey,doğu); out geom;` ile çekilir. Sunucu dolu derse (502) bekleyip tekrar dene. OSM'de blok adları, kat sayısı (`building:levels`), site sınırı (`landuse`), kapılar, ışıklı yaya geçitleri olabilir. Ama site içi detay (havuz, saha, kapı) çoğu zaman yoktur.
 3. **Koordinat dönüşümü** (oyun ↔ enlem/boylam): `x = (lon − 28.635) × 84020.64`, `z = −(lat − 40.995) × 110574`. **z eksi = kuzey.**
+0. **Hazır aletler (önce bunlar):** `node tools/gercek/uydu.js X Z genişlik cikti.jpg` uydunun üstüne oyunun yolunu ve bina numaralarını çizer (`KIYI=1` kıyı çizgisi, `VERI=dosya.json` kendi verin); `kare.js` oyundan aynı yeri çeker; `gez.js` E-5'i sürücü gözüyle dolaşır; `rampa.js` bütün rampaları denetler. Ölçüler `tools/gercek/veri/*.json`'a yazılır.
 4. **Uydu, yer ve boyut için:** Esri World Imagery döşemeleri (`server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`) oyun koordinatlı bir ızgarayla üst üste konup ölçülür. Görüntü oyuna konmaz, sadece referanstır. Kışın çekilmiş görüntüde havuzların üstü mor veya lila örtülü görünebilir.
 5. **Sokak görünümü, cephe ve giriş için:** Google Maps panorama adresi `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=H` açılır, yönlenen adresten panorama kimliği (`!1s<panoid>!`) alınır, düz görüntü `https://streetviewpixels-pa.googleapis.com/v1/thumbnail?cb_client=maps_sv.tactile&w=900&h=600&pitch=0&panoid=<id>&yaw=<derece>` ile bakılır. Arka plan sekmesinde 3B panorama çizilmez ama bu düz görüntü çalışır. Yedek kaynaklar: Yandex panoramaları, İBB Panorama, Isometric Istanbul (İBB 3B modeli). İBB'nin ortofoto ve LOD2/3 bina modelleri ücretli.
    - **Yeri kullanıcıdan ekran görüntüsü bekleyerek değil, sokakta gezerek bul** (proje sahibinin isteği): tarayıcıda Google Street View'ı aç, oklarla sokak sokak ilerle, binayı bulunca her cephesine ayrı noktalardan bak.
@@ -116,7 +117,7 @@ Sonuçları okurken:
   - Ders: tümleşik kartta işlemci ve ekran kartı aynı gücü paylaşır. Eski/yeni karşılaştırmasını aynı fiş durumunda, aynı `bdz_gfx` ayarıyla, arka arkaya yap; koşudan koşuya birkaç FPS oynar.
 
 ## 7. Açık işler (bilinen, henüz yapılmadı)
-- Sondurak: metrobüsün TÜYAP'ta yer altına inip döndüğü 6 parça haritada yok, metrobüs yolu orada kesiliyor.
+- (Yapıldı, 2026-12-23) Sondurak: metrobüsün TÜYAP'taki yer altı dönüşü ve peronu.
 - Beykent durağı: üst geçit peronun ucunun ötesinden geçiyor, perona merdiven inmiyor.
 - (Yapıldı, 2026-12-20) Üst geçit merdivenleri ve asansörleri OSM'deki gerçek yerlerinde (`assets/crossings.json` st/el). Migros AVM'ye beton kaide ve iki otopark girişi, Marmara Park E-5 cephesine yaya bulvarı (sokak görünümüne göre), TÜYAP çatısına ışıklık sırtı, salon tonları ve koridor.
 - Alt geçit kenarında yol katmanları arasında 5 mm var (tünel kapağı 0.130, bant 0.135, kavşak 0.140): uzaktan titreyebilir.

@@ -405,3 +405,18 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Nitro ve alev `boruAt` ile egzoz borusundan çıkar (`egz`: her arabanın boru yeri, tek ya da çift).
 - **Ders:** `lib/*.js` içindeki sürümsüz dosyalardan (simulation.js) dışa verilen adı silme: önbelleğinde eski `game.js` olan oyuncuda oyun açılmaz.
 - PC Yüksek uzun sürüş (5 tur): birikme görülmedi; bu bilgisayarda kare süresi ölçümden ölçüme oynuyor (14-24 ms), eski sürümle fark kanıtlanamadı.
+
+## Dev 40: E-5, Migros, Köfteci Yusuf ve Büyükçekmece sahili gerçeğine göre (2026-12-23, dal `calisma/e5-sahil`)
+
+- **Yöntem:** sekiz bölge uydu (Esri) ve sokak görünümüyle gezildi, ölçüler `tools/gercek/kesif/*.json`, oyunun okuduğu hâli `tools/gercek/veri/*.json` → `node tools/gercek/birlestir.js` → `assets/gercek.json` (46 KB). Görüntüler oyuna konmaz. Yeni bölge için rehber: `tools/gercek/REHBER.md`.
+- **game.js:** `GER` (veri), `gercekZemin` / `gercekDuvar` / `gercekEsya` / `gercekOrman`, `Cephe` (duvara ölçülü parça ekleyen takım), `mediaKofteci`, `migrosAvm`, `koctas`, `pavyon`; kıyı: `kiyiKur`, `kiyiyaKes` (zemini kıyı çizgisinden keser), `kayaKiyi`, `tekneGeo`, `palmGeo`. Hemen hepsi parça (chunk) ağına yazılır: ek çizim yok, telefon paketine kendiliğinden girer.
+- **Otopark arabaları (`PARK`):** 20 otopark, 1.691 araba. Uzakta otopark başına 2 çizim ve 186 üçgenlik model; oyuncunun yanındaki en çok 20'si (telefonda 8) gerçek araba olur, çarpınca kayar, binilince `parkAl` ağda numaralı arabaya çevirir (mevcut `steal` / `nc` iletisi, `own: 1`). Tam ayrıntılı araba 9 parça ve 4 geçiş demek: 11 tanesi Yüksek'te 4 ms, hafif modelleri 1 ms. Bu yüzden tam ayrıntı yalnız kameraya ~4,5 m yakında.
+- **Yol ağı düzeltmeleri (`rnBuild`):** (1) aynı düğüme düşen art arda noktalar yolu kendi kendine kavşak yapıyordu, köprü rampası orada kesiliyordu (Beykent, 12 yer); (2) kavşağa bağlanan köprüde iniş öteki kollara yayılır (`kalk`); (3) altından yol geçmeyen köprü düzdür (dere); (4) kavşak kesimi yükselen yola taşmaz; (5) yükselen yolların yüzeyi korkuluktan önce kaydedilir. `node tools/gercek/rampa.js`: %12,5'ten dik 51 → 17, kavşakta çizilmeyen rampa 33 → 0, basamak 0 (oyun alanı içinde).
+- **Metrobüs:** `map.json` `r.busway` güncel OSM ile değişti (`tools/overture/metrobus.js`); üst üste binen parçalar gitti, TÜYAP yer altı dönüşü ve Sondurak peronu geldi.
+- **Alt geçitler:** zemin deliği maskesi artık yumuşak kenarlı ve yalnız yatay yüzeyi siler (duvar üstündeki çimen dişleri bitti); deniz düzlemi tünel içinde çizilmez.
+- **Eski hata:** kıyıdaki park alanı denizin üstünü çimenle kaplıyordu; alanlar kıyı çizgisinden kesilir. İskele ve rıhtımda artık yüzülmez, yürünür (`suda`).
+- **Ölçüm (bu bilgisayar, asıl siteyle aynı bakışlar):** Orta 9 noktanın 9'u ~60 FPS; Yüksek'te Migros otoparkı 43 → 38, Migros batı 43-50 → 46, Köfteci 38 → 37; telefon taklidi 9/9 60 FPS. Telefon açılış belleği: sayfa 552 = 552-559 MB, ekran kartı 558-590 MB (asıl site 610-629). Şehir paketi 28,5 → 31,4 MB, 1.120 kare.
+- Zemin merdiveni yeniden kuruldu (`AREA_Y`, `GER_ZEM`, `LOT_Y`: her katman ≥1,5 cm): `zScan` sahil parkında 6.661 → 185 m², Gürpınar'da 10.542 → 142 m², Migros ve Köfteci'de 1-4 m².
+- Sınavlar: `tools/gercek/islev.js` (rampa sürekliliği, iskelede yürüme, park arabasına binme ve çarpma), `tools/gercek/oda_park.js` (iki oyunculu odada park arabası), `rampa.js`, `fps.js`.
+- **Gerçek iPhone'da denenmedi.** Doğrulanamayanlar: Migros güney cephesi (görüntü yok), bazı binaların kat ve rengi (`emin: 0`), 5M girişinin ve lamba direklerinin tam yeri.
+- Geri dönüş: `assets/gercek.json` boş verilirse binalar, otopark ve kıyı eski hâline döner; yol ağı düzeltmeleri ayrı commit'te.

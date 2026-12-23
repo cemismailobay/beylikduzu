@@ -1,0 +1,5 @@
+// bölge veri dosyalarını (veri/*.json) tek assets/gercek.json yapar, sayıları 0,1 m'ye yuvarlar
+const fs=require('fs'),path=require('path'),D=path.join(__dirname,'veri'),G={bina:{},sil:[],ek:[],park:[],duvar:[],zemin:[],esya:[],tabela:[],dek:[],serit:[],kaya:[],kkaya:[],orman:[],tekne:[]};
+for(const f of fs.readdirSync(D).sort()){const j=JSON.parse(fs.readFileSync(path.join(D,f),'utf8'));for(const k in j)if(k==='bina')Object.assign(G.bina,j.bina);else if(G[k])G[k].push(...j[k]);else throw Error(f+': bilinmeyen alan '+k)}
+const y=v=>typeof v==='number'?Math.round(v*100)/100:Array.isArray(v)?v.map(y):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([a,b])=>[a,y(b)])):v;
+const o=JSON.stringify(y(G));fs.writeFileSync(path.join(__dirname,'../../assets/gercek.json'),o);console.log('bina',Object.keys(G.bina).length,'ek',G.ek.length,'sil',G.sil.length,'park',G.park.length,'duvar',G.duvar.length,'zemin',G.zemin.length,'esya',G.esya.length,'tabela',G.tabela.length,(o.length/1024).toFixed(0)+' KB');
