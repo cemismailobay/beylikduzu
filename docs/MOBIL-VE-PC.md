@@ -420,3 +420,11 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Sınavlar: `tools/gercek/islev.js` (rampa sürekliliği, iskelede yürüme, park arabasına binme ve çarpma), `tools/gercek/oda_park.js` (iki oyunculu odada park arabası), `rampa.js`, `fps.js`.
 - **Gerçek iPhone'da denenmedi.** Doğrulanamayanlar: Migros güney cephesi (görüntü yok), bazı binaların kat ve rengi (`emin: 0`), 5M girişinin ve lamba direklerinin tam yeri.
 - Geri dönüş: `assets/gercek.json` boş verilirse binalar, otopark ve kıyı eski hâline döner; yol ağı düzeltmeleri ayrı commit'te.
+
+## Dev 41: yola taşan ağaç, duvar ve binalar; içine girilen Nevada Kafe (2026-12-23, dal `calisma/e5-sahil`)
+
+- **Neden taşıyordu:** eşya ve duvarın yeri uydudan doğru alınmıştı, ama oyunun yolu gerçeğinden geniş. Artık gerçek yerinden gelen her duvar, eşya ve park sırası `yolDisi(x, z, pay)` ile yolun (kaldırım dahil) kenarından dışarı çekilir; ağaç kaldırımda, bordürün 1 m içinde durur. `buildTrees` yolun içine düşen her ağacı atar (parklara rastgele serpilen eski ağaçlar da yola taşıyordu).
+- Eklenen 12 bina yolun kenarından kesildi, biri (sokağın ortasındaki) silindi. Haritanın kendi (OSM) binalarındaki eski taşmalar duruyor: `__game.zOverlap(x, z)`.
+- **İçine girilen kafe:** `ek` kaydında tür 5 (`[köşeler, h, renk, çatı, 0, 5, "AD"]`, ilk kenar yola bakar) → `kafeKur`. Duvar ve çatı `Yapi` ile, masa ve sandalyeler işletme takımından örneklenmiş (`esyaDiz`): 110 sandalye, 141 bin üçgen, 39 çizim. Başka restoranı açmak için kayıt eklemek yeter.
+- **Oturma:** `otur` / `kalk`, ağda `ot: 1`. E / Bin tuşu ile oturulur; yürüyünce, zıplayınca, silah çekince kalkılır. Dolu sandalyeler yerden türediği için herkes aynı müşteriyi görür.
+- **Ölçüm:** telefon taklidi Nevada önü ve içi 60 FPS, Orta 60; Yüksek'te Nevada önü 53 → 40, içi 47 → 44 (içerideki insanların gölgesi 3 ms yiyordu, kapatıldı). Sınav: `node tools/gercek/tasma.js [tel]`. Gerçek iPhone'da denenmedi.
