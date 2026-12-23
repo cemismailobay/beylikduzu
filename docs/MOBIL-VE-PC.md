@@ -298,3 +298,110 @@ Telefonda daha önce 30 FPS kaydedilmişse ayarlardan 60 FPS seç. `?fps=1` son 
 - Ölçüm (telefon taklidi, Düşük, 28 işletme, sanayi), yayındaki sürüm → Dev 30 → bu sürüm: yüklenirken sayfa belleği tepesi 1341 → 998 → 574 MB; girişteki dizi belleği 488 → 299 → 106 MB; açılış 18,4 → 25 → 16,5 sn. Ekran kartı tepesi aynı (~500 MB).
 - 200 km/s düz gidişte görüş mesafesi içinde boş kare çıkmadı. FPS ve en uzun kare eskisiyle aynı.
 - Denendi: paket yok, işçi açılmıyor, internet kesik, grafik bağlantısı kopması, iki kişilik oda, işletme oynanışı, bilgisayarda bayt bayt aynı şehir. **Gerçek iPhone'da denenmedi.**
+
+## Dev 32: dağınık parçaları birleştirme (2026-12-22, dal `calisma/parca-birlestir`)
+
+- **Tabela kutusu 6 değil 2 çizim** (`yuzBirles`): aynı malzemeli yüzler yan yana dizilir. `buildWorld` sonunda bütün çok malzemeli ağlara uygulanır.
+- **Özel binanın düz renkli parçaları tek ağ** (`lamBirles`, malzeme `LAM_VC`). Sonradan oynayacak parçaya `userData` koy, birleşmez.
+- Sokak adı levhası direğiyle tek ağ (3 yerine 2 çizim); satılık arsanın zemini, kenarı ve direkleri ortak kalıp (`ARSAK`, `LEVK`).
+- Köşeleri dünya koordinatında olan binalar (`styled`) ve `signOn` tabelaları uzakta da çiziliyordu; artık görüş + 100 m'de gizlenir (`userData.yer`, `TABELA`).
+- On yerde, dört yöne bakışta ayrı çizilen parça toplamı 915 → 523. Çizim süresi (telefon taklidi, Orta, 4 kat yavaş işlemci), ikinci ölçüm: Perlavista 16,7 → 13,3 ms, McDonald's 20,4 → 16,8, sanayi 14,6 → 13,6, TÜYAP 11,8 → 9,7, Marmara Park 13,8 → 12,4. Ölçüm oynuyor: ilk turda Perlavista'da kazanç görünmedi (13,6 → 14,9).
+- Eski ve yeni görüntü piksel piksel karşılaştırıldı: telefonda fark yalnız hareketli arabalar; bilgisayarda (Yüksek) yükleme bittikten sonra aynı. Karşılaştırmayı ışınlanmadan en az 6 sn sonra yap, bina detayı geç gelir.
+- `signOn` tabelalarını `lmGroups`'a gölge ayarından önce ekleme: bilgisayarda yeni gölge düşürürler.
+
+## Dev 33: ufak işler (2026-12-22, dal `calisma/minik-isler`)
+
+- **Arabada yalnız motor sesi.** Hızla artan rüzgâr/yol gürültüsü (`SND.wind`) ve kayarken çıkan lastik cızlaması (`screech`) silindi; şehir, trafik ve dalga uğultusu arabadayken susar. Kullanıcı isteği: geri ekleme. Gerçek kayıt lastik sesi gelirse yeniden konuş.
+- **Farlar binince kısa farda yanar** (`enterCar`), çalınan arabada da. H / Far düğmesi eskisi gibi değiştirir.
+- **Giriş ekranı** yeniden yazıldı (index.html, "giriş ekranı" bölümü). Arkadaki harita yükleme ekranının kendisidir (`#loading.bekle`): Oyna denince panel gider (`menuKapat`), harita düzleşir ve `yukHarita` onu durduğu yerden oyuncunun yerine yaklaştırır; hata olursa `menuAc` geri getirir. Resim ve ışık rotaları `assets/ui/harita.webp` (130 KB) ve `harita.json`; map.json ya da harita renkleri değişince `node tools/harita/giris.js`. Resim, yükleme haritası belirince bellekten çıkar. Arabalı kapak yarış menüsü için `assets/ui/yaris/kapak.webp`, şimdilik yüklenmiyor. Eski iki kat stil silindi. `alertBox` ve `showErr` menüdeki ilk `<small>`'a (`#mnot`) yazar.
+- **Ölüm ekranı**: sebep `OLUM` tablosundan (silah numarası → simge, cümle); `body.oldu` sırasında ekran düğmeleri gizli.
+
+## Dev 34: bakış (2026-12-23, dal `calisma/minik-isler`)
+
+- Klipler başı koşarken 26°, koşarken yumrukta 73° yere baktırıyordu. `stepDurus` başı hep ileri baktırır; koşarken yumruk atınca gövdeyi de dikleştirir. 40 m içindeki bütün karakterlerde çalışır.
+- **Koşunun kendisi eski hali:** anında kalkış, 9 m/sn, öne yatık gövde. İvmeli kalkış, eşleşik adımlar ve dik gövde denendi (`e0da77c`), kullanıcı beğenmedi, geri alındı: yeniden ekleme.
+- Bilinen eski hata: yüzerken karakter suyun üstünde görünmüyor.
+
+## Dev 35: karakter hareketleri (2026-12-23, dal `calisma/minik-isler`)
+
+Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
+
+- **Arabadan inme** (`inisBasla`, `inisAdim`): binme hareketi (`boardStep`) geriye oynar: kapı açılır, bacaklar çıkar, doğrulur, kapıyı eliyle kapatır; ~1,5 sn. Dışarı çıkınca yürümek isterse beklemez, kapı arkasından kapanır. Yalnız oyuncu E / İn ile inince (`toggleCar(true)`), araba dururken, kapılı arabada ve kapı önü boşken; öbür durumlarda eski ani iniş. Yolcu koltuğundan inişte ve birinci şahısta yok. Odadaki arkadaş yalnız kapının açılıp kapandığını görür.
+- **Tam gövde klibi** (`tamOyna`, `stepTam`, `R.tam`): kalça konumu dahil. Sıçrama `Jump_Start`, dururken konma `Jump_Land` (düşüş hızına göre), ölüm `Death01`, kaza/patlama/araba çarpması `Hit_Knockback`, savrulunca kalkma `LayToIdle`. Klip bitince bozulan kemikler `R.geri` ile geri konur (AnimationMixer değişmeyen kemiği yeniden yazmaz).
+- Arabadan savrulan oyuncu kendi ekranında ayakta kayıyordu (`animChar` pozu siliyordu), düzeldi.
+- 9-21 sn boş duran karakter kollarını bağlar (`stepKol`), kıpırdayınca bırakır. Hasar yiyince irkilir.
+
+## Dev 36: nişanda sabit kollar (2026-12-23, dal `calisma/minik-isler`)
+
+- Sallanma üç yerden geliyordu: seri ateşte her mermide namlu 3,4° kalkıp eller 4,5 cm geri gidiyordu; yürürken bel dönüşü namluyu 5,4° sağa sola çeviriyordu; kalça sallanınca omuz silahtan 8 cm kayıyordu.
+- Görünen geri tepme artık silah başına (`TEPME`); nişanın yukarı kayması (`WEPS.kv/kh`) değişmedi. Nişanda bel ve sırt sabit (`aimPose`, `nisK`), silah kalçayla birlikte kayar (`silahOmuz`), dipçik omuzda kalır.
+- Ölçüm (AK, telefon taklidi): yürürken namlu 5,4° → 0°; ateşte el titremesi 0,8-1,1 → 0,24; el ile omuz arası oynama yürürken ~1 cm.
+- Aynı sabitleme silah eldeyken nişan almadan da çalışır (`nisK = d`): namlu yürürken 6,4° → 0°, koşarken 13,7° → 0°.
+
+## Dev 37: telefonda araba boyası (2026-12-23, dal `calisma/minik-isler`)
+
+- Telefonda ortam haritası olmadığı için `gokMat` boyanın üstüne ucuz bir yansıma ekliyordu; her renge aynı gri-mavi ışık geniş alanda bindiğinden kırmızı pembeye, siyah griye, gece bütün arabalar griye dönüyordu.
+- Yeni yansıma gerçek cila gibi: yansıyan yön hesaplanır (ufuk parlak, tepe koyu, yer karanlık), beyaz parlaklık yalnız yatık bakışta (Schlick), kalan pay boyanın kendi renginde. Telefonda dokulu boyanın metal payı 0: yansıtacak harita yokken yalnız karartıyordu.
+- Altı arabada (Punto, Clio, M3, Golf, 911, XC90) gündüz ve gece, Orta ve Düşük'te yan yana bakıldı. 18 arabalı sahnede çizim 8,13/8,45 → 7,88/8,17 ms. Bilgisayarda Orta ve Yüksek değişmedi (orada gerçek ortam haritası var).
+
+## Dev 38: M3'te yeni motor, yol tutuş, kamera ve ses (2026-12-23, dal `calisma/araba-fizik`)
+
+- Yalnız `CAR_SPECS.x.mw` değeri olan araba (şimdilik M3) yeni sürüşü kullanır; öbürleri eski hesapta. 16 arabanın aynı tuşlarla 6 saniyelik yolu eski sürümle binde birine kadar aynı.
+- `lib/surus.js`: devir, 6 vites, vites arası güç kesilmesi ve ardından itiş, gaz kesince motor freni, hızla ağırlaşan direksiyon, el freniyle giren ve gaz + direksiyonla açısı tutulan drift. Kendi içinde 1/120 sn adım atar: 20 FPS ile 120 FPS aynı yere varır (fark 1 m'den az). Denetimi `node tools/surus/dene.mjs` (~1 sn, oyun açılmaz).
+- M3 değerleri (eski → yeni): 0-100 1,7 → 2,6 sn; 0-200 5,7 → 9 sn; 100-0 fren 15 → 22 m; son hız aynı (205, nitroyla ~240 km/sa), çünkü telefondaki şehir yüklemesi hıza bağlı.
+- `lib/motorses.js`: V8 motor, egzoz, patlama, vites, geri vites, lastik ve nitro sesi hesaplanır, dosya yok. Tamponlar binince kare başına bir tane hazırlanır (toplam ~1 MB). Lastik yalnız kayınca öter. Denetimi `node tools/surus/ses.mjs`. Eski motor sesi 76 Hz'de toplanıyordu, telefon hoparlöründe neredeyse duyulmuyordu.
+- Telefonda duraklayınca ve sekme gizlenince döngü durduğu için ses de `sesKis` ile kapatılır.
+- Kamera (`stepKam`): hızda ve gazda geriler, görüş açısı bilgisayarda en çok 13°+6° (nitro), telefonda 7°+3° açılır. Telefon taklidinde Düşük ayarda 173 km/sa: kare 16,9 → 16,9 ms, çizim 103 → 105.
+- Gövde yaylanırken tekerler yerde kalır (önceden tekerler de gövdeyle eğiliyordu).
+- Gerçek iPhone'da denenmedi. Geri dönüş: `CAR_SPECS.m3.mw` satırını silmek eski sürüşü geri getirir.
+
+### Dev 38b: M3 ince ayarı (2026-12-23)
+
+- Kullanıcının kendi Most Wanted kurulumundaki M3 GTR sayıları (vites oranları, geçiş süresi, güç eğrisi, kamera uzaklığı) örnek alındı; o oyundan hiçbir dosya, ses ya da model eklenmedi.
+- Vites geçişi 0,13 → 0,24 sn, ardından daha sert itiş (`gecis`, `vurus`); vites aralıkları ve güç eğrisi (`vites`, `tork`) aynı orana çekildi. 0-100 2,5 sn, 0-200 8,9 sn (öncekiyle neredeyse aynı), son hız aynı.
+- Kamera dururken 4,8 m, son hızda 6,9 m ve biraz daha alçak (`kam`). Öbür arabaların kamerası aynı.
+
+### Dev 38c: M3'te dört ayrı yay (2026-12-23)
+
+- `lib/surus.js` `yayla`: her tekerin kendi yayı, amortisörü (sıkışırken/açılırken ayrı), viraj demiri ve üstüne binen yükü var. Gövde yükseklik, burun ve yatma olarak bu dört kuvvetle hareket eder. Değerler `CAR_SPECS.m3.mw.yay`.
+- Yük tutuşa işler: iç teker boşalınca ve kaldırımdan inerken tutuş azalır; frende ve gaz kesince yük öne geçip burun içeri girer, gazda arkaya geçip açılır.
+- `tekerYer` her tekerin altındaki zemini ayrı okur (kaldırım, bordür). `drawCars` düzlemi zemini anında izlediği için düzlemin hız değişimi gövdeye ters yönde verilir; verilmezse kaldırımda çift zıplar.
+- Çizimde her teker kendi zemininde kalır, gövde 2,5 cm alçak durur. Kasa ve teker modelleri değişmedi.
+- Gaz ve direksiyon keskinleşti: 0-100 2,15 sn, 0-200 7,6 sn, direksiyon tepkisi %35 hızlı; son hız aynı (205, nitroyla ~240 km/sa).
+- Telefon taklidi, Düşük, 173 km/sa: kare 16,9 → 16,9 ms; M3'ün bütün hesabı (sürüş, yay, kamera, ses) kare başına 0,11 ms. Öbür 16 arabanın sürüşü eski sürümle aynı. Gerçek iPhone'da denenmedi.
+
+### Dev 38d: M3 yola yapışık, dar sokağa göre (2026-12-23)
+
+- Kullanıcının attığı Most Wanted videosuna göre ayar: yaylar iki kat sert (viraj yatması 4° → 1,4°, fren dalması 2,7° → 1,1°, durunca sallanma yok), vites geçişinde güç yarıya iner ama kesilmez (`kesme`), arkasından vuruş yok.
+- Düşük hızda ek yanal tutuş (`dar`): 50 km/sa'te dönüş yarıçapı ~6 m, 90° köşe 0,9 sn. Hızlandıkça söner (30 m/s'de sıfır).
+- Drift yalnız Drift tuşuyla başlar. Tuş ve gaz basılıyken sürer, tuş bırakılınca en çok ~1 sn'de yola oturur. Ters direksiyonla kendiliğinden öbür yana geçme kalktı (yalnız tuş basılıyken).
+- Kamera frende arabaya yapışır (en az 3,9 m), gazda geri kaçar, araba ekranda daha aşağıda (`kam[3]`).
+- Gerçek dar sokaklarda aynı sürücüyle (yalnız sol/sağ/gaz/fren tuşu) 6 rota: köşe hızı 50'de bitirilen rota eski M3 2/6, yeni 5/6; 65'te 0/6 ve 4/6.
+- Telefon hızı ve öbür 16 araba öncekiyle aynı. Gerçek iPhone'da denenmedi.
+
+### Dev 38e: M3 kamera, sollama ve geçici ayar paneli (2026-12-23)
+
+- Kameranın uzaklaşıp yakınlaşması azaldı: 180 km/sa'te geri gitme 1,8 → 0,4 m, frende yaklaşma ~1,3 → 0,2 m, görüş açılması yarı yarıya. Değerler `CAR_SPECS.m3.mw.kam`.
+- `solla`: 110 km/sa üstünde direksiyon ve gövde tepkisi artar; 180 km/sa'te 3,5 m yana geçiş 0,75 → 0,65 sn. 100 km/sa altı aynı.
+- **Geçici:** `lib/ayar.js` canlı ayar paneli (Kamera, Direksiyon, Motor, Yay, Ses). Yalnız adresinde `deneme` geçen sitede ve yerelde yüklenir; asıl sitede hiç inmez. M3'teyken "M3 ayarı" düğmesi ya da F2. "Kopyala" yalnız değişenleri `M3 AYAR {...}` olarak verir; bu metin gelince değerler `mw`'ye işlenir. Seçim `bdz_m3ayar` ile cihazda kalır. Ayarlar kesinleşince `lib/ayar.js` ve game.js'teki `AYAR` satırları silinir.
+
+### Dev 38f: uzun oyunda FPS düşmesi (2026-12-23)
+
+- Belirti (kullanıcı, telefon): uzun oynayınca FPS düşüyor, ana ekrana geçip dönünce düzeliyor.
+- Ölçüm (telefon taklidi, Düşük, şehirde tur atıp aynı noktaya dönerek): `#speed` her karede `innerHTML` ile baştan kuruluyordu, iki turda sayfadaki öğe 9 bin → 104 bin; ses düğmelerine her karede `setTargetAtTime` veriliyordu, iki turda 155 bin komut.
+- Düzeltme: `hizGoster` öğeleri bir kez kurar, yalnız değişeni yazar; `ayarla` (game.js) ve `ArabaSes.ayar` ses düğmesine yalnız değer değişince dokunur.
+- Sonuç: kare başına ana iş parçacığı 10,1 → 5,0 ms, stil + yerleşim 1,2 → 0 ms, öğe 104 bin → 2,6 bin, ses komutu 155 bin → 9 bin. Bütün arabalarda geçerli.
+- Bilgisayardaki Chrome'da uzun turda FPS düşüşü görülmedi (çöpü kendisi topluyor); iPhone'daki düşüşün sebebinin bu olduğu ölçümden çıkarım, cihazda doğrulanacak. Sürerse telefonun ısınmasına bakılacak.
+- **Kural:** her karede çalışan kodda `innerHTML` ve koşulsuz `setTargetAtTime` kullanma; değişince yaz.
+- M3 kamerası kullanıcının oyunda seçtiği değerlerle standart oldu (`mw.kam`); geçici ayar paneli `lib/ayar.js` silindi (geri gerekirse commit `M3: sakin kamera...` içinde).
+
+## Dev 39: yeni sürüş bütün arabalarda (2026-12-23, dal `calisma/araba-fizik`)
+
+- Değerler `lib/araclar.js` `SURUS`: 14 araba (taksi = Egea) kendi motoru, vitesi, güç eğrisi, yayı, kamerası ve sesiyle. Motosikletler eski hesapta. Vites oranlarında 911, Golf, Clio ve Punto için kullanıcının Most Wanted kurulumundaki sayılar örnek alındı.
+- **Kural (kullanıcı):** hiçbir araba M3'ten hızlı olmaz. `node tools/surus/dene.mjs` bunu her araba için denetler (0-50, 0-100, son hız, nitro), ayrıca fren, dönüş, yatma, kayma ve drift.
+- 0-100: M3 2,2 · 911 2,5 · Golf R 2,9 · CLA 3,4 · XC90 3,8 · 408 3,9 · Navigator 4,0 · Corolla 4,1 · Egea 4,4 · Clio 4,6 · Hilux 5,2 · Punto 5,4 · Proace 5,6 sn; dolmuş en çok 101 km/sa. 911'in son hızı 227 → 202, Golf R'ninki 198 → 191 km/sa.
+- Kamera: kullanıcının M3 ayarı hepsinde; jip, Hilux ve Proace'de daha yüksek, dolmuşta daha uzak ve yüksek (`kam.uzak`, `kam.yuk`).
+- Ses: altı motor türü (`MOTOR`: v8, b6, i4t, i4, v8t, diz). Tamponlar bir kez hesaplanıp saklanır (`TAMPON`, tür başına ~0,6 MB). Egzoz patlaması M3, 911, Golf R'de belirgin, aile arabalarında çok hafif, Hilux, Proace ve dolmuşta yok.
+- Nitro ve alev `boruAt` ile egzoz borusundan çıkar (`egz`: her arabanın boru yeri, tek ya da çift).
+- **Ders:** `lib/*.js` içindeki sürümsüz dosyalardan (simulation.js) dışa verilen adı silme: önbelleğinde eski `game.js` olan oyuncuda oyun açılmaz.
+- PC Yüksek uzun sürüş (5 tur): birikme görülmedi; bu bilgisayarda kare süresi ölçümden ölçüme oynuyor (14-24 ms), eski sürümle fark kanıtlanamadı.
