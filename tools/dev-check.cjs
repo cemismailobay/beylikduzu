@@ -12,7 +12,7 @@ for(const name of js) {
 const funcs=new Set(),duplicates=[],ids=new Set(),html=fs.readFileSync('index.html','utf8')
 for(const s of ast.body){
   if(s.type==='FunctionDeclaration'){if(funcs.has(s.id.name))duplicates.push(s.id.name);funcs.add(s.id.name)}
-  if(s.type==='ImportDeclaration')assert.ok(fs.existsSync(s.source.value),s.source.value)
+  if(s.type==='ImportDeclaration')assert.ok(fs.existsSync(s.source.value.split('?')[0]),s.source.value)
 }
 walk.simple(ast,{CallExpression(c){if(c.callee.name==='$' && c.arguments[0]?.type==='Literal')ids.add(c.arguments[0].value)}})
 const game=fs.readFileSync('game.js','utf8')

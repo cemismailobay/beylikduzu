@@ -465,3 +465,10 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Bellek:** `tuvalDoku(w, h, ciz)` tabela tuvalini ancak karta yüklenirken çizer, yüklenince boşaltır; bağlantı kopup gelirse three resmi yeniden isteyince yine çizilir (denendi). Telefonda tabela dokusu yarım, yazı atlası 256 px. Telefon açılışı: sayfa tepe 554-576 MB (asıl 555-612), ekran kartı tepe 515-516 MB (asıl 521-548; bu düzeltmeden önce 600). **Kural:** tabela ve desen dokusunu `new CanvasTexture` ile değil `tuvalDoku` ile yap.
 - Araçlar: `node tools/gercek/filtre.js <etiket> [saat] [kalite] [x,z,hx,hz] [tel]` (dört seviye yan yana, FPS, renk), `node tools/gercek/dokular.js [git ref]` (doku ve ağ dökümü), `node tools/yerel.js` (oyunu http://localhost:8080 adresinde açar).
 - Telefon taklidinde Orta ve Düşük 60 FPS. Gerçek iPhone'da denenmedi.
+
+## Dev 45: gece aydınlatması (2026-12-23, dal `calisma/gece-isik`)
+
+- Kodu kullanıcı ChatGPT'ye yaptırdı (`lib/beykent.js`, `tools/beykent-bake.cjs`, `assets/beykent/`), buradan sınanıp alındı. Ayrıntı: [beykent-night.md](beykent-night.md). Yanan pencereler, ara sokaklarda 11.746 lamba, ışık havuzu, arabada yansıma ve neon; yalnız gece açılır (`beykentNight.step(1 - gündüz)`), iç mekanda kapanır.
+- **Kural:** `map.json`'da yol, bina ya da oynanabilir alan değişirse `node tools/beykent-bake.cjs` ile ışık parçaları yeniden üretilir ve `assets/beykent` commit'lenir. `node tools/night-check.cjs` denetler.
+- Lambalar süs: çarpışmaları yok. Oyunun kendi yol ağıyla (`yolBos`) sınandı: yolda 0, bina ya da eşya içinde 7.
+- `?beykent=1` deneme görünümü yalnız `127.0.0.1` adresinde çalışır, sitede etkisizdir. `Beykent.cmd` onu açar.
