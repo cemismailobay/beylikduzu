@@ -268,6 +268,11 @@ function viewScale() {
 renderer.setPixelRatio(pixelBudget());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
+/* son geçişi olmayan ayarlarda (telefon) renk filtresi ton eşlemenin içinde: ek geçiş ve bellek yok. Gücü pozlamayla taşınır: 0,82 + 10 × güç (filtreUygula). Kök alıp kare almak sRGB'ye yakın, iki pow'dan ucuz */
+if (!POST) { const C = THREE.ShaderChunk, a = 'vec3 CustomToneMapping( vec3 color ) { return color; }'; if (C.tonemapping_pars_fragment.includes(a)) { renderer.toneMapping = THREE.CustomToneMapping; C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(a, `vec3 CustomToneMapping( vec3 color ) { float k = ( toneMappingExposure - 0.82 ) * 0.1; color = sqrt( ACESFilmicToneMapping( color * ( 0.82 / toneMappingExposure ) * ( 1.0 + 0.14 * k ) ) );
+  vec3 c = max( mix( vec3( dot( color, vec3( 0.299, 0.587, 0.114 ) ) ), color, 1.26 ), 0.0 ); c = ( ( c - 0.5 ) * 1.05 + 0.5 ) * vec3( 1.02, 1.0, 0.96 ); c *= mix( vec3( 1.0 ), vec3( 0.58, 0.61, 0.74 ), clamp( ( c.b - max( c.r, c.g ) ) * 5.0, 0.0, 1.0 ) );
+  color = clamp( mix( color, c, k ), 0.0, 1.0 ); return color * color; }`);
+  /* gök ton eşlemeden geçmez: güç, arka plan parlaklığının tam kısmında onda birlik adımla gelir */ const G = THREE.ShaderLib.backgroundCube, g = 'texColor.rgb *= backgroundIntensity;'; G.fragmentShader = G.fragmentShader.replace(g, `texColor.rgb = sqrt( max( texColor.rgb * fract( backgroundIntensity ) / 0.99, 0.0 ) ); { float k = floor( backgroundIntensity ) * 0.1; vec3 c = max( mix( vec3( dot( texColor.rgb, vec3( 0.299, 0.587, 0.114 ) ) ), texColor.rgb, 1.0 + 0.26 * k ), 0.0 ); texColor.rgb = c * mix( vec3( 1.0 ), vec3( 0.58, 0.61, 0.74 ), clamp( ( c.b - max( c.r, c.g ) ) * 5.0, 0.0, 1.0 ) * k ); } texColor.rgb *= texColor.rgb;`); } }
 if (SHADOWS) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 const scene = new THREE.Scene(); scene.userData.world = 1;
 /* sahnede ~13 bin nesne var, çoğu gizli (uzak dükkan/arsa grupları, gizli karakter iskeletleri); three.js gizlileri de her karede hesaplıyordu.
@@ -344,12 +349,16 @@ if (POST) {
           gl_FragColor.rgb = clamp(c,0.,1.); } }` })));
 }
 /* renk filtresi (hedef: kullanıcının boyattığı resim). Yol, çim ve gök koyulaşır, araba ve insan parlak kalır: zemin kendi malzemesinde (uYer), gök ve doygunluk son geçişte (uFil), ağaç yaprağı crownM'de.
-   Gece ve iç mekanda eski haline döner, yoksa zifiri karanlık olur. Telefonda kapalı */
+   Gece ve iç mekanda eski haline döner, yoksa zifiri karanlık olur. Son geçiş yoksa (telefon) gök ve doygunluk ton eşlemede (CustomToneMapping) */
 const FILTRE = { fil: [[0, 0.92, 0.55, 0], [0.12, 1.26, 0.62, 1]], yer: [[0.44, 0.42, 0.42], [0.62, 0.59, 0.56], [0.66, 0.63, 0.6], [0.58, 0.5, 0.44], [0.6, 0.54, 0.48], [0.62, 0.59, 0.57]], yaprak: [1.5, 1.08, 0.8], guc: [0, 0.5, 0.8, 1.1] };
+/* telefonda çevre ışığı yok: asfalt zaten koyu (parlaklık 65, bilgisayarda 153), çim ve yaprak fazla yeşil */
+if (PHONE) Object.assign(FILTRE, { yer: [[1.08, 1.1, 1.17], [1, 1, 1.02], [1, 1, 1.02], [0.94, 0.94, 0.85], [0.96, 0.95, 0.92], [1, 1, 1.02]], yaprak: [1.65, 1.2, 1.25] }); if (!PBR) FILTRE.yer[0] = [2.8, 2.7, 2.6]; /* Düşük'te asfalt neredeyse siyahtı */
 let filtre = +(store.get('bdz_filtre') ?? 2) || 0, yaprakM = null;
-function filtreUygula(gun) { const k = PHONE || INT ? 0 : FILTRE.guc[filtre] * gun, [a, b] = FILTRE.fil; if (TONE) TONE.uniforms.uFil.value.set(...a.map((v, i) => v + (b[i] - v) * k)); GU.uYer.value.forEach((v, i) => v.set(...FILTRE.yer[i].map(q => 1 + (q - 1) * k))); yaprakM?.color.setRGB(...FILTRE.yaprak.map(q => 1 + (q - 1) * k)); }
-/* GEÇİCİ, yalnız yerelde: O tuşu filtreyi değiştirir. Seviye seçilince FILTRE tek değere iner, bu satır silinir */
-if (location.hostname === 'localhost') addEventListener('keydown', e => { if (e.code !== 'KeyO' || e.target.tagName === 'INPUT' || e.repeat) return; filtre = (filtre + 1) % FILTRE.guc.length; store.set('bdz_filtre', filtre); toast('Filtre: ' + ['kapalı (eski hali)', 'hafif', 'orta', 'güçlü'][filtre], 1600); });
+function filtreUygula(gun) { const k = INT ? 0 : FILTRE.guc[filtre] * gun, [a, b] = FILTRE.fil; if (renderer.toneMapping === THREE.CustomToneMapping) { renderer.toneMappingExposure = 0.82 + 10 * k; scene.backgroundIntensity = scene.backgroundIntensity * 0.99 + Math.round(k * 10); } if (TONE) TONE.uniforms.uFil.value.set(...a.map((v, i) => v + (b[i] - v) * k)); GU.uYer.value.forEach((v, i) => v.set(...FILTRE.yer[i].map(q => 1 + (q - 1) * k))); yaprakM?.color.setRGB(...FILTRE.yaprak.map(q => 1 + (q - 1) * k)); }
+/* GEÇİCİ, yalnız yerelde ve deneme sitesinde: O tuşu ya da telefonda "Filtre" düğmesi seviyeyi değiştirir. Seviye seçilince FILTRE tek değere iner, bu blok silinir */
+if (location.hostname === 'localhost' || /deneme/.test(location.pathname)) { const ad = ['kapalı', 'hafif', 'orta', 'güçlü'], sonraki = () => { filtre = (filtre + 1) % ad.length; store.set('bdz_filtre', filtre); if (B) B.textContent = 'Filtre: ' + ad[filtre]; else toast('Filtre: ' + ad[filtre], 1600); }; let B = null;
+  if (IS_TOUCH) { B = document.createElement('button'); B.textContent = 'Filtre: ' + ad[filtre]; B.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);transform:translateX(-50%);z-index:40;padding:9px 14px;border:0;border-radius:10px;background:rgba(18,20,24,.78);color:#fff;font:600 13px system-ui'; B.onclick = e => { e.stopPropagation(); sonraki(); }; $('hud').append(B); }
+  addEventListener('keydown', e => { if (e.code === 'KeyO' && e.target.tagName !== 'INPUT' && !e.repeat) sonraki(); }); }
 /* hareket bulanıklığı: kameranın kendi hareketinden (dönüş = yön, ileri gidiş = kenarlara doğru). Hız kare süresine bölünür, FPS'ten bağımsız aynı görünür. */
 
 const BLR = { q: new THREE.Quaternion(), p: new THREE.Vector3(), v: new THREE.Vector3(), d: new THREE.Vector3() };
@@ -492,7 +501,7 @@ async function loadGround() { if (!PBR) return;
 /* düşük kalitede doku yok ama asfaltın (surf 1) tünel deliğinde silinmemesi yine lazım (eskiden rampada yol kayboluyor, gökyüzü görünüyordu) */
 function groundTex(mat) { if (!PBR) { const prev0 = mat.onBeforeCompile; mat.onBeforeCompile = sh => { prev0(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float surf; varying float vSurf;').replace('#include <project_vertex>', '#include <project_vertex>\nvSurf = surf;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#define HOLE_KEEP (abs(vSurf - 1.0) < 0.5)\nvarying float vSurf;'); }; return mat; }
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#define HOLE_KEEP (abs(vSurf - 1.0) < 0.5)\nvarying float vSurf; uniform vec3 uYer[6];').replace('#include <color_fragment>', '#include <color_fragment>\nif (vSurf > 0.5) diffuseColor.rgb *= uYer[int(vSurf + 0.5) - 1];'); sh.uniforms.uYer = GU.uYer; }; return mat; }
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => { prev(sh); Object.assign(sh.uniforms, GU);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float surf; varying float vSurf;').replace('#include <project_vertex>', '#include <project_vertex>\nvSurf = surf;');
@@ -1333,7 +1342,7 @@ const MP_ZONE = [[1833, -1650], [1916, -1626], [1953, -1707], [1886, -1740], [18
 /* düz çokgen zemin, kendi dokusuyla; arazi ızgarasına kesilir */
 function zeminAg(P, y, mat, uv) { const A = gaF(); A.hep = 1; for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(P.map(v => new THREE.Vector2(v[0], v[1])), [])) triUp(A, ...P[a], ...P[b], ...P[c], y, 1, 1, 1); const p = A.p.arr(), n = p.length / 3, U = new Float32Array(n * 2), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const [u, v] = uv(p[i * 3], p[i * 3 + 2]); U[i * 2] = u; U[i * 2 + 1] = v; N[i * 3 + 1] = 1; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = SHADOWS; m.userData.golgesiz = 1; scene.add(m); lmGroups.push(m); m.userData.yer = [g.boundingSphere.center.x, g.boundingSphere.center.z, g.boundingSphere.radius]; return m; }
-const cizTex = (w, h, ciz, tekrar) => { const c = document.createElement('canvas'), k = PHONE ? 0.5 : 1; c.width = w * k; c.height = h * k; const g = c.getContext('2d'); g.scale(k, k); ciz(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (tekrar) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const cizTex = (w, h, ciz, tekrar) => { const o = PHONE ? 0.5 : 1, t = tuvalDoku(w * o, h * o, g => { g.scale(o, o); ciz(g, w, h); }); if (tekrar) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 /* granit karo: gri tonlar, iki yönde koyu bant (9.6 m'de tekrar eder) */
 const meydanTex = () => cizTex(512, 512, (g, w) => { const n = 16, q = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const koyu = i < 2 || j < 2, kose = i < 2 && j < 2, v = (koyu ? 122 : 158) + (kose ? 44 : 0) + (hash(i * 7 + 1, j * 3 + 2) - 0.5) * 14 | 0; g.fillStyle = `rgb(${v + 3},${v},${v - 5})`; g.fillRect(i * q, j * q, q, q); } g.strokeStyle = 'rgba(60,58,54,.35)'; g.lineWidth = 1.4; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * q, 0); g.lineTo(i * q, w); g.moveTo(0, i * q); g.lineTo(w, i * q); g.stroke(); } }, 1);
 function marmaraPlaza() { const P = MP_PLAZA, H = MP_PH, cw = sarea(P) > 0 ? 1 : -1, pav = col('#a9a69e'), stc = col('#bdb7ab'), wc = col('#a9a49b');
@@ -2141,12 +2150,13 @@ function streetFurniture() {
 }
 
 // ---------- tabela / etiket dokuları ----------
-function textTex(text, bg, fg = '#fff', w = 512, h = 128, font = 64) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+/* tuvalden doku: tuval ancak ekran kartına yüklenirken çizilir, yüklenince boşaltılır (telefonda 255 tuval 85 MB tutuyordu). Grafik bağlantısı kopup gelirse three resmi yeniden ister, yine çizilir */
+function tuvalDoku(w, h, ciz) { const c = document.createElement('canvas'); let dolu = false; c.width = c.height = 1; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  Object.defineProperty(t.source, 'data', { get() { if (!dolu) { dolu = true; c.width = w; c.height = h; ciz(c.getContext('2d', { willReadFrequently: true }) /* bir kez çizilip okunacak: ekran kartında yer ayırmasın */, w, h); } return c; } }); t.onUpdate = () => { c.width = c.height = 1; dolu = false; }; return t; }
+function textTex(text, bg, fg = '#fff', w = 512, h = 128, font = 64) { const o = PHONE ? 0.5 : 1; return tuvalDoku(w * o, h * o, g => { g.scale(o, o);
   g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff55'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
   g.fillStyle = fg; let fs = font; g.font = `900 ${fs}px system-ui,sans-serif`; while (g.measureText(text).width > w - 30 && fs > 16) { fs -= 2; g.font = `900 ${fs}px system-ui,sans-serif`; }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); });
 }
 function labelSprite(text, color = '#ffb636') {
   const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
@@ -2459,9 +2469,9 @@ const INV_TX = {}; /* CC0 (ambientCG): havuz fayansı Tiles134A, kapı kaplamas�
 const invTex = (f, rx, ry) => { const t = (INV_TX[f] || (INV_TX[f] = new THREE.TextureLoader().load(ASSET('tex/' + f)))).clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const INV_SIGNS = [];
 const invSign = (x, z, y, ry, text, w, h, bg, fg = '#fff') => INV_SIGNS.push({ x, z, y, ry, text, w, h, bg, fg });
-function invSignsFlush() { if (!INV_SIGNS.length) return; const T = [...new Set(INV_SIGNS.map(s => s.text + '|' + s.bg + '|' + s.fg))], CW = PHONE ? 320 : 512, CH = CW * 3 / 16, FK = CW / 512, cols = T.length > 80 ? 4 : 2, /* telefonda doku boyu 4096'yı geçmesin */ rows = Math.ceil(T.length / cols), c = document.createElement('canvas'); c.width = CW * cols; c.height = CH * rows; const k = c.getContext('2d');
-  T.forEach((t, i) => { const [txt, bg, fg] = t.split('|'), x = (i % cols) * CW, y = Math.floor(i / cols) * CH; k.fillStyle = bg; k.fillRect(x, y, CW, CH); k.fillStyle = fg; k.textAlign = 'center'; k.textBaseline = 'middle'; let f = 64 * FK; k.font = `bold ${f}px sans-serif`; while (k.measureText(txt).width > CW * 0.9 && f > 20 * FK) k.font = `bold ${f -= 4 * FK}px sans-serif`; k.fillText(txt, x + CW / 2, y + CH / 2 + 2); });
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const P = [], U = [], N = [], back = [];
+function invSignsFlush() { if (!INV_SIGNS.length) return; const T = [...new Set(INV_SIGNS.map(s => s.text + '|' + s.bg + '|' + s.fg))], CW = PHONE ? 256 : 512, CH = CW * 3 / 16, FK = CW / 512, cols = T.length > 80 ? 4 : 2, /* telefonda doku boyu 4096'yı geçmesin */ rows = Math.ceil(T.length / cols);
+  const tex = tuvalDoku(CW * cols, CH * rows, k => T.forEach((t, i) => { const [txt, bg, fg] = t.split('|'), x = (i % cols) * CW, y = Math.floor(i / cols) * CH; k.fillStyle = bg; k.fillRect(x, y, CW, CH); k.fillStyle = fg; k.textAlign = 'center'; k.textBaseline = 'middle'; let f = 64 * FK; k.font = `bold ${f}px sans-serif`; while (k.measureText(txt).width > CW * 0.9 && f > 20 * FK) k.font = `bold ${f -= 4 * FK}px sans-serif`; k.fillText(txt, x + CW / 2, y + CH / 2 + 2); }));
+  const P = [], U = [], N = [], back = [];
   for (const s of INV_SIGNS) { const i = T.indexOf(s.text + '|' + s.bg + '|' + s.fg), u0 = (i % cols) / cols, u1 = u0 + 1 / cols, v1 = 1 - Math.floor(i / cols) / rows, v0 = v1 - 1 / rows, g = new THREE.PlaneGeometry(s.w, s.h).toNonIndexed(); const fx = Math.sin(s.ry), fz = Math.cos(s.ry);
     const uv = g.attributes.uv.array; for (let q = 0; q < uv.length; q += 2) { uv[q] = u0 + uv[q] * (u1 - u0); uv[q + 1] = v0 + uv[q + 1] * (v1 - v0); } g.applyMatrix4(M4(s.x + fx * 0.13, s.y, s.z + fz * 0.13, s.ry));
     P.push(...g.attributes.position.array); U.push(...g.attributes.uv.array); N.push(...g.attributes.normal.array); back.push([new THREE.BoxGeometry(s.w + 0.16, s.h + 0.16, 0.2), s.bg, M4(s.x, s.y, s.z, s.ry)]); }
@@ -2835,7 +2845,7 @@ const CAMLAR = [];
 /* o ana kadar biriken cephe camları tek ağ olur (bina bitince) */
 function camBirles(mat = glassM) { if (!CAMLAR.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(CAMLAR.flatMap(c => c[0]), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(CAMLAR.flatMap(c => c[1]), 3)); g.computeBoundingSphere(); CAMLAR.length = 0; const m = new THREE.Mesh(g, mat); scene.add(m); lmGroups.push(m); m.userData.yer = [g.boundingSphere.center.x, g.boundingSphere.center.z, g.boundingSphere.radius]; }
 /* zeminsiz yazı/logo (çatıdaki kutu harfler, yuvarlak marka): saydam doku */
-function harfTabela(x, z, y, ry, w, h, ciz, px = 512) { if (PHONE) px /= 2; const c = document.createElement('canvas'); c.width = px; c.height = Math.max(32, Math.round(px * h / w)); ciz(c.getContext('2d'), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.golgesiz = 1; scene.add(m); TABELA.push(m); return m; }
+function harfTabela(x, z, y, ry, w, h, ciz, px = 512) { if (PHONE) px /= 2; const t = tuvalDoku(px, Math.max(32, Math.round(px * h / w)), ciz), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; m.userData.golgesiz = 1; scene.add(m); TABELA.push(m); return m; }
 const harfCiz = (t, fg, font = '900', golge) => (k, w, h) => { let f = h * 0.92; do k.font = `${font} ${f}px "Arial Black", Arial, sans-serif`; while (k.measureText(t).width > w * 0.98 && (f -= 2) > 8); k.textAlign = 'center'; k.textBaseline = 'middle'; if (golge) { k.fillStyle = golge; k.fillText(t, w / 2 + h * 0.025, h / 2 + h * 0.055); } k.fillStyle = fg; k.fillText(t, w / 2, h / 2 + h * 0.03); };
 /* MediaMarkt Haramidere + Köfteci Yusuf (sokak görünümü 2022): antrasit panel gövde, kırmızı çerçeveli pencereler, çatıda kutu harf; güneydoğu uçta kızıl tuğla, ahşap saçak, açık teras ve zeytin yeşili tente; kuzeydoğuda tuğla kule */
 const yLogo = c => (k, w, h) => { k.fillStyle = '#7a3a1c'; k.beginPath(); k.arc(w / 2, h / 2, w * 0.48, 0, 7); k.fill(); k.strokeStyle = c; k.lineWidth = w * 0.05; k.beginPath(); k.arc(w / 2, h / 2, w * 0.42, 0, 7); k.stroke(); k.fillStyle = c; k.font = `900 ${w * 0.6}px Georgia, serif`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('Y', w / 2, h * 0.54); };

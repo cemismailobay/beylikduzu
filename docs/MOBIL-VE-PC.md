@@ -456,3 +456,12 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Çizim yükü, telefon taklidi (yeni / eski):** Perlavista önü 175 / 182 çizim ve 290 / 314 bin üçgen, arkası 255 / 218, Gloria önü 209 / 146, Keleş batısı 175 / 146.
 - **Sınavlar:** `ulas.js` (doğuş yeri, AVM kapısı, 12 dükkan ve sandalyelere yürünerek varış), `tasma.js [tel] [1|2]` (yedi mekan), `islev.js`, `oda_park.js`. Ekran kartı yoksa `KUCUK=1` küçük pencere ve düşük ayarla çalıştırır.
 - **Eksik ölçüm:** bu bilgisayarda ekran kartı sürücüsü durduğu için (kod 43) FPS ölçülemedi; Yüksek'te çizim yükü eskiyle aynı seviyede (Perlavista önü 523 / 542 çizim, Gloria önü 855 / 711). Gerçek iPhone'da denenmedi.
+
+## Dev 44: renk filtresi (bilgisayar ve telefon) ve boşaltılan tuvaller (2026-12-23, dal `calisma/e5-sahil`)
+
+- **Hedef:** kullanıcının boyattığı resim. Yol, çim ve gök koyulaşır, araba ve insan parlak kalır. Tek filtre hepsini karartıyordu; bu yüzden zemin kendi malzemesinde (`GU.uYer`, zemin türü başına), yaprak `crownM` renginde, gök ve doygunluk en sonda. Değerler `FILTRE`, uygulama `filtreUygula(gun)`: gece ve iç mekanda kapanır.
+- **Bilgisayar (Orta/Yüksek):** gök ve doygunluk var olan son geçişte (`uFil`). **Telefon:** son geçiş yok; aynı hesap `CustomToneMapping` içinde, gök için `ShaderLib.backgroundCube` içinde. Güç, var olan iki değerle taşınır (`toneMappingExposure` = 0,82 + 10k, `backgroundIntensity` tam kısmı = 10k): ek geçiş, doku, tampon yok. Telefonun asfaltı zaten koyu olduğu için kendi değerleri var.
+- **Geçici:** `localhost` ve adresinde `deneme` geçen sitede O tuşu / telefonda "Filtre" düğmesi dört seviyeyi gezer. Seviye seçilince o blok silinir.
+- **Bellek:** `tuvalDoku(w, h, ciz)` tabela tuvalini ancak karta yüklenirken çizer, yüklenince boşaltır; bağlantı kopup gelirse three resmi yeniden isteyince yine çizilir (denendi). Telefonda tabela dokusu yarım, yazı atlası 256 px. Telefon açılışı: sayfa tepe 554-576 MB (asıl 555-612), ekran kartı tepe 515-516 MB (asıl 521-548; bu düzeltmeden önce 600). **Kural:** tabela ve desen dokusunu `new CanvasTexture` ile değil `tuvalDoku` ile yap.
+- Araçlar: `node tools/gercek/filtre.js <etiket> [saat] [kalite] [x,z,hx,hz] [tel]` (dört seviye yan yana, FPS, renk), `node tools/gercek/dokular.js [git ref]` (doku ve ağ dökümü), `node tools/yerel.js` (oyunu http://localhost:8080 adresinde açar).
+- Telefon taklidinde Orta ve Düşük 60 FPS. Gerçek iPhone'da denenmedi.
