@@ -415,7 +415,7 @@ function worldDetail(mat, { ground = 0.0, grime = 0.0, tag = '' } = {}) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform sampler2D detTex;\n#ifndef HOLE_KEEP\n#define HOLE_KEEP false\n#endif').replace('#include <color_fragment>', `#include <color_fragment>
       #ifdef HOLES
-      if (uHN > 0 && vWP.y > -0.45 && vWP.y < 0.125 && !(HOLE_KEEP)) { for (int i = 0; i < 32; i++) { if (i >= uHN) break; vec4 b = uHB[i]; vec2 q = (vWP.xz - b.xy) / b.z;
+      if (uHN > 0 && vWP.y > -0.45 && vWP.y < 0.125 && !(HOLE_KEEP) && abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > 0.5) { /* yalnız yatay zemin: duvar yüzü silinmez */ for (int i = 0; i < 32; i++) { if (i >= uHN) break; vec4 b = uHB[i]; vec2 q = (vWP.xz - b.xy) / b.z;
         if (q.x >= 0.0 && q.y >= 0.0 && q.x < 1.0 && q.y < 1.0) { vec2 t = (vec2(mod(b.w, 8.0), floor(b.w / 8.0)) + q) / 8.0; if (texture2D(uHoleT, t).r > 0.5) discard; } } }
       #endif
       { float up = smoothstep(0.6, 0.9, abs(vWN.y));
@@ -521,6 +521,8 @@ const matFlat = groundTex(worldDetail(MAT({ vertexColors: true, rough: 0.92 }), 
 // yol çizgisi / zebra / yama katmanı: aynı düzlemde ama polygonOffset ile hep üstte (uzakta titreme yok)
 const matDecal = groundTex(worldDetail(MAT({ vertexColors: true, rough: 0.92 }), { ground: 1, grime: 0.5, tag: 'f' })); matDecal.defines = Object.assign(matDecal.defines || {}, { TERR_BASE: '' }); cx2(matDecal); Object.assign(matDecal, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -16 }); /* eğime bağlı kaydırma (factor) yatık bakışta 11 cm üstteki kaldırım/parkeyi deliyordu; sabit kaydırma yetiyor */
 // deniz yüzeyi: döşenebilir dalga yükseklik alanı (tam sayı frekanslı sinüsler) → normal dokusu; gölgelendiricide iki ölçekte zıt yönlere kayar
+/* deniz, alt geçidin üstünde çizilmez (yol deniz seviyesinin altına iniyor) */
+function denizDelik(sh) { Object.assign(sh.uniforms, HOLEU); sh.vertexShader = 'varying vec2 vDz;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvDz = (modelMatrix * vec4(transformed, 1.0)).xz;'); sh.fragmentShader = 'varying vec2 vDz; uniform sampler2D uHoleT; uniform vec4 uHB[32]; uniform int uHN;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 32; i++) { if (i >= uHN) break; vec4 b = uHB[i]; vec2 q = (vDz - b.xy) / b.z; if (q.x >= 0.0 && q.y >= 0.0 && q.x < 1.0 && q.y < 1.0 && texture2D(uHoleT, (vec2(mod(b.w, 8.0), floor(b.w / 8.0)) + q) / 8.0).r > 0.02) discard; }'); }
 function seaMat() { const N = 256, H = new Float32Array(N * N); let sd = 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let w = 0; w < 28; w++) { const kx = Math.round((r() * 2 - 1) * (2 + w * 0.6)) || 1, kz = Math.round((r() * 2 - 1) * (1 + w * 0.3)), a = 1 / Math.hypot(kx, kz) ** 1.2, ph = r() * 6.283;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) H[y * N + x] += a * Math.sin(6.2832 * (kx * x + kz * y) / N + ph); }
@@ -528,7 +530,7 @@ function seaMat() { const N = 256, H = new Float32Array(N * N); let sd = 9; cons
     D[i] = 128 - dx * 6 / l * 127; D[i + 1] = 128 - dz * 6 / l * 127; D[i + 2] = 128 + 127 / l; D[i + 3] = 255; }
   const t = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40000 / 22, 40000 / 22); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
   const m = new THREE.MeshStandardMaterial({ color: 0x0f4a68, roughness: 0.14, metalness: 0, normalMap: t, normalScale: new THREE.Vector2(0.55, 0.55), envMapIntensity: 1.15, depthWrite: !!TERR.H }), T = { value: 0 };
-  m.onBeforeCompile = sh => { sh.uniforms.uSeaT = T; sh.fragmentShader = 'uniform float uSeaT;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP_TANGENTSPACE\nvec3 mapN = texture2D( normalMap, vNormalMapUv + uSeaT * vec2( 0.011, 0.006 ) ).xyz + texture2D( normalMap, vNormalMapUv * 0.41 + uSeaT * vec2( -0.0045, 0.0085 ) ).xyz - 1.0;\nmapN.xy *= normalScale; normal = normalize( tbn * mapN );\n#endif'); };
+  m.onBeforeCompile = sh => { sh.uniforms.uSeaT = T; denizDelik(sh); sh.fragmentShader = 'uniform float uSeaT;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#ifdef USE_NORMALMAP_TANGENTSPACE\nvec3 mapN = texture2D( normalMap, vNormalMapUv + uSeaT * vec2( 0.011, 0.006 ) ).xyz + texture2D( normalMap, vNormalMapUv * 0.41 + uSeaT * vec2( -0.0045, 0.0085 ) ).xyz - 1.0;\nmapN.xy *= normalScale; normal = normalize( tbn * mapN );\n#endif'); };
   m.userData.tick = () => { T.value = performance.now() / 1000; }; return m; }
 const matWater = PBR ? new THREE.MeshStandardMaterial({ color: 0x1f5f8a, roughness: 0.08, metalness: 0.35 }) : new THREE.MeshPhongMaterial({ color: 0x2f7fb5, shininess: 30, specular: 0x335566 });
 
@@ -1092,7 +1094,7 @@ function rnTrench(E, s0, s1, conc, concD) { const w = E.w, hw = w.hw, y = w.y, W
   const deep = s => rnE(E, s) < -0.12;
   for (const [a, b] of rnRuns(Math.max(0, s0 - 30), Math.min(E.L, s1 + 30), deep, 1)) {
     /* [5]: başta yuvarlak (iç ek yeri ya da kavşakta derin uç), [6]: sonda yuvarlak. Rampa ucunda yuvarlak uç duvarın ötesine taşıp gökyüzü görünen boşluk açıyordu */
-    for (let s = a; s < b; s += 5) { const e = Math.min(b, s + 5), p = rnAt(E, s), q = rnAt(E, e); HOLE.segs.push([p.x, p.z, q.x, q.z, hw + 0.35, s > a || (s < 0.5 && deep(s)), e >= b && e > E.L - 0.5 && deep(e)]); }
+    for (let s = a; s < b; s += 5) { const e = Math.min(b, s + 5), p = rnAt(E, s), q = rnAt(E, e); HOLE.segs.push([p.x, p.z, q.x, q.z, hw + 1.1, /* duvar kalınlığının ortasına kadar (0.9-1.3): dar olunca duvar üstünden çimen taşıyor */ s > a || (s < 0.5 && deep(s)), e >= b && e > E.L - 0.5 && deep(e)]); }
     { const fl = rnBandL('f', E, a, b, -W1, -hw, y - 0.01, concD, S_ASF), fr = rnBandL('f', E, a, b, hw, W1, y - 0.01, concD, S_ASF); /* asfalt yüzeyi: delik gölgelendiricisi sığ rampada bunu silmesin (eskiden gökyüzü görünüyordu) */ /* yol kenarı ile duvar arası zemin de basılabilir (eskiden kayıtsızdı, delikten düşülüyordu) */ hBand(fl, fl, y - 0.01); hBand(fr, fr, y - 0.01); rnBandL('f', E, a, b, -W2, W2, y - 0.06, concD, S_ASF); /* tam genişlik alt taban: bantlar arası çatlaktan/delikten gökyüzü (mavi şerit) görünmesin */ }
     /* yolun ucunda hâlâ derinse: kavşak/kırılma köşesi sonra rnTrenchJoin ile kapatılır */
     for (const [s, d] of [[a, 1], [b, -1]]) if ((s < 0.5 || s > E.L - 0.5) && rnE(E, s) < -0.12) { const p = rnAt(E, s), k = (s < 0.5 ? 0 : 1); if (!(E.tj ||= [])[k]) E.tj[k] = { x: p.x, z: p.z, ux: p.ux * d, uz: p.uz * d, W1, W2, bot: y + p.e - 0.05, y }; }
@@ -1336,11 +1338,11 @@ function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOL
   B.forEach((b, i) => { const ox = (i % HOLE.A) * T, oz = Math.floor(i / HOLE.A) * T; b.ox = b.x0 - 2; b.oz = b.z0 - 2; c.save(); c.beginPath(); c.rect(ox, oz, T, T); c.clip();
     for (const g of b.s) { c.lineWidth = g[4] * 2; c.beginPath(); c.moveTo(ox + g[0] - b.ox, oz + g[1] - b.oz); c.lineTo(ox + g[2] - b.ox, oz + g[3] - b.oz); c.stroke();
       for (const [f, X, Z] of [[g[5], g[0], g[1]], [g[6], g[2], g[3]]]) if (f) { c.beginPath(); c.arc(ox + X - b.ox, oz + Z - b.oz, g[4], 0, Math.PI * 2); c.fill(); } } c.restore(); HOLEU.uHB.value[i].set(b.ox, b.oz, T, i); });
-  const d = c.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) m[i] = d[i * 4] > 127 ? 255 : 0; HOLE.img = m;
-  const tex = new THREE.DataTexture(m, N, N, THREE.RedFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  const d = c.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) m[i] = d[i * 4]; /* kenar yumuşatması korunur, eşik gölgelendiricide 0.5: 1 m'lik karelerden duvar üstünde çimen dişleri çıkıyordu */ HOLE.img = m;
+  const tex = new THREE.DataTexture(m, N, N, THREE.RedFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
   HOLEU.uHoleT.value = tex; HOLEU.uHN.value = B.length; HOLE.n = B.length; HOLE.segs = []; }
 function inHole(x, z) { const B = HOLE.boxes, T = HOLE.T; for (let i = 0; i < HOLE.n; i++) { const b = B[i], u = x - b.ox, v = z - b.oz; if (u < 0 || v < 0 || u >= T || v >= T) continue;
-    if (HOLE.img[(Math.floor(i / HOLE.A) * T + (v | 0)) * HOLE.A * T + (i % HOLE.A) * T + (u | 0)]) return true; } return false; }
+    if (HOLE.img[(Math.floor(i / HOLE.A) * T + (v | 0)) * HOLE.A * T + (i % HOLE.A) * T + (u | 0)] > 127) return true; } return false; }
 function hSeg(ax, az, bx, bz, hw, ya, yb, cls) { const s = [ax, az, bx, bz, hw, hw, ya, yb, ya, cls]; hPut(s, Math.min(ax, bx) - hw, Math.max(ax, bx) + hw, Math.min(az, bz) - hw, Math.max(az, bz) + hw); }
 function hPoly(P, y) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const v of P) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); z0 = Math.min(z0, v[1]); z1 = Math.max(z1, v[1]); } const s = { P, y, x0, x1, z0, z1 }; hPut(s, x0, x1, z0, z1); }
 // band noktalarından (iç kenar pa, dış kenar pb) orta çizgi boyunca yükseklik kaydı
@@ -1413,8 +1415,10 @@ async function rnDraw() { let nY = 0;
       for (let k = 0; k + 1 < I.length; k++) { const ax = (I[k][0] + O[k][0]) / 2, az = (I[k][1] + O[k][1]) / 2, bx = (I[k + 1][0] + O[k + 1][0]) / 2, bz = (I[k + 1][1] + O[k + 1][1]) / 2; hSeg(ax, az, bx, bz, SWW / 2 + 0.05, y, y); } } }
   // kenarlar
   stnPlan(); let nSw = 0, nMed = 0, nBr = 0;
+  /* yükselen yolların yüzeyi önceden kaydedilir: korkuluk 'yanımda aynı seviyede yol var mı' diye bakıyor, sonra çizilecek kolu görmeyip onun üstünden geçiyordu */
+  for (const E of RN.edges) if (E.E) for (let i = 0; i + 1 < E.R.length; i++) hSeg(E.R[i][0], E.R[i][1], E.R[i + 1][0], E.R[i + 1][1], E.w.hw, E.w.y + E.E[i], E.w.y + E.E[i + 1], E.w.cls);
   for (const E of RN.edges) { if (++nY % 600 === 0) { setLoad('Yollar… ' + Math.round(nY / RN.edges.length * 100) + '%', 0.35 + 0.12 * nY / RN.edges.length); await sleep(0); } const w = E.w, hw = w.hw, y = w.y, rk = RN_RANK[w.cls], s0 = E.ca, s1 = E.L - E.cb; const R = E.R; if (rk < 1 && lotYol(E)) continue;
-    for (let i = 0; i + 1 < R.length; i++) hSeg(R[i][0], R[i][1], R[i + 1][0], R[i + 1][1], hw, y + (E.E ? E.E[i] : 0), y + (E.E ? E.E[i + 1] : 0), w.cls);
+    if (!E.E) for (let i = 0; i + 1 < R.length; i++) hSeg(R[i][0], R[i][1], R[i + 1][0], R[i + 1][1], hw, y, y, w.cls);
     if (s1 - s0 < 0.05) continue;
     const HL = E.HL ? (i => E.HL[i]) : hw, HR = E.HR ? (i => -E.HR[i]) : -hw; rnBandL('f', E, s0, s1, HR, HL, y, rnCol(w.cls), S_ASF);
     const low = s => { const e = rnE(E, s); return e < 0.3 && e > -0.3; }, free = (sg, o) => s => { const p = rnAt(E, s); return rnFree(p.x + p.lx * o * sg, p.z + p.lz * o * sg, E); };
@@ -1772,7 +1776,7 @@ async function buildWorld() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(bw + 1500, bh + 1500), gMat); ground.receiveShadow = true;
   if (PBR) { const gg = ground.geometry, nv = gg.attributes.position.count; gg.setAttribute('color', new THREE.Float32BufferAttribute(new Array(nv * 3).fill(0.92), 3)); gg.setAttribute('surf', new THREE.Float32BufferAttribute(new Array(nv).fill(S_GND), 1)); }
   ground.rotation.x = -Math.PI / 2; ground.position.set(bx0 + (bw + 1500) / 2, 0, bz0 + bh / 2 - 750); if (!TERR.H) scene.add(ground);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000, 160, 160), /* bölünmüş: dev üçgenlerde derinlik hassasiyeti bozuluyordu */ PBR ? seaMat() : new THREE.MeshLambertMaterial({ color: 0x2f7fb5, depthWrite: !!TERR.H })); sea.material.defines = { TERR_SEA: '' }; sea.rotation.x = -Math.PI / 2; sea.position.set(-12000, -0.3, 6000); sea.renderOrder = TERR.H ? 3 : -10; if (TERR.H) sea.material.depthFunc = THREE.LessDepth; if (sea.material.userData.tick) sea.onBeforeRender = sea.material.userData.tick; scene.add(sea); // deniz seviyesi 0 m: arazi gibi kameraya göre kayar
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000, 160, 160), /* bölünmüş: dev üçgenlerde derinlik hassasiyeti bozuluyordu */ PBR ? seaMat() : Object.assign(new THREE.MeshLambertMaterial({ color: 0x2f7fb5, depthWrite: !!TERR.H }), { onBeforeCompile: denizDelik })); sea.material.defines = { TERR_SEA: '' }; sea.rotation.x = -Math.PI / 2; sea.position.set(-12000, -0.3, 6000); sea.renderOrder = TERR.H ? 3 : -10; if (TERR.H) sea.material.depthFunc = THREE.LessDepth; if (sea.material.userData.tick) sea.onBeforeRender = sea.material.userData.tick; scene.add(sea); // deniz seviyesi 0 m: arazi gibi kameraya göre kayar
   ground.renderOrder = -9;
   setLoad('Alanlar…', 0.2); await sleep(0);
   // alanlar
