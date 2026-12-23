@@ -360,3 +360,12 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Kullanıcının kendi Most Wanted kurulumundaki M3 GTR sayıları (vites oranları, geçiş süresi, güç eğrisi, kamera uzaklığı) örnek alındı; o oyundan hiçbir dosya, ses ya da model eklenmedi.
 - Vites geçişi 0,13 → 0,24 sn, ardından daha sert itiş (`gecis`, `vurus`); vites aralıkları ve güç eğrisi (`vites`, `tork`) aynı orana çekildi. 0-100 2,5 sn, 0-200 8,9 sn (öncekiyle neredeyse aynı), son hız aynı.
 - Kamera dururken 4,8 m, son hızda 6,9 m ve biraz daha alçak (`kam`). Öbür arabaların kamerası aynı.
+
+### Dev 38c: M3'te dört ayrı yay (2026-12-23)
+
+- `lib/surus.js` `yayla`: her tekerin kendi yayı, amortisörü (sıkışırken/açılırken ayrı), viraj demiri ve üstüne binen yükü var. Gövde yükseklik, burun ve yatma olarak bu dört kuvvetle hareket eder. Değerler `CAR_SPECS.m3.mw.yay`.
+- Yük tutuşa işler: iç teker boşalınca ve kaldırımdan inerken tutuş azalır; frende ve gaz kesince yük öne geçip burun içeri girer, gazda arkaya geçip açılır.
+- `tekerYer` her tekerin altındaki zemini ayrı okur (kaldırım, bordür). `drawCars` düzlemi zemini anında izlediği için düzlemin hız değişimi gövdeye ters yönde verilir; verilmezse kaldırımda çift zıplar.
+- Çizimde her teker kendi zemininde kalır, gövde 2,5 cm alçak durur. Kasa ve teker modelleri değişmedi.
+- Gaz ve direksiyon keskinleşti: 0-100 2,15 sn, 0-200 7,6 sn, direksiyon tepkisi %35 hızlı; son hız aynı (205, nitroyla ~240 km/sa).
+- Telefon taklidi, Düşük, 173 km/sa: kare 16,9 → 16,9 ms; M3'ün bütün hesabı (sürüş, yay, kamera, ses) kare başına 0,11 ms. Öbür 16 arabanın sürüşü eski sürümle aynı. Gerçek iPhone'da denenmedi.
