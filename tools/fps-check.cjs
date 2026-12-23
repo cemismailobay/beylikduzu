@@ -49,7 +49,7 @@ for (const [hz,fps,want] of [[59.94,60,59.94],[60,60,60],[60.1,60,60.1],[90,60,6
 ;(async()=>{
   const T=await import('data:text/javascript;base64,'+fs.readFileSync('lib/three.module.min.js').toString('base64'))
   const wheels=Function('c','g','I','SPc','_cm',`
-    const CAR_SPECS={test:SPc},lw=false
+    const CAR_SPECS={test:SPc},lw=false,yay=SPc.mw?.yay
     ${part('const ws = g.userData.wheels, ty =','// şoför: trafik')}
   `)
   for (const moto of [false,true]) {
