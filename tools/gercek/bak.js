@@ -1,0 +1,2 @@
+// oyunun içinde ifade çalıştır: node bak.js "<g = window.__game ile ifade>" [kalite] [tel]
+const { oyun } = require('../arac/olc/ortak'); const [, , k, kal = 'orta', tel] = process.argv; (async () => { const { p, kapat } = await oyun({ tel: !!tel, kalite: kal }); try { console.log(JSON.stringify(await p.evaluate(`(async () => { const g = window.__game; return (${k}); })()`), null, 0)); } finally { await kapat(); } })().catch(e => { console.log('HATA', e.message.slice(0, 400)); process.exit(1); });
