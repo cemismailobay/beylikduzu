@@ -1,5 +1,5 @@
 // Araba fiziği denetimi (oyun açılmaz, ~1 sn): node tools/surus/dene.mjs
-import { sur } from '../../lib/surus.js'
+import { sur, darbe } from '../../lib/surus.js'
 import { SURUS } from '../../lib/araclar.js'
 let P = SURUS.m3
 const TK = [[0.8, 1.51], [-0.8, 1.51], [0.8, -1.55], [-0.8, -1.55]], DUZ = [0, 0, 0, 0], D = 180 / Math.PI, yeni = () => ({ v: 0, kx: 0, kz: 0, yaw: 0, steer: 0, x: 0, z: 0 }), hiz = c => Math.hypot(c.v, c.kx, c.kz)
@@ -28,6 +28,12 @@ for (const fps of [30, 60]) { console.log('---', fps, 'FPS')
 }
 { const son = f => { const c = yeni(); git(c, 3, { gaz: 1 }, f); git(c, 0.5, { gaz: 1, dir: 1, hb: true }, f); git(c, 1, { gaz: 1, dir: 0.8 }, f); return c }, a = son(20), b = son(120); ol('20 ile 120 FPS aynı yere varır (fark)', Math.hypot(a.x - b.x, a.z - b.z), 0, 4, ' m') }
 { const c = yeni(); let n = 0; for (let i = 0; i < 20000; i++) { sur(c, { gaz: Math.random() * 2 - 1, dir: Math.random() * 2 - 1, hb: Math.random() < 0.2, nos: Math.random() < 0.2, hava: Math.random() < 0.05, vk: 1, guc: 1.5, tut: 1, egim: Math.random() * 4 - 2, wb: 2.8, tk: TK, yer: DUZ, vmax: P.hiz, cek: 0 }, P, Math.random() * 0.05); if (Math.random() < 0.01) { c.v *= -0.3; c.kx += Math.random() * 20 - 10 } if (!Number.isFinite(c.v + c.yaw + c.kx + c.dev + c.steer) || hiz(c) > 90) n++ } ol('rastgele kullanım: bozuk sayı', n, 0, 0) }
+/* ---- kazada savrulma ve gazda sarpma ---- */
+{ const vur = (P1, v, rx, rz, dx, dz, sid) => { const eski = P; P = P1; const c = yeni(); c.v = v; c.vt = 2; const V = [0, v]; V[0] += dx; V[1] += dz; c.v = V[1]; c.kx = V[0]; darbe(c, P, rx, rz, dx, dz, sid, 4.62, 1.84); let ang = 0, sn = 0, yan = 0; git(c, 4, {}, 60, (c, t) => { if (t < 1.21) yan = Math.abs(c.x); if (Math.abs(c.yaw) * D > ang) ang = Math.abs(c.yaw) * D; if (hiz(c) > 0.5 && (Math.abs(c.kda) > 0.06 && c.v > 3 || Math.abs(c.yr) > 0.15)) sn = t }); const r = { yan, ang, sn, bozuk: !Number.isFinite(c.x + c.yaw) }; P = eski; return r }
+  const M = SURUS.m3, yok = { ...M, savrul: 0, sarp: 0 }, y = r => `yana ${r.yan.toFixed(1)} m, dönme ${r.ang.toFixed(0)}°, toparlama ${r.sn.toFixed(1)} sn`
+  for (const [ad, a, en1, en2, ac1, ac2] of [['yandan ortadan darbe', [16, 0.9, 0, -7, 0, 8], 2, 12, 0, 40], ['yandan kıça darbe', [16, 0.9, -1.7, -6, 0, 8], 1, 14, 30, 230], ['duvara köşeyle', [14, 0.7, 2, -9, -3, 9], 2, 14, 10, 230], ['hafif sürtme', [12, 0.9, 0.5, -1.5, 0, 3.5], 0, 3, 0, 25]]) { const r = vur(M, ...a), e = vur(yok, ...a); console.log('     ' + ad.padEnd(22), 'savrulmasız:', y(e), '· şimdi:', y(r)); ol(ad + ': yana gider', r.yan, en1, en2, ' m'); ol('   dönme', r.ang, ac1, ac2, '°'); ol('   toparlanır', r.sn, 0, 3.2, ' sn'); if (r.bozuk) kotu++ }
+  for (const [ad, sarp, a1, a2, x2] of [['yok', 0, 0, 0.01, 0.01], ['1', 1, 2, 8, 1.6], ['2,5', 2.5, 4, 22, 6]]) { let ea = 0, ex = 0, sag = 0, sol = 0; P = { ...M, sarp }; for (let q = 0; q < 20; q++) { const c = yeni(); git(c, 4, { gaz: 1 }, 60, c => { ea = Math.max(ea, Math.abs(c.yaw) * D); ex = Math.max(ex, Math.abs(c.x)); if (c.yaw > 0.02) sag = 1; if (c.yaw < -0.02) sol = 1 }); if (Math.abs(c.yaw) * D > 1.5) ex = 99 } P = M; ol('gazda sarpma ' + ad + ': kıç oynar', ea, a1, a2, '°'); ol('   yoldan çıkma', ex, 0, x2, ' m'); if (sarp) ol('   iki yana da', sag + sol, 2, 2) }
+  { P = { ...M, sarp: 1 }; const c = yeni(); c.v = 24; c.vt = 2; let e = 0; git(c, 3, { gaz: 1 }, 60, c => { e = Math.max(e, Math.abs(c.yaw) * D) }); P = M; ol('86 km/sa üstünde sarpmaz', e, 0, 0.05, '°') } }
 /* ---- bütün arabalar ---- */
 const M3 = { h: 0, son: SURUS.m3.hiz }; console.log('araba      0-50   0-100  son hız  fren100  R50   köşe50  yatma  dalma  drift')
 for (const [k, p] of Object.entries(SURUS)) { if (k === 'taxi') continue; P = p; const iyi = [], b = (x, a, c, ad) => { if (!(x >= a && x <= c)) iyi.push(ad + ' ' + x.toFixed(2)) }
