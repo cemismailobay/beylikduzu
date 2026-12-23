@@ -2,8 +2,8 @@
 import * as THREE from './lib/three.module.min.js';
 import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBELoader, GLTFLoader, SkeletonUtils } from './lib/addons.js';
 import { track, lead, suspension, impact as crashDamage, pursuitStep } from './lib/simulation.js';
-import { sur } from './lib/surus.js?v=4';
-import { ArabaSes } from './lib/motorses.js?v=2';
+import { sur } from './lib/surus.js?v=5';
+import { ArabaSes } from './lib/motorses.js?v=3';
 import { LocalPeer } from './lib/local-room.js';
 import { isletmeKur, uIc, esya, eskiMi, servis, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=2';
 import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
@@ -3439,7 +3439,7 @@ const CAR_SPECS = {
   punto:   { lamba: { on: [-1.09, 0.875, 0.55, 0.24, 45], ar: [-0.64, 1.368, 0.285, 0.352, 45], boy: 640, tekYuz: 1, x: [0.4, 0.45], z: [1.4, -1.45], nokta: [[0.6, 0.745, 1.79], [0.64, 1.2, -1.62]] }, f: 2.0, r: -2.03, y0: 0.32, hood: 0.84, belt: 0.98, tail: 1.02, zA: 0.92, zB: 0.12, zC: -1.45, zD: -1.85, h: 1.49, wR: 0.31, W: 1.69, vmax: 33, acc: 8.5, cam: 8.5, w: 0, st: 'punto', rim: 'std', ad: 'Fiat Punto', cols: ['#f4f4f4', '#c0392b', '#2b2d30', '#9ea3a8', '#1e3f73'], doku: 'punto5', dokuRenk: [0.87962, 0.88792, 0.87962], tekerX: 0.7155, kemer: 0, /* sıfırdan modellenen 5 kapılı kasa (tools/arac/punto/oyun.py); eski kasa: mdl 'punto' */
     kapi: { zF: 0.648, onEgri: [[0.95, 0.585], [0.892, 0.63], [0.86, 0.648], [0.79, 0.64], [0.664, 0.625], [0.45, 0.627], [0.37, 0.622], [0.3, 0.6]], bp: -0.385, zR: [[-9, -1.432]], egri: [[1.062, -1.432], [0.948, -1.423], [0.86, -1.405], [0.81, -1.385], [0.745, -1.325], [0.675, -1.215], [0.6, -1.12], [0.494, -1.057], [0.4, -1.027], [0.33, -0.99]], kol: 0.15, kolY: 0.9, ust: 1.0, alt: 0.32 } },
   m3: { lamba: { on: [-1.24, 0.71, 0.68, 0.33, 45], ar: [-0.2, 0.945, 0.62, 0.3, 30], boy: 512, z: [1.6, -1.8], nokta: [[0.66, 0.565, 1.98], [0.69, 0.79, -2.09]] }, f: 2.31, r: -2.31, y0: 0.15, hood: 0.9, belt: 0.87, tail: 0.95, zA: 0.62, zB: 0.17, zC: -0.97, zD: -1.7, h: 1.33, wR: 0.325, W: 1.84, vmax: 57, acc: 17, cam: 9, w: 0, st: 'm3', rim: 'spor', seat: '#1b1b1d', ad: 'BMW M3 E92', cols: ['#5c636c'], doku: 'm3', dokuRenk: [0.87962, 0.88792, 0.87962], tekerX: 0.8, kemer: [0.79, 0.42], dz: -0.25, /* dokulu model (tools/arac/m3_doku.py) */
-    mw: { hiz: 57, vites: [18.8, 30.6, 42.5, 51, 58.4, 70], gecis: 0.25, kesme: 0.5, tork: [0.53, 0.63, 0.78, 0.94, 1, 0.97, 0.9, 0.83, 0.81], dev: 8300, ros: 850, guc: 19.5, cekis: 13.6, tut: 18.8, dar: 0.6, fren: 19, don: 1.6, yay: { on: 52, ark: 50, sik: 4.6, ac: 5.6, demir: [9, 8], dal: 0.44, yat: 0.2, onde: 0.54, alcak: 0.025 }, kam: [5, 7.2, 0.2, 0.7], egz: [0.3, 0.25, -2.36] }, /* yeni sürüş (lib/surus.js); kam: dururken ve hızda kamera uzaklığı, yüksekliği, baktığı nokta (büyükse araba ekranda aşağı iner) */
+    mw: { hiz: 57, vites: [18.8, 30.6, 42.5, 51, 58.4, 70], gecis: 0.25, kesme: 0.5, tork: [0.53, 0.63, 0.78, 0.94, 1, 0.97, 0.9, 0.83, 0.81], dev: 8300, ros: 850, guc: 19.5, cekis: 13.6, tut: 18.8, dar: 0.6, fren: 19, don: 1.6, yay: { on: 52, ark: 50, sik: 4.6, ac: 5.6, demir: [9, 8], dal: 0.44, yat: 0.2, onde: 0.54, alcak: 0.025 }, solla: 1.5, kay: 1, kam: { uzak: 5.4, hiz: 0.5, gaz: 0.008, fren: 0.012, nos: 0.2, yuk: 0.2, bak: 0.7, aci: 8, aciNos: 3, don: 4.5, titre: 1 }, ses: { motor: 1, egzoz: 1, patlama: 1, lastik: 1, vites: 1, geri: 1, nitro: 1 }, egz: [0.3, 0.25, -2.36] }, /* yeni sürüş (lib/surus.js). kam: uzaklık, hızda/gazda/frende/nitroda oynama, yükseklik, baktığı nokta (büyükse araba ekranda aşağı iner), görüş açılması, virajı izleme, titreşim. Hepsi lib/ayar.js panelinden canlı değişir */
     kapi: { zF: 0.765, bp: -0.5, zR: [[-9, -0.5]], iki: 1, kol: 0.11, kolY: 0.785, ust: 0.91, alt: 0.25 } },
   p911: { lamba: { on: [0.075, -1.055, 0.34, 0.47, 15, 64], onEn: 320, ar: [-0.09, 0.9, 0.62, 0.3, 30], boy: 704, yazi: [0.66, 0.803, 0.062], x: [0.4, 0.38], z: [1.3, -1.6], dip: 1.35, nokta: [[0.71, 0.775, 1.6], [0.66, 0.785, -1.98]] }, f: 2.25, r: -2.25, y0: 0.18, hood: 0.92, belt: 0.865, tail: 0.9, zA: 0.56, zB: 0.12, zC: -0.8, zD: -1.48, h: 1.315, wR: 0.35, W: 1.8, vmax: 63, acc: 18, cam: 9, w: 0, st: 'p911', rim: 'dia', seat: '#7a1f24', ad: 'Porsche 911 Carrera 2016', cols: ['#83888e'], doku: 'p911', dokuRenk: [0.87962, 0.88792, 0.87962], tekerX: 0.754, kemer: [0.77, 0.42], /* dokulu model (tools/arac/p911_doku.py) */
     kapi: { zF: 0.7, onEgri: [[0.89, 0.7], [0.6, 0.7], [0.3, 0.66]], bp: -0.52, zR: [[-9, -0.52]], iki: 1, kol: 0.112, kolY: 0.745, ust: 0.885, alt: 0.29 } },
@@ -4457,7 +4457,9 @@ canvas.addEventListener('click', () => { if (!IS_TOUCH && started && !paused && 
 // ---------- duraklatma / oyundan ayrılma menüsü ----------
 let paused = false;
 document.addEventListener('pointerlockerror', () => { if (started && !IS_TOUCH) toast('Kamerayı döndürmek için ekrana bir kez tıkla', 2500); }); // tarayıcı fare kilidini vermediyse kamera sabit kalıyordu, sessizce
-let unlockT = 0; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) unlockT = performance.now(); if (!document.pointerLockElement && started && !paused && !uiBlock() && !CHAT.open && $('bigmap').classList.contains('hidden') && !me.dead) setPause(true); });
+/* geçici canlı ayar paneli: yalnız deneme sitesinde ve bilgisayarda yerelde yüklenir, asıl siteye hiç inmez */
+const AYAR = { acik: false }; if (/deneme|localhost|127\.0\.0\.1/.test(location.host + location.pathname)) import('./lib/ayar.js?v=1').then(m => m.ayarKur({ P: CAR_SPECS.m3.mw, AYAR, arabada: () => !!(started && !paused && me.car && CAR_SPECS[me.car.ty].mw) })).catch(e => console.warn('ayar paneli', e));
+let unlockT = 0; document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) unlockT = performance.now(); if (!document.pointerLockElement && started && !paused && !uiBlock() && !CHAT.open && !AYAR.acik && $('bigmap').classList.contains('hidden') && !me.dead) setPause(true); });
 function togglePause() { setPause(!paused); }
 function setPause(on) { paused = on; $('pause').classList.toggle('hidden', !on); gun.fire = false; for (const k in keys) keys[k] = false; input.mx = input.mz = input.gas = input.brake = input.hb = input.nos = 0;
   if (on) { document.exitPointerLock?.(); pSayfa(0); $('pLeave').querySelector('b').textContent = 'Ana menüye dön'; $('pLeave').querySelector('i').textContent = 'Konumun kaydedilir'; $('pLeave').dataset.sure = '';
@@ -4881,9 +4883,9 @@ function stepCar(dt) {
   const hb = !inAir && !!(keys.Space || input.hb);
   const nos = !!((keys.ShiftLeft || keys.ShiftRight || input.nos) && thr > 0 && NOS.v > 0.01 && c.v > 3);
   NOS.v = nos ? Math.max(0, NOS.v - dt / 4.5) : Math.min(1, NOS.v + dt / 25);
-  const vmax = SP.vmax * EF[2] * (nos ? 1.18 : 1) * hpk * (FLc ? 1 - 0.16 * FLc.n : 1), P = SP.mw, v0 = c.v; let nfx, nfz, ks, ax, ay;
+  const vmax = (SP.mw?.hiz || SP.vmax) * EF[2] * (nos ? 1.18 : 1) * hpk * (FLc ? 1 - 0.16 * FLc.n : 1), P = SP.mw, v0 = c.v; let nfx, nfz, ks, ax, ay;
   if (P) { let egim = 0; if (TERR.H && !INT && !inAir) { const [gx, gz] = terrGrad(c.x, c.z); egim = -9.8 * 0.85 * (gx * Math.sin(c.yaw) + gz * Math.cos(c.yaw)); }
-    const o = sur(c, { gaz: thr, dir: st, hb, nos, hava: inAir, egim, vmax, vk: EF[2], ...tekerYer(c, SP, dt), guc: EF[3] * hpk, wb: (SP.wf - SP.wr) * 0.92, cek: FLc ? (FLc.L - FLc.R) * 0.035 : 0,
+    const o = sur(c, { gaz: thr, dir: st, hb, nos, hava: inAir, egim, vmax, vk: EF[2] * P.hiz / 57, ...tekerYer(c, SP, dt), guc: EF[3] * hpk, wb: (SP.wf - SP.wr) * 0.92, cek: FLc ? (FLc.L - FLc.R) * 0.035 : 0,
       tut: (FLc ? 1 - 0.13 * FLc.n : 1) * (c.mods?.lo ? 1.05 : 1) * (c.mods?.sp ? 1 + 0.06 * Math.min(1, Math.abs(c.v) / 30) : 1) }, P, dt);
     nfx = Math.sin(c.yaw); nfz = Math.cos(c.yaw); ks = Math.hypot(c.kx, c.kz); ({ ax, ay } = o); c.ax = ax; c.ay = ay; c.nos = nos; c.vses = o.vites || c.vses; egzoz(c, SP, thr, nos, o.vites, dt); }
   else {
@@ -4933,7 +4935,7 @@ function stepCar(dt) {
   c.moved = true; spinWheels(c, c.v * dt); if (P && hb) { const W = c.mesh.userData.wheels, e = (thr > 0 && sp < 5 ? 22 * dt : -c.v * dt) / 0.34; if (W) W[2].rotation.x += e, W[3].rotation.x += e; } /* el freni arka tekeri kilitler; gazla birlikte yerinde döndürür */ c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw;
   carAir(c, dt); me.x = c.x; me.z = c.z; me.y = (c.gy || 0) + (c.ah || 0);
   // kamera yavaşça arkaya dönsün
-  if (P) { if (!lookId && performance.now() - (me.bakT || 0) > 900 && Math.abs(c.v) > 2) { const hz = 4.5 + 1.5 * Math.min(1, Math.abs(c.v) / P.hiz); let d = c.yaw - (c.kd ? 0.95 * c.kda : 0) + c.yr * (1 / hz + (c.kd ? 0 : 0.11)) + Math.PI - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * (1 - Math.exp(-dt * hz)); } } /* gidilen yöne ve virajın içine bakar; fareye dokununca 0,9 sn bekler */
+  if (P) { if (!lookId && performance.now() - (me.bakT || 0) > 900 && Math.abs(c.v) > 2) { const hz = P.kam.don * (1 + 0.33 * Math.min(1, Math.abs(c.v) / P.hiz)); let d = c.yaw - (c.kd ? 0.95 * c.kda : 0) + c.yr * (1 / hz + (c.kd ? 0 : 0.11)) + Math.PI - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * (1 - Math.exp(-dt * hz)); } } /* gidilen yöne ve virajın içine bakar; fareye dokununca 0,9 sn bekler */
   else if (!lookId && document.pointerLockElement !== canvas && Math.abs(c.v) > 2) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); }
   const chp = carHp(c); c.kmh = Math.round(Math.hypot(c.v, ks) * 3.6); $('speed').innerHTML = (P ? '<b class="vt">' + (c.vt < 0 ? 'R' : c.vt) + '</b>' : '') + c.kmh + ' <small>km/sa</small><div class="nos' + (nos ? ' on' : '') + '"><i style="width:' + Math.round(NOS.v * 100) + '%"></i></div><div class="chp"><i style="width:' + Math.round(chp) + '%;background:' + (chp > 50 ? '#66bb6a' : chp > 25 ? '#ffb300' : '#e53935') + '"></i></div><div class="fu' + (c.fuel < 15 ? ' low' : '') + '"><svg class="ic"><use href="#i-fuel"/></svg><b><i style="width:' + Math.round(c.fuel) + '%"></i></b></div>';
 }
@@ -5274,8 +5276,8 @@ function setNear(n) { if (camera.near !== n) { camera.near = n; camera.updatePro
 /* yarış kamerası: hızda ve gazda geriler, frende yaklaşır, görüş açısı açılır, virajda hafif yatar. Telefonda açı az açılır (geniş açı = daha çok çizim) */
 const KAM = { g: 0, f: 0, r: 0, t: 0 };
 function stepKam(c, P, dt) { const k = h => 1 - Math.exp(-dt * h); if (!P) { KAM.f += -KAM.f * k(6); KAM.g = KAM.r = 0; return; }
-  const h = Math.min(1.15, Math.hypot(c.v, c.kx || 0, c.kz || 0) / P.hiz), n = c.nos ? 1 : 0; KAM.t += dt;
-  KAM.g += ((P.kam[1] - P.kam[0]) * h * h + (c.ax < 0 ? 0.075 : 0.045) * Math.max(-17, Math.min(14, c.ax || 0)) + 0.7 * n - KAM.g) * k(c.ax < -5 ? 4.5 : 2.8); /* frende arabaya yapışır, gazda geri kaçar */ KAM.f += ((PHONE ? 7 : 13) * h * h + (PHONE ? 3 : 6) * n - KAM.f) * k(3); KAM.r += ((c.ay || 0) * 0.0007 - KAM.r) * k(4); KAM.s = Math.max(0, h - 0.6) * 0.012 + n * 0.01; }
+  const h = Math.min(1.15, Math.hypot(c.v, c.kx || 0, c.kz || 0) / P.hiz), n = c.nos ? 1 : 0, Q = P.kam; KAM.t += dt;
+  KAM.g += (Q.hiz * h * h + (c.ax < 0 ? Q.fren : Q.gaz) * Math.max(-17, Math.min(14, c.ax || 0)) + Q.nos * n - KAM.g) * k(2.8); KAM.f += ((PHONE ? 0.54 : 1) * (Q.aci * h * h + Q.aciNos * n) - KAM.f) * k(3); KAM.r += ((c.ay || 0) * 0.0007 - KAM.r) * k(4); KAM.s = Q.titre * (Math.max(0, h - 0.6) * 0.012 + n * 0.01); }
 function updateCamera(dt) {
   if (BUILD) { mesh.visible = true; buildCam(); return; }
   if (STYLE) { styleCam(dt); return; }
@@ -5293,14 +5295,14 @@ function updateCamera(dt) {
   mesh.visible = !inCar; setNear(0.5); /* üçüncü şahısta kamera 4+ m geride: yakın düzlem 0.5 uzak derinlik hassasiyetini ~1.7 kat artırır (uzak titreme) */
   /* silah elde olsa da kamera aynı kalır (GTA gibi); yalnızca sağ tıkla nişan alınca yumuşakça omuz üstüne yaklaşır */
   const ads = gun.w && !inCar && !me.dead && gun.ads ? 1 : 0; CAMA = CAMA + (ads - CAMA) * Math.min(1, dt * 9);
-  const yakin = inCar && veh.ty !== 'minibus', /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = mw ? Math.max(3.9, mw.kam[0] + KAM.g) : inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) : 4.2 - 1.9 * CAMA, hgt = yakin ? (CAR_SPECS[veh.ty]?.h || 1.4) * 0.8 : inCar ? 1.6 : 1.55; /* arabanın boyuna göre: kuş bakışı değil, arkadan */
+  const yakin = inCar && veh.ty !== 'minibus', /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = mw ? Math.max(3.4, mw.kam.uzak + KAM.g) : inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) : 4.2 - 1.9 * CAMA, hgt = yakin ? (CAR_SPECS[veh.ty]?.h || 1.4) * 0.8 : inCar ? 1.6 : 1.55; /* arabanın boyuna göre: kuş bakışı değil, arkadan */
   camT.set(me.x, me.y + hgt, me.z); if (!inCar && CAMA > 0.005) { camT.x += Math.cos(me.yaw) * 0.55 * CAMA; camT.z -= Math.sin(me.yaw) * 0.55 * CAMA; }
   const cp = Math.cos(me.pitch), dx = Math.sin(me.yaw) * cp, dz = Math.cos(me.yaw) * cp;
   const d = Math.min(dist, rayDist(camT.x, camT.z, dx, dz, dist) - 0.3);
   /* tünel / alt geçitte zemin y<0: taban sınırı oyuncuya göre (eskiden mutlak 0,4 idi, kamera tepeye fırlıyordu); dar yerde duvara değince kamera biraz yükselir */
   const lift = inCar ? 0 : Math.min(1.6, Math.max(0, dist - d) * 0.45), fl = Math.min(0.4, (veh ? veh.gy || 0 : me.y) + 0.4);
-  camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + (mw ? mw.kam[2] : yakin ? 0.5 : inCar ? 1.5 : 0.3) + lift), camT.z + dz * d);
-  camera.lookAt(camT.x, camT.y + (mw ? mw.kam[3] : yakin ? 0.15 : inCar ? 0.8 : 0.2), camT.z);
+  camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + (mw ? mw.kam.yuk : yakin ? 0.5 : inCar ? 1.5 : 0.3) + lift), camT.z + dz * d);
+  camera.lookAt(camT.x, camT.y + (mw ? mw.kam.bak : yakin ? 0.15 : inCar ? 0.8 : 0.2), camT.z);
   if (mw) { camera.rotateZ(KAM.r); const t = KAM.t; camera.position.y += Math.sin(t * 41) * Math.sin(t * 23) * KAM.s; camera.position.x += Math.sin(t * 37) * KAM.s * 0.6; }
 }
 
@@ -6293,8 +6295,8 @@ function stepAracSes(c) { const P = c && CAR_SPECS[c.ty].mw; if (!P) { SND.mw?.s
   const S = Math.hypot(c.v, c.kx || 0, c.kz || 0), a = Math.abs(c.kda || 0), hb = keys.Space || input.hb, yer = !c.air, kis = x => Math.max(0, Math.min(1, x)), yak = c.fuel > 0;
   /* lastik yalnız gerçekten kayınca öter: drift, kilitli arka teker, yerinde patinaj, savrulma. Düz giderken ve normal virajda ses yok */
   const kay = !yer ? 0 : Math.max(kis((a - 0.13) / 0.35) * kis(S / 10), hb && S > 5 ? 0.55 : 0, hb && c.thrIn > 0.5 && S < 5 ? 0.6 : 0, c.vt === 1 && c.thrIn > 0.8 && S > 0.5 && S < 5 ? 0.3 : 0);
-  M.ayar({ dev: c.dev || P.ros, yuk: yak ? Math.max(0, c.thrIn || 0) : 0, kes: c.vs > 0 && (c.vy > 0 ? P.kesme : 0.2), arka: 0.5 - 0.5 * Math.cos(me.yaw - c.yaw), ic: fps, kayma: kay, hiz: S, geri: c.vt < 0 && c.v < -0.2, nos: c.nos && !paused });
-  if (c.vses) M.tek('vites', c.vses === -2 ? 0.5 : 0.28); c.vses = 0; if (c.pat) M.tek('pat', c.pat * (fps ? 0.45 : 0.8)); c.pat = 0; return true; }
+  M.ayar({ dev: c.dev || P.ros, yuk: yak ? Math.max(0, c.thrIn || 0) : 0, kes: c.vs > 0 && (c.vy > 0 ? P.kesme : 0.2), arka: 0.5 - 0.5 * Math.cos(me.yaw - c.yaw), ic: fps, kayma: kay, hiz: S, geri: c.vt < 0 && c.v < -0.2, nos: c.nos && !paused, k: P.ses });
+  if (c.vses) M.tek('vites', (c.vses === -2 ? 0.5 : 0.28) * P.ses.vites); c.vses = 0; if (c.pat) M.tek('pat', c.pat * (fps ? 0.45 : 0.8) * P.ses.patlama); c.pat = 0; return true; }
 const sesKis = () => SND.amb?.gain.setTargetAtTime(0, AC.currentTime, 0.06); /* telefonda duraklayınca ve sekme gizlenince döngü durur: motor çalmaya devam etmesin (dönünce stepSound açar) */
 document.addEventListener('visibilitychange', () => { if (document.hidden) sesKis(); });
 function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SND.on) return; }

@@ -378,3 +378,9 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Kamera frende arabaya yapışır (en az 3,9 m), gazda geri kaçar, araba ekranda daha aşağıda (`kam[3]`).
 - Gerçek dar sokaklarda aynı sürücüyle (yalnız sol/sağ/gaz/fren tuşu) 6 rota: köşe hızı 50'de bitirilen rota eski M3 2/6, yeni 5/6; 65'te 0/6 ve 4/6.
 - Telefon hızı ve öbür 16 araba öncekiyle aynı. Gerçek iPhone'da denenmedi.
+
+### Dev 38e: M3 kamera, sollama ve geçici ayar paneli (2026-12-23)
+
+- Kameranın uzaklaşıp yakınlaşması azaldı: 180 km/sa'te geri gitme 1,8 → 0,4 m, frende yaklaşma ~1,3 → 0,2 m, görüş açılması yarı yarıya. Değerler `CAR_SPECS.m3.mw.kam`.
+- `solla`: 110 km/sa üstünde direksiyon ve gövde tepkisi artar; 180 km/sa'te 3,5 m yana geçiş 0,75 → 0,65 sn. 100 km/sa altı aynı.
+- **Geçici:** `lib/ayar.js` canlı ayar paneli (Kamera, Direksiyon, Motor, Yay, Ses). Yalnız adresinde `deneme` geçen sitede ve yerelde yüklenir; asıl sitede hiç inmez. M3'teyken "M3 ayarı" düğmesi ya da F2. "Kopyala" yalnız değişenleri `M3 AYAR {...}` olarak verir; bu metin gelince değerler `mw`'ye işlenir. Seçim `bdz_m3ayar` ile cihazda kalır. Ayarlar kesinleşince `lib/ayar.js` ve game.js'teki `AYAR` satırları silinir.
