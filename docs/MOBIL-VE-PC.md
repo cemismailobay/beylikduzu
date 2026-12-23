@@ -384,3 +384,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Kameranın uzaklaşıp yakınlaşması azaldı: 180 km/sa'te geri gitme 1,8 → 0,4 m, frende yaklaşma ~1,3 → 0,2 m, görüş açılması yarı yarıya. Değerler `CAR_SPECS.m3.mw.kam`.
 - `solla`: 110 km/sa üstünde direksiyon ve gövde tepkisi artar; 180 km/sa'te 3,5 m yana geçiş 0,75 → 0,65 sn. 100 km/sa altı aynı.
 - **Geçici:** `lib/ayar.js` canlı ayar paneli (Kamera, Direksiyon, Motor, Yay, Ses). Yalnız adresinde `deneme` geçen sitede ve yerelde yüklenir; asıl sitede hiç inmez. M3'teyken "M3 ayarı" düğmesi ya da F2. "Kopyala" yalnız değişenleri `M3 AYAR {...}` olarak verir; bu metin gelince değerler `mw`'ye işlenir. Seçim `bdz_m3ayar` ile cihazda kalır. Ayarlar kesinleşince `lib/ayar.js` ve game.js'teki `AYAR` satırları silinir.
+
+### Dev 38f: uzun oyunda FPS düşmesi (2026-12-23)
+
+- Belirti (kullanıcı, telefon): uzun oynayınca FPS düşüyor, ana ekrana geçip dönünce düzeliyor.
+- Ölçüm (telefon taklidi, Düşük, şehirde tur atıp aynı noktaya dönerek): `#speed` her karede `innerHTML` ile baştan kuruluyordu, iki turda sayfadaki öğe 9 bin → 104 bin; ses düğmelerine her karede `setTargetAtTime` veriliyordu, iki turda 155 bin komut.
+- Düzeltme: `hizGoster` öğeleri bir kez kurar, yalnız değişeni yazar; `ayarla` (game.js) ve `ArabaSes.ayar` ses düğmesine yalnız değer değişince dokunur.
+- Sonuç: kare başına ana iş parçacığı 10,1 → 5,0 ms, stil + yerleşim 1,2 → 0 ms, öğe 104 bin → 2,6 bin, ses komutu 155 bin → 9 bin. Bütün arabalarda geçerli.
+- Bilgisayardaki Chrome'da uzun turda FPS düşüşü görülmedi (çöpü kendisi topluyor); iPhone'daki düşüşün sebebinin bu olduğu ölçümden çıkarım, cihazda doğrulanacak. Sürerse telefonun ısınmasına bakılacak.
+- **Kural:** her karede çalışan kodda `innerHTML` ve koşulsuz `setTargetAtTime` kullanma; değişince yaz.
+- M3 kamerası kullanıcının oyunda seçtiği değerlerle standart oldu (`mw.kam`); geçici ayar paneli `lib/ayar.js` silindi (geri gerekirse commit `M3: sakin kamera...` içinde).
