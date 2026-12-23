@@ -369,3 +369,12 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Çizimde her teker kendi zemininde kalır, gövde 2,5 cm alçak durur. Kasa ve teker modelleri değişmedi.
 - Gaz ve direksiyon keskinleşti: 0-100 2,15 sn, 0-200 7,6 sn, direksiyon tepkisi %35 hızlı; son hız aynı (205, nitroyla ~240 km/sa).
 - Telefon taklidi, Düşük, 173 km/sa: kare 16,9 → 16,9 ms; M3'ün bütün hesabı (sürüş, yay, kamera, ses) kare başına 0,11 ms. Öbür 16 arabanın sürüşü eski sürümle aynı. Gerçek iPhone'da denenmedi.
+
+### Dev 38d: M3 yola yapışık, dar sokağa göre (2026-12-23)
+
+- Kullanıcının attığı Most Wanted videosuna göre ayar: yaylar iki kat sert (viraj yatması 4° → 1,4°, fren dalması 2,7° → 1,1°, durunca sallanma yok), vites geçişinde güç yarıya iner ama kesilmez (`kesme`), arkasından vuruş yok.
+- Düşük hızda ek yanal tutuş (`dar`): 50 km/sa'te dönüş yarıçapı ~6 m, 90° köşe 0,9 sn. Hızlandıkça söner (30 m/s'de sıfır).
+- Drift yalnız Drift tuşuyla başlar. Tuş ve gaz basılıyken sürer, tuş bırakılınca en çok ~1 sn'de yola oturur. Ters direksiyonla kendiliğinden öbür yana geçme kalktı (yalnız tuş basılıyken).
+- Kamera frende arabaya yapışır (en az 3,9 m), gazda geri kaçar, araba ekranda daha aşağıda (`kam[3]`).
+- Gerçek dar sokaklarda aynı sürücüyle (yalnız sol/sağ/gaz/fren tuşu) 6 rota: köşe hızı 50'de bitirilen rota eski M3 2/6, yeni 5/6; 65'te 0/6 ve 4/6.
+- Telefon hızı ve öbür 16 araba öncekiyle aynı. Gerçek iPhone'da denenmedi.
