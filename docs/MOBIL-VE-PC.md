@@ -472,3 +472,14 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Kural:** `map.json`'da yol, bina ya da oynanabilir alan değişirse `node tools/beykent-bake.cjs` ile ışık parçaları yeniden üretilir ve `assets/beykent` commit'lenir. `node tools/night-check.cjs` denetler.
 - Lambalar süs: çarpışmaları yok. Oyunun kendi yol ağıyla (`yolBos`) sınandı: yolda 0, bina ya da eşya içinde 7.
 - `?beykent=1` deneme görünümü yalnız `127.0.0.1` adresinde çalışır, sitede etkisizdir. `Beykent.cmd` onu açar.
+
+## Dev 46: online (2026-12-24, dal `calisma/online`)
+
+- **Rakibin donması:** paketler sırasız gelebiliyor (PeerJS `reliable: false`) ve 0,12 sn'den eski pakette araba geriye çekiliyordu. Artık her durum paketi karenin anını (`T`), sürülen araba hızını ve dönüşünü (`cv`) taşır; kuran başkasının durumunu yaşıyla (`ya`) aktarır. `lib/ag.js`: `saat` (gönderenin saatini en hızlı pakete bağlar), `ornek`, `tahmin` (hızla ileri taşır, paket kesilirse yavaşlar, geri gitmez). Eski paket `sonT` ile atılır, kuyruk 32 KB'ı geçerse o tur gönderilmez.
+- **Yerde yatarak gezme:** ölüm klibi (`tut`) uzak oyuncuda bırakılmıyordu; `updateOthers` dirilince `fallPose(…, false)` çağırır.
+- **Biniş, iniş, araba çalma:** durum paketinde `bn` [trafik mi, araba, hareketin saniyesi, bayrak]. Duruş ve kapı kendi binişimizle aynı hesaptan (`boardAt`) çizilir (`arkadasBin`). Kuran, çalınan trafik arabasını bekletir.
+- **FPS birikmesi (kök sebep):** `updatePeds` yayayı yalnız en yakın oyuncuya sayıyordu; iki oyuncu yan yanayken yaya 24 sn'de 8 → 46 oluyordu (telefon taklidinde kare işi 9,5 ms). Artık yakındaki herkese sayılır: 10'da sabit, 5,5 ms.
+- **Araba listesi:** park eden araba sayısı telefonda 12, bilgisayarda 19 olduğu için numaralar kayıyor, arkadaşın arabası görünmüyor ya da başka araba oluyordu. Katılan, listeyi kurandan alır (jant, plaka, modifiye, hasar dahil). Sürücüsüz arabanın yeri 0,6 sn'de bir kurana uyar. **Kural:** `cars` numarası iki tarafta aynı arabayı göstermeli.
+- **Öteki:** katılanın iniş animasyonu eski paketle kesiliyordu; arkadaşın fren lambası; havuzdan atılan kıyafet ağı giyen varken silinmez (`kiyR`).
+- **Sınav (`tools/online`, yerel, internete çıkmaz):** `node oda.js [git ref] [kalite]` arka planda iki oyunculu oda açar (`TERS=1`: telefon kurar), sonra `yaris.js` (gecikmeli, kayıplı ağda akıcılık), `durum.js`, `olum.js`, `binme.js <etiket>`, `yaya.js`, `uclu.js [kuransiz]`, `uzun.js`, `uzunyaris.js`, `olay.js`. Oyunsuz hesap sınavı: `node ag-sina.mjs [takil]`. **Kural:** ağ koduna dokununca bunlar çalıştırılır.
+- Gerçek iki telefonla denenmedi. Eski sürümle aynı odada çalışır, akıcılık iki taraf da yeni sürümdeyken tam olur.
