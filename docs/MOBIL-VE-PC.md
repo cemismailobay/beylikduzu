@@ -404,3 +404,4 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Ses: altı motor türü (`MOTOR`: v8, b6, i4t, i4, v8t, diz). Tamponlar bir kez hesaplanıp saklanır (`TAMPON`, tür başına ~0,6 MB). Egzoz patlaması M3, 911, Golf R'de belirgin, aile arabalarında çok hafif, Hilux, Proace ve dolmuşta yok.
 - Nitro ve alev `boruAt` ile egzoz borusundan çıkar (`egz`: her arabanın boru yeri, tek ya da çift).
 - **Ders:** `lib/*.js` içindeki sürümsüz dosyalardan (simulation.js) dışa verilen adı silme: önbelleğinde eski `game.js` olan oyuncuda oyun açılmaz.
+- PC Yüksek uzun sürüş (5 tur): birikme görülmedi; bu bilgisayarda kare süresi ölçümden ölçüme oynuyor (14-24 ms), eski sürümle fark kanıtlanamadı.
