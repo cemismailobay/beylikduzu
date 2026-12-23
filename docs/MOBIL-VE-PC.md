@@ -394,3 +394,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Bilgisayardaki Chrome'da uzun turda FPS düşüşü görülmedi (çöpü kendisi topluyor); iPhone'daki düşüşün sebebinin bu olduğu ölçümden çıkarım, cihazda doğrulanacak. Sürerse telefonun ısınmasına bakılacak.
 - **Kural:** her karede çalışan kodda `innerHTML` ve koşulsuz `setTargetAtTime` kullanma; değişince yaz.
 - M3 kamerası kullanıcının oyunda seçtiği değerlerle standart oldu (`mw.kam`); geçici ayar paneli `lib/ayar.js` silindi (geri gerekirse commit `M3: sakin kamera...` içinde).
+
+## Dev 39: yeni sürüş bütün arabalarda (2026-12-23, dal `calisma/araba-fizik`)
+
+- Değerler `lib/araclar.js` `SURUS`: 14 araba (taksi = Egea) kendi motoru, vitesi, güç eğrisi, yayı, kamerası ve sesiyle. Motosikletler eski hesapta. Vites oranlarında 911, Golf, Clio ve Punto için kullanıcının Most Wanted kurulumundaki sayılar örnek alındı.
+- **Kural (kullanıcı):** hiçbir araba M3'ten hızlı olmaz. `node tools/surus/dene.mjs` bunu her araba için denetler (0-50, 0-100, son hız, nitro), ayrıca fren, dönüş, yatma, kayma ve drift.
+- 0-100: M3 2,2 · 911 2,5 · Golf R 2,9 · CLA 3,4 · XC90 3,8 · 408 3,9 · Navigator 4,0 · Corolla 4,1 · Egea 4,4 · Clio 4,6 · Hilux 5,2 · Punto 5,4 · Proace 5,6 sn; dolmuş en çok 101 km/sa. 911'in son hızı 227 → 202, Golf R'ninki 198 → 191 km/sa.
+- Kamera: kullanıcının M3 ayarı hepsinde; jip, Hilux ve Proace'de daha yüksek, dolmuşta daha uzak ve yüksek (`kam.uzak`, `kam.yuk`).
+- Ses: altı motor türü (`MOTOR`: v8, b6, i4t, i4, v8t, diz). Tamponlar bir kez hesaplanıp saklanır (`TAMPON`, tür başına ~0,6 MB). Egzoz patlaması M3, 911, Golf R'de belirgin, aile arabalarında çok hafif, Hilux, Proace ve dolmuşta yok.
+- Nitro ve alev `boruAt` ile egzoz borusundan çıkar (`egz`: her arabanın boru yeri, tek ya da çift).
+- **Ders:** `lib/*.js` içindeki sürümsüz dosyalardan (simulation.js) dışa verilen adı silme: önbelleğinde eski `game.js` olan oyuncuda oyun açılmaz.
