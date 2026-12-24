@@ -533,7 +533,7 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Gövde rampayı gecikmeli izliyordu** (hızda ~8 cm havada): zeminin kendi eğimi gövdeye anında geçer, yumuşatma yalnız basamak (bordür) içindir. **Yaylar:** rampa hızı yanlış karenin süresine bölünüyordu (`tekerYer`), yaylar boş yere 6 cm oynuyordu.
 - **Rampa ağzındaki basamak:** düz yolun ucundaki yuvarlak pay (yol yarı eni kadar) rampanın üstüne taşıyordu, araba 4-6 m havada düz gidip 6-8 cm düşüyordu. `groundH`: eğimli parça varsa düz yolun uç payı sayılmaz. Kavşağa 6-12 cm farkla giren rampa ilk 12 m'de düzlenir (`rnBuild`).
 - **Temas gölgesi** yolun eğimine yatar (düz durunca yarısı yolun altında kalıyordu).
-- **CLA arka camı "boş":** cam vardı; iç modelin tavan döşemesi (`cla_ic.py` `TZ`) arka camın dörtte üçünü siyah levha gibi kapatıyordu. Döşeme tavan sacının bittiği yerde (-0,84) biter.
+- **CLA arka camı "boş":** cam vardı; iç modelin tavan döşemesi (`cla_ic.py` `TZ`) arka camın dörtte üçünü siyah levha gibi kapatıyordu. Döşeme tavan sacının bittiği yerde (-0,84) biter; `film: 1` arka camı iki kat çizer (fabrika filmi, ayrı malzeme yok).
 - **Egzoz çokgen olabilir:** `EGZ` köşe yarıçapı yerine nokta listesi alır (`CLA_EGZ`, kullanıcının fotoğrafından). Eski ucun boşluğu siyah levhayla kapanır.
 - **Kapı üst kenarı** yan camın altını izler (`camAlti`): cam altı arkaya doğru 6-10 cm yükselir, düz kesilince şerit/krom çıta havada kalıyordu (13 arabada). **Eğri kapı kenarı** üçgenleri de keser (`clipGeo` eğik düzlem alır), Golf ve Corolla'da testere bitti. Yüksek'teki ortam gölgesi açık kapıyı bilir (`partMat(nm, 'ao')`).
 - **Hilux ızgarası ve plakalığı, Sprinter yazısı:** `SADE` dokudaki yırtık deseni kesimden önce siler (dosya küçülür), `sil` üçgen atar.
