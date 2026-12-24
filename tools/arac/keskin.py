@@ -47,6 +47,9 @@ de('dolu %', round(100 * IC.mean(), 1), 'piksel', round(mm, 1), 'mm')
 
 # ---- renk bölgeleri: 0 boya (alfa), ötekiler renk kümesi. Dokunun kendi bozulması (webp) kümelemeyle, tek tük noktalar çoğunluk süzgeciyle gider
 boyali = renk[..., 3] < .75; rgb = renk[..., :3]
+from keskin_el import SADE
+for sec_, c in SADE.get(AD, []):  # dokunun yırtık deseni kesimden önce tek renge iner: el işi temiz yüzeye çizilir, üçgen sayısı da düşer
+    m = sec_(KON) & dolu; boyali[m] = c == 'boya'; rgb[m] = [0, 0, 0] if c == 'boya' else [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
 def komsu(a): return [kaydir(a, i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j]
 sab = dolu & ~boyali; duz = sab & IC & np.all([np.abs(kaydir(rgb, i, j) - rgb).max(2) < .035 for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))], 0) & np.all([~kaydir(boyali, i, j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))], 0)
 q = np.round(rgb[duz] * 24).astype(int); kod, inv, say = np.unique(q @ [625, 25, 1], return_inverse=True, return_counts=True); ort = np.stack([np.bincount(inv, rgb[duz][:, i]) / say for i in range(3)], 1); PAL = [None]
@@ -229,6 +232,7 @@ for tur, eks, cok, sec, ne in EL.get(AD, lambda: [])():
         n = len(CAMP[ne]); P2, N2, U2, E2, T2 = np.concatenate([P2, CAMP[ne]]), np.concatenate([N2, CAMN[ne]]), np.concatenate([U2, np.full((n, 3, 2), -1.)]), np.r_[E2, np.full(n, renk_no('#0b0c0e'))], np.r_[T2, np.zeros(n, int)]; CAMP[ne], CAMN[ne] = CAMP[ne][:0], CAMN[ne][:0]; continue
     if tur == 'yuzey':  # kesmeden: sec(üçgenler, yönleri) hangi yüzler ne rengine geçer (modelin kendi kenarı sınır olan parçalar)
         n = np.cross(P2[:, 1] - P2[:, 0], P2[:, 2] - P2[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]; n *= np.where((n * N2.mean(1)).sum(1) < 0, -1, 1)[:, None]; m = sec(P2.mean(1), n); E2[m] = renk_no(ne); de('el yüzey', int(m.sum())); continue
+    if tur == 'sil': m = sec(P2, E2); P2, N2, U2, E2, T2 = P2[~m], N2[~m], U2[~m], E2[~m], T2[~m]; de('el silinen', int(m.sum())); continue  # sec(üçgenler, bölgeleri)
     if tur == 'tasi': m = sec(P2); P2 = P2.copy(); P2[m] = ne(P2[m]); de('el taşınan köşe', int(m.sum())); continue  # sec(noktalar) köşeleri ne(noktalar) yerine gider
     if tur == 'levha': q = np.array(cok, float); P2 = np.concatenate([P2, q[None, [0, 1, 2]], q[None, [0, 2, 3]]]); n = np.cross(q[1] - q[0], q[2] - q[0]); N2 = np.concatenate([N2, np.tile(n / np.linalg.norm(n), (2, 3, 1))]); U2 = np.concatenate([U2, np.full((2, 3, 2), -1.)]); E2 = np.r_[E2, [renk_no(ne)] * 2].astype(int); T2 = np.r_[T2, [0, 0]].astype(int); continue  # cok: dört köşe (3B), modeldeki aralığın arkasını kapatır
     if tur == 'halka':  # köşeleri kopuk çubuklardan yapılmış çerçeve (renk ne, yer sec) silinir, aynı yüzeye oturan tek parça çerçeve konur. eks: (en, derinlik), cok: orta çizgi (x, y; saat yönünün tersine)
@@ -272,16 +276,26 @@ for x0, y0, rx, ry, rk, *yan in EGZ.get(AD, []):
         c[1:] = np.clip(c[1:], -.6, .6); duz_ = lambda p: c[0] + c[1] * (p[..., 0] - x0) + c[2] * (p[..., 1] - y0); or_ = X.mean(1); sil_ = (ic | acik & (np.hypot((or_[:, 0] - x0) / rx, (or_[:, 1] - y0) / ry) < 1) & (or_[:, 2] < -1.5)) & (X[..., 2] < duz_(X) + np.where(acik, .5, .16)[:, None]).all(1); P2, N2, U2, E2, T2 = P2[~sil_], N2[~sil_], U2[~sil_], E2[~sil_], T2[~sil_]
         if rk: k = acik[~sil_] & (np.abs(or_[~sil_][:, 0] - x0) < rx + .06) & (np.abs(or_[~sil_][:, 1] - y0) < ry + .06) & (or_[~sil_][:, 2] < -1.7); E2[k] = renk_no('#101114')  # köşeli uçta eski kromun kalıntısı yeni ucun arkasından üçgen üçgen çıkıyordu
         n_ = 32 if max(rx, ry) > .08 else 24
+        kd = np.array(rk, float) if isinstance(rk, (list, tuple)) else None  # rk çokgense (dışa x, y; saat yönünün tersine): ucun kendi biçimi, köşeleri 14 mm yuvarlanır
         def cevre(d):
+            if kd is not None:
+                d1 = min(d, .022); r = max(.014 - d1, .003); t = np.roll(kd, -1, 0) - kd; m_ = np.stack([t[:, 1], -t[:, 0]], 1); m_ /= np.linalg.norm(m_, axis=1)[:, None]; p, m = [], []
+                for i in range(len(kd)):
+                    n0, n1 = m_[i - 1], m_[i]; q_ = np.linalg.solve(np.stack([n0, n1]), [n0 @ kd[i] - d1 - r, n1 @ kd[i] - d1 - r]); a0 = np.arctan2(n0[1], n0[0]); da = (np.arctan2(n1[1], n1[0]) - a0 + np.pi) % (2 * np.pi) - np.pi
+                    for a in a0 + da * np.linspace(0, 1, 6): m.append((np.cos(a), np.sin(a))); p.append(q_ + r * np.array(m[-1]))
+                p, m = np.array(p), np.array(m); return p * (1 if d <= .022 else max(0, 1 - (d - .022) / (ry * .97 - .022))) + (x0, y0), m
             if not rk: a = np.arange(n_) / n_ * 2 * np.pi; p = np.stack([(rx - d) * np.cos(a), (ry - d) * np.sin(a)], 1); m = np.stack([np.cos(a) / rx, np.sin(a) / ry], 1)
             else: r = max(rk - d, .002); a = np.radians(np.concatenate([np.linspace(k, k + 90, 7) for k in (0, 90, 180, 270)])); m = np.stack([np.cos(a), np.sin(a)], 1); p = np.sign(np.stack([np.repeat((1, -1, -1, 1), 7), np.repeat((1, 1, -1, -1), 7)], 1)) * (rx - d - r, ry - d - r) + m * r
             return p + (x0, y0), m / np.linalg.norm(m, axis=1)[:, None]
-        L = .016 if rk else .012; geri = np.array([c[1], c[2], -1]) / np.sqrt(1 + c[1] ** 2 + c[2] ** 2); Y = []
+        L = (.011 if kd is not None else .016) if rk else .012; geri = np.array([c[1], c[2], -1]) / np.sqrt(1 + c[1] ** 2 + c[2] ** 2); Y = []
         for prof, r in (([(-.003, .035 if rk else .15), (-.003, .007), (-.0015, .002), (.0015, 0), (L - .003, 0), (L, .003), (L + .001, .02)], '#d5d9dc'), ([(L + .001, .02), (L + .003, .07)], '#24272a'), ([(L + .003, .07), (min(rx, ry) * .97, .07)], '#050506')):
             q = np.array(prof); t = np.gradient(q, axis=0) if len(q) > 2 else np.repeat(q[1:] - q[:1], 2, 0); t /= np.linalg.norm(t, axis=1)[:, None]; H_ = []
             for (d_, h), (td, th) in zip(q, t): p, m = cevre(d_); H_.append((np.c_[p, duz_(p) + h], np.c_[m, np.zeros(len(m))] * -th + geri * td))
             for (a, na), (b, nb) in zip(H_, H_[1:]):
                 for i in range(len(a)): j = (i + 1) % len(a); Y += [(a[[i, j]].tolist() + [b[i].tolist()], [na[i], na[j], nb[i]], r), ([a[j].tolist(), b[j].tolist(), b[i].tolist()], [na[j], nb[j], nb[i]], r)]
+        if kd is not None:  # eski ucun yeri ile yeni biçim arasındaki boşluk siyah levhayla kapanır
+            p, _ = cevre(.004); p = np.concatenate([p[i] + (p[(i + 1) % len(p)] - p[i]) * np.linspace(0, 1, 7 if np.hypot(*(p[(i + 1) % len(p)] - p[i])) > .03 else 2)[:-1, None] for i in range(len(p))]); a = np.arctan2(p[:, 1] - y0, p[:, 0] - x0); k = 1.14 / (np.abs(np.cos(a) / rx) ** 9 + np.abs(np.sin(a) / ry) ** 9) ** (1 / 9); o = np.stack([x0 + k * np.cos(a), y0 + k * np.sin(a)], 1); u, v = np.c_[p, duz_(p) + .012], np.c_[o, duz_(o) + .02]
+            for i in range(len(u)): j = (i + 1) % len(u); Y += [([u[i].tolist(), u[j].tolist(), v[i].tolist()], [geri] * 3, '#101114'), ([u[j].tolist(), v[j].tolist(), v[i].tolist()], [geri] * 3, '#101114')]
         p, n = np.array([y[0] for y in Y], float) * (sg, 1, 1), np.array([y[1] for y in Y], float) * (sg, 1, 1); alan = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); g = np.linalg.norm(alan, axis=1) > 1e-10; ters = (alan * n.sum(1)).sum(1) < 0; p[ters] = p[ters][:, ::-1]; n[ters] = n[ters][:, ::-1]; p, n = p[g], n[g]
         P2 = np.concatenate([P2, p]); N2 = np.concatenate([N2, n]); U2 = np.concatenate([U2, np.full((len(p), 3, 2), -1.)]); E2 = np.r_[E2, np.array([renk_no(y[2]) for y in Y])[g]].astype(int); T2 = np.r_[T2, np.zeros(len(p), int)]; de('egzoz', sg, 'silinen', int(sil_.sum()), 'eklenen', len(p), 'uç z', round(float(c[0]), 3), 'eğim', np.round(c[1:], 2).tolist())
 
