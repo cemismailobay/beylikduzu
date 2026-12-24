@@ -552,3 +552,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Bilek (`bilekBurul`):** elin dönüşünün %62'sini ön kol alır; hepsi bileğe binince bilek büzülüyordu.
 - **Ölçüm (telefon taklidi, Orta):** karakter kareye 0,2 ms ekler, eskisi de 0,2 ms. Üçgen 23,5 → 42,5 bin (17 bini saç), çizim 5 → 7, doku 16 MB aynı. İndirme telefonda +0,9 MB. Gerçek iPhone'da denenmedi.
 - **Eksik:** kadın karakter, öteki kıyafetlerin yeni dikimi, sakal, FPS silah tutuşunun yenilenmesi, arabada oturan şoför.
+
+## Dev 53: scooter (Arora Cappucino S50) ve gerçek sürücü (2026-12-25, dal `calisma/yeni-karakter`)
+
+- **Model:** kullanıcının renksiz Meshy GLB'si (9.156 üçgen, yalnız kabartma). `tools/arac/skuter.py` keser ve boyar: gövde, gidonla dönen takım (`on`), yeni teker, 3.179 üçgenlik uzak hali. Renkler fotoğraftan, bölgeler model ölçüsünden (yan ve ön çizim pikseli). Çıktı `assets/cars/arora.bin` + `arora_renk` (alfa: 1 boya, 0,5 sabit renk) + `arora_kabart` (rg kabartma, b pürüz), telefonda `_m`. Yazılar ve plaka dokuda.
+- **Oyunda:** `lib/skuter.js` (`skuterMat`, `skuterKur`, `onTeker`, `gidonda`). `moto` ve `kurye` aynı kasa; kuryede kutu ve boya Getir moru. Gidon, çatal ve ön teker aynı eksende döner; park ayağı binince kalkar, park ederken motor sola yatık durur.
+- **Sürücü gerçek karakter:** `motoPoz` (stepRigs içinde, `rig.sur` ile): kalça selede, eller gidonla döner, durunca sol ayak yerde, virajda baş dik. Oyuncu, arkadaşı ve yakındaki kurye (`stepKurye`: telefonda 1, bilgisayarda 3, 45 m) böyle; uzaktakiler hafif bez şoför. Arabalardaki şoför hâlâ eski.
+- **Biniş ve iniş:** `SK_BIN` 1,2 sn, `q` 0-1; inişte geriye oynar, arkadaşın ekranında da aynı. Motorun insanı itme yarıçapı 0,95 yerine 0,36 m.
+- **Tuzak:** `arabaPoz` drawCars'tan sonra çağrılırsa (kare sayacı ilerlemiş olur) araç sonraki karede bir kare geride çizilir: karakter hızla 1,2 m ayrılıyordu.
+- **Yük:** aynı turda motor 44,6, araba 43,5 FPS (bilgisayar), telefon profili 60. Telefonda bir motor 10,6 bin üçgen, doku 0,36 MB, model 0,24 MB. Sınav: `node tools/online/durum.js motor`.
+- **Eksik:** hız ve ivme eski motosikletinki (158 km/sa), kask yok, plaka hepsinde aynı, arkadaki yolcu sınanmadı.
