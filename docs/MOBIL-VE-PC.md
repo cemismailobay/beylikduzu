@@ -539,3 +539,15 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Hilux ızgarası ve plakalığı, Sprinter yazısı:** `SADE` dokudaki yırtık deseni kesimden önce siler (dosya küçülür), `sil` üçgen atar.
 - **Araçlar:** `node tools/gercek/tunel_kam.js <araba> <fps> <tünel sayısı>` (kabin ve gövde sallantısı, `DEG=game.js=eski.js` ile eski sürüm), `node tools/gercek/rampa_basamak.js` (rampalarda zemin basamağı, bütün tüneller).
 - **Ölçüm (Perlavista rampası, 61 km/s, eski → yeni):** kabinin göze göre gezinmesi CLA 87 → 0 mm, M3 145 → 0 mm; tek karede en büyük zıplama M3 110 → 0 mm; yay gezinmesi 58-74 → 5-8 mm. Rampalarda orta şerit basamağı 6 tünelde vardı, 1 tünelde 3 cm kaldı (E-5 @3745,-179; gövde yumuşatır). Metrobüs yolunda (#7951) iki yolun üst üste bindiği yer duruyor. Hız, telefon taklidi Orta, 20 CLA, ters sırayla ikişer kez: eski 10,6 ve 11,3 ms, yeni 10,6 ve 10,1 ms (fark yok). Online `iz`, `durum`, `inme`, `binme` temiz (`binme` taze oda ister, ötekilerden sonra yanlış BOZUK verir). Gerçek iPhone'da denenmedi.
+
+## Dev 52: yeni erkek karakter, koşu, biniş ve iniş (2026-12-24, dal `calisma/yeni-karakter`)
+
+- **Gövde:** kullanıcının Meshy modeli (455 bin üçgen) oyunun iskeletine oturtuldu: kafa 6,6 bin, kollar 9,4 bin üçgen; ayrıntı 4K'dan pişirilen renk ve kabartmada. Kemik adları ve dönüşleri eskisiyle aynı, uzunluklar kendi gövdesinden; bütün eski hareketler çalışır. `?yk=0` eski karakteri açar (yan yana ölçüm için).
+- **Üretim sırası (`tools/karakter/`):** `yeni_govde` → `yeni_pisir` → `yeni_boya` → `yeni_kumas` + `yeni_dikim` (tişört, kot) → `yeni_paket`. Çalışma klasörü `tools/arac/is/karakter/cik` (git dışı).
+- **Kıyafet:** tişört ve kot Blender kumaş benzetiminden; yaka bandı, dikiş, cep ve solma dokuda. Öteki parçalar (hırka, bomber, palto, takım, kazak, gömlek, eşofman, kumaş) şimdilik eski modelden aynı iskelete giyilir (`kiyEski`); altındaki ten `uYaka` ve `uBel` ile kesilir. Yeni dikilen parça `ykKendi` listesine eklenir.
+- **Saç:** kabuk saç (`ykSac`, telefonda 7, bilgisayarda 12 katman, tek çizim), boy `YK_SAC`. Göz kırpma ve kazınmış saç gölgesi kabartmanın alfasında.
+- **Koşu (`lib/kosu.js`):** hazır klip değil, koşu mekaniğinden kurulur (basan ayak yerde sabit, iki kemikli hesap). Sınav: `node tools/karakter/kosu_sina.mjs` (oyun açmadan 1 sn). Oyunda 9 m/sn'de basan ayağın kayması 0,08 m/sn.
+- **Biniş ve iniş (`boardAt` + `binPoz`):** el kapı kolunda, ayaklar yerde sabit, sağ bacak eşikten geçer, kalça oturur, baş tavanın altından girer, sol bacak gelir; dolu arabada iki elle şoförü çeker. Hepsi zamanın işlevi: inişte geriye oynar, arkadaşın ekranında aynısı çizilir, kadın karakterde de çalışır. Süre 1,71 → 1,86 sn.
+- **Bilek (`bilekBurul`):** elin dönüşünün %62'sini ön kol alır; hepsi bileğe binince bilek büzülüyordu.
+- **Ölçüm (telefon taklidi, Orta):** karakter kareye 0,2 ms ekler, eskisi de 0,2 ms. Üçgen 23,5 → 42,5 bin (17 bini saç), çizim 5 → 7, doku 16 MB aynı. İndirme telefonda +0,9 MB. Gerçek iPhone'da denenmedi.
+- **Eksik:** kadın karakter, öteki kıyafetlerin yeni dikimi, sakal, FPS silah tutuşunun yenilenmesi, arabada oturan şoför.

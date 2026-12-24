@@ -3918,7 +3918,7 @@ function rigRef(g) { const U = g.userData, R = U.rig; const saved = R.act.idle.t
   g.position.copy(ox); g.quaternion.copy(oq); g.visible = ov; R.act.idle.time = saved; R.mix.update(0); animChar(g, 0, 0); }
 // her karede: o karede canlanan karakterleri gerçek kemiklere uygula
 /* yürüyüş: gerçek hıza göre yürü / koş / depar karışımı, klip hızı ayak kaymayacak şekilde hıza bağlı (RIG_V: klibin kendi m/sn hızı) */
-const RIG_V = { walk: 1.25, jog: 3.4, run: 5.6 }, YK_V = { walk: 1.25, jog: KOSU.jog.v, run: KOSU.run.v };
+const RIG_V = { walk: 1.25, jog: 3.4, run: 5.6 }, YK_V = { walk: 1.25, jog: KOSU.jog.v * 0.978, run: KOSU.run.v * 0.978 }; /* 1,82'lik model 1,78'e küçülür */
 function rigAnim(g, amt, air, dt = 0.016) { const R = g.userData.rig; if (!R) return; R.af = RIG.f; const A = R.act, p = g.position;
   if (R.lp) { const d = Math.hypot(p.x - R.lp[0], p.z - R.lp[1]) / Math.max(dt, 1e-3); R.sp += ((d > 25 ? R.sp : d) - R.sp) * Math.min(1, dt * 7); } else R.sp = 0; R.lp = [p.x, p.z];
   const HZ = g.userData.o?.yk ? YK_V : RIG_V; let t;
@@ -5454,7 +5454,7 @@ function boardAt(a,t) {
   const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}, open=intact?sm((t-.24)/.54):0;
   const q=(t-.62-delay)/1.25, seat=CARG[c.ty].seats[0];
   a.t0=t;a.q=q;a.sit=sm((q-.36)/.44);a.fold=Math.sin(Math.PI*sm((q-.05)/.9));a.lead=sm((q-.1)/.4);a.trail=sm((q-.52)/.42);
-  a.grip=intact?sm(t/.2)*(1-sm((t-.56)/.2)):0;
+  a.grip=intact?sm(t/.2)*(1-sm((t-.48)/.2)):0;
   const angle=open*1.15, reach=e.zF-e.handleZ, hx=a.hw-.02+.035*Math.cos(angle)+reach*Math.sin(angle),
     hz=e.zF+.035*Math.sin(angle)-reach*Math.cos(angle);
   a.hand ??= new THREE.Vector3(); a.hand.set(c.x+cs*hx+sn*hz,(c.gy||0)+e.handleY,c.z-sn*hx+cs*hz);
