@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "oyun", "runtimeExecutable": "node", "runtimeArgs": ["tools/yerel.js", "8080"], "port": 8080 }
+    { "name": "oyun", "runtimeExecutable": "node", "runtimeArgs": ["tools/yerel.js", "8080"], "port": 8080 },
+    { "name": "atolye", "runtimeExecutable": "node", "runtimeArgs": ["tools/atolye/atolye.js", "8090"], "port": 8090 }
   ]
 }

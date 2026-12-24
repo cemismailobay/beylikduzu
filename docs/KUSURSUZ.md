@@ -148,6 +148,10 @@ Sonuçları okurken:
 - Koyu kumaşta yaka aynı renkte kaybolur: `kiyRib` yakaya ayrı ton verir.
 - Blender gizli nesneyi dışa aktarmaz; dosya yarım çıkarsa oyun o parçasız açılır. Aktarımdan sonra dosya boyuna bak.
 - Gardırop: `gardirop()` (U tuşu, ekrandaki askı düğmesi, Esc menüsü). Mağaza/gardırop mantığı: `tools/karakter/menu_sinama.js`.
+### Hızlı çalışma dersi (atölye)
+- Oyun testlerinin süresi oyunun açılışına gidiyordu (28,6 sn, 22'si şehir). Atölye bir kez açılır, 13 görüntülük tur 10 sn sürer. Önce atölyede bak, bitince bir kez tam oyunda, telefonda ve online sına.
+- Windows'ta `fs.watch` dosya yalnız okununca da haber verir: değişiklik saatine bakmadan yenileme yapma.
+
 ### Yeni gövde ve hareket dersleri (Dev 52)
 - **Hareketi oyuncunun kamerasından ve gerçek hızında eskisiyle yan yana koy.** Koşu yandan kare kare güzeldi, ama oyun 9 m/sn koşarken klip 6 m/sn'ye göre yapılmıştı: bacaklar pervane gibi döndü, arkadan eskisiyle aynı göründü, kullanıcı "aynı şekilde koşuyor" dedi. Önce hareketin hızını oku, sonra klibi o hıza göre kur.
 - **Kumaşı düzlemle kesince** kenarda ince üçgen kalır, kenar düzeltilince katlanıp koyu diş gibi görünür: kesikteki yakın köşeleri birleştir (`remove_doubles` 3,5 mm), içerideki sıraları da gevşet. Yakayı iki düzlemle değil tek eğri işleviyle kes.

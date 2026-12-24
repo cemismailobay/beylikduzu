@@ -51,6 +51,16 @@ Proje sahibinin hedefi oyunun **kusursuz** olması. Ayrıntılı rehber, kaynakl
 - Mimari bulucular (debug gerekmez): `__game.zOverlap(x,z)` bina yola/kaldırıma taşıyor mu, `__game.zPass()` site kapılarından yürüme/araba hattı takılıyor mu, `await __game.zPerf([[x,z,yaw],...], true)` sabit bakışlardan çizim/üçgen/FPS (true: araba/yaya gizli, tekrarlanabilir; panel görünür olmalı). Yer katmanları en az 1.5 cm arayla (1 cm uzaktan titreşir).
 - Çizgi yırtığı termometresi: `__game.zShot({max:1500})` (debug gerekmez, ~1 dk): kavşak önlerinde her kare iki kez çizilir (çizgi katmanı normal / öne alınmış), fark eden piksel = yırtık. `lift:0` 3 mm yamasız, `w:128` düşük çözünürlük dener. Çizgi katmanı (`matDecal`) asfaltın 3 mm üstündedir; kaldırma, yırtıklar geri gelir.
 
+## Atölye (önce bunu kullan, testler saniyeler sürer)
+Oyunu şehrin tamamını yüklemeden açar; dosya kaydedilince değişen işlev ve veri açık oyuna takılır, sayfa yenilenmez. Oyunun koduna dokunmaz (`tools/atolye/yama.js` yalnız sunarken ekler), siteye etkisi yoktur. Kullanıcı `Atolye.cmd` ile açar: Karakter, Araba, Harita sekmeleri.
+```
+node tools/atolye/atolye.js                 # sunucu :8090 (kullanıcı penceresi: --ac)
+node tools/atolye/atolye.js --gizli [--yer=perla,300]   # arkada görünmez pencere; de.js ona bağlanır (yer: LANDMARKS kimliği ya da x,z,yarıçap)
+node tools/atolye/de.js "at.silah(1, 1); at.bak('serbest', .9); await at.bek(600); await at.foto('ak'); return at.levha('ak')"   # resim: tools/arac/is/atolye/ak.jpg
+node tools/atolye/sina.js                   # parça takma sınavı, ~1 sn
+```
+`at`: hareket(dur|yuru|kos|viraj), silah(no, nişan), ates, sarjor, getir(araba, renk), bak(kamera, yön, eğim, uzaklık), zaman(hız), adim, saat. Komutun içinde oyunun bütün iç adları (`me`, `RIG`, `GUN_AIM`…) doğrudan kullanılır. Performans, telefon ve online ölçümü atölyede yapılmaz: onlar tam oyunla (`tools/arac/olc`, `tools/online`).
+
 ## Test (tools/)
 ```
 cd tools && npm install          # playwright vb.
