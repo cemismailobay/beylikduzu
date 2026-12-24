@@ -54,8 +54,8 @@ Proje sahibinin hedefi oyunun **kusursuz** olması. Ayrıntılı rehber, kaynakl
 ## Atölye (önce bunu kullan, testler saniyeler sürer)
 Oyunu şehrin tamamını yüklemeden açar; dosya kaydedilince değişen işlev ve veri açık oyuna takılır, sayfa yenilenmez. Oyunun koduna dokunmaz (`tools/atolye/yama.js` yalnız sunarken ekler), siteye etkisi yoktur. Kullanıcı `Atolye.cmd` ile açar: Karakter, Araba, Harita sekmeleri.
 ```
-node tools/atolye/atolye.js                 # sunucu :8090 (kullanıcı penceresi: --ac)
-node tools/atolye/atolye.js --gizli [--yer=perla,300]   # arkada görünmez pencere; de.js ona bağlanır (yer: LANDMARKS kimliği ya da x,z,yarıçap)
+node tools/atolye/atolye.js                 # sunucu :8090 (kullanıcı penceresi: --ac, aynı Wi-Fi'daki telefon: --telefon)
+node tools/atolye/atolye.js --gizli [--yer=perla,300]   # arkada görünmez pencere; de.js ona bağlanır (yer: LANDMARKS kimliği ya da x,z,yarıçap; --tel: telefon profili). de.js -t: bağlı gerçek telefonda çalıştırır
 node tools/atolye/de.js "at.silah(1, 1); at.bak('serbest', .9); await at.bek(600); await at.foto('ak'); return at.levha('ak')"   # resim: tools/arac/is/atolye/ak.jpg
 node tools/atolye/sina.js                   # parça takma sınavı, ~1 sn
 ```
