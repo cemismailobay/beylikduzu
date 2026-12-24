@@ -162,7 +162,7 @@ yast(S, -.12, .12, RC + .02, RC + .5, -1.4, -1.3, 'deri', .04, -.3, 0, 0, (0, RC
 kutu(S, -.7, .7, .93, .955, -1.84, -1.45, 'tavan', .01)    # arka raf
 for sx in (-1, 1): yast(S, sx * .44 - .07, sx * .44 + .07, .955, .965, -1.7, -1.55, 'izgara', .004)   # raf hoparlor
 # ---------- tavan dosemesi, gunes siperlikleri, dikiz aynasi, tavan lambasi ----------
-TZ = [.1, .02, -.1, -.3, -.6, -1.0, -1.3, -1.55]   # on kenar on cama degiyor (z .1'de cam ici 1.27): geride kalinca arada bosluk, ileride kalinca gorusu kapatiyor
+TZ = [.1, .02, -.1, -.3, -.6, -.84]   # -.84: tavan sacı orada biter, daha geriye giden doseme arka cami siyah levha gibi kapatiyordu. on kenar on cama degiyor (z .1'de cam ici 1.27): geride kalinca arada bosluk, ileride kalinca gorusu kapatiyor
 TX = [-.6, -.45, -.25, 0, .25, .45, .6]
 yuz(S, [[(x, CAT(z) - .05 * (x / .6) ** 2, z) for x in TX] for z in TZ], 'tavan')   # kenar yan camin ust kenarina deger (fazla inince arada isik sizar)
 for sx in (-1, 1): yast(S, sx * .36 - .17, sx * .36 + .17, CAT(.06) - .025, CAT(.06) - .008, -.04, .08, 'tavan', .008)   # gunes siperlikleri (katli, camin ust kenarinda)

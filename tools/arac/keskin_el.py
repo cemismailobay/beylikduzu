@@ -21,13 +21,23 @@ def aslan(x0, y0, w, h, yon, sec):
     B = [(-.34, .60), (.05, .72), (.45, .60), (.64, .25), (.56, -.15), (.30, -.55), (.02, -.78), (-.06, -.50), (.10, -.30), (-.12, -.22), (-.38, -.30), (-.50, -.12), (-.38, .0), (-.58, .10), (-.50, .24), (-.22, .34), (-.42, .44)]
     return [('amblem', (0, 1), [('#d3d7da', P_(K)), ('#0c0d0f', P_(K, .87)), ('#d3d7da', P_(B)), ('#0c0d0f', P_([(.0, .52), (.36, .34), (.42, .20), (.02, .40)])), ('#0c0d0f', P_([(.04, .18), (.38, .0), (.36, -.12), (.04, .06)])), ('#0c0d0f', P_([(-.28, .20), (-.08, .24), (-.12, .13)]))], sec, 0)]
 def p408(): return aslan(-.002, .679, .072, .078, 1, lambda p: (Z(p) > 1.7) & (np.abs(X(p)) < .12)) + aslan(0, 1.004, .040, .047, -1, lambda p: (Z(p) < -1.7) & (np.abs(X(p)) < .1))
+def toyota(y0, w, h, zemin='boya'):
+    # Toyota arması: üç elips halka
+    t = np.linspace(0, 2 * np.pi, 33)[:-1]; el = lambda y, a, b: [(w * a * np.cos(q), y0 + h * (y + b * np.sin(q))) for q in t]; halka = lambda y, a, b, c, e: (lambda o, i: ('#d5d8db', o + o[:1] + i[:1] + i[:0:-1] + i[:1]))(el(y, a, b), el(y, c, e))
+    return [(zemin, el(0, 1, 1)), halka(0, 1, 1, .88, .83), halka(-.02, .32, .86, .2, .73), halka(.42, .64, .42, .52, .26)]
+def hilux():
+    # ızgara: üstte ve altta düz yatay çıtalı iki göz, arada kendi koyu bandı (dokuda yırtık yırtıktı); altında plakalık ve arkasındaki yassı ağız
+    r = lambda p: (Z(p) > 2.2) & (np.abs(X(p)) < .62); d = lambda c, *q: ('renk', (0, 1), [(-x, y) for x, y in q] + [(x, y) for x, y in q[::-1]], r, c); ust = lambda y: .455 + (1.115 - y) * .42; alt = lambda y: .462 + (y - .782) * .76
+    L = [d('#2b2d30', (.475, 1.125), (.565, .9), (.47, .775)), d('#0a0b0c', (ust(1.115), 1.115), (ust(.985), .985)), d('#0a0b0c', (alt(.865), .865), (alt(.782), .782))]
+    L += [d('#3c4045', (k(y) - .012, y + .0045), (k(y) - .012, y - .0045)) for k, Y_ in ((ust, (1.09, 1.063, 1.036, 1.009)), (alt, (.845, .822, .8))) for y in Y_]
+    return L + [('amblem', (0, 1), toyota(1.055, .092, .068, '#0a0b0c'), lambda p: r(p) & (np.abs(X(p)) < .12), 0), ('boya', (0, 1), [(-.47, .66), (.47, .66), (.47, .5), (-.47, .5)], r, 0), d('#0d0e10', (.4, .632), (.355, .572)), d('#1b1d1f', (.292, .648), (.292, .528))]
 def proace():
     # sürgülü kapı rayı: dokuda parça parça, tek düz oluk
     L = []
     for s in (1, -1): r = lambda p, s=s: X(p) * s > .6; L += [('boya', (2, 1), [(-1.95, 1.03), (-1.17, 1.03), (-1.17, 1.115), (-1.95, 1.115)], r, 0), ('renk', (2, 1), [(-1.86, 1.066), (-1.178, 1.069), (-1.178, 1.088), (-1.86, 1.085)], r, '#101112')]
     # arka kapıda yarım kalmış arma ve harfler silinir, Toyota arması çizilir (üç elips halka)
-    r = lambda p: Z(p) < -1.9; t = np.linspace(0, 2 * np.pi, 33)[:-1]; el = lambda y, a, b: [(.062 * a * np.cos(q), .972 + .042 * (y + b * np.sin(q))) for q in t]; halka = lambda y, a, b, c, e: (lambda o, i: ('#d5d8db', o + o[:1] + i[:1] + i[:0:-1] + i[:1]))(el(y, a, b), el(y, c, e))
-    arma = [('boya', el(0, 1, 1)), halka(0, 1, 1, .88, .83), halka(-.02, .32, .86, .2, .73), halka(.42, .64, .42, .52, .26)]; on = lambda p: (Z(p) > 1.3) & (np.abs(X(p)) < .15); don = [(c, [(x, .965 + (y - .972) * .8) for x, y in q]) for c, q in arma]  # ön kaput yatık: arma dikine basık
+    r = lambda p: Z(p) < -1.9
+    arma = toyota(.972, .062, .042); on = lambda p: (Z(p) > 1.3) & (np.abs(X(p)) < .15); don = [(c, [(x, .965 + (y - .972) * .8) for x, y in q]) for c, q in arma]  # ön kaput yatık: arma dikine basık
     return L + [('boya', (0, 1), [(-.7, .92), (.1, .92), (.1, 1.012), (-.7, 1.012)], r, 0), ('amblem', (0, 1), arma, r, 0), ('boya', (0, 1), [(-.1, .925), (.1, .925), (.1, .99), (-.1, .99)], on, 0), ('amblem', (0, 1), don, on, 0),
         ('tasi', 0, 0, lambda p: (Y(p) < .31) & (Z(p) < -1.93) & (np.abs(X(p)) < .8), lambda q: np.stack([q[:, 0], q[:, 1], np.full(len(q), -1.93)], -1)), ('tasi', 0, 0, lambda p: (Y(p) < .25 + (-1.3 - Z(p)) * .17) & (Z(p) < -1.3) & (np.abs(X(p)) < .7), lambda q: np.stack([q[:, 0], .25 + (-1.3 - q[:, 2]) * .17, q[:, 2]], -1))]  # taban sacı tamponun altından sarkıyordu
 def golf():
@@ -55,7 +65,11 @@ def p911():
 def navi(): return [('renk', (0, 1), [(-.262, .786), (.262, .786), (.262, .972), (-.262, .972)], lambda p: Z(p) < -2.2, '#141618')]  # plaka yuvası: iki yanda beyaz blok vardı
 def xc90(): return [('boya', (0, 1), [(s * .55, .636), (s * .77, .636), (s * .77, .6615), (s * .55, .6615)], lambda p, s=s: (Z(p) < -1.9) & (X(p) * s > .5), 0) for s in (1, -1)]  # krom çıtanın altındaki çentik
 def sprinter():
-    return yancam() + sis(.858, .632, .037, lambda p: Z(p) > 2.4)
+    # SPRINTER yazısının altındaki boyalı levha silinir, yalnız harfler kalır (yazının çevresinde kutu görünüyordu)
+    def levha(p, e):
+        c = p.mean(1); k = (X(c) > .52) & (X(c) < .79) & (np.abs(Y(c) - 1.13) < .017) & (Z(c) < -3); q = p[k & (e > 0)].reshape(-1, 3); d = np.linalg.lstsq(np.c_[q[:, :2], np.ones(len(q))], q[:, 2], rcond=None)[0]
+        return k & (e == 0) & (np.abs(Z(p) - (X(p) * d[0] + Y(p) * d[1] + d[2])).max(1) < .001)
+    return [('sil', 0, 0, levha, 0)] + yancam() + sis(.858, .632, .037, lambda p: Z(p) > 2.4)
 def yancam():
     # yan camların alt yarısı aktarımda siyaha düşmüştü (sınır üçgen üçgen): üç cam da düz ve yuvarlak köşeli tamamlanır
     C = [[(.888, 1.85), (.845, 1.68), (.80, 1.52), (.77, 1.475), (.72, 1.455), (-.32, 1.452), (-.367, 1.47), (-.385, 1.51), (-.385, 1.85)], [(-.472, 1.85), (-.472, 1.51), (-.49, 1.47), (-.535, 1.452), (-1.765, 1.455), (-1.811, 1.473), (-1.829, 1.51), (-1.829, 1.85)], [(-1.912, 1.85), (-1.915, 1.51), (-1.935, 1.473), (-1.98, 1.456), (-2.935, 1.47), (-2.988, 1.49), (-3.008, 1.54), (-3.003, 1.85)]]
@@ -77,14 +91,19 @@ def m3():
     for _ in range(2): B = np.stack([.78 * B + .22 * np.roll(B, -1, 0), .22 * B + .78 * np.roll(B, -1, 0)], 1).reshape(-1, 2)
     for sg in (1, -1): b = B * (sg, 1); L.append(('halka', (.02, .055), b[::-1] if sg > 0 else b, lambda p, sg=sg: (Z(p) > 1.95) & (X(p) * sg > .015) & (X(p) * sg < .38) & (Y(p) > .44) & (Y(p) < .69), '#0d0e10'))
     return L
-EL = {'m3': m3, 'corolla': corolla, 'p408': p408, 'sprinter': sprinter, 'cla': cla, 'proace': proace, 'golf': golf, 'p911': p911, 'navi': navi, 'xc90': xc90}
+EL = {'hilux': hilux, 'm3': m3, 'corolla': corolla, 'p408': p408, 'sprinter': sprinter, 'cla': cla, 'proace': proace, 'golf': golf, 'p911': p911, 'navi': navi, 'xc90': xc90}
 # kapı kolları: ad -> [(z, y, krom mu)], sol yanın ortası (sağ aynası); krom yazılmazsa modeldeki renge bakılır
 KOL = {'cla': [(-.027, .884, True), (-1.02, .905, True)], 'egea': [(.01, .885), (-.99, .915)], 'corolla': [(0, .885), (-.95, .915)], 'clio': [(-.11, .795)], 'p408': [(-.02, .875), (-.91, .915)], 'sprinter': [(1.37, 1.24)], 'hilux': [(.26, 1.2), (-.59, 1.24)], 'm3': [(-.39, .79)], 'p911': [(-.42, .74)], 'navi': [(.1, 1.01), (-.99, 1.04)], 'golf': [(-.16, .88), (-1.1, .915)], 'xc90': [(.05, 1.12), (-1.05, 1.145)], 'proace': [(-.01, 1.), (-.41, 1.01)]}
 # yakıt kapağı çizgisi (modelde yarım ya da hiç yok): ad -> [(yan: +1 sol, -1 sağ; orta z, orta y, en, boy, köşe yarıçapı)]
 YAKIT = {'navi': [(1, -1.963, .945, .156, .156, .077), (-1, -1.963, .945, .156, .156, 0)], 'xc90': [(-1, -1.6, 1.03, .19, .17, .035)]}
-# egzoz uçları: ad -> [(orta x, orta y, yarı en, yarı boy, köşe yarıçapı (0: elips), [yalnız bu yan: 1 sol, -1 sağ])]
-EGZ = {'m3': [(.241, .231, .0605, .0605, 0), (.353, .2295, .0605, .061, 0)], 'golf': [(.449, .3125, .0625, .056, 0), (.592, .3135, .0625, .056, 0)], 'p911': [(.475, .2695, .117, .066, 0)], 'cla': [(.501, .362, .1655, .051, .016)], 'clio': [(.402, .2935, .056, .051, 0, 1)], 'navi': [(.513, .262, .046, .046, 0, -1)]}
+# CLA'nın gerçek ucu (kullanıcının fotoğrafından ölçüldü): üstü içe, altı dışa kaçık yassı altıgen
+CLA_EGZ = [(.1625, -.017), (.116, .042), (-.136, .042), (-.163, .019), (-.056, -.042), (.150, -.031)]
+# egzoz uçları: ad -> [(orta x, orta y, yarı en, yarı boy, köşe yarıçapı (0: elips) ya da çokgen, [yalnız bu yan: 1 sol, -1 sağ])]
+EGZ = {'m3': [(.241, .231, .0605, .0605, 0), (.353, .2295, .0605, .061, 0)], 'golf': [(.449, .3125, .0625, .056, 0), (.592, .3135, .0625, .056, 0)], 'p911': [(.475, .2695, .117, .066, 0)], 'cla': [(.501, .362, .1655, .051, CLA_EGZ)], 'clio': [(.402, .2935, .056, .051, 0, 1)], 'navi': [(.513, .262, .046, .046, 0, -1)]}
 # kabartması gürültüden ibaret olan düz yerler: ad -> seç(3B nokta)
-DUZ = {'sprinter': lambda p: (Z(p) < -2.4) & (X(p) < .52) & (Y(p) > .98) & (Y(p) < 1.43)}
+DUZ = {'sprinter': lambda p: (Z(p) < -2.4) & (X(p) < .8) & (Y(p) > .98) & (Y(p) < 1.43), 'hilux': lambda p: (Z(p) > 2.2) & ((np.abs(X(p)) < .565) & (Y(p) > .775) & (Y(p) < 1.125) | (np.abs(X(p)) < .47) & (Y(p) > .5) & (Y(p) < .66))}
+# dokudaki deseni kesimden önce silinen yerler: ad -> [(seç(3B nokta), '#renk' ya da 'boya')]
+HIZ = lambda p: (Z(p) > 2.2) & (np.abs(X(p)) < np.where(Y(p) > .9, .565 - (Y(p) - .9) * .4, .47 + (Y(p) - .775) * .76)) & (Y(p) > .775) & (Y(p) < 1.125)
+SADE = {'hilux': [(HIZ, '#2b2d30'), (lambda p: (Z(p) > 2.2) & (np.abs(X(p)) < .47) & (Y(p) > .5) & (Y(p) < .66), 'boya')]}
 # aralık sanılan kıvrımlar (kesik kesik görünür): ad -> seç(çizginin 3B noktaları)
 CIZGISIZ = {'golf': lambda p: (Z(p) < -1.6) & (Y(p) < .47)}

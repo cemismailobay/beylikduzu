@@ -1,0 +1,7 @@
+// tünel rampalarında zemin basamağı: her şeritte sürerken basılan yükseklik, yolun kendi eğrisinden ayrılıp zıplıyor mu.  node rampa_basamak.js [en az mm]
+const { oyun } = require('../arac/olc/ortak'); const esik = +(process.argv[2] || 30) / 1000;
+(async () => { const { p, kapat } = await oyun({ tel: false, kalite: 'dusuk' }); try { console.log(await p.evaluate(esik => { const g = window.__game, out = []; let top = 0, kotu = 0, say = 0;
+  g.RN.edges.forEach((E, i) => { if (!E.E || Math.min(...E.E) > -4 || E.L < 40) return; top++; const hw = E.w.hw, B = [];
+    for (const o of [0, -.3, .3, -.6, .6, -.85, .85].map(k => k * hw)) { let h = null; for (let s = 1; s < E.L - 1; s += .25) { const q = g.rnAt(E, s), y = g.groundH(q.x + q.lx * o, q.z + q.lz * o, (h ?? q.e + .15) + .05); if (h != null) { const d = y - h, sf = q.e - g.rnAt(E, s - .25).e; if (Math.abs(d - sf) > esik) B.push([+o.toFixed(1), +s.toFixed(1), Math.round(d * 1000), Math.round((y - q.e) * 1000), Math.round(q.x), Math.round(q.z)]); } h = y; } }
+    if (B.length) { kotu++; say += B.length; out.push(`#${i} ${E.w.nm || E.w.cls} L${Math.round(E.L)} hw${hw} basamak ${B.length}: ` + B.slice(0, 5).map(b => `şerit ${b[0]} s${b[1]} ${b[2]}mm (yoldan ${b[3]}) @${b[4]},${b[5]}`).join(' | ')); } });
+  return `tünel yolu ${top}, basamaklı ${kotu}, toplam ${say}\n` + out.join('\n'); }, esik)); } finally { await kapat(); } })().catch(e => console.log('HATA', e.message.slice(0, 300)));
