@@ -150,6 +150,7 @@ Sonuçları okurken:
 - Gardırop: `gardirop()` (U tuşu, ekrandaki askı düğmesi, Esc menüsü). Mağaza/gardırop mantığı: `tools/karakter/menu_sinama.js`.
 ### Hızlı çalışma dersi (atölye)
 - Oyun testlerinin süresi oyunun açılışına gidiyordu (28,6 sn, 22'si şehir). Atölye bir kez açılır, 13 görüntülük tur 10 sn sürer. Önce atölyede bak, bitince bir kez tam oyunda, telefonda ve online sına.
+- **Üst gövdeye klip bindirirken** kalça başka klipte oynuyorsa (koşu) bel kemiğine kalçanın tersi verilir (`klipPoz` `dik`); yoksa bütün gövde kalçayla savrulur (yumrukta 29° yatma). Ölçüt: omuz çizgisinin yatması ve başın yana gidişi, düz koşuyla aynı olmalı.
 - Windows'ta `fs.watch` dosya yalnız okununca da haber verir: değişiklik saatine bakmadan yenileme yapma.
 
 ### Yeni gövde ve hareket dersleri (Dev 52)

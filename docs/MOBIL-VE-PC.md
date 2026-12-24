@@ -562,3 +562,11 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Tuzak:** `arabaPoz` drawCars'tan sonra çağrılırsa (kare sayacı ilerlemiş olur) araç sonraki karede bir kare geride çizilir: karakter hızla 1,2 m ayrılıyordu.
 - **Yük:** aynı turda motor 44,6, araba 43,5 FPS (bilgisayar), telefon profili 60. Telefonda bir motor 10,6 bin üçgen, doku 0,36 MB, model 0,24 MB. Sınav: `node tools/online/durum.js motor`.
 - **Eksik:** hız ve ivme eski motosikletinki (158 km/sa), kask yok, plaka hepsinde aynı, arkadaki yolcu sınanmadı.
+
+## Dev 54: nişan kutusu, ateşte yakınlaşma, koşarken yumruk (2026-12-25, dal `calisma/yeni-karakter`)
+
+- **Nişan kutusu (`updateCross`):** üçüncü şahısta silah eldeyken görünmez; nişan alınca ya da ateş edince çıkar, ateşten ~1 sn sonra kalkar. Birinci şahısta hep açık. Görünürlüğün tek yeri burası.
+- **Ateşte yakınlaşma:** üçüncü şahısta sol tık da nişanı açar (dokunmatikte zaten açıyordu, `gun.oto`). O sırada sağ tık nişanı elde tutar. Bilgisayarda birinci şahısta ateş yakınlaştırmaz. AWP hariç: dürbünü ayrı tuşta.
+- `gun.aimHold` tek atışta kurulmuyordu (tabanca ateş edince `gun.fire` aynı karede siliniyordu): 3. şahısta tabanca kalkmadan ateş ediyor, telefonda nişan hemen kapanıyordu.
+- **Koşarken yumruk (`klipPoz` `dik`):** boks klibi koşan kalçanın üstüne biniyordu; gövde artık klipteki yönünde kalır. Yatma 28,7° → 5,2°, başın yana savrulması 27,6 → 9,4 cm (düz koşuda 4,2° ve 10,2 cm). Koşarken gard üç kat çabuk iner.
+- **Sınav:** `node tools/atolye/de.js -f tools/atolye/savas_sina.js` (atölye `--gizli`, telefon için `--tel`), ~20 sn. İkisi de temiz. Gerçek iPhone'da denenmedi.

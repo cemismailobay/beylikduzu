@@ -6,7 +6,7 @@ import { saat, ornek, tahmin } from './lib/ag.js?v=1';
 import { sur } from './lib/surus.js?v=6';
 import { ArabaSes } from './lib/motorses.js?v=6';
 import { SURUS } from './lib/araclar.js?v=2';
-import { SK, skuterDoku, skuterMat, skuterKur, onTeker, gidonda } from './lib/skuter.js?v=1';
+import { SK, skuterDoku, skuterMat, skuterKur, onTeker, gidonda } from './lib/skuter.js?v=2';
 import { teker, tekerMat, TEKER, TERS, TEKER_PARLAK } from './lib/jant.js?v=2';
 import { kosuKlipleri, KOSU } from './lib/kosu.js?v=2';
 import { LocalPeer } from './lib/local-room.js';
@@ -3975,8 +3975,9 @@ const _raq = new THREE.Quaternion(), _raq2 = new THREE.Quaternion(), _rax = new 
 const RIG_STAND = [['pelvis', 0.7], ['spine_01', 0.6], ['spine_02', 0.6], ['spine_03', 0.6], ['neck_01', 0.5], ['thigh_l', 0.9], ['thigh_r', 0.9], ['calf_l', 0.95], ['calf_r', 0.95], ['foot_l', 0.9], ['foot_r', 0.9], ['ball_l', 0.9], ['ball_r', 0.9]];
 /* gerçek hareket klibini (yumruk, darbe yeme) iskelete bindirir: w ağırlık, alt: bacaklar da (yalnız dururken) */
 const KLIP_IN = new Map(), KLIP_ALT = /^(root|pelvis|thigh|calf|foot|ball)/;
-function klipPoz(R, ad, t, w, alt) { const c = RIG.clips?.[ad]; if (!c || w <= 0) return; let L = KLIP_IN.get(ad); if (!L) KLIP_IN.set(ad, L = c.tracks.filter(q => q.name.endsWith('.quaternion')).map(q => [q.name.split('.')[0], q.createInterpolant(new Float32Array(4))]));
-  for (const [n, I] of L) { const b = R.bones[n], a = KLIP_ALT.test(n) ? w * alt : w; if (b && a > 0.001) b.quaternion.slerp(_raq.fromArray(I.evaluate(Math.min(t, c.duration - 1e-3))), a); } }
+function klipPoz(R, ad, t, w, alt, dik) { const c = RIG.clips?.[ad]; if (!c || w <= 0) return; let L = KLIP_IN.get(ad); if (!L) KLIP_IN.set(ad, L = c.tracks.filter(q => q.name.endsWith('.quaternion')).map(q => [q.name.split('.')[0], q.createInterpolant(new Float32Array(4))]));
+  const T = Math.min(t, c.duration - 1e-3), kal = dik && L.find(q => q[0] === 'pelvis')?.[1];
+  for (const [n, I] of L) { const b = R.bones[n], a = KLIP_ALT.test(n) ? w * alt : w; if (!b || a <= 0.001) continue; _raq.fromArray(I.evaluate(T)); if (kal && n === 'spine_01') _raq.premultiply(_raq2.fromArray(kal.evaluate(T))).premultiply(_raq2.copy(R.bones.pelvis.quaternion).invert()); /* dik: gövde koşan kalçayla savrulmaz, klipteki yönünde kalır */ b.quaternion.slerp(_raq, a); } }
 /* bütün gövdeyi alan klip (ölüm, savrulma, yerden kalkma, sıçrama, konma): kalça konumu dahil. bas/son klibin oranı, g güç, tut son karede kalır */
 function tamOyna(ch, ad, { bas = 0, son = 1, hiz = 1, gir = 0.12, cik = 0.22, g = 1, tut = false } = {}) { const R = ch?.userData?.rig, c = RIG.clips?.[ad]; if (R && c) R.tam = { ad, t: bas * c.duration, son: son * c.duration - 1e-3, hiz, gir, cik, g, tut, w: 0, bit: false }; }
 const TAM_IN = new Map();
@@ -3987,9 +3988,9 @@ function stepTam(R, dt) { const T = R.tam; if (!T) return; const c = RIG.clips[T
 function stepKol(g, R, dt) { const U = g.userData, bos = R.w.idle > 0.97 && !R.tek && !R.tam && !(R.gard > 0) && !U.w && !STYLE && (U.o?.body | 0) < 3; R.bosT = bos ? (R.bosT || 0) + dt : 0; R.bosH ??= 9 + Math.random() * 12; const ac = R.bosT > R.bosH; if (R.bosT > R.bosH + 9) { R.bosT = 0; R.bosH = 9 + Math.random() * 12; } R.kol = Math.max(0, Math.min(1, (R.kol || 0) + (ac ? dt / 0.7 : -dt / (bos ? 0.6 : 0.2)))); if (R.kol > 0) klipPoz(R, 'Idle_FoldArms_Loop', (RIG.t + R.ph) % 2.45, R.kol * R.kol * (3 - 2 * R.kol), 0); }
 /* tek seferlik hareket: hiz klibin oynatma hızı */
 function rigTek(ch, ad, hiz = 1) { const R = ch?.userData?.rig, c = RIG.clips?.[ad]; if (R && c) R.tek = { ad, t: 0, hiz, d: c.duration }; }
-function stepTek(R, dt, dur) { const gk = R.gard = Math.max(0, Math.min(1, (R.gard || 0) + (R.gardT > 0 ? dt * 6 : -dt * 3))); R.gardT = (R.gardT || 0) - dt; const T = R.tek; let w = 0;
-  if (gk > 0) klipPoz(R, 'Punch_Jab', 0, gk * gk * (3 - 2 * gk), dur * 0.8);
-  if (T) { T.t += dt * T.hiz; if (T.t >= T.d) R.tek = null; else { w = Math.min(1, T.t / 0.07, (T.d - T.t) / 0.16); klipPoz(R, T.ad, T.t, w, dur); } } R.tekW = Math.max(w, gk); }
+function stepTek(R, dt, dur) { const gk = R.gard = Math.max(0, Math.min(1, (R.gard || 0) + (R.gardT > 0 ? dt * 6 : -dt * 3))); R.gardT = (R.gardT || 0) - dt * (1 + 2 * Math.min(1, (R.w.jog || 0) + (R.w.run || 0))); /* koşarken yumruktan hemen sonra kollar koşuya döner */ const T = R.tek; let w = 0;
+  if (gk > 0) klipPoz(R, 'Punch_Jab', 0, gk * gk * (3 - 2 * gk), dur * 0.8, true);
+  if (T) { T.t += dt * T.hiz; if (T.t >= T.d) R.tek = null; else { w = Math.min(1, T.t / 0.07, (T.d - T.t) / 0.16); klipPoz(R, T.ad, T.t, w, dur, true); } } R.tekW = Math.max(w, gk); }
 /* dururken etrafa bakma: baş ve boyun rastgele bir yöne döner, biraz bakar, geri gelir; ara sıra ağırlık değiştirir */
 function stepBakis(R, dt, wi) { const B = R.bak ||= { t: 2 + Math.random() * 4, y: 0, x: 0, ty: 0, tx: 0, hy: 0 }; B.t -= dt; const acik = wi > 0.85 && !(R.tekW > 0.05) && !STYLE;
   if (!acik) { B.ty = B.tx = 0; if (B.t < 1.2) B.t = 1.2; } else if (B.t <= 0) { if (B.ty || Math.random() < 0.12) { B.ty = B.tx = 0; B.t = 2 + Math.random() * 4.5; } else { B.ty = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.6); B.tx = (Math.random() - 0.45) * 0.28; B.t = 1.1 + Math.random() * 2.2; } }
@@ -5233,7 +5234,7 @@ function photoShot() { if (!PHOTO.on) return; photoCam(0); syncAoCam?.(); if (co
 setupPhoto();
 setupPause();
 addEventListener('mousemove', e => { if (document.pointerLockElement === canvas) { if (paused) return; me.bakT = performance.now(); me.yaw -= e.movementX * 0.0025 * SET.sens * (gun.scoped ? 0.3 : gun.ads ? 0.7 : 1); me.pitch = Math.max(-1.3, Math.min(1.2, me.pitch - e.movementY * 0.0025 * SET.sens * (gun.scoped ? 0.3 : gun.ads ? 0.7 : 1))); } });
-function toggleCam() { fps = !fps; $('cross').classList.toggle('hidden', !(fps || gun.w)); toast(fps ? 'FPS kamera' : 'TPS kamera', 900); }
+function toggleCam() { fps = !fps; toast(fps ? 'FPS kamera' : 'TPS kamera', 900); }
 
 // dokunmatik
 let stickId = null, stickC = null, lookId = null, lookP = null;
@@ -7271,7 +7272,7 @@ function impact(h) { const p = h.p; if (h.kind === 'wall') { puff(p.x, p.y, p.z,
   else if (h.kind === 'player' || h.kind === 'npc' || h.kind === 'driver') { puff(p.x, p.y, p.z, FX.blood, 9, 0.3, 2.2, 0.6); puff(p.x, p.y, p.z, FX.blood, 4, 0.12, 4, 0.35); } }
 function startReload() { const W = WEPS[gun.w]; if (!W) return; const am = gun.ammo[gun.w]; if (gun.rel > 0 || am[0] >= W.mag || am[1] <= 0) return; gun.rel = W.reload; gun.relW = gun.w; setScope(false); sesCal('sarjorCik', 0.6, W.reload * 0.16); sesCal('sarjorTak', 0.8, W.reload * 0.7); sesCal('kurma', 0.8, W.reload * (gun.w === 3 ? 0.86 : 0.83)); updateAmmo(); }
 function setWeapon(w) { if (me.car || me.ride || me.dead) return; if (w && BB.h === bbMyId()) { toast('Önce topu at 🏀', 900); return; } if (w && w !== gun.w && !ownsGun(w)) { toast('🔫 ' + WEPS[w].name + ' yok. Sanayideki silah dükkanından satın al', 2200); return; } if (w === gun.w) w = 0; gun.wantScope = false; gun.ads = false; gun.bloom = 0; gun.w = w; gun.rel = 0; gun.cd = 0.35; gun.shots = 0; setScope(false); showGun(mesh, w); for (const k of [1, 2, 3]) VM[k].visible = false; if (w) { sesCal('kurma', 0.35, 0.12); setTimeout(() => { if (AC) for (const a of [w, 'kovan', 'sarjorCik', 'sarjorTak', 'bos']) sesBuf(a); }, 250); } /* sesler önceden hesaplanır, ilk atışta takılmasın */
-  $('cross').classList.toggle('hidden', !(fps || w)); $('ammo').classList.toggle('hidden', !w); $('tScope') && $('tScope').classList.toggle('hidden', !w); $('tFire') && ($('tFire').textContent = w ? 'Ateş' : 'Yumruk'); $('tReload') && $('tReload').classList.toggle('hidden', !w); $('tHol') && $('tHol').classList.toggle('hidden', !w);
+  $('ammo').classList.toggle('hidden', !w); $('tScope') && $('tScope').classList.toggle('hidden', !w); $('tFire') && ($('tFire').textContent = w ? 'Ateş' : 'Yumruk'); $('tReload') && $('tReload').classList.toggle('hidden', !w); $('tHol') && $('tHol').classList.toggle('hidden', !w);
   if ($('tWep')) $('tWep').textContent = w ? WEPS[w].name.replace('Desert Eagle', 'DEAGLE') : 'Silah'; if (w) toast(WEPS[w].name + (IS_TOUCH ? '' : ' · Sol tık ateş · R şarjör' + (w === 2 ? ' · Sağ tık dürbün' : '')), 1800); updateAmmo(); }
 function baseFov() { return camera.aspect < 1 ? 82 : SET.fov; }
 function setScope(on) { if (on && (!gun.w || gun.rel > 0 || me.car || me.ride)) return; if (gun.w !== 2) { gun.ads = on; gun.scoped = false; $('scope').classList.add('hidden'); gun.fovT = on ? baseFov() * 0.72 : baseFov(); return; }
@@ -7309,8 +7310,8 @@ function updateWeapons(dt) {
   if (gun.rescope && gun.cd <= 0 && gun.rel <= 0) { gun.rescope = 0; if (gun.wantScope) setScope(true); }
   const armed = gun.w && !STEAL && !me.car && !me.ride && !me.dead && !uiBlock();
   const want = gun.fire || gun.press; gun.press = false;
-  /* dokunmatikte ateş tuşu nişanı da açar (AWP hariç: onun dürbünü ayrı tuşta); bırakınca kısa süre sonra kapanır. Elle açılan nişana karışmaz */
-  if (armed && want && gun.dok && gun.w !== 2 && !gun.ads && gun.rel <= 0) { setScope(true); gun.oto = 1; } else if (gun.oto && !gun.dok && !(gun.aimHold > 0.6)) { gun.oto = 0; if (gun.ads) setScope(false); }
+  /* üçüncü şahısta (dokunmatikte birinci şahısta da) ateş nişanı da açar (AWP hariç: onun dürbünü ayrı tuşta); ateş kesilince kısa süre sonra kapanır. Elle açılan nişana karışmaz */
+  if (armed && want && (gun.dok || !fps) && gun.w !== 2 && !gun.ads && gun.rel <= 0) { setScope(true); gun.oto = 1; } else if (gun.oto && !want && !gun.dok && !(gun.aimHold > 0.6)) { gun.oto = 0; if (gun.ads) setScope(false); }
   PUN.cd -= dt; if (!STEAL && !gun.w && want && !me.car && !me.ride && !me.dead && !me.swim && !uiBlock() && !BBC.on) { punch(); gun.fire = false; }
   if (armed && want) { if (gun.cd <= 0 && gun.rel <= 0) { shoot(); if (!WEPS[gun.w].auto) gun.fire = false; } else if (!WEPS[gun.w].auto && !gun.fire) gun.press = gun.cd < 0.12; } else if (!gun.fire) gun.shots = 0;
   // geri tepme toparlanması
@@ -7328,15 +7329,15 @@ function updateWeapons(dt) {
     view.position.set(Math.sin(gun.bob) * bob + ax - gun.swX * 0.4 - rk * 0.05 - rk0 * 0.05, -Math.abs(Math.cos(gun.bob)) * bob + ay + rk0 * 0.05 - gun.swY * 0.3 - rk * 0.06, kp * 0.25 + Yy.z + (gun.w === 3 ? -0.09 : 0.09) * gun.adsK + rk * 0.03 - rk0 * 0.07);
     view.rotation.set(kp * 0.6 + Yy.r + rk0 * 0.06 + gun.swY * 0.8 - rk * 0.25, gun.swX * 0.9 + rk * 0.55 + Yy.y, gun.recY * 4 + gun.swX * 0.6 + rk * 0.2); }
   /* nişan: sağ tık, ateş veya son 1.6 sn içinde ateş edildiyse silah kalkar; yoksa alçak tutuş */
-  gun.aimHold = Math.max(0, (gun.aimHold || 0) - dt); if (armed && (gun.fire || gun.press)) gun.aimHold = 1.6;
+  gun.aimHold = Math.max(0, (gun.aimHold || 0) - dt); if (armed && want) gun.aimHold = 1.6;
   gun.aimK = (gun.aimK || 0) + ((armed && (gun.ads || gun.scoped || gun.aimHold > 0 || fps) ? 1 : 0) - (gun.aimK || 0)) * Math.min(1, dt * 11);
   if (mesh) gunDraw(mesh, armed ? gun.w : 0, dt, me.pitch, gun.aimK); if (PUN.hit > 0) { PUN.hit -= dt; if (PUN.hit <= 0 && !gun.w && !me.dead) punchHit(); } PUN.son -= dt;
 }
-// dinamik nişangah: 4 çizgi, açıklığı gerçek yayılmayı gösterir
-function updateCross(dt) { const el = $('cross'); if (!el || el.classList.contains('hidden')) return; const sp = curSpread();
+// dinamik nişangah: 4 çizgi, açıklığı gerçek yayılmayı gösterir. Üçüncü şahısta yalnız nişan alırken ya da ateş ederken görünür
+function updateCross(dt) { const el = $('cross'); if (!el) return; const gor = fps || !!gun.w && !gun.scoped && (gun.ads || gun.aimHold > 0.6); el.classList.toggle('hidden', !gor); if (!gor) return; const sp = curSpread();
   const gap = 4 + Math.tan(sp) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2; el.style.setProperty('--g', Math.min(90, gap).toFixed(1) + 'px'); el.classList.toggle('ads', !!gun.ads && fps); }
 // silah girişleri
-addEventListener('mousedown', e => { if (document.pointerLockElement !== canvas || !started || uiBlock()) return; if (e.button === 0) { gun.fire = true; gun.press = true; } if (e.button === 2) { setScope(!(gun.scoped || gun.ads)); gun.wantScope = gun.scoped; } });
+addEventListener('mousedown', e => { if (document.pointerLockElement !== canvas || !started || uiBlock()) return; if (e.button === 0) { gun.fire = true; gun.press = true; } if (e.button === 2) { if (gun.oto) gun.oto = 0; /* ateşin açtığı nişan elle tutulur */ else setScope(!(gun.scoped || gun.ads)); gun.wantScope = gun.scoped; } });
 addEventListener('mouseup', e => { if (e.button === 0) gun.fire = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || !started) return; if (e.code === 'Digit1') setWeapon(1); if (e.code === 'Digit2') setWeapon(2); if (e.code === 'Digit3') setWeapon(3); if (e.code === 'Digit4' || e.code === 'KeyQ') setWeapon(0); if (e.code === 'KeyR' && !uiBlock()) startReload(); });

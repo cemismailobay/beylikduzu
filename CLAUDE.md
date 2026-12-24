@@ -59,6 +59,7 @@ node tools/atolye/atolye.js                 # sunucu :8090 (kullanıcı penceres
 node tools/atolye/atolye.js --gizli [--yer=perla,300]   # arkada görünmez pencere; de.js ona bağlanır (yer: LANDMARKS kimliği ya da x,z,yarıçap; --tel: telefon profili). de.js -t: bağlı gerçek telefonda çalıştırır
 node tools/atolye/de.js "at.silah(1, 1); at.bak('serbest', .9); await at.bek(600); await at.foto('ak'); return at.levha('ak')"   # resim: tools/arac/is/atolye/ak.jpg
 node tools/atolye/sina.js                   # parça takma sınavı, ~1 sn
+node tools/atolye/de.js -f tools/atolye/savas_sina.js   # nişan kutusu, ateşte yakınlaşma, koşarken yumruk sınavı (~20 sn)
 ```
 `at`: hareket(dur|yuru|kos|viraj), silah(no, nişan), ates, sarjor, getir(araba, renk), bak(kamera, yön, eğim, uzaklık), zaman(hız), adim, saat. Komutun içinde oyunun bütün iç adları (`me`, `RIG`, `GUN_AIM`…) doğrudan kullanılır. Performans, telefon ve online ölçümü atölyede yapılmaz: onlar tam oyunla (`tools/arac/olc`, `tools/online`).
 
