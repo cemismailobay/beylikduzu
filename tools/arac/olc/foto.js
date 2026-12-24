@@ -1,0 +1,2 @@
+// araba fotoğraflarını tek levhada gösterir: node foto.js <ad parçası,...> -> tools/arac/is/foto_levha.jpg
+const { IS, KOK, chromium, levha, path, fs } = require('./ortak'), d = path.join(KOK, 'araba-fotograflari'), q = (process.argv[2] || '').split(','); (async () => { const b = await chromium.launch({ channel: 'chrome' }); await levha(b, fs.readdirSync(d).filter(f => q.some(k => f.includes(k))).map(f => [path.join(d, f), f]), path.join(IS, 'foto_levha.jpg'), 3, 1800); await b.close(); })();
