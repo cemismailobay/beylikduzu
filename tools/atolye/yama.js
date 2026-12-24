@@ -10,6 +10,8 @@ const YER = [
   ['while (cars.length < want && tries++ < want * 40) {', 'while (segs.length && cars.length < want && tries++ < want * 40) {'],
   ['function tSpawn(c, px, pz) {', 'function tSpawn(c, px, pz) { if (!TG.segs.length) { c.vis = false; return false; }'],
   ['const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!started) return;', 'const dt = Math.min(0.05, (now - last) / 1000) * (window.__at?.hiz ?? 1); last = now; if (!started) return; window.__at?.once(dt);'],
+  ['cr ? !q.pk : dol ?', 'cr ? true : dol ?'], /* karakter menüsünde parayla satılanlar da denenir */
+  ["${cr ? 'Oyuna başla' : 'Kaydet'}", "${cr ? 'Tamam' : 'Kaydet'}"],
   ['updateCamera(dt); if (DAL) dalisKam(now);', 'updateCamera(dt); window.__at?.kamera(camera, mesh); if (DAL) dalisKam(now);'],
 ];
 module.exports = kod => { kod = String(kod).replace(/\r\n/g, '\n'); for (const [a, b] of YER) { if (kod.split(a).length !== 2) throw Error('atölye yaması game.js içinde yerini bulamadı: ' + a.slice(0, 70)); kod = kod.replace(a, () => b); } return kod + '\nwindow.__kod = __s => eval(__s);\n'; };
