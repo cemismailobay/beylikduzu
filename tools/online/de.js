@@ -1,0 +1,2 @@
+// odadaki sayfada ifade çalıştır: node de.js <H|K|HK> "<g = window.__game ile ifade>" [resim.jpg]
+const { bag } = require('./bag'); const [, , kim, ifade, resim] = process.argv; (async () => { const S = await bag(); for (const k of kim) { console.log(k, JSON.stringify(await S[k].evaluate(`(async () => { const g = window.__game; return (${ifade}); })()`))); if (resim) await S[k].screenshot({ path: resim.replace('.jpg', '_' + k + '.jpg'), type: 'jpeg', quality: 80 }); } process.exit(0); })().catch(e => { console.log('HATA', e.message.slice(0, 400)); process.exit(1); });

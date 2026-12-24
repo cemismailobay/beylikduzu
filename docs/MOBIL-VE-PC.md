@@ -472,3 +472,57 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Kural:** `map.json`'da yol, bina ya da oynanabilir alan değişirse `node tools/beykent-bake.cjs` ile ışık parçaları yeniden üretilir ve `assets/beykent` commit'lenir. `node tools/night-check.cjs` denetler.
 - Lambalar süs: çarpışmaları yok. Oyunun kendi yol ağıyla (`yolBos`) sınandı: yolda 0, bina ya da eşya içinde 7.
 - `?beykent=1` deneme görünümü yalnız `127.0.0.1` adresinde çalışır, sitede etkisizdir. `Beykent.cmd` onu açar.
+
+## Dev 46: online (2026-12-24, dal `calisma/online`)
+
+- **Rakibin donması:** paketler sırasız gelebiliyor (PeerJS `reliable: false`) ve 0,12 sn'den eski pakette araba geriye çekiliyordu. Artık her durum paketi karenin anını (`T`), sürülen araba hızını ve dönüşünü (`cv`) taşır; kuran başkasının durumunu yaşıyla (`ya`) aktarır. `lib/ag.js`: `saat` (gönderenin saatini en hızlı pakete bağlar), `ornek`, `tahmin` (hızla ileri taşır, paket kesilirse yavaşlar, geri gitmez). Eski paket `sonT` ile atılır, kuyruk 32 KB'ı geçerse o tur gönderilmez.
+- **Yerde yatarak gezme:** ölüm klibi (`tut`) uzak oyuncuda bırakılmıyordu; `updateOthers` dirilince `fallPose(…, false)` çağırır.
+- **Biniş, iniş, araba çalma:** durum paketinde `bn` [trafik mi, araba, hareketin saniyesi, bayrak]. Duruş ve kapı kendi binişimizle aynı hesaptan (`boardAt`) çizilir (`arkadasBin`). Kuran, çalınan trafik arabasını bekletir.
+- **FPS birikmesi (kök sebep):** `updatePeds` yayayı yalnız en yakın oyuncuya sayıyordu; iki oyuncu yan yanayken yaya 24 sn'de 8 → 46 oluyordu (telefon taklidinde kare işi 9,5 ms). Artık yakındaki herkese sayılır: 10'da sabit, 5,5 ms.
+- **Araba listesi:** park eden araba sayısı telefonda 12, bilgisayarda 19 olduğu için numaralar kayıyor, arkadaşın arabası görünmüyor ya da başka araba oluyordu. Katılan, listeyi kurandan alır (jant, plaka, modifiye, hasar dahil). Sürücüsüz arabanın yeri 0,6 sn'de bir kurana uyar. **Kural:** `cars` numarası iki tarafta aynı arabayı göstermeli.
+- **Öteki:** katılanın iniş animasyonu eski paketle kesiliyordu; arkadaşın fren lambası; havuzdan atılan kıyafet ağı giyen varken silinmez (`kiyR`).
+- **Sınav (`tools/online`, yerel, internete çıkmaz):** `node oda.js [git ref] [kalite]` arka planda iki oyunculu oda açar (`TERS=1`: telefon kurar), sonra `yaris.js` (gecikmeli, kayıplı ağda akıcılık), `durum.js`, `olum.js`, `binme.js <etiket>`, `yaya.js`, `uclu.js [kuransiz]`, `uzun.js`, `uzunyaris.js`, `olay.js`. Oyunsuz hesap sınavı: `node ag-sina.mjs [takil]`. **Kural:** ağ koduna dokununca bunlar çalıştırılır.
+- Gerçek iki telefonla denenmedi. Eski sürümle aynı odada çalışır, akıcılık iki taraf da yeni sürümdeyken tam olur.
+
+## Dev 47: arkadaşın sesi, nitrosu, dumanı; hafif aile sesi (2026-12-24, dal `calisma/online`)
+
+- **Arkadaşın arabası:** durum paketinde `cs` [devir, gaz, vites, nitro, lastik sesi, kayma]. `uzakIz` bunu kendi arabamızın işlevlerine verir: `arabaIz` (duman, nitro), `egzoz` (patlama), `aracSes`. Ayrı bir efekt yazılmadı, iki ekranda aynı şey görünür. Görüntü 90 m, ses 80 m içinde; ses uzaklaştıkça kısılır, geldiği yönden duyulur, ben de sürüyorsam 0,6 ile çarpılır (`stepUzakSes`).
+- **Hafif ses:** Clio, Corolla, Egea (taksi dahil), 408 ve Punto `HAFIF` sınıfında (`lib/araclar.js`). `node tools/surus/seviye.js [git ref]` oyunun ses zinciriyle dB ölçer: Clio tam gazda -23 → -32, sakin gazda -27 → -38, tizi de yarıya indi. Eskiden sakin gazda M3 ile aynı düzeydeydi ve ondan tizdi.
+- **Hayalet sürücü:** "indi" haberinden sonra gelen eski paket sürücüyü geri yazıyordu, araba katılanda dolu kalıyordu (kötü ağda 12 inişte 3). Artık listede olmayan arabanın sürücüsü silinir.
+- **Zıplayan araba** yalnız kuranda görünüyordu; yükseklik artık herkese aktarılır.
+- **Sınav:** `tools/online/iz.js [araba] [H|K]` (ses, alev, duman, zıplama iki yönde), `inme.js` (hayalet sürücü). `durum.js` ve `iz.js` yarış sınavından sonra can düşük kalabildiği için temiz odada çalıştırılır.
+
+## Dev 48: jant ve lastik, mat ve saten boya, mobil nişan, inme kilidi (2026-12-24, dal `calisma/online`)
+
+- **Jant ve lastik (`lib/jant.js`):** kollar eskiden bulanık bir resim olarak diske basılıydı, lastik köşeliydi. Artık her jant ölçülerinden 3 boyutlu kurulur (kol, dudak, bijon, kapak, fren diski, dişli lastik). `T` = tasarımlar (her arabanın kendi jantı + sanayideki sekiz jant), `TEKER` = araba başına [tasarım, lastiğin dış yüzü, en, jant oranı]. Dosya indirmez. Teker telefonda 2-2,9 bin, bilgisayarda 2,7-4,5 bin üçgen, uzakta 126. Tek yüzlüdür, öbür yanda `TERS` ile çevrilir. Yeni araba eklenince `TEKER`e satır yazılır.
+- **Çamurluk levhası** ön tekerin ortasından geçiyor, direksiyon kırılınca lastiği kesiyordu; tekerin arkasına alındı.
+- **Zemin yüksekliği (`ZKAT`, `zkat`):** `groundH` yalnız yolu ve kaldırımı biliyordu; çimde 4,5 cm, meydanda 8 cm gömülme vardı. Çizilen düz zeminler (y < 0,115) 5 m karelere yazılır, şehir kurulduktan sonra okunur (eşya yerleri değişmez).
+- **Boya türü:** `mods.bo` 0 metalik, 1 saten, 2 mat; `boyaTur` (gölgelendirici), sanayide Boya sekmesi. Oyundaki arabaya `pmk` 20-21. bitle gider (köşe verisi sınırı dolu). Online `cc` ile yayılır.
+- **Reflektörler (`refl`):** sekiz arabada dokudaki bulaşık kırmızı yerine keskin çizim; yerleri dokudan ölçüldü.
+- **Mobil ateş:** tabanca ve keleşte ateş tuşu nişanı da açar (`gun.oto`), bırakınca ~1 sn sonra kapanır; AWP dürbünü ayrı tuşta. Ateş eden parmak sürüklenince kamera döner. Nişanda yürüyüş 0,8 m/sn (`NISAN_V`), iki platformda aynı.
+- **İnme kilidi (kök sebep):** biniş hareketi sürerken başka yoldan arabaya geçilince (garajdan çağırma, online'da çift basış) `STEAL` yarım kalıyordu; o sürede inme tuşu çalışmıyor, ölünce araba kopmuyordu. `enterCar`/`enterRide`/ışınlanma `birak()` çağırır, araba isteği yoldayken ikincisi başlamaz (`net.bekliyor`), vazgeçilen araba kuranda da boşalır (`geriVer`).
+- **Ortam gölgesi (PC Yüksek):** arabalar araziyle iki kez kaydığı için yokuşta havada gölge izi, foto modunda gökyüzü kutusu yüzünden ekranın yarısında karanlık perde vardı. Arabalar `ARABA_K` katmanında ayrı çizilir, hesap sırasında arka plan kapanır.
+- **Ölçüm:** 20 M3 ekranda 10,1 → 9,9 ms, 20 Golf 10,5 → 10,4 ms; sayfa tepe 572 → 575 MB, oyunda 569 → 565 MB. Gerçek iPhone'da denenmedi.
+- **Sınav ve çekim:** `tools/online/kilit.js [sn] [tohum]` (rastgele tuş), `nisan.js`; `tools/arac/olc/jant.js <tip,...|jantlar>`, `boya.js <tip>`.
+
+## Dev 49: keskin arabalar (2026-12-24, dal `calisma/online`)
+
+- **Kök neden:** plastik, krom, cam çerçevesi ve amblem sınırları 2048 piksellik boya resmindeydi (1 piksel ~2,5 mm, sıkıştırma kareleri de üstünde). Volvo tavanındaki kareler kabartma resminin kayıplı sıkıştırmasıydı.
+- **Çözüm (`tools/arac/keskin.py`):** resimdeki sınır düz çizgilere çevrilip modele kesilir, renk köşede durur. Kenar her uzaklıkta ve her ayarda keskin, `_renk.webp` dosyaları kalktı (ekran kartında araba başına doku yarıya indi). Kapı ve kaput aralığı kabartmanın alfasında "çizgiye uzaklık" olarak durur, gölgelendirici 3,4 mm'lik çizgiyi oradan çizer.
+- **Elle yapılanlar (`tools/arac/keskin_el.py`):** kapı kolları, yakıt kapakları, krom egzoz uçları (yuvarlak, oval, köşeli), VW, Porsche ve Toyota armaları, Navigator plaka yuvası, Golf bagaj aralığı, dolmuşun yan camları (alt yarısı eskiden beri siyaha düşmüştü).
+- **Uzaklık kademesi:** telefonda 14 m, bilgisayarda 24 m'den sonra gövde, kabin ve teker hafif hâliyle çizilir (`ortaAg`, `wheelO`). Köşeler yakın modelle ortaktır, yalnız üçgen listesi ayrı (kopyası 18 MB tutuyordu). 3 kat yakınlaştırınca bile geçiş seçilmiyor.
+- **Açılış:** `clipGeo` her düzlemde bütün ağı kopyalıyordu, artık yalnız kesilen üçgenlere bakar. Araba kurulumu 2,3 → 1,8 sn (üçgen üç katına çıktığı hâlde).
+- **Ölçüm (telefon taklidi, 20 araba ekranda, eski → yeni):** Punto 9,9 → 9,7 ms, M3 9,4 → 9,2 ms, Golf 10,0 → 10,3 ms (ölçüm payı ±0,4). Doku 86 → 80 MB. Sayfa belleği +20 MB, ekran kartı belleğiyle toplamı aynı (~1.110 MB). Açılış 17 sn, aynı. İndirme (ilk giriş): telefonda 6,1 → 7,7 MB, bilgisayarda 12,8 → 14,6 MB. Gerçek iPhone'da denenmedi.
+- **Bakış:** `node tools/arac/olc/tara.js <açı,açı> [tel|pc] [ayar] [#renk] [tip,...]` bir açıyı bütün arabalarda çeker (açılar: arka, on, yan, yakit, ust, cam, plaka, egzoz, arma, kose, kapi, kopuk, gece...). Kusur en çok beyaz boyada görünür.
+
+## Dev 50: sanayi, temas gölgesi, pürüzsüz yansıma (2026-12-24, dal `calisma/online`)
+
+- **Yere gömülen teker (kök neden):** dükkan levhaları (`Model.plane`, 11-20 cm) çiziliyor ama `groundH` bilmiyordu; sanayi, galeri, silah, kargo ve Getir'de araba ve insan 7-20 cm gömülüydü. Artık `plane` kendini `hPoly` ile zemine yazar (0,1-0,3 m). Denetim: `node tools/gercek/zemin.js` (basılan / çizilen yükseklik).
+- **Sanayi:** yarısı düz arsada, yarısı 1,5 m yokuştaydı, `terrFlat` ile düz. Masa gibi duran sarı kutular iki direkli lift oldu; tezgâh, takım dolabı, iki renk duvar. **Galeri ve silah dükkanında `terrFlat` yapma:** yandaki satılık arsayı 1 m eğiyor. Büyük zemini `box` ile koyma: yalnız köşeleri araziye uyar, ortası havada kalır; `plane` kullan.
+- **Temas gölgesi (`temasCiz`):** gerçek gölge yalnız Yüksek'te var; Orta, Düşük ve telefonda her şey havada duruyordu. Araba, insan, sabit araba ve duran insan için tek `InstancedMesh` (tek çizim).
+- **Buruşuk cam (`camDuz`):** ön ve arka camın yönleri cama oturan 4. derece eğriden. **Dalgalı kaput:** kabartmadaki 4'er basamak ağaç damarı gibi yansıyordu; gölgelendirici düz yerde dokunun küçük hâlini okur (`textureLod`), dosya büyümez. **Siyah plastik** mat (cam fitili bembeyaz parlıyordu). Kıvrımda parlama yayılır (kesik beyaz noktalar gitti).
+- **Kare parlama lekesi:** parlama ekranın 1/8'inde tek nokta örnekliyordu; 16 noktalı, çakan pikseli bastıran ortalama.
+- **Otopark:** `PARK.hi` metrekare ister, 14 ve 22 yazılmıştı: 4-5 m ötedeki araba uzak modeliyle yırtık çiziliyordu. Şimdi telefonda 14 m, bilgisayarda 30 m (telefonda +0,9 ms, bilgisayarda ölçüm payı içinde).
+- **Arabalar (`keskin_el.py`):** M3 spoyler, BMW armaları, ///M3 yazısı, tek parça böbrek çerçevesi (`halka`); Golf arka VW ve bagaj aralığı; CLA kaput arması ve egzoz; Corolla ve dolmuş sis farları; Peugeot aslanı; Proace ön arması ve sarkan taban. Tampon üstü (`raf`) araba ekseninde düzleşir.
+- **Ölçüm (telefon taklidi, 20 araba, eski → yeni):** M3 10,9 → 10,1 ms, Golf 11,3 → 10,9 ms (pay ±0,4; artış sayma). Doku 81 MB aynı, araba dosyaları +0,07 MB. Gerçek iPhone'da denenmedi.
+- **Bakış:** `tools/arac/olc/yakin.js` (sanayide istenen açı), `tools/arac/olc/ciz.js` (modelin ızgaralı ölçekli çizimi, `keskin_el.py` ölçüleri buradan).
