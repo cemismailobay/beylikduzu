@@ -504,3 +504,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ortam gölgesi (PC Yüksek):** arabalar araziyle iki kez kaydığı için yokuşta havada gölge izi, foto modunda gökyüzü kutusu yüzünden ekranın yarısında karanlık perde vardı. Arabalar `ARABA_K` katmanında ayrı çizilir, hesap sırasında arka plan kapanır.
 - **Ölçüm:** 20 M3 ekranda 10,1 → 9,9 ms, 20 Golf 10,5 → 10,4 ms; sayfa tepe 572 → 575 MB, oyunda 569 → 565 MB. Gerçek iPhone'da denenmedi.
 - **Sınav ve çekim:** `tools/online/kilit.js [sn] [tohum]` (rastgele tuş), `nisan.js`; `tools/arac/olc/jant.js <tip,...|jantlar>`, `boya.js <tip>`.
+
+## Dev 49: keskin arabalar (2026-12-24, dal `calisma/online`)
+
+- **Kök neden:** plastik, krom, cam çerçevesi ve amblem sınırları 2048 piksellik boya resmindeydi (1 piksel ~2,5 mm, sıkıştırma kareleri de üstünde). Volvo tavanındaki kareler kabartma resminin kayıplı sıkıştırmasıydı.
+- **Çözüm (`tools/arac/keskin.py`):** resimdeki sınır düz çizgilere çevrilip modele kesilir, renk köşede durur. Kenar her uzaklıkta ve her ayarda keskin, `_renk.webp` dosyaları kalktı (ekran kartında araba başına doku yarıya indi). Kapı ve kaput aralığı kabartmanın alfasında "çizgiye uzaklık" olarak durur, gölgelendirici 3,4 mm'lik çizgiyi oradan çizer.
+- **Elle yapılanlar (`tools/arac/keskin_el.py`):** kapı kolları, yakıt kapakları, krom egzoz uçları (yuvarlak, oval, köşeli), VW, Porsche ve Toyota armaları, Navigator plaka yuvası, Golf bagaj aralığı, dolmuşun yan camları (alt yarısı eskiden beri siyaha düşmüştü).
+- **Uzaklık kademesi:** telefonda 14 m, bilgisayarda 24 m'den sonra gövde, kabin ve teker hafif hâliyle çizilir (`ortaAg`, `wheelO`). Köşeler yakın modelle ortaktır, yalnız üçgen listesi ayrı (kopyası 18 MB tutuyordu). 3 kat yakınlaştırınca bile geçiş seçilmiyor.
+- **Açılış:** `clipGeo` her düzlemde bütün ağı kopyalıyordu, artık yalnız kesilen üçgenlere bakar. Araba kurulumu 2,3 → 1,8 sn (üçgen üç katına çıktığı hâlde).
+- **Ölçüm (telefon taklidi, 20 araba ekranda, eski → yeni):** Punto 9,9 → 9,7 ms, M3 9,4 → 9,2 ms, Golf 10,0 → 10,3 ms (ölçüm payı ±0,4). Doku 86 → 80 MB. Sayfa belleği +20 MB, ekran kartı belleğiyle toplamı aynı (~1.110 MB). Açılış 17 sn, aynı. İndirme (ilk giriş): telefonda 6,1 → 7,7 MB, bilgisayarda 12,8 → 14,6 MB. Gerçek iPhone'da denenmedi.
+- **Bakış:** `node tools/arac/olc/tara.js <açı,açı> [tel|pc] [ayar] [#renk] [tip,...]` bir açıyı bütün arabalarda çeker (açılar: arka, on, yan, yakit, ust, cam, plaka, egzoz, arma, kose, kapi, kopuk, gece...). Kusur en çok beyaz boyada görünür.

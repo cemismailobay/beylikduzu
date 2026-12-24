@@ -18,7 +18,8 @@ bash tools/arac/olc/sira.sh <en çok saniye> <komut>
 3. **Taslak:** `tools/arac/taslak/<ad>.json`: `{"tip","sil":[],"lamba":{on,ar,boy,yazi,x,z,nokta},"kapi":{zF,onEgri,bp,zR,egri,kol,kolY,ust,alt},"dokuRenk","kemer"}`. `game.js`'e girmeden önce bütün değerler burada durur, testler buradan okur.
 4. **Lamba:** `lamba/sablon.mjs` kopyala, çiz, `node tools/arac/lamba.mjs <ad>`.
 5. **Boya:** `sablon_doku.py` kopyala, doldur, pişir: `-- <glb> tools/arac/is/<ad>/cik`. Teker modelden alınmaz: `lib/jant.js` içine arabanın jantını (`T`) ve ölçülerini (`TEKER`) yaz.
-6. **Bak:** `node tools/arac/olc/cek.js <ad> <küme>`; kümeler `genel yakin kapi far ic`. Resimleri aç, kusur ara, düzelt, yeniden çek. Telefon Orta'dan sonra Düşük ve bir de koyu ya da kırmızı boya (`tel dusuk '#7d1d1d'`).
+   Sonra **keskinleştir** (Dev 49, kural): `node tools/arac/olc/olcu.js` (ölçüleri oyundan döker), `"$BL" -b --factory-startup -P tools/arac/keskin.py -- <5. adımın klasörü> <çıktı> <ad>`. Çıkan `.bin`, `_kabart.webp`, `_kabart_m.webp` oyuna girer, `_renk.webp` girmez. Kol, egzoz ucu, arma, yakıt kapağı, düz yer: `keskin_el.py`. İlk 14 arabanın kaynağı (renk dokulu hâli) git'te `2b0855e` sürümündeki `assets/cars`.
+6. **Bak:** `node tools/arac/olc/tara.js` (bütün arabalar tek açıdan) ve `node tools/arac/olc/cek.js <ad> <küme>`; kümeler `genel yakin kapi far ic`. Resimleri aç, kusur ara, düzelt, yeniden çek. Telefon Orta'dan sonra Düşük ve bir de koyu ya da kırmızı boya (`tel dusuk '#7d1d1d'`).
 7. **Hız:** `node tools/arac/olc/hiz.js <ad> orta origin/main`.
 8. **Oyuna alma (yalnız usta yapar):** taslaktaki değerler `game.js` `CAR_SPECS`'e, `cik` dosyaları `assets/cars`'a, `CAR_MDL_V` ve `index.html` sürümü artar, taslak dosyası silinir.
 
