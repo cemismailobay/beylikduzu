@@ -483,3 +483,11 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Öteki:** katılanın iniş animasyonu eski paketle kesiliyordu; arkadaşın fren lambası; havuzdan atılan kıyafet ağı giyen varken silinmez (`kiyR`).
 - **Sınav (`tools/online`, yerel, internete çıkmaz):** `node oda.js [git ref] [kalite]` arka planda iki oyunculu oda açar (`TERS=1`: telefon kurar), sonra `yaris.js` (gecikmeli, kayıplı ağda akıcılık), `durum.js`, `olum.js`, `binme.js <etiket>`, `yaya.js`, `uclu.js [kuransiz]`, `uzun.js`, `uzunyaris.js`, `olay.js`. Oyunsuz hesap sınavı: `node ag-sina.mjs [takil]`. **Kural:** ağ koduna dokununca bunlar çalıştırılır.
 - Gerçek iki telefonla denenmedi. Eski sürümle aynı odada çalışır, akıcılık iki taraf da yeni sürümdeyken tam olur.
+
+## Dev 47: arkadaşın sesi, nitrosu, dumanı; hafif aile sesi (2026-12-24, dal `calisma/online`)
+
+- **Arkadaşın arabası:** durum paketinde `cs` [devir, gaz, vites, nitro, lastik sesi, kayma]. `uzakIz` bunu kendi arabamızın işlevlerine verir: `arabaIz` (duman, nitro), `egzoz` (patlama), `aracSes`. Ayrı bir efekt yazılmadı, iki ekranda aynı şey görünür. Görüntü 90 m, ses 80 m içinde; ses uzaklaştıkça kısılır, geldiği yönden duyulur, ben de sürüyorsam 0,6 ile çarpılır (`stepUzakSes`).
+- **Hafif ses:** Clio, Corolla, Egea (taksi dahil), 408 ve Punto `HAFIF` sınıfında (`lib/araclar.js`). `node tools/surus/seviye.js [git ref]` oyunun ses zinciriyle dB ölçer: Clio tam gazda -23 → -32, sakin gazda -27 → -38, tizi de yarıya indi. Eskiden sakin gazda M3 ile aynı düzeydeydi ve ondan tizdi.
+- **Hayalet sürücü:** "indi" haberinden sonra gelen eski paket sürücüyü geri yazıyordu, araba katılanda dolu kalıyordu (kötü ağda 12 inişte 3). Artık listede olmayan arabanın sürücüsü silinir.
+- **Zıplayan araba** yalnız kuranda görünüyordu; yükseklik artık herkese aktarılır.
+- **Sınav:** `tools/online/iz.js [araba] [H|K]` (ses, alev, duman, zıplama iki yönde), `inme.js` (hayalet sürücü). `durum.js` ve `iz.js` yarış sınavından sonra can düşük kalabildiği için temiz odada çalıştırılır.

@@ -4,8 +4,8 @@ import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBE
 import { impact as crashDamage, pursuitStep } from './lib/simulation.js';
 import { saat, ornek, tahmin } from './lib/ag.js?v=1';
 import { sur } from './lib/surus.js?v=6';
-import { ArabaSes } from './lib/motorses.js?v=5';
-import { SURUS } from './lib/araclar.js?v=1';
+import { ArabaSes } from './lib/motorses.js?v=6';
+import { SURUS } from './lib/araclar.js?v=2';
 import { LocalPeer } from './lib/local-room.js';
 import { payOf, isletmeKur, uIc, esya, eskiMi, servis, Yapi, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=4';
 import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
@@ -5172,7 +5172,7 @@ function leaveRide() { const c = me.ride; if (!c) return; const s = CARG[c.ty]?.
   me.y = groundH(me.x, me.z, c.gy ?? 0.6); me.vy = 0; mesh.visible = !fps; $('tCar') && ($('tCar').textContent = 'Bin'); }
 function stepRide(dt) { const c = me.ride; if (!c) return; if (c.ph || cars[c.id] !== c) { leaveRide(); return; } me.x = c.x; me.z = c.z; me.y = (c.gy ?? groundH(c.x, c.z)) + (c.ah || 0); me.vy = 0; me.moving = 0;
   if (!lookId && document.pointerLockElement !== canvas) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); } }
-function enterCar(c) { c.driver = me.id; me.car = c; c.tx = undefined; c.ag = null; c.hl = c.hl || 1; /* binince ya da çalınca farlar açık */ lightBtn(c); c.kx = c.kz = c.kw = 0; if (c.pvx || c.pvz) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.v = c.pvx * fx + c.pvz * fz; c.kx = c.pvx - fx * c.v; c.kz = c.pvz - fz * c.v; c.pvx = c.pvz = c.pw = 0; c.coast = 0; } mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); $('tCar') && ($('tCar').textContent = 'İn'); me.yaw = c.yaw + Math.PI; }
+function enterCar(c) { c.driver = me.id; me.car = c; c.tx = undefined; c.ag = c.uz = null; c.hl = c.hl || 1; /* binince ya da çalınca farlar açık */ lightBtn(c); c.kx = c.kz = c.kw = 0; if (c.pvx || c.pvz) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.v = c.pvx * fx + c.pvz * fz; c.kx = c.pvx - fx * c.v; c.kz = c.pvz - fz * c.v; c.pvx = c.pvz = c.pw = 0; c.coast = 0; } mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); $('tCar') && ($('tCar').textContent = 'İn'); me.yaw = c.yaw + Math.PI; }
 // ---------- GTA usulü: trafikteki arabanın şoförünü dışarı at, arabayı al ----------
 // ---------- yayalar: kaldırımda yürüyenler, arabadan atılanlar; vurulunca ya da ezilince ölürler ----------
 const peds = []; const SHOUTS = ['Abi ne yapıyorsun!', 'Polis çağırıyorum!', 'Arabam gitti yaa!', 'Hırsız var!', 'Kardeşim dur!', 'Bu ne ya!']; const PED_N = LOW ? 4 : IS_TOUCH ? 6 : 10;
@@ -5414,7 +5414,7 @@ function stealCar(t, noEj) { const ty = t.ty, hex = t.mesh.userData.hex, x = t.x
   const c = addCar(ty, hex, x, z, yaw); c.gb = gb; c.hp = t.hp; c.tb = t.tb; c.dn = t.dn; t.dn = null; c.v = Math.min(t.v, 3); enterCar(c); doorFx(c,0,1); if (net.mode === 'host') net.broadcast({ t: 'nc', id: c.id, ty, col: hex, x, z, yaw, d: me.id, ej: 1 });
   reportCrime(); toast('🚗 ' + CAR_SPECS[ty].ad + ' senin!', 1500); }
 function ensureCar(id, ty, hex, x, z, yaw) { while (cars.length < id) { const ph = addCar('sedan', '#999', 1e6, 1e6, 0); ph.ph = true; ph.vis = false; }
-  let c = cars[id]; if (!c || c.ph || c.ty !== ty && c !== me.car) c = addCar(ty, hex, x, z, yaw, id); return c; }
+  let c = cars[id]; if (!c || c.ph || c.ty !== ty && c !== me.car) { c?.ses?.sus(); c = addCar(ty, hex, x, z, yaw, id); } return c; }
 
 // ---------- fizik ----------
 const GRAV = 22;
@@ -5476,7 +5476,7 @@ function stepCar(dt) {
   if (P) { let egim = 0; if (TERR.H && !INT && !inAir) { const [gx, gz] = terrGrad(c.x, c.z); egim = -9.8 * 0.85 * (gx * Math.sin(c.yaw) + gz * Math.cos(c.yaw)); }
     const o = sur(c, { gaz: thr, dir: st, hb, nos, hava: inAir, egim, vmax, vk: EF[2], ...tekerYer(c, SP, dt), guc: EF[3] * hpk, wb: (SP.wf - SP.wr) * 0.92, cek: FLc ? (FLc.L - FLc.R) * 0.035 : 0,
       tut: (FLc ? 1 - 0.13 * FLc.n : 1) * (c.mods?.lo ? 1.05 : 1) * (c.mods?.sp ? 1 + 0.06 * Math.min(1, Math.abs(c.v) / 30) : 1) }, P, dt);
-    nfx = Math.sin(c.yaw); nfz = Math.cos(c.yaw); ks = Math.hypot(c.kx, c.kz); ({ ax, ay } = o); c.ax = ax; c.ay = ay; c.nos = nos; c.vses = o.vites || c.vses; egzoz(c, SP, thr, nos, o.vites, dt); }
+    nfx = Math.sin(c.yaw); nfz = Math.cos(c.yaw); ks = Math.hypot(c.kx, c.kz); ({ ax, ay } = o); c.ax = ax; c.ay = ay; c.vses = o.vites || c.vses; egzoz(c, SP, thr, nos, o.vites, dt); }
   else {
   const brk = 26 / Math.pow(m, 0.3); let v = v0, kx = c.kx || 0, kz = c.kz || 0;
   // boyuna: motor gücü son hıza yaklaştıkça düşer; ağır araç daha geç durur
@@ -5514,9 +5514,7 @@ function stepCar(dt) {
   if (P && Math.abs(c.v - vc) > 3) { c.yr *= 0.3; c.kd = 0; } // sert çarpma: dönüş ve drift kesilir
   // lastik dumanı + cızlama sesi, nitro alevi
   const sp = Math.abs(c.v), slip = ks + (hb && sp > 4 ? sp * 0.25 : 0) + (P && thr > 0.8 && sp < 6 && (hb || c.vt === 1) ? 6 : 0) /* kalkışta patinaj */;
-  c.smT = (c.smT || 0) - dt; const lx = Math.cos(c.yaw), lz = -Math.sin(c.yaw);
-  if (c.smT <= 0 && !moto && slip > (SMK_LO ? 5 : 4.2)) { c.smT = SMK_LO ? 0.16 : 0.15; /* Orta/Düşük: daha seyrek, küçük ve kısa ömürlü (her bulut ayrı çizim) */ const rx = c.x + nfx * SP.wr, rz = c.z + nfz * SP.wr, hw = SP.W * 0.42; for (const s of [-1, 1]) puff(rx + lx * hw * s, (c.gy || 0) + 0.35, rz + lz * hw * s, FX.tsmoke, 1, (1.5 + Math.min(1.5, slip * 0.08)) * (SMK_LO ? 0.75 : 0.85), 1.1, SMK_LO ? 1 : 1.1, false, -0.5); }
-  c.nsT = (c.nsT || 0) - dt; if (nos && c.nsT <= 0) { c.nsT = 0.03; if (P) { boruAt(c, P, FX.nos, 0.42, 0.15, 4.5); boruAt(c, P, FX.nos, 0.2, 0.05, 0.5); } else puff(c.x + nfx * (SP.r - 0.1), (c.gy || 0) + 0.38, c.z + nfz * (SP.r - 0.1), FX.nos, 2, 0.45, 0.6, 0.18, true); }
+  c.nos = nos; c.slip = slip; arabaIz(c, SP, slip, nos, dt);
   c.moved = true; spinWheels(c, c.v * dt); if (P && hb) { const W = c.mesh.userData.wheels, e = (thr > 0 && sp < 5 ? 22 * dt : -c.v * dt) / 0.34; if (W) W[2].rotation.x += e, W[3].rotation.x += e; } /* el freni arka tekeri kilitler; gazla birlikte yerinde döndürür */ c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw;
   carAir(c, dt); me.x = c.x; me.z = c.z; me.y = (c.gy || 0) + (c.ah || 0);
   // kamera yavaşça arkaya dönsün
@@ -5524,6 +5522,13 @@ function stepCar(dt) {
   else if (!lookId && document.pointerLockElement !== canvas && Math.abs(c.v) > 2) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); }
   const chp = carHp(c); c.kmh = Math.round(Math.hypot(c.v, ks) * 3.6); hizGoster(c, P, nos, chp);
 }
+/* lastik dumanı ve nitro alevi: kendi arabam (stepCar) ve arkadaşınki (uzakIz) */
+function arabaIz(c, SP, slip, nos, dt) { const P = SP.mw, moto = !!SP.moto, nfx = Math.sin(c.yaw), nfz = Math.cos(c.yaw), lx = nfz, lz = -nfx; c.smT = (c.smT || 0) - dt;
+  if (c.smT <= 0 && !moto && slip > (SMK_LO ? 5 : 4.2)) { c.smT = SMK_LO ? 0.16 : 0.15; /* Orta/Düşük: daha seyrek, küçük ve kısa ömürlü (her bulut ayrı çizim) */ const rx = c.x + nfx * SP.wr, rz = c.z + nfz * SP.wr, hw = SP.W * 0.42; for (const s of [-1, 1]) puff(rx + lx * hw * s, (c.gy || 0) + 0.35, rz + lz * hw * s, FX.tsmoke, 1, (1.5 + Math.min(1.5, slip * 0.08)) * (SMK_LO ? 0.75 : 0.85), 1.1, SMK_LO ? 1 : 1.1, false, -0.5); }
+  c.nsT = (c.nsT || 0) - dt; if (nos && c.nsT <= 0) { c.nsT = 0.03; if (P) { boruAt(c, P, FX.nos, 0.42, 0.15, 4.5); boruAt(c, P, FX.nos, 0.2, 0.05, 0.5); } else puff(c.x + nfx * (SP.r - 0.1), (c.gy || 0) + 0.38, c.z + nfz * (SP.r - 0.1), FX.nos, 2, 0.45, 0.6, 0.18, true); } }
+/* arkadaşın arabası: ağdan gelen [devir, gaz, vites, nitro, lastik sesi, kayma] ile aynı duman, alev, patlama ve ses */
+function uzakIz(c, dt) { const [dev, gaz, vt, nos, kay, slip] = c.uz, SP = CAR_SPECS[c.ty], k = 1 - Math.exp(-14 * dt); c.vses = Math.sign(vt - (c.vt ?? vt)) || c.vses; c.dev = (c.dev || dev) + (dev - (c.dev || dev)) * k; c.kayS = (c.kayS || 0) + (kay - (c.kayS || 0)) * k; c.thrIn = gaz; c.nos = !!nos;
+  if (c.vis !== false && !INT && (c.x - camera.position.x) ** 2 + (c.z - camera.position.z) ** 2 < 8100) { arabaIz(c, SP, slip, c.nos, dt); if (SP.mw) egzoz(c, SP, gaz, c.nos, vt > (c.vt ?? vt) ? 1 : 0, dt); } c.vt = vt; }
 /* egzoz: yüksek devirde gazı bırakınca birkaç, vites büyütürken bir, nitroda sert patlama + kısa alev */
 function egzoz(c, SP, thr, nos, vites, dt) { const P = SP.mw, n = c.dev / P.dev; let k = 0;
   if ((c.gazO || 0) > 0.5 && thr < 0.1 && n > 0.55) { c.patN = 2 + (Math.random() * 3 | 0); c.patT = 0.07; } if (thr > 0.3) c.patN = 0; c.gazO = thr;
@@ -5531,8 +5536,8 @@ function egzoz(c, SP, thr, nos, vites, dt) { const P = SP.mw, n = c.dev / P.dev;
   if (c.patN > 0 && (c.patT -= dt) <= 0) { c.patN--; c.patT = 0.06 + Math.random() * 0.17; k = Math.max(k, 0.45 + Math.random() * 0.5); }
   c.pat = Math.max(k, c.pat || 0) /* stepSound çalıp sıfırlar */; if (k && P.ses.patlama > 0.5) boruAt(c, P, FX.fire, 0.17 + 0.2 * k, 0.08); }
 /* egzoz borularından alev ya da nitro: boru yeri arabaya göre (egz), parça arabayla birlikte gider; geri = borudan arkaya üfleme hızı */
-function boruAt(c, P, doku, boy, omur, geri = 0) { if (fps) return; const sx = Math.cos(c.yaw), sz = -Math.sin(c.yaw), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), [x, y, z, t] = P.egz, p = Math.sin((c.pitch || 0) + (c.cpS || 0)) * z, h = (c.gy || 0) + (c.ah || 0) + (c.yy || 0) - P.yay.alcak + y - p;
-  const vx = fx * (c.v - geri) + c.kx, vz = fz * (c.v - geri) + c.kz; for (const s of t === 2 ? [-1, 1] : [t]) { puff(c.x + sx * x * s + fx * z, h, c.z + sz * x * s + fz * z, doku, 1, boy, 0.3, omur, true, 3); const q = parts[parts.length - 1]; q.v.x += vx; q.v.z += vz; } } 
+function boruAt(c, P, doku, boy, omur, geri = 0) { const ben = c === me.car; if (ben && fps) return; const sx = Math.cos(c.yaw), sz = -Math.sin(c.yaw), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), [x, y, z, t] = P.egz, p = Math.sin((c.pitch || 0) + (c.cpS || 0)) * z, h = (c.gy || 0) + (c.ah || 0) + (c.yy || 0) - P.yay.alcak + y - p;
+  const vx = (ben ? fx * c.v + c.kx : c.rvx) - fx * geri, vz = (ben ? fz * c.v + c.kz : c.rvz) - fz * geri; for (const s of t === 2 ? [-1, 1] : [t]) { puff(c.x + sx * x * s + fx * z, h, c.z + sz * x * s + fz * z, doku, 1, boy, 0.3, omur, true, 3); const q = parts[parts.length - 1]; q.v.x += vx; q.v.z += vz; } } 
 // ---------- gündüz / gece: 20 dakikada bir tam gün; saat gerçek saatten hesaplanır, böylece odadaki herkes aynı saati görür ----------
 const DAY_SEC = 1200; SET.tod = store.get('bdz_tod') || 'dongu';
 const TOD = { h: 12, day: 1, night: 0, ek: -1, envT: 0, clk: '' }, SUN0 = SUN_DIR.clone();
@@ -6090,7 +6095,7 @@ const net = {
       acceptMark(pin); this.broadcast(pin); return;
     }
     if (m.t === 's') { if (pid === this.myId) return; let o = this.others[pid]; if (!o) { if (!m.n) return; o = addOther(pid, m.n, m.c); toast(m.n + ' katıldı'); } if (m.T <= o.sonT) return; /* sırası karışan eski paket */ const now = performance.now(), t = m.T ? saat(o.S ||= {}, o.sonT = m.T, now) : now; stDefaults(m); remoteAvatar(o,m,t); if (m.n) o.name = m.n; if (m.c) o.color = m.c;
-      if (m.car != null) { const c = cars[m.car]; if (c && c.driver === pid) { remoteVehicle(c,m.cx,m.cz,m.cy ?? 0,t,...(m.cv || [])); c.tah = m.ca || 0; c.tap = m.cp || 0; c.tahT = performance.now(); } } }
+      if (m.car != null) { const c = cars[m.car]; if (c && c.driver === pid) { remoteVehicle(c,m.cx,m.cz,m.cy ?? 0,t,...(m.cv || [])); } } }
     else if (m.t === 'pn') { m.id = pid; this.broadcast(m); netEvent(m); }
     else if (m.t === 'sh') { this.broadcast(m); netEvent(m); if (m.a) panicPeds(m.a[0], m.a[2], 40); }
     else if (m.t === 'ph') { const q = pedById.get(m.id); if (q) hurtPed(q, Math.min(400, +m.d || 0), +m.dx || 0, +m.dz || 0, !!m.hs, m.by != null ? m.by : undefined); }
@@ -6122,6 +6127,7 @@ const net = {
       for (const id in this.others) if (!seen.has(id) && !m.p.some(q => q.id === id)) removeOther(id);
       for (const [id, ty, hex, rim] of m.nc || []) { const cc = cars[id]; if (cc && !cc.ph && cc !== me.car && (cc.mesh.userData.hex !== hex || (rim && cc.rim !== rim))) setCarLook(cc, hex, rim || cc.rim); } for (const [id, ty, hex, , nx = 1e6, nz = 1e6, ny = 0] of m.nc || []) { const cc = cars[id]; if (cc && !cc.ph && !cc.driver && cc !== me.car && STEAL?.c !== cc && nx < 1e5 && !PUSHED.includes(cc) && !m.c.some(q => q[0] === id) && Math.hypot(cc.x - nx, cc.z - nz) > 0.3) { cc.ag = null; cc.tx = nx; cc.tz = nz; cc.tyaw = ny; } /* itilen boş araba iki ekranda ayrı yerde duruyordu */ } for (const [id, ty, hex, , nx = 1e6, nz = 1e6, ny = 0] of m.nc || []) if (!cars[id] || cars[id].ph || cars[id].ty !== ty) { const e = m.c.find(q => q[0] === id); ensureCar(id, ty, hex, e ? e[1] : nx, e ? e[2] : nz, e ? e[3] : ny); }
       for (const [id, x, z, yaw, d, vx, vz, w, ya = 0] of m.c) { const c = cars[id]; if (!c || c === me.car || d === this.myId /* yeni indim, kuran henüz duymadı: benimki doğru */) continue; c.driver = d; remoteVehicle(c,x,z,yaw,t-ya,vx,vz,w); }
+      for (const c of cars) if (c?.driver && c !== me.car && c.driver !== this.myId && !m.c.some(q => q[0] === c.id)) c.driver = null; /* 'indi' haberinden sonra gelen eski paket arabayı dolu bırakıyordu */
       if (m.tr) applyTraffic(m.tr,(now-t)/1000); if (m.pd) applyPeds(m.pd);
     } else if (m.t === 'sh' || m.t === 'pn' || m.t === 'hp' || m.t === 'kill') netEvent(m);
     else if (m.t === 'gl' || m.t === 'dk') applyCarEv(m);
@@ -6145,7 +6151,7 @@ const net = {
     else if (m.t === 'exit') { const c = cars[m.car]; if (c && c !== me.car) { c.driver = null; c.x = m.x; c.z = m.z; c.yaw = m.yaw; c.tx = undefined; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; } }
   },
   myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (ACC?.a?.look ? packLook(ACC.a.look) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : 1) : 0, j: me.y > floorY() + 0.08 ? 1 : 0, ot: me.otur ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, ak: gun.w && (gun.aimK || 0) < 0.5 ? 0 : undefined, p: +me.pitch.toFixed(2), d: me.dead ? 1 : 0, lk: full && ACC?.a?.look ? (this.lastLk = packLook(ACC.a.look)) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z, me.y) + 0.05 ? 2 : 1) : 0, T: +(document.hidden ? performance.now() : last).toFixed(1) /* konumun ait olduğu karenin anı */, bn: STEAL && !me.dead ? [STEAL.c.traffic ? 1 : 0, STEAL.c.traffic ? STEAL.c.sl : STEAL.c.id, +(STEAL.t - (STEAL.walk || 0)).toFixed(2), (STEAL.live ? 1 : 0) | (STEAL.iniyor ? 2 : 0) | (STEAL.moto ? 4 : 0)] : undefined };
-    if (me.car) { s.hl = me.car.hl | 0; s.fr = +(me.car.fr || 0).toFixed(2); s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); s.cv = this.hiz(me.car, s.T); if (me.car.ah > 0.03) { s.ca = +me.car.ah.toFixed(2); s.cp = +(me.car.aP || 0).toFixed(2); } } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && !['r','car','rd','st','ak','cx','cz','cy'].includes(k)) delete s[k]; return s; },
+    if (me.car) { s.hl = me.car.hl | 0; s.fr = +(me.car.fr || 0).toFixed(2); s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); s.cv = this.hiz(me.car, s.T); s.cs = [Math.round(me.car.dev || 0), +Math.max(-1, me.car.thrIn || 0).toFixed(2), me.car.vt || 0, me.car.nos ? 1 : 0, +lastikKay(me.car).toFixed(2), +(me.car.slip || 0).toFixed(1)]; if (me.car.ah > 0.03) { s.ca = +me.car.ah.toFixed(2); s.cp = +(me.car.aP || 0).toFixed(2); } } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && !['r','car','rd','st','ak','cx','cz','cy'].includes(k)) delete s[k]; return s; },
   /* sürdüğüm arabanın hızı ve dönüşü: karşı taraf paketler arasını bununla doldurur */
   hiz(c, T) { const o = this.sonY, dt = o && o.c === c ? (T - o.T) / 1000 : 0, w = dt > 0.02 && dt < 0.5 ? Math.atan2(Math.sin(c.yaw - o.y), Math.cos(c.yaw - o.y)) / dt : 0; this.sonY = { c, T, y: c.yaw }; return [Math.sin(c.yaw) * c.v + (c.kx || 0), Math.cos(c.yaw) * c.v + (c.kz || 0), w].map(v => +v.toFixed(2)); },
   /* yavaş bağlantıda durum paketleri kuyrukta birikip arkadaşı saniyelerce geriden göstermesin: kuyruk doluysa bu tur atlanır */
@@ -6154,7 +6160,7 @@ const net = {
     if (this.mode === 'client' && this.host?.open) { if (!this.dolu(this.host)) this.host.send(this.myState()); }
     else if (this.mode === 'host') {
       const ms = this.myState(), full = this.stc === 1 || ms.lk !== undefined, now = ms.T; ms.n = me.name; ms.c = me.color; if (!full) { delete ms.n; delete ms.c; }
-      const p = [ms]; for (const [id, o] of Object.entries(this.others)) { const T = o.target, q = { id, x: T.x, y: T.y, z: T.z, r: T.r, ya: o.ag ? +(now - o.ag.t).toFixed(1) : 0 }; for (const k of ['m', 'j', 'ot', 'car', 'rd', 'st', 'w', 'p', 'd', 'rg', 'hl', 'fr','ak', 'bn']) if (T[k] != null && (T[k] !== 0 || ['car','rd','st','ak'].includes(k))) q[k] = T[k]; if (full || o.lkSent !== T.lk) { q.n = o.name; q.c = o.color; q.lk = T.lk; o.lkSent = T.lk; } p.push(q); }
+      const p = [ms]; for (const [id, o] of Object.entries(this.others)) { const T = o.target, q = { id, x: T.x, y: T.y, z: T.z, r: T.r, ya: o.ag ? +(now - o.ag.t).toFixed(1) : 0 }; for (const k of ['m', 'j', 'ot', 'car', 'rd', 'st', 'w', 'p', 'd', 'rg', 'hl', 'fr','ak', 'bn', 'ca', 'cp', 'cs']) if (T[k] != null && (T[k] !== 0 || ['car','rd','st','ak'].includes(k))) q[k] = T[k]; if (full || o.lkSent !== T.lk) { q.n = o.name; q.c = o.color; q.lk = T.lk; o.lkSent = T.lk; } p.push(q); }
       const c = cars.filter(c => c.driver).map(c => [c.id, +(c.tx ?? c.x).toFixed(2), +(c.tz ?? c.z).toFixed(2), +(c.tyaw ?? c.yaw).toFixed(3), c.driver, ...(c === me.car ? [...ms.cv, 0] : c.ag ? [c.ag.vx, c.ag.vz, c.ag.w, +(now - c.ag.t).toFixed(1)] : [])]);
       const base = { t: 'snap', T: now, p, c }; if (full || (this.ncT = (this.ncT || 0) + 1) % 8 === 0) base.nc = cars.filter(c => (c.extra || c.moved || c.driver) && !c.ph).map(c => [c.id, c.ty, c.mesh.userData.hex, c.rim || '', +c.x.toFixed(2), +c.z.toFixed(2), +c.yaw.toFixed(3)]); /* yer de gider: 'nc' paketi kaybolursa sürücüsüz araba katılanda harita dışında doğuyordu */ this.wt = (this.wt || 0) + 1;
       // dünya durumu (trafik + yayalar) 6 Hz, her oyuncuya sadece çevresindekiler
@@ -6163,7 +6169,7 @@ const net = {
   }
 };
 // ağ: sıfır/boş alanlar gönderilmez (trafik azalsın); gelmeyenler varsayılan değerine döner
-function stDefaults(m) { m.ak ??= 1; for (const k of ['m', 'j', 'ot', 'w', 'p', 'd', 'rg', 'hl', 'fr']) if (m[k] === undefined) m[k] = 0; for (const k of ['car', 'rd', 'st', 'bn']) if (m[k] === undefined) m[k] = null; }
+function stDefaults(m) { m.ak ??= 1; for (const k of ['m', 'j', 'ot', 'w', 'p', 'd', 'rg', 'hl', 'fr', 'ca', 'cp']) if (m[k] === undefined) m[k] = 0; for (const k of ['car', 'rd', 'st', 'bn', 'cs']) if (m[k] === undefined) m[k] = null; }
 // ---------- karakter görünümü (hesapta saklanır, online herkese gider) ----------
 const SHIRTC = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#f5f5f5', '#212121', '#795548', '#00897b', '#ec407a', '#546e7a'];
 const PANTC = ['#283548', '#1f2a3a', '#3b3b3b', '#4b5d73', '#5c4a3a', '#2e3b2e', '#20232a', '#c8b48a', '#7d8a99'];
@@ -6653,6 +6659,7 @@ function remoteAvatar(o,p,t){
   if(![p.x,p.y,p.z].every(Number.isFinite))return;
   if(ornek(o,p.d||!p.m&&!p.j&&!p.rg?{x:p.x,z:p.z,t,vx:0,vz:0}:{x:p.x,z:p.z,t},performance.now())==='yeni' || Math.abs(o.y-p.y)>12 || o.target.car!==p.car) {o.first=true;o.ly=p.y;}
   Object.assign(o.target,p);
+  const c=p.car!=null&&cars[p.car]; if(c&&c!==me.car){c.tah=p.ca;c.tap=p.cp;c.tahT=performance.now();/* zıplayan araba katılanda yerden kalkmıyordu */ c.uz=Array.isArray(p.cs)&&p.cs.length===6&&p.cs.every(Number.isFinite)?p.cs:null;}
 }
 function remoteVehicle(c,x,z,yaw,t,vx,vz,w){
   if(![x,z,yaw].every(Number.isFinite))return;
@@ -6669,7 +6676,7 @@ function updateOthers(dt) {
     o.mesh.visible = t.car == null && t.rd == null && ((t.y > 300) === !!INT); { const c = t.car != null ? cars[t.car] : null; if (c && !o.ctag) { o.ctag = nameTag(o.name || '?'); scene.add(o.ctag); } if (o.ctag) { o.ctag.visible = !!c && c.vis !== false; if (c) o.ctag.position.set(c.x, (c.gy || 0) + (c.ah || 0) + 2.2, c.z); } } o.mesh.userData.swim = t.y < -0.6 && t.car == null; if (t.car != null && cars[t.car] && cars[t.car] !== me.car) { cars[t.car].fr = t.fr || 0; cars[t.car].frNet = true; } o.spS = (o.spS || 0) + ((t.m === 2 ? 9 : t.m ? 4.5 : 0) - (o.spS || 0)) * Math.min(1, dt * 8); o.phase += dt * 2 * Math.PI * (0.72 + 0.125 * o.spS) * Math.min(1, o.spS / 0.6); { const U = o.mesh.userData, yy = o.mesh.position.y; U.vy = dt > 0 ? (U.vy || 0) * 0.7 + ((yy - (o.ly ?? yy)) / dt) * 0.3 : 0; o.ly = yy; } animChar(o.mesh, o.phase, walkAmt(o.spS), dt, !!t.j); o.akS = (o.akS ?? 1) + ((t.ak ?? 1) - (o.akS ?? 1)) * Math.min(1, dt * 10); gunDraw(o.mesh, t.w || 0, dt, t.p || 0, o.akS); if (t.d) { fallPose(o.mesh, true); o.yat = 1; } else if (o.yat) { /* dirildi: yatma animasyonu bırakılmazsa yerde yatarak geziyordu */ o.yat = 0; o.mesh.userData.savrul = false; fallPose(o.mesh, false); resetPose(o.mesh); } else if (bin) { if (bin.fl & 4) workPose(o.mesh, bin.t, 1.6); else boardPose(o.mesh, bin); } else if (t.rg) { const B = o.mesh.userData.body; if (t.rg === 2) { B.rotation.x += dt * 9; B.position.y = 0.6; } else { B.rotation.x = -1.45; B.position.y = 0.25; } } else if (t.ot) sitPose(o.mesh, now / 1000, false); else { o.mesh.userData.body.rotation.x = 0; o.mesh.userData.body.position.y = 0.93; } }
   for (const c of cars) { if (!c || c === me.car || c.tx === undefined) continue; const ox = c.x, oz = c.z, oy = c.yaw, q = c.driver && c.ag ? tahmin(c.ag, now) : null;
     if (q) { c.x = q.x; c.z = q.z; c.yaw = q.yaw; c.rvx = c.ag.vx; c.rvz = c.ag.vz; } else { c.x += (c.tx-c.x)*k; c.z += (c.tz-c.z)*k; }
-    if (dt > 0 && !q) { const a = Math.min(1, dt * 6); c.rvx = (c.rvx || 0) + ((c.x - ox) / dt - (c.rvx || 0)) * a; c.rvz = (c.rvz || 0) + ((c.z - oz) / dt - (c.rvz || 0)) * a; } let d = c.tyaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (q) d = Math.atan2(Math.sin(c.yaw - oy), Math.cos(c.yaw - oy)) / k; else c.yaw += d * k; if (dt > 0) { const sp = Math.hypot(c.rvx || 0, c.rvz || 0), fw = (c.rvx || 0) * Math.sin(c.yaw) + (c.rvz || 0) * Math.cos(c.yaw), want = sp > 1 ? Math.max(-0.55, Math.min(0.55, Math.atan(d * k / dt * 2.7 / (fw || sp)))) : c.steer || 0; c.steer = (c.steer || 0) + (want - (c.steer || 0)) * Math.min(1, dt * 5); if (!CAR_SPECS[c.ty]?.moto) { const tr = Math.max(-0.085, Math.min(0.085, d * k / dt * fw * 0.0042)); c.roll = (c.roll || 0) + (tr - (c.roll || 0)) * Math.min(1, dt * 6); } } spinWheels(c, Math.hypot(c.x - c.mesh.position.x, c.z - c.mesh.position.z)); c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; }
+    if (dt > 0 && !q) { const a = Math.min(1, dt * 6); c.rvx = (c.rvx || 0) + ((c.x - ox) / dt - (c.rvx || 0)) * a; c.rvz = (c.rvz || 0) + ((c.z - oz) / dt - (c.rvz || 0)) * a; } let d = c.tyaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (q) d = Math.atan2(Math.sin(c.yaw - oy), Math.cos(c.yaw - oy)) / k; else c.yaw += d * k; if (dt > 0) { const sp = Math.hypot(c.rvx || 0, c.rvz || 0), fw = (c.rvx || 0) * Math.sin(c.yaw) + (c.rvz || 0) * Math.cos(c.yaw), want = sp > 1 ? Math.max(-0.55, Math.min(0.55, Math.atan(d * k / dt * 2.7 / (fw || sp)))) : c.steer || 0; c.steer = (c.steer || 0) + (want - (c.steer || 0)) * Math.min(1, dt * 5); if (!CAR_SPECS[c.ty]?.moto) { const tr = Math.max(-0.085, Math.min(0.085, d * k / dt * fw * 0.0042)); c.roll = (c.roll || 0) + (tr - (c.roll || 0)) * Math.min(1, dt * 6); } } spinWheels(c, Math.hypot(c.x - c.mesh.position.x, c.z - c.mesh.position.z)); c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; if (c.uz && c.driver && !c.wreck) uzakIz(c, dt); }
 }
 
 // ---------- SOHBET: T / Enter ile yaz; mesaj sol alttaki sohbet kutusunda ve yazanın kafasının üstünde balonda görünür ----------
@@ -6897,20 +6904,27 @@ function sndInit() { if (SND.on || !audio() || AC.state !== 'running') return; S
   /* gece cırcır böceği sesi (4400 Hz sürekli titreşim) çalar saat gibi ötüyordu: kaldırıldı */ SND.eng = engineVoice(); SND.eng2 = engineVoice(); }
 function seaNear() { let n = 0; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; for (const r of [25, 70]) if (blocked(me.x + Math.sin(a) * r, me.z + Math.cos(a) * r) >= 2) n += r === 25 ? 1 : 0.5; } return Math.min(1, n / 5); }
 /* yeni sürüşlü arabanın sesi (lib/motorses.js): devre bağlı motor, egzoz, patlama, vites, geri vites, lastik, nitro. Hazır olana kadar eski motor sesi çalar */
-function stepAracSes(c) { const P = c && CAR_SPECS[c.ty].mw; if (!P) { SND.mw?.sus(); return false; } if (SND.mw?.tur !== P.motor) { SND.mw?.sus(); SND.mw = new ArabaSes(AC, ambOut(), P.motor); } const M = SND.mw; if (!M.hazir && !M.hazirla()) return false;
-  const S = Math.hypot(c.v, c.kx || 0, c.kz || 0), a = Math.abs(c.kda || 0), hb = keys.Space || input.hb, yer = !c.air, kis = x => Math.max(0, Math.min(1, x)), yak = c.fuel > 0;
-  /* lastik yalnız gerçekten kayınca öter: drift, kilitli arka teker, yerinde patinaj, savrulma. Düz giderken ve normal virajda ses yok */
-  const kay = !yer ? 0 : Math.max(kis((a - 0.13) / 0.35) * kis(S / 10), hb && S > 5 ? 0.55 : 0, hb && c.thrIn > 0.5 && S < 5 ? 0.6 : 0, c.vt === 1 && c.thrIn > 0.8 && S > 0.5 && S < 5 ? 0.3 : 0);
-  M.ayar({ dev: c.dev || P.ros, yuk: yak ? Math.max(0, c.thrIn || 0) : 0, kes: c.vs > 0 && (c.vy > 0 ? P.kesme : 0.2), arka: 0.5 - 0.5 * Math.cos(me.yaw - c.yaw), ic: fps, kayma: kay, hiz: S, geri: c.vt < 0 && c.v < -0.2, nos: c.nos && !paused, k: P.ses });
-  if (c.vses) M.tek('vites', (c.vses === -2 ? 0.5 : 0.28) * P.ses.vites); c.vses = 0; if (c.pat) M.tek('pat', c.pat * (fps ? 0.45 : 0.8) * P.ses.patlama); c.pat = 0; return true; }
+function aracSes(c, M, kay, arka, ic) { if (!M.hazir && !M.hazirla()) return false; const P = CAR_SPECS[c.ty].mw, ben = c === me.car, S = ben ? Math.hypot(c.v, c.kx || 0, c.kz || 0) : Math.hypot(c.rvx || 0, c.rvz || 0);
+  M.ayar({ dev: c.dev || P.ros, yuk: ben && !(c.fuel > 0) ? 0 : Math.max(0, c.thrIn || 0), kes: c.vs > 0 && (c.vy > 0 ? P.kesme : 0.2), arka, ic, kayma: kay, hiz: S, geri: c.vt < 0 && S > 0.2, nos: c.nos && !paused, k: P.ses });
+  if (c.vses) M.tek('vites', (c.vses === -2 ? 0.5 : 0.28) * P.ses.vites); c.vses = 0; if (c.pat) M.tek('pat', c.pat * (ic ? 0.45 : 0.8) * P.ses.patlama); c.pat = 0; return true; }
+/* lastik yalnız gerçekten kayınca öter: drift, kilitli arka teker, yerinde patinaj, savrulma. Düz giderken ve normal virajda ses yok */
+function lastikKay(c) { if (c.air || !CAR_SPECS[c.ty].mw) return 0; const S = Math.hypot(c.v, c.kx || 0, c.kz || 0), a = Math.abs(c.kda || 0), hb = keys.Space || input.hb, kis = x => Math.max(0, Math.min(1, x));
+  return Math.max(kis((a - 0.13) / 0.35) * kis(S / 10), hb && S > 5 ? 0.55 : 0, hb && c.thrIn > 0.5 && S < 5 ? 0.6 : 0, c.vt === 1 && c.thrIn > 0.8 && S > 0.5 && S < 5 ? 0.3 : 0); }
+function stepAracSes(c) { const P = c && CAR_SPECS[c.ty].mw; if (!P) { SND.mw?.sus(); return false; } if (SND.mw?.tur !== P.motor) { SND.mw?.sus(); SND.mw = new ArabaSes(AC, ambOut(), P.motor); } return aracSes(c, SND.mw, lastikKay(c), 0.5 - 0.5 * Math.cos(me.yaw - c.yaw), fps); }
+/* arkadaşın arabasının sesi: uzaklaştıkça kısılır, geldiği yönden duyulur; ben de sürüyorsam kendi motorumu bastırmaz */
+function stepUzakSes(c) { const P = CAR_SPECS[c.ty].mw, dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz);
+  if (!P || !c.uz || !c.driver || c === me.car || c.wreck || c.sunk || INT || d > (c.ses ? 80 : 70)) { if (c.ses) { const { p } = c.ses; c.ses.sus(); setTimeout(() => p.disconnect(), 400); c.ses = null; } c.pat = c.vses = 0; return; }
+  if (!c.ses) { const g = AC.createGain(), p = AC.createStereoPanner(); g.gain.value = 0; g.connect(p).connect(ambOut()); c.ses = Object.assign(new ArabaSes(AC, g, P.motor), { g, p, say: 0 }); }
+  ayarla(c.ses.g.gain, (me.car ? 0.6 : 1) * Math.max(0, 1 - d / 80) / (1 + d / 14), 0.06); ayarla(c.ses.p.pan, 0.8 * (dx * Math.cos(me.yaw) - dz * Math.sin(me.yaw)) / Math.max(d, 8), 0.06);
+  if (c.ses.hazir || !(c.ses.say = (c.ses.say + 1) % 6)) /* sesler 6 karede bir hazırlanır: hepsi üst üste gelince telefon yarım saniye takılıyordu */ aracSes(c, c.ses, c.kayS || 0, 0.5 + 0.5 * (dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)) / Math.max(d, 1), false); }
 const sesKis = () => SND.amb && ayarla(SND.amb.gain, 0, 0.06); /* telefonda duraklayınca ve sekme gizlenince döngü durur: motor çalmaya devam etmesin (dönünce stepSound açar) */
 document.addEventListener('visibilitychange', () => { if (document.hidden) sesKis(); });
 function stepSound(dt) { if (!started) return; if (!SND.on) { sndInit(); if (!SND.on) return; }
   const t = AC.currentTime, k = (x, v, tc = 0.25) => ayarla(x.gain, v, tc), live = !paused && !document.hidden && !me.dead, A = live ? SET.amb / 100 : 0, out = !INT, day = TOD.day, night = TOD.night;
   k(SND.amb, A, 0.15);
   // motor: kendi arabam + en yakın başka araç
-  const c = me.car && !me.car.wreck && !me.car.sunk ? me.car : null; const mwS = stepAracSes(c, dt); setEngine(SND.eng, c || { ty: 'sedan', v: 0 }, c ? (c.fuel > 0 ? c.thrIn || 0 : -1) : 0, c && !mwS ? 1 : 0, dt);
-  let nb = null, nd = 45; if (out) { for (const q of traffic) { if (!q.vis || q === c || q.drvDead) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < nd) { nd = d; nb = q; } } for (const q of cars) { if (!q || !q.vis || !q.driver || q === c) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < nd) { nd = d; nb = q; } } }
+  const c = me.car && !me.car.wreck && !me.car.sunk ? me.car : null; const mwS = stepAracSes(c); for (const q of cars) if (q && (q.ses || q.uz)) stepUzakSes(q); setEngine(SND.eng, c || { ty: 'sedan', v: 0 }, c ? (c.fuel > 0 ? c.thrIn || 0 : -1) : 0, c && !mwS ? 1 : 0, dt);
+  let nb = null, nd = 45; if (out) { for (const q of traffic) { if (!q.vis || q === c || q.drvDead) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < nd) { nd = d; nb = q; } } for (const q of cars) { if (!q || !q.vis || !q.driver || q === c || q.ses?.caliyor) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < nd) { nd = d; nb = q; } } }
   setEngine(SND.eng2, nb || { ty: 'sedan', v: 0 }, nb ? Math.min(1, 0.25 + Math.abs(nb.v) / 12) : 0, nb && !c ? 0.7 / (1 + nd / 7) : 0, dt); // arabadayken yakındaki aracın motoru ikinci bir uğultu gibi üst üste biniyordu
   // şehir + trafik uğultusu. Arabadayken hepsi susar: kullanıcı yalnız motoru duymak istiyor (rüzgâr ve lastik gürültüsü de bu yüzden kalktı)
   let tr = 0; if (out) for (const q of traffic) { if (!q.vis) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 160) tr += Math.min(1, Math.abs(q.v) / 12) / (1 + d / 25); }
