@@ -149,6 +149,7 @@ Sonuçları okurken:
 - Blender gizli nesneyi dışa aktarmaz; dosya yarım çıkarsa oyun o parçasız açılır. Aktarımdan sonra dosya boyuna bak.
 - Gardırop: `gardirop()` (U tuşu, ekrandaki askı düğmesi, Esc menüsü). Mağaza/gardırop mantığı: `tools/karakter/menu_sinama.js`.
 ### Yeni gövde ve hareket dersleri (Dev 52)
+- **Hareketi oyuncunun kamerasından ve gerçek hızında eskisiyle yan yana koy.** Koşu yandan kare kare güzeldi, ama oyun 9 m/sn koşarken klip 6 m/sn'ye göre yapılmıştı: bacaklar pervane gibi döndü, arkadan eskisiyle aynı göründü, kullanıcı "aynı şekilde koşuyor" dedi. Önce hareketin hızını oku, sonra klibi o hıza göre kur.
 - **Kumaşı düzlemle kesince** kenarda ince üçgen kalır, kenar düzeltilince katlanıp koyu diş gibi görünür: kesikteki yakın köşeleri birleştir (`remove_doubles` 3,5 mm), içerideki sıraları da gevşet. Yakayı iki düzlemle değil tek eğri işleviyle kes.
 - **İç kıvrımın dokusunu pişirme:** ışın içeriye çarpıp kararıyor. İç köşe, dış kenarın doku noktasını kullansın.
 - **Yapay zekâ modelinde el ile kol farklı renkte gelir:** renk tonunu kolunkine çek, parlaklığı bilekten geçerek eşitle. Koyu teni palet rengiyle doğrudan çarpma, kiremit kırmızısı olur (`ykTenRenk`).
