@@ -491,3 +491,16 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Hayalet sürücü:** "indi" haberinden sonra gelen eski paket sürücüyü geri yazıyordu, araba katılanda dolu kalıyordu (kötü ağda 12 inişte 3). Artık listede olmayan arabanın sürücüsü silinir.
 - **Zıplayan araba** yalnız kuranda görünüyordu; yükseklik artık herkese aktarılır.
 - **Sınav:** `tools/online/iz.js [araba] [H|K]` (ses, alev, duman, zıplama iki yönde), `inme.js` (hayalet sürücü). `durum.js` ve `iz.js` yarış sınavından sonra can düşük kalabildiği için temiz odada çalıştırılır.
+
+## Dev 48: jant ve lastik, mat ve saten boya, mobil nişan, inme kilidi (2026-12-24, dal `calisma/online`)
+
+- **Jant ve lastik (`lib/jant.js`):** kollar eskiden bulanık bir resim olarak diske basılıydı, lastik köşeliydi. Artık her jant ölçülerinden 3 boyutlu kurulur (kol, dudak, bijon, kapak, fren diski, dişli lastik). `T` = tasarımlar (her arabanın kendi jantı + sanayideki sekiz jant), `TEKER` = araba başına [tasarım, lastiğin dış yüzü, en, jant oranı]. Dosya indirmez. Teker telefonda 2-2,9 bin, bilgisayarda 2,7-4,5 bin üçgen, uzakta 126. Tek yüzlüdür, öbür yanda `TERS` ile çevrilir. Yeni araba eklenince `TEKER`e satır yazılır.
+- **Çamurluk levhası** ön tekerin ortasından geçiyor, direksiyon kırılınca lastiği kesiyordu; tekerin arkasına alındı.
+- **Zemin yüksekliği (`ZKAT`, `zkat`):** `groundH` yalnız yolu ve kaldırımı biliyordu; çimde 4,5 cm, meydanda 8 cm gömülme vardı. Çizilen düz zeminler (y < 0,115) 5 m karelere yazılır, şehir kurulduktan sonra okunur (eşya yerleri değişmez).
+- **Boya türü:** `mods.bo` 0 metalik, 1 saten, 2 mat; `boyaTur` (gölgelendirici), sanayide Boya sekmesi. Oyundaki arabaya `pmk` 20-21. bitle gider (köşe verisi sınırı dolu). Online `cc` ile yayılır.
+- **Reflektörler (`refl`):** sekiz arabada dokudaki bulaşık kırmızı yerine keskin çizim; yerleri dokudan ölçüldü.
+- **Mobil ateş:** tabanca ve keleşte ateş tuşu nişanı da açar (`gun.oto`), bırakınca ~1 sn sonra kapanır; AWP dürbünü ayrı tuşta. Ateş eden parmak sürüklenince kamera döner. Nişanda yürüyüş 0,8 m/sn (`NISAN_V`), iki platformda aynı.
+- **İnme kilidi (kök sebep):** biniş hareketi sürerken başka yoldan arabaya geçilince (garajdan çağırma, online'da çift basış) `STEAL` yarım kalıyordu; o sürede inme tuşu çalışmıyor, ölünce araba kopmuyordu. `enterCar`/`enterRide`/ışınlanma `birak()` çağırır, araba isteği yoldayken ikincisi başlamaz (`net.bekliyor`), vazgeçilen araba kuranda da boşalır (`geriVer`).
+- **Ortam gölgesi (PC Yüksek):** arabalar araziyle iki kez kaydığı için yokuşta havada gölge izi, foto modunda gökyüzü kutusu yüzünden ekranın yarısında karanlık perde vardı. Arabalar `ARABA_K` katmanında ayrı çizilir, hesap sırasında arka plan kapanır.
+- **Ölçüm:** 20 M3 ekranda 10,1 → 9,9 ms, 20 Golf 10,5 → 10,4 ms; sayfa tepe 572 → 575 MB, oyunda 569 → 565 MB. Gerçek iPhone'da denenmedi.
+- **Sınav ve çekim:** `tools/online/kilit.js [sn] [tohum]` (rastgele tuş), `nisan.js`; `tools/arac/olc/jant.js <tip,...|jantlar>`, `boya.js <tip>`.

@@ -15,9 +15,9 @@ bash tools/arac/olc/sira.sh <en çok saniye> <komut>
 ## Adımlar
 1. **Ölç:** `olc.py -- <ad> <glb> <gerçek boy>` dört yönden çizer (`tools/arac/is/<ad>/`). `kirp.js` ile ızgaralı büyüt, bütün noktaları oradan oku. Fotoğrafları da aynı araçla büyüt.
 2. **Teker ve lamba yuvası:** `olc.py -- <ad> <glb> <boy> ön_z,arka_z,aks_y,yarıçap on:... ar:...`. Sapması 4 dereceden çok olan teker kullanılmaz (`a.tek`). Lamba kutusunu yuvayı 2-5 cm payla saracak kadar seç.
-3. **Taslak:** `tools/arac/taslak/<ad>.json`: `{"tip","sil":[],"lamba":{on,ar,boy,yazi,x,z,nokta},"kapi":{zF,onEgri,bp,zR,egri,kol,kolY,ust,alt},"dokuRenk","tekerX","kemer"}`. `game.js`'e girmeden önce bütün değerler burada durur, testler buradan okur.
+3. **Taslak:** `tools/arac/taslak/<ad>.json`: `{"tip","sil":[],"lamba":{on,ar,boy,yazi,x,z,nokta},"kapi":{zF,onEgri,bp,zR,egri,kol,kolY,ust,alt},"dokuRenk","kemer"}`. `game.js`'e girmeden önce bütün değerler burada durur, testler buradan okur.
 4. **Lamba:** `lamba/sablon.mjs` kopyala, çiz, `node tools/arac/lamba.mjs <ad>`.
-5. **Boya:** `sablon_doku.py` kopyala, doldur, pişir: `-- <glb> tools/arac/is/<ad>/cik`. Çıktıdaki `tekerX` değerini taslağa yaz.
+5. **Boya:** `sablon_doku.py` kopyala, doldur, pişir: `-- <glb> tools/arac/is/<ad>/cik`. Teker modelden alınmaz: `lib/jant.js` içine arabanın jantını (`T`) ve ölçülerini (`TEKER`) yaz.
 6. **Bak:** `node tools/arac/olc/cek.js <ad> <küme>`; kümeler `genel yakin kapi far ic`. Resimleri aç, kusur ara, düzelt, yeniden çek. Telefon Orta'dan sonra Düşük ve bir de koyu ya da kırmızı boya (`tel dusuk '#7d1d1d'`).
 7. **Hız:** `node tools/arac/olc/hiz.js <ad> orta origin/main`.
 8. **Oyuna alma (yalnız usta yapar):** taslaktaki değerler `game.js` `CAR_SPECS`'e, `cik` dosyaları `assets/cars`'a, `CAR_MDL_V` ve `index.html` sürümü artar, taslak dosyası silinir.
