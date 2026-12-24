@@ -514,3 +514,15 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Açılış:** `clipGeo` her düzlemde bütün ağı kopyalıyordu, artık yalnız kesilen üçgenlere bakar. Araba kurulumu 2,3 → 1,8 sn (üçgen üç katına çıktığı hâlde).
 - **Ölçüm (telefon taklidi, 20 araba ekranda, eski → yeni):** Punto 9,9 → 9,7 ms, M3 9,4 → 9,2 ms, Golf 10,0 → 10,3 ms (ölçüm payı ±0,4). Doku 86 → 80 MB. Sayfa belleği +20 MB, ekran kartı belleğiyle toplamı aynı (~1.110 MB). Açılış 17 sn, aynı. İndirme (ilk giriş): telefonda 6,1 → 7,7 MB, bilgisayarda 12,8 → 14,6 MB. Gerçek iPhone'da denenmedi.
 - **Bakış:** `node tools/arac/olc/tara.js <açı,açı> [tel|pc] [ayar] [#renk] [tip,...]` bir açıyı bütün arabalarda çeker (açılar: arka, on, yan, yakit, ust, cam, plaka, egzoz, arma, kose, kapi, kopuk, gece...). Kusur en çok beyaz boyada görünür.
+
+## Dev 50: sanayi, temas gölgesi, pürüzsüz yansıma (2026-12-24, dal `calisma/online`)
+
+- **Yere gömülen teker (kök neden):** dükkan levhaları (`Model.plane`, 11-20 cm) çiziliyor ama `groundH` bilmiyordu; sanayi, galeri, silah, kargo ve Getir'de araba ve insan 7-20 cm gömülüydü. Artık `plane` kendini `hPoly` ile zemine yazar (0,1-0,3 m). Denetim: `node tools/gercek/zemin.js` (basılan / çizilen yükseklik).
+- **Sanayi:** yarısı düz arsada, yarısı 1,5 m yokuştaydı, `terrFlat` ile düz. Masa gibi duran sarı kutular iki direkli lift oldu; tezgâh, takım dolabı, iki renk duvar. **Galeri ve silah dükkanında `terrFlat` yapma:** yandaki satılık arsayı 1 m eğiyor. Büyük zemini `box` ile koyma: yalnız köşeleri araziye uyar, ortası havada kalır; `plane` kullan.
+- **Temas gölgesi (`temasCiz`):** gerçek gölge yalnız Yüksek'te var; Orta, Düşük ve telefonda her şey havada duruyordu. Araba, insan, sabit araba ve duran insan için tek `InstancedMesh` (tek çizim).
+- **Buruşuk cam (`camDuz`):** ön ve arka camın yönleri cama oturan 4. derece eğriden. **Dalgalı kaput:** kabartmadaki 4'er basamak ağaç damarı gibi yansıyordu; gölgelendirici düz yerde dokunun küçük hâlini okur (`textureLod`), dosya büyümez. **Siyah plastik** mat (cam fitili bembeyaz parlıyordu). Kıvrımda parlama yayılır (kesik beyaz noktalar gitti).
+- **Kare parlama lekesi:** parlama ekranın 1/8'inde tek nokta örnekliyordu; 16 noktalı, çakan pikseli bastıran ortalama.
+- **Otopark:** `PARK.hi` metrekare ister, 14 ve 22 yazılmıştı: 4-5 m ötedeki araba uzak modeliyle yırtık çiziliyordu. Şimdi telefonda 14 m, bilgisayarda 30 m (telefonda +0,9 ms, bilgisayarda ölçüm payı içinde).
+- **Arabalar (`keskin_el.py`):** M3 spoyler, BMW armaları, ///M3 yazısı, tek parça böbrek çerçevesi (`halka`); Golf arka VW ve bagaj aralığı; CLA kaput arması ve egzoz; Corolla ve dolmuş sis farları; Peugeot aslanı; Proace ön arması ve sarkan taban. Tampon üstü (`raf`) araba ekseninde düzleşir.
+- **Ölçüm (telefon taklidi, 20 araba, eski → yeni):** M3 10,9 → 10,1 ms, Golf 11,3 → 10,9 ms (pay ±0,4; artış sayma). Doku 81 MB aynı, araba dosyaları +0,07 MB. Gerçek iPhone'da denenmedi.
+- **Bakış:** `tools/arac/olc/yakin.js` (sanayide istenen açı), `tools/arac/olc/ciz.js` (modelin ızgaralı ölçekli çizimi, `keskin_el.py` ölçüleri buradan).

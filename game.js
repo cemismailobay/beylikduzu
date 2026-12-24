@@ -345,7 +345,7 @@ if (POST) {
     const nm = gtao.normalMaterial.clone(), ro = gtao.renderOverride.bind(gtao); nm.defines = { NOTERR: '' }; gtao.renderOverride = (r, m, t, c, a) => { const bg = scene.background; scene.background = null; /* gökyüzü kutusu da çiziliyor, foto modunda yokuşta kameranın önüne kayıp ekranın yarısını karartıyordu */ aoCam.layers.set(0); ro(r, m, t, c, a); aoCam.layers.set(ARABA_K); ro(r, nm, t, null); scene.background = bg; }; }
   VMPASS = new RenderPass(vmScene, vmCam); VMPASS.clear = false; VMPASS.enabled = false; { const r0 = VMPASS.render.bind(VMPASS); VMPASS.render = (rr, wb, rb, dt, mk) => { rr.setRenderTarget(rb); rr.state.buffers.depth.setMask(true); rr.clearDepth(); r0(rr, wb, rb, dt, mk); }; } composer.addPass(VMPASS);
   /* parlama çeyrek çözünürlükte hesaplanır ve sahneye geri yazılmaz (MSAA tamponu ikinci kez çözülmesin), son geçişte eklenir */
-  BLOOM = new UnrealBloomPass(new THREE.Vector2(innerWidth / 4, innerHeight / 4), 0.22, 0.55, 0.92); { const q = BLOOM.fsQuad, r0 = q.render.bind(q), s0 = BLOOM.setSize.bind(BLOOM); q.render = rr => { if (q.material !== BLOOM.blendMaterial) r0(rr); }; BLOOM.setSize = (w, h) => s0(w / (SHADOWS ? 2 : 4), h / (SHADOWS ? 2 : 4)); } composer.addPass(BLOOM);
+  BLOOM = new UnrealBloomPass(new THREE.Vector2(innerWidth / 4, innerHeight / 4), 0.22, 0.55, 0.92); BLOOM.materialHighPassFilter.fragmentShader = BLOOM.materialHighPassFilter.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', `vec4 texel = vec4(0.0); { vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0)); float tw = 0.0; for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) { vec4 q = texture2D(tDiffuse, vUv + (vec2(i, j) - 1.5) * 2.0 * px); float w = 1.0 / (1.0 + max(q.r, max(q.g, q.b))); texel += q * w; tw += w; } texel /= tw; }`); /* tek nokta örneklenince jantta çakan güneş kare kare leke oluyordu */ { const q = BLOOM.fsQuad, r0 = q.render.bind(q), s0 = BLOOM.setSize.bind(BLOOM); q.render = rr => { if (q.material !== BLOOM.blendMaterial) r0(rr); }; BLOOM.setSize = (w, h) => s0(w / (SHADOWS ? 2 : 4), h / (SHADOWS ? 2 : 4)); } composer.addPass(BLOOM);
   /* tek son geçiş: hareket bulanıklığı + parlama + ton eşleme + sRGB + renk filtresi. Eskiden üç ayrı tam ekran geçişti ve her biri MSAA'lı tampona yazılıyordu (tümleşik kartta kare başına ~9 ms) */
   composer.addPass(TONE = new ShaderPass(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tDiffuse: { value: null }, tBloom: { value: BLOOM.renderTargetsHorizontal[0].texture }, uBloom: { value: 1 }, uTone: { value: 1 }, uFil: { value: new THREE.Vector4(0, 0.92, 0.55, 0) }, uBlur: { value: new THREE.Vector4() } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `uniform sampler2D tDiffuse, tBloom; uniform float uBloom, uTone; uniform vec4 uFil; uniform vec4 uBlur; varying vec2 vUv; // uBlur: xy kamera dönüşü, z ileri hız, w ortadaki karakteri koru
@@ -1785,7 +1785,7 @@ const trees = [];
    park: [{ k: köşeler, s: [[x1, z1, x2, z2, yan, doluluk]], l: [[x, z, yön]] }] yan 0 = burun buruna çift sıra (çizgi ortada), ±1 = tek sıra (çizgi burun tarafı, araba o yana dizilir)
    duvar: [tür, [[x, z]...], h, renk]; zemin: [tür, köşeler]; esya: [tür, x, z, yön, ölçü]; tabela: [x, z, y, yön, yazı, en, boy, bg, fg]
    Her şey parça (chunk) ağlarına yazılır: ek çizim yok, telefonun hazır şehir paketine kendiliğinden girer. Yalnız park arabaları ayrı (otopark başına 2 çizim). */
-const GER_V = '20261223d'; let GER = { bina: {}, sil: [], ek: [], park: [], duvar: [], zemin: [], esya: [], tabela: [], dek: [], serit: [], kaya: [], kkaya: [], orman: [], tekne: [] }; const LOTLAR = [], PARK = { lots: [], near: [], t: 0, R: PHONE ? 15 : 27, N: PHONE ? 8 : 20, hi: PHONE ? 14 : 22 };
+const GER_V = '20261223d'; let GER = { bina: {}, sil: [], ek: [], park: [], duvar: [], zemin: [], esya: [], tabela: [], dek: [], serit: [], kaya: [], kkaya: [], orman: [], tekne: [] }; const LOTLAR = [], PARK = { lots: [], near: [], t: 0, R: PHONE ? 15 : 27, N: PHONE ? 8 : 20, hi: (PHONE ? 14 : 30) ** 2 /* m²: karesi unutulmuştu, 5 m ötedeki araba uzak modeliyle yırtık çiziliyordu */ };
 const LOT_Y = 0.1125; /* yaya yolunun (0.09) üstünde, kavşak dolgusunun (0.13) altında */
 const lotta = (x, z, m = 0) => LOTLAR.some(L => x > L.x0 - m && x < L.x1 + m && z > L.z0 - m && z < L.z1 + m && pip(x, z, L.k));
 async function gercekOku() { try { const j = await (await fetch(ASSET('gercek.json') + '?v=' + GER_V)).json(); GER = Object.assign(GER, j); } catch (e) { console.warn('gerçek yer verisi yok', e); }
@@ -2347,7 +2347,7 @@ function wallsGeo(R, y0, y1, uS = 3.6, vS = 3.2) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); return g;
 }
 function capGeo(R, y) { const A = { p: [], n: [] }; polyFlat(A, R, y, col('#fff')); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); return g; }
-const lmGroups = [], TABELA = []; /* TABELA: signOn tabelaları; gölge ayarından sonra lmGroups'a katılır (uzakta gizlenir ama gölge düşürmez) */
+const lmGroups = [], DURAN = [] /* yerinde duran insanlar: temas gölgesi için [x, y, z] */, TABELA = []; /* TABELA: signOn tabelaları; gölge ayarından sonra lmGroups'a katılır (uzakta gizlenir ama gölge düşürmez) */
 function styled(R, layers, roof = '#8d8d8d', parent = null) { // layers: [y0, y1, mat, uS, vS]
   const g = parent || new THREE.Group();
   for (const [y0, y1, mat, uS, vS] of layers) g.add(new THREE.Mesh(wallsGeo(R, y0, y1, uS, vS), mat));
@@ -2394,6 +2394,7 @@ class Model {
   plane(w, d, x, z, y, mat) { mat = typeof mat === 'string' ? lam(mat) : mat;
     /* dünya koordinatında, haritanın zemin katmanlarıyla aynı 32 m arazi ızgarasına göre kesilir: yokuşu onlarla birebir aynı takip eder (eskiden 4 m'lik kendi ızgarası çimin/yolun altına girip çıkıyordu) */
     const A = gaF(); A.hep = 1; const P0 = this.w(x - w / 2, z - d / 2), P1 = this.w(x + w / 2, z - d / 2), P2 = this.w(x + w / 2, z + d / 2), P3 = this.w(x - w / 2, z + d / 2);
+    if (y > 0.1 && y < 0.3) hPoly([P0, P1, P2, P3], y); /* üstünde durulan zemin: sanayi, galeri ve öteki dükkanlarda teker ve ayak 15 cm gömülüyordu */
     triUp(A, ...P0, ...P1, ...P2, y, 1, 1, 1); triUp(A, ...P0, ...P2, ...P3, y, 1, 1, 1);
     const p = A.p.arr(), n = p.length / 3, uv = new Float32Array(n * 2), nr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const dx = p[i * 3] - this.x, dz = p[i * 3 + 2] - this.z, lx = dx * this.c - dz * this.s, lz = dx * this.s + dz * this.c; uv[i * 2] = (lx - x) / w + 0.5; uv[i * 2 + 1] = 0.5 - (lz - z) / d; nr[i * 3 + 1] = 1; }
@@ -2416,7 +2417,7 @@ class Model {
   lamp(x, z) { this.cyl(0.08, 5, x, 2.5, z, '#555', 6, true); this.box(0.5, 0.2, 0.5, x, 5, z, '#fff7d6', false); }
   tree(lx, lz, s = 1) { const [x, z] = this.w(lx, lz); trees.push([x, z, s]); }
   flag(x, z, h = 10) { this.cyl(0.07, h, x, h / 2, z, '#ccc', 6, true); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), new THREE.MeshBasicMaterial({ map: FLAG, side: THREE.DoubleSide })); m.position.set(x + 1.25, h - 0.9, z); this.g.add(m); }
-  person(x, z, ry, shirt) { const c = makeChar(shirt || CAR_COLS[Math.floor(hash(x | 0, z | 0) * 10)], SKIN[Math.floor(hash(z | 0, x | 0) * 5)], charLook(x * 31 + z)); c.position.set(x, 0, z); c.rotation.y = ry; c.scale.setScalar(0.95); this.g.add(c); return c; }
+  person(x, z, ry, shirt) { const c = makeChar(shirt || CAR_COLS[Math.floor(hash(x | 0, z | 0) * 10)], SKIN[Math.floor(hash(z | 0, x | 0) * 5)], charLook(x * 31 + z)); { const [a, b] = this.w(x, z), y = groundH(a, b); c.position.set(x, y, z); DURAN.push([a, y, b]); } c.rotation.y = ry; c.scale.setScalar(0.95); this.g.add(c); return c; }
 }
 const FLAG = (() => { const c = document.createElement('canvas'); c.width = 120; c.height = 80; const g = c.getContext('2d'); g.fillStyle = '#e30a17'; g.fillRect(0, 0, 120, 80);
   g.fillStyle = '#fff'; g.beginPath(); g.arc(45, 40, 20, 0, 7); g.fill(); g.fillStyle = '#e30a17'; g.beginPath(); g.arc(50, 40, 16, 0, 7); g.fill();
@@ -3082,7 +3083,7 @@ function planLandmarks(real) {
         const size = { silah: [20, 16], kargo: [50, 40], getir: [26, 20], galeri: [46, 36], sanayi: [44, 34], mcd: [38, 34], gloria: [17, 15], kofteci: [40, 36], tuyap: [150, 90], balik: [60, 44], yasam: [24, 12], sahil: [60, 10], sahil2: [40, 10] }[l.m];
         let sx = x, sz = z, sr = l.m === 'tuyap' ? 260 : 220;
         let sp = findSpot(sx, sz, size[0], size[1], real, sr, l.m === 'tuyap' ? 6 : 2.5, ['galeri', 'sanayi', 'silah', 'kargo', 'getir'].includes(l.m));
-        if (sp) { CLEARS.push([sp.x, sp.z, Math.hypot(size[0], size[1]) / 2 + 2]); GEN_CLEARS.push([sp.x, sp.z, Math.hypot(size[0], size[1]) / 2 + 22]); LM[l.id] = [sp.x, sp.z]; P(l, { sp, size }); } else P(l, { totem: 1 }); break; }
+        if (sp) { if (l.m === 'sanayi') terrFlat(sp.x, sp.z, 24 + TGS, 24 + TGS, 24); /* yarısı düz arsada, yarısı yokuştaydı: taban ortadan kırılıyordu. Galeri ve silah dükkanında yapma: yandaki satılık arsayı 1 m eğiyor */ CLEARS.push([sp.x, sp.z, Math.hypot(size[0], size[1]) / 2 + 2]); GEN_CLEARS.push([sp.x, sp.z, Math.hypot(size[0], size[1]) / 2 + 22]); LM[l.id] = [sp.x, sp.z]; P(l, { sp, size }); } else P(l, { totem: 1 }); break; }
       case 'sezen': { CLEARS.push([x, z, 27]); GEN_CLEARS.push([x, z, 70]); P(l, {}); break; }
       default: P(l, { totem: 1 });
     }
@@ -3151,7 +3152,7 @@ const B = {
     m.plane(46, 36, 0, 0, 0.16, '#33363b'); const kap = panelMat('#e8ebee', '#c9d0d6'), ant = '#2b2f35';
     m.box(32, 7, 0.4, 0, 3.5, -16.3, kap); m.box(0.4, 7, 15, -15.8, 3.5, -9, kap); m.box(0.4, 7, 15, 15.8, 3.5, -9, kap);
     m.box(33, 0.5, 16, 0, 7.25, -9, ant, false); m.box(34, 1.6, 0.6, 0, 7.6, -1.3, ant, false); m.box(34, 0.18, 0.64, 0, 6.72, -1.3, '#e65100', false);
-    m.box(32, 0.15, 15, 0, 0.08, -9, '#f2f2f0', false); m.box(14, 0.25, 4.2, 0, 4.4, 0.4, ant, false); for (const x of [-6.6, 6.6]) m.box(0.25, 4.3, 0.25, x, 2.2, 2.3, '#9aa3ab', false);
+    m.plane(31.6, 14.8, 0, -9, 0.178, '#f2f2f0'); m.box(14, 0.25, 4.2, 0, 4.4, 0.4, ant, false); for (const x of [-6.6, 6.6]) m.box(0.25, 4.3, 0.25, x, 2.2, 2.3, '#9aa3ab', false);
     m.box(31.2, 6.6, 0.12, 0, 3.4, -1.7, showGlassM, false); for (let x = -15; x <= 15; x += 5) m.box(0.18, 6.8, 0.25, x, 3.4, -1.6, ant, false); m.box(31.2, 0.22, 0.3, 0, 0.2, -1.6, ant, false);
     for (const x of [-8, 8]) m.cyl(3, 0.14, x, 0.22, -9, '#c9ced3', 32, false); m.sign('BEYLİKDÜZÜ OTO GALERİ', '#2b2f35', '#ff8f00', 12, 1.3, 0, 4.9, -16.05, 0, 0, 0.1);
     m.sign('BEYLİKDÜZÜ OTO GALERİ', '#2b2f35', '#ffffff', 22, 1.5, 0, 7.6, -0.95, 0, 0, 0.1);
@@ -3166,13 +3167,19 @@ const B = {
   sanayi(p) { const m = new Model(p.sp.x, p.sp.z, p.sp.ry);
     m.plane(44, 34, 0, 0, 0.16, '#45484c');
     const wall = panelMat('#c3ccd2', '#9aa7b0'), sac = panelMat('#e3e7ea', '#b8c1c8'); m.box(42, 0.4, 16, 0, 8, -9, '#2f3a40', false); m.box(42, 8, 0.4, 0, 4, -17, wall); m.box(0.4, 8, 16, -20.8, 4, -9, wall); m.box(0.4, 8, 16, 20.8, 4, -9, wall);
-    for (const x of [-20, -7, 6, 19]) { m.box(2.6, 8, 0.5, x, 4, -1.2, wall); for (let i = 0; i < 4; i++) m.box(2.64, 0.3, 0.04, x, 0.15 + i * 0.3, -0.93, i % 2 ? '#1b1b1b' : '#ffb300', false); }
-    m.box(42, 2, 0.5, 0, 7, -1.2, wall, false); m.box(42.4, 0.6, 0.3, 0, 8.4, -0.95, '#2f3a40', false);
-    for (const x of [-13.5, -0.5, 12.5]) { m.box(10.4, 1.4, 0.15, x, 5.3, -1.1, sac, false); m.box(10.6, 0.08, 14, x, 0.2, -9, '#3a3f44', false); for (const s of [-5.2, 5.2]) { m.box(0.12, 0.04, 14, x + s, 0.25, -9, '#ffb300', false); m.box(0.14, 0.04, 5, x + s, 0.18, 3.5, '#e0e0e0', false); }
-      m.box(0.3, 2, 0.3, x - 3, 1, -8, '#ffb300', false); m.box(0.3, 2, 0.3, x + 3, 1, -8, '#ffb300', false); m.box(6.4, 0.2, 4.8, x, 1.9, -8, '#ffb300', false);
-      m.box(2.2, 1.1, 0.6, x + 3.4, 0.75, -16.4, '#c62828'); m.box(2.2, 0.08, 0.62, x + 3.4, 1.34, -16.4, '#8e9399', false); m.box(3, 1.4, 0.05, x - 2.2, 2.4, -16.77, '#37474f', false); }
+    for (const x of [-20, -7, 6, 19]) { m.box(2.6, 6, 0.5, x, 3, -1.2, wall); for (let i = 0; i < 4; i++) m.box(2.64, 0.3, 0.04, x, 0.15 + i * 0.3, -0.93, i % 2 ? '#1b1b1b' : '#ffb300', false); }
+    m.box(42.6, 2, 0.5, 0, 7, -1.2, wall, false); m.box(42.8, 0.6, 0.3, 0, 8.4, -0.95, '#2f3a40', false);
+    for (const x of [-13.5, -0.5, 12.5]) { m.box(10.4, 1.4, 0.15, x, 5.3, -1.1, sac, false); m.plane(10.6, 14, x, -9, 0.178, '#3a3f44'); for (const s of [-5.2, 5.2]) { m.plane(0.12, 14, x + s, -9, 0.196, '#ffb300'); m.plane(0.14, 5, x + s, 3.5, 0.178, '#e0e0e0'); }
+      /* iki direkli lift: soldakinde kamyonet havada, ötekilerde kollar yerde */
+      const h = x < -10 ? 2.5 : 0.3; m.box(3.9, 0.16, 0.3, x, 3.96, -8, '#ffb300', false);
+      for (const s of [-1, 1]) { m.box(0.34, 3.7, 0.44, x + s * 1.78, 2.03, -8, '#ffb300', false); m.box(0.7, 0.05, 0.9, x + s * 1.78, 0.2, -8, '#8e9399', false); m.box(0.42, 0.7, 0.34, x + s * 1.6, h + 0.2, -8, '#2b2f33', false);
+        for (const t of [-1, 1]) { m.box(1.5, 0.1, 0.15, x + s * 1.18, h, -8 + t * 0.62, '#2b2f33', false, Math.atan2(-t * 1.25, -s * 0.85)); m.cyl(0.1, 0.1, x + s * 0.76, h + 0.08, -8 + t * 1.24, '#151515', 10, false); } }
+      /* takım dolabı, tezgâh, duvarda anahtarlar */
+      m.box(2.2, 1.1, 0.6, x + 3.4, 0.75, -16.4, '#c62828'); m.box(2.2, 0.08, 0.62, x + 3.4, 1.34, -16.4, '#8e9399', false); for (let i = 0; i < 4; i++) m.box(1.9, 0.035, 0.03, x + 3.4, 0.42 + i * 0.24, -16.09, '#d0d4d8', false);
+      m.box(3, 0.09, 0.7, x - 2.2, 1.08, -16.4, '#8d6e4e', false); m.box(2.8, 0.85, 0.5, x - 2.2, 0.62, -16.45, '#3a4046'); m.box(3, 1.2, 0.05, x - 2.2, 2.4, -16.74, '#37474f', false); for (let i = 0; i < 8; i++) m.box(0.07, 0.42 + (i % 3) * 0.14, 0.03, x - 3.42 + i * 0.35, 2.42, -16.7, ['#c9ced3', '#d32f2f', '#c9ced3', '#ffb300'][i % 4], false); }
+    m.box(41.4, 1.35, 0.03, 0, 0.88, -16.78, '#4d5a63', false); m.box(41.4, 0.09, 0.04, 0, 1.6, -16.77, '#ffb300', false); /* iki renk duvar */
     { const c = staticCar('pickup', '#8d6e63'); const [wx, wz] = m.w(-13.5, -8); c.position.set(wx, 2.0, wz); c.rotation.y = p.sp.ry; scene.add(c); lmGroups.push(c); }
-    { const c = staticCar('hatch', '#2471a3'); const [wx, wz] = m.w(12.5, -9); c.position.set(wx, 0.24, wz); c.rotation.y = p.sp.ry + 0.1; scene.add(c); lmGroups.push(c); }
+    { const c = staticCar('hatch', '#2471a3'); const [wx, wz] = m.w(12.5, -9); c.position.set(wx, 0.178, wz); c.rotation.y = p.sp.ry + 0.1; scene.add(c); lmGroups.push(c); }
     for (let i = 0; i < 6; i++) m.cyl(0.36, 0.25, -19 + (i % 2) * 0.8, 0.13 + Math.floor(i / 2) * 0.26, 2.5, '#151515', 14);
     for (let i = 0; i < 3; i++) m.cyl(0.32, 0.9, 18 - i * 0.75, 0.45, 2.2, ['#1565c0', '#c62828', '#2e7d32'][i], 12, true);
     m.sign('USTA OTO SANAYİ · BOYA · JANT · MOTOR', '#1d2327', '#ffca28', 30, 1.8, 0, 9.4, -0.9, 0, 120);
@@ -4056,7 +4063,7 @@ for (const k in SURUS) { CAR_SPECS[k].mw = SURUS[k]; CAR_SPECS[k].vmax = SURUS[k
 /* arka reflektör: [iç kenar |x|, dış kenar, orta y, boy] m (dokudan ölçüldü). Dokuda 1 nokta ~1 cm: bulaşmış duruyordu, lambalar gibi gölgelendiricide keskin çizilir */
 for (const [k, r] of Object.entries({ golf: [.434, .709, .588, .022], corolla: [.51, .711, .386, .022], p911: [.55, .74, .455, .022], cla: [.468, .69, .609, .02], sedan: [.51, .711, .451, .03], taxi: [.51, .711, .451, .03], hatch: [.59, .73, .367, .018], xc90: [.563, .81, .65, .02], minibus: [.735, .914, .525, .028] })) CAR_SPECS[k].refl = r;
 CAR_SPECS.sedan.mdl = CAR_SPECS.taxi.mdl = 'egea'; CAR_SPECS.corolla.mdl = 'corolla'; CAR_SPECS.cla.mdl = 'cla'; CAR_SPECS.m3.mdl = 'm3'; CAR_SPECS.p911.mdl = 'p911'; CAR_SPECS.navi.mdl = 'navi'; CAR_SPECS.golf.mdl = 'golf'; CAR_SPECS.proace.mdl = 'proace'; CAR_SPECS.punto.mdl = 'punto5'; CAR_SPECS.hatch.mdl = 'clio'; CAR_SPECS.minibus.mdl = 'sprinter'; CAR_SPECS.xc90.mdl = 'xc90'; CAR_SPECS.pickup.mdl = 'hilux'; CAR_SPECS.suv.mdl = 'p408';
-const CAR_MDL = {}, CAR_MDL_V = 50, CAR_MDL_IN = false; /* model iç mekânları kapalı: oyunun kendi kokpiti (direksiyonu elle tutulan) kullanılır */
+const CAR_MDL = {}, CAR_MDL_V = 51, CAR_MDL_IN = false; /* model iç mekânları kapalı: oyunun kendi kokpiti (direksiyonu elle tutulan) kullanılır */
 /* model iç mekânında sürücü gözü: koltuk başlığının hemen önünde, başlık ortası yüksekliğinde (kafa koltuğun içinde kalmasın) */
 function mdlEye(g, S) { const P = g.attributes.position.array; let zm = -9, ys = 0, n = 0; const y0 = S.belt + 0.2, y1 = (S.hIn ?? S.h) - 0.03;
   for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < 0.22 || x > 0.55 || y < y0 || y > y1 || z > S.zB - 0.3 || z < S.zB - 1.7) continue; /* torpido (önde) ve arka koltuklar hariç */ if (z > zm) zm = z; ys += y; n++; }
@@ -4113,7 +4120,9 @@ function mdlDash(g, S, E) { const P = g.attributes.position.array; let yt = -9;
   return [0.36, yt - 0.04, zn - 0.012, 0.15, -0.3]; }
 /* yüksek kalite iç mekân: bindiğimiz ya da 8 m yakınımızdaki en fazla 2 araba için ayrı dosyadan (assets/cars/hi) yüklenir; ötekiler hafif iç mekânla çizilir. Uzaktan da kutu yok: hafif iç de modelin kendisi */
 const HI_IN = {}, HIG = {}, HIM = [], HI_Z = new THREE.Matrix4().makeScale(0, 0, 0); let HIN = 0;
-function hiGeo(mdl) { const h = HIG[mdl]; if (h) return h.g; HIG[mdl] = { g: null }; fetch('assets/cars/hi/' + mdl + '.bin?v=' + CAR_MDL_V).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => { const g = decodeCarBin(b).inside; g.computeBoundingSphere(); HIG[mdl].g = g; }).catch(e => console.warn('iç mekân', mdl, e)); return null; }
+/* iç modelin arka tabanı tamponun altından siyah tahta gibi sarkıyordu (Proace) */
+function tabanKis(g, S) { const A = g.attributes.position.array; for (let i = 0; i < A.length; i += 3) if (A[i + 2] < S.r + 0.6) A[i + 1] = Math.max(A[i + 1], 0.4); }
+function hiGeo(mdl) { const h = HIG[mdl]; if (h) return h.g; HIG[mdl] = { g: null }; fetch('assets/cars/hi/' + mdl + '.bin?v=' + CAR_MDL_V).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))).then(b => { const g = decodeCarBin(b).inside; g.computeBoundingSphere(); tabanKis(g, Object.values(CAR_SPECS).find(q => q.mdl === mdl)); HIG[mdl].g = g; }).catch(e => console.warn('iç mekân', mdl, e)); return null; }
 function hiPick() { for (const m of HIM) m.visible = false; HIN = 0; const L = []; const px = me.car ? me.car.x : me.x, pz = me.car ? me.car.z : me.z;
   const chk = c => { if (!c || !c.vis || c.wreck) return; c._hi = false; const md = CAR_SPECS[c.ty]?.mdl; if (!md || !HI_IN[md] || CARG[c.ty]?.mdlIn !== true) return; const d = c === me.car ? -1 : (c.x - px) ** 2 + (c.z - pz) ** 2; if (d < 64) L.push([d, c, md]); };
   for (const c of cars) chk(c); for (const c of traffic) chk(c); L.sort((a, b) => a[0] - b[0]); for (const [, c, md] of L.slice(0, 2)) if (hiGeo(md)) c._hi = md; }
@@ -4127,13 +4136,22 @@ function mdlWheel(g, E, D) { const P = g.attributes.position.array, b = [9, 9, 9
   const tl = 0.45, cy = yt > -8 ? yt - 0.012 - R * Math.cos(tl) : (b[1] + b[4]) / 2, cz = yt > -8 ? zt + R * Math.sin(tl) : (b[2] + b[5]) / 2; /* halkanın tepesinden bir yarıçap aşağı (eğim boyunca) */
   const cyC = Math.max(E[1] - 0.42, Math.min(E[1] - 0.2, cy)), czC = Math.max(E[2] + 0.3, Math.min(E[2] + 0.55, cz)); /* ergonomik sınır: göze göre */
   return { M: M4(cx, cyC, czC, 0, tl), R, sh: [0.36, E[1] - 0.27, E[2] - 0.06] }; }
+/* ön ve arka cam: yüzey yönleri camın kendisine oturan düzgün eğriden (4. derece, sağ sol eş). Modeldeki 8 bitlik üçgen yönleri yansımayı buruşuk folyo gibi kırıyordu; şekil değişmez */
+function camDuz(g) { if (!g) return; const P = g.attributes.position.array, N = g.attributes.normal.array, V = new THREE.Vector3(), n = new THREE.Vector3(); for (let i = 0; i < N.length; i += 3) n.add(V.set(0, N[i + 1], N[i + 2])); if (n.lengthSq() < 1e-6) return; n.normalize();
+  const oy = P[1], oz = P[2], M = 8, T = (u, v) => [1, v, v * v, v * v * v, u * u, u * u * v, u * u * v * v, u ** 4], yer = i => [P[i], (P[i + 1] - oy) * -n.z + (P[i + 2] - oz) * n.y, (P[i + 1] - oy) * n.y + (P[i + 2] - oz) * n.z];
+  let c = null, iyi = 0; const sap = i => { const [u, v, w] = yer(i); return Math.abs(T(u, v).reduce((q, t, a) => q + t * c[a], 0) - w); };
+  for (let tur = 0; tur < 5; tur++) { const A = Array.from({ length: M }, () => new Float64Array(M + 1)); for (let i = 0; i < P.length; i += 3) { const [u, v, w] = yer(i), t = T(u, v), k = c ? 1 / (1 + (sap(i) / 0.004) ** 2) : 1; for (let a = 0; a < M; a++) { for (let b = 0; b < M; b++) A[a][b] += k * t[a] * t[b]; A[a][M] += k * t[a] * w; } }
+  for (let a = 0; a < M; a++) { let p = a; for (let r = a + 1; r < M; r++) if (Math.abs(A[r][a]) > Math.abs(A[p][a])) p = r; [A[a], A[p]] = [A[p], A[a]]; if (Math.abs(A[a][a]) < 1e-12) return; for (let r = 0; r < M; r++) if (r !== a) { const k = A[r][a] / A[a][a]; for (let b = a; b <= M; b++) A[r][b] -= k * A[a][b]; } }
+  c = A.map((r, a) => r[M] / r[a]); }
+  for (let i = 0; i < P.length; i += 3) if (sap(i) < 0.03) iyi++; g.userData.oran = iyi * 3 / P.length; if (g.userData.oran < 0.7) return; /* tek yüzey değilse dokunma */
+  for (let i = 0; i < P.length; i += 3) { if (sap(i) > 0.03) continue; const [u, v] = yer(i), fu = 2 * u * (c[4] + c[5] * v + c[6] * v * v) + 4 * c[7] * u ** 3, fv = c[1] + 2 * c[2] * v + 3 * c[3] * v * v + u * u * (c[5] + 2 * c[6] * v); V.set(-fu, n.y + fv * n.z, n.z - fv * n.y).normalize(); if (V.x * N[i] + V.y * N[i + 1] + V.z * N[i + 2] < 0) V.negate(); V.toArray(N, i); } }
 function decodeCarBin(buf) { const dv = new DataView(buf), hl = dv.getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))); let o = 4 + hl; const al = n => n + (4 - n % 4) % 4, out = {};
   for (const p of H.parts) { const P = new Int16Array(buf, o, p.nv * 3); o += al(p.nv * 6); const N = new Int8Array(buf, o, p.nv * 4); o += p.nv * 4; let C = null; if (p.col) { C = new Uint8Array(buf, o, p.nv * 4); o += p.nv * 4; } let U = null; if (p.uv) { U = new Uint16Array(buf, o, p.nv * 2); o += p.nv * 4; }
     const I = p.i32 ? new Uint32Array(buf, o, p.ni) : new Uint16Array(buf, o, p.ni); o += al(p.ni * (p.i32 ? 4 : 2));
     const pos = new Float32Array(p.ni * 3), nrm = new Float32Array(p.ni * 3), col = new Float32Array(p.ni * 3).fill(1); // oyunun parça/hasar kodu indekssiz üçgen bekler
     for (let t = 0; t < p.ni; t++) { const v = I[t]; for (let a = 0; a < 3; a++) { pos[t * 3 + a] = H.lo[a] + (P[v * 3 + a] + 32768) / 65535 * H.span[a]; nrm[t * 3 + a] = N[v * 4 + a] / 127; if (C) { const c = C[v * 4 + a] / 255; col[t * 3 + a] = c * c; } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (U) { const uv = new Float32Array(p.ni * 2); for (let t = 0; t < p.ni; t++) { const u = U[I[t] * 2]; uv[t * 2] = u === 65535 ? -1 /* kabartması yok */ : u / 65535; uv[t * 2 + 1] = U[I[t] * 2 + 1] / 65535; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); } g.computeBoundingSphere(); out[p.k] = g; }
-  return { H, paint: out.paint, detail: out.detail, tabela: out.tabela, inside: out.inside, glass: [out.g0, out.g1, out.g2, out.g3] }; }
+  camDuz(out.g0); camDuz(out.g1); return { H, paint: out.paint, detail: out.detail, tabela: out.tabela, inside: out.inside, glass: [out.g0, out.g1, out.g2, out.g3] }; }
 // aynı özellikli (konum, normal, renk) indekssiz geometrileri uç uca ekle
 /* modelin kabin içinde kalan kendi iç parçaları (boya rengiyle görünüyordu): ağırlık merkezi kutulardan birinin [x0,y0,z0,x1,y1,z1] içindeki üçgenler atılır */
 function triAt(g, b) { if (g.index) g = g.toNonIndexed(); const names = Object.keys(g.attributes), src = names.map(n => g.attributes[n]), out = names.map(() => []), P = src[0].array;
@@ -4141,14 +4159,6 @@ function triAt(g, b) { if (g.index) g = g.toNonIndexed(); const names = Object.k
   for (let t = 0; t < P.length; t += 9) { const d = karar((P[t] + P[t + 3] + P[t + 6]) / 3, (P[t + 1] + P[t + 4] + P[t + 7]) / 3, (P[t + 2] + P[t + 5] + P[t + 8]) / 3); if (!d) continue;
     src.forEach((a, i) => { const k = a.itemSize * 3, o = t / 9 * k; for (let q = 0; q < k; q++) out[i].push(a.array[o + q]); }); }
   const r = new THREE.BufferGeometry(); names.forEach((n, i) => r.setAttribute(n, new THREE.Float32BufferAttribute(out[i], src[i].itemSize))); r.computeBoundingSphere(); return r; }
-/* modelin ön/arka/tavan camında normallerin bir kısmı ters ya da çerçeveye yaslanık: yansıma büzüşük görünüyordu. Yüz normalleri yukarı çevrilip aynı noktada ortalanır (pürüzsüz) */
-function camNormal(g) { if (g.index) return; /* shortcut: yalnız indekssiz cam; indeksli model gelirse önce toNonIndexed */
-  const P = g.attributes.position.array, N = g.attributes.normal.array, S = new Map(), key = o => Math.round(P[o] * 500) + ',' + Math.round(P[o + 1] * 500) + ',' + Math.round(P[o + 2] * 500);
-  for (let t = 0; t < P.length; t += 9) { const a = [P[t + 3] - P[t], P[t + 4] - P[t + 1], P[t + 5] - P[t + 2]], b = [P[t + 6] - P[t], P[t + 7] - P[t + 1], P[t + 8] - P[t + 2]];
-    let f = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; if (f[1] < 0) f = f.map(q => -q);
-    for (let v = 0; v < 9; v += 3) { const k = key(t + v), s = S.get(k) || [0, 0, 0]; s[0] += f[0]; s[1] += f[1]; s[2] += f[2]; S.set(k, s); } }
-  for (let o = 0; o < P.length; o += 3) { const s = S.get(key(o)), L = Math.hypot(...s) || 1; N[o] = s[0] / L; N[o + 1] = s[1] / L; N[o + 2] = s[2] / L; }
-  g.attributes.normal.needsUpdate = true; }
 /* modelde boya grubuna düşmüş ızgara/logo üçgenleri (araba rengine boyanıyordu): önden bakışta [cx, cy, rx, ry, renk, derinlik=0.4, köşe üssü=3] yuvarlak köşeli bölgede ve
    S.f - derinlik'ten öndeyse boyadan alınıp sabit renkli detaya taşınır; ilk tutan bölge rengi verir */
 function izgaraAyir(G, S) { let g = G.paint; if (g.index) g = g.toNonIndexed(); const P = g.attributes.position.array, N = g.attributes.normal.array, kp = [], kn = [], ap = [], an = [], ac = [], R = S.izgara.map(([cx, cy, rx, ry, h, dz = 0.4, n = 3]) => [cx, cy, rx, ry, col(h), S.f - dz, n]);
@@ -4509,8 +4519,8 @@ function buildCarType(S) { const G = {};
   if (MD) { G.paint = MD.paint.clone(); G.glassParts = MD.glass.map(g => g.clone()); G.detail = catGeo([MD.detail, ...(S.sign && MD.tabela ? [MD.tabela] : []), mergeColored(D.slice(dE))]);
     if (S.kalinti) { G.paint = triAt(G.paint, S.kalinti); G.detail = triAt(G.detail, S.kalinti); } /* modelin kendi torpido parçaları görüşü kapatıyor, fitInside'ı da yanıltıyordu: ondan önce */
     /* modelin kendi iç mekânı varsa (koltuk, torpido, direksiyon, kapı döşemesi): kutu iç mekân yerine o; direksiyonu da modelinki */
-    if (MD.inside && CAR_MDL_IN) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.dashP = G.eye && mdlDash(G.inside, S, G.eye); G.eye && G.dashP && (G.sw = mdlWheel(G.inside, G.eye, G.dashP) || G.sw); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G);
-    const IC = CAR_IC[S.mdl]; if (IC) { G.inside = IC.s.clone(); G.cards = IC.k.clone(); G.swheel = IC.d.clone(); if (S.icY) { for (const g of [G.inside, G.cards]) g.translate(0, S.icY, 0); const A = G.inside.attributes.position.array; for (let i = 0; i < A.length; i += 3) if (A[i + 2] < -1.6) A[i] = Math.max(-0.6, Math.min(0.6, A[i])); /* arka raf köşesi arka camın dışına çıkıyordu */ } Object.assign(G, S.pano); G.glassParts.slice(0, 2).forEach(camNormal); }
+    if (MD.inside && CAR_MDL_IN) { G.inside = MD.inside.clone(); G.eye = mdlEye(G.inside, S); G.dashP = G.eye && mdlDash(G.inside, S, G.eye); G.eye && G.dashP && (G.sw = mdlWheel(G.inside, G.eye, G.dashP) || G.sw); G.swheel = mergeColored([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#000']]); G.mdlIn = true; } else fitInside(G); tabanKis(G.inside, S);
+    const IC = CAR_IC[S.mdl]; if (IC) { G.inside = IC.s.clone(); G.cards = IC.k.clone(); G.swheel = IC.d.clone(); if (S.icY) { for (const g of [G.inside, G.cards]) g.translate(0, S.icY, 0); const A = G.inside.attributes.position.array; for (let i = 0; i < A.length; i += 3) if (A[i + 2] < -1.6) A[i] = Math.max(-0.6, Math.min(0.6, A[i])); /* arka raf köşesi arka camın dışına çıkıyordu */ } Object.assign(G, S.pano); }
     /* dokulu modelde davlumbaz yok: tekerin çevresinden iç mekân görünüyordu. Siyah halka + çamurluğa kadar kısa boru */
     if (S.doku && S.kemer !== 0) { const L = [], [x0, rk] = S.kemer || [0.79, 0.45], ts = -0.15, tl = Math.PI + 0.3; for (const z of [S.wf, S.wr]) for (const s of [-1, 1]) { const xi = z > 0 ? Math.min(x0, S.tk[1] - S.tk[2] - 0.05) : x0, en = x0 + 0.08 - xi; /* önde levha tekerin arkasında: direksiyon kırılınca ortasından geçip lastiği kesiyordu */ L.push([new THREE.RingGeometry(0.01, rk, 24, 1, ts, tl).rotateY(s * Math.PI / 2), '#0b0b0c', M4(s * xi, S.wR, z)], [new THREE.CylinderGeometry(rk - 0.03, rk - 0.03, en, 24, 1, true, ts, tl).rotateZ(Math.PI / 2).scale(-1, 1, 1), '#0b0b0c', M4(s * (xi + en / 2), S.wR, z)]); } G.detail = catGeo([G.detail, mergeColored(L)]); }
     if (S.izgara) izgaraAyir(G, S);
@@ -4558,13 +4568,17 @@ const PAINT = {}; /* boya iki yüzlü: içeriden bakınca kapı/tavan iç yüzü
    alfa = en yakın kapı/kaput/kapak çizgisine işaretli uzaklık (128 = çizgi, 1 basamak 0,16 mm). Çizgi buradan milimetre kalınlığında, her uzaklıkta keskin çizilir. boya 1: araba rengi, 0: detay (köşe rengi). m paylaşılmaz, çağıran kopya verir */
 const DOKU = {}; function dokuTex(ad) { if (DOKU[ad]) return DOKU[ad].nor; const t = new THREE.TextureLoader().load('assets/cars/' + ad + '_kabart' + (PHONE || !PBR ? '_m' : '') + '.webp?v=' + CAR_MDL_V); t.flipY = false; t.anisotropy = PHONE ? 4 : 8; return (DOKU[ad] = { nor: t }).nor; }
 function dokuMat(m, S, boya) { const nor = dokuTex(S.doku), prev = m.onBeforeCompile, own = prev && prev !== THREE.Material.prototype.onBeforeCompile, key = own ? m.customProgramCacheKey() : ''; m.userData.boya = boya; m.side = THREE.DoubleSide; /* siyah tavan ve direkler içeriden de görünsün */ m.normalMap = nor; m.normalScale.set(1, -1); /* Düşük'te de şart: düşük poligonlu kasanın düzgün yüzeyi bu dokuda, onsuz kapak ve çamurluk göçük gibi duruyor */
-  m.onBeforeCompile = (sh, rn) => { if (own) prev(sh, rn); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nconst float dkB = ' + (boya ? '1.0' : '0.0') + '; float dkC = 0.0; /* boya mı, çizgi payı */')
+  m.onBeforeCompile = (sh, rn) => { if (own) prev(sh, rn); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nconst float dkB = ' + (boya ? '1.0' : '0.0') + '; float dkC = 0.0, dkS = 0.0; /* boya mı, çizgi payı, siyah plastik payı */')
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + (boya ? 'metalnessFactor *= ' + (PHONE ? '0.0' : '0.4') + ';' : ''))
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor *= 1.0 - 0.55 * dkS;')
     .replace('#include <normal_fragment_maps>', `vec4 kb = texture2D(normalMap, vNormalMapUv);
+      { vec2 kx = dFdx(vNormalMapUv) * ${PHONE || !PBR ? '1024.0' : '2048.0'}, ky = dFdy(vNormalMapUv) * ${PHONE || !PBR ? '1024.0' : '2048.0'}, ks = textureLod(normalMap, vNormalMapUv, max(${PHONE || !PBR ? '2.5' : '3.5'}, 0.5 * log2(max(max(dot(kx, kx), dot(ky, ky)), 1e-9)))).xy, kd = abs(kb.xy - ks), ka = ks * 2.0 - 1.0, kc = kb.xy * 2.0 - 1.0, kf = abs(kc * abs(kc) - ka * abs(ka)); kb.xy = mix(ks, kb.xy, min(smoothstep(0.02, 0.04, max(kd.x, kd.y)), smoothstep(0.02, 0.05, max(kf.x, kf.y)))); } /* düz ve parlak yerde kabartmanın yumuşak hâli: dosyadaki 4'er basamak kaputta ağaç damarı gibi yansıyordu */
       if (vNormalMapUv.x >= 0.0) { vec2 ke = kb.xy * 2.0 - 1.0; ke *= abs(ke); normal = normalize(mix(normalize(tbn * vec3(ke * normalScale, sqrt(max(0.0, 1.0 - dot(ke, ke))))), nonPerturbedNormal, lmA)); }${boya ? `
       { float hd = (kb.a * 255.0 - 128.0) * 0.00016, hg = length(vec2(dFdx(hd), dFdy(hd))), hp = length(dFdx(vViewPosition)) + length(dFdy(vViewPosition)), hw = max(hg, 1e-5); /* hp: pikselin yüzeydeki boyu; uzaklık ondan hızlı değişiyorsa çizgi değil, iki çizginin ortasındaki sıçramadır */
         if (hg < 1.6 * hp + 1e-5) dkC = (clamp((hd + 0.0017) / hw + 0.5, 0.0, 1.0) - clamp((hd - 0.0017) / hw + 0.5, 0.0, 1.0)) * (1.0 - smoothstep(0.02, 0.05, hp)) * (1.0 - lmA); diffuseColor.rgb *= 1.0 - 0.94 * dkC;
-        if (abs(hd) < 0.006 && hg < 1.6 * hp + 1e-5 && hp < 0.012) { vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), r1 = cross(sY, normal), r2 = cross(normal, sX); float dt = dot(sX, r1); vec3 gr = (dFdx(hd) * r1 + dFdy(hd) * r2) * sign(dt) / max(abs(dt), 1e-12); normal = normalize(normal - gr * sign(hd) * 0.55 * (1.0 - smoothstep(0.0015, 0.006, abs(hd))) * (1.0 - smoothstep(0.003, 0.012, hp)) * (1.0 - lmA)); } /* sacın aralığa dönen yuvarlak kenarı */ roughnessFactor_ }` : ''}`.replace('roughnessFactor_', PBR ? 'roughnessFactor = mix(roughnessFactor, 0.9, dkC);' : 'specularStrength *= 1.0 - dkC;')); };
+        if (abs(hd) < 0.006 && hg < 1.6 * hp + 1e-5 && hp < 0.012) { vec3 sX = dFdx(-vViewPosition), sY = dFdy(-vViewPosition), r1 = cross(sY, normal), r2 = cross(normal, sX); float dt = dot(sX, r1); vec3 gr = (dFdx(hd) * r1 + dFdy(hd) * r2) * sign(dt) / max(abs(dt), 1e-12); normal = normalize(normal - gr * sign(hd) * 0.55 * (1.0 - smoothstep(0.0015, 0.006, abs(hd))) * (1.0 - smoothstep(0.003, 0.012, hp)) * (1.0 - lmA)); } /* sacın aralığa dönen yuvarlak kenarı */ roughnessFactor_ }` : `
+      dkS = 1.0 - smoothstep(0.02, 0.14, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))); siyahMat_ /* cam fitili, plastik ve lastik mattır: güneşte camın çevresi bembeyaz parlıyordu */`}
+      { vec3 sX = dFdx(normal), sY = dFdy(normal); float sV = min(0.5 * (dot(sX, sX) + dot(sY, sY)), 0.25); keskinPar_ } /* bir pikselin içinde yön değişiyorsa parlama yayılır: kıvrımlarda kesik kesik beyaz noktalar çıkıyordu */`.replace('keskinPar_', PBR ? 'roughnessFactor = pow(pow(roughnessFactor, 4.0) + sV, 0.25);' : 'specularStrength /= 1.0 + 12.0 * sV;').replace('siyahMat_', PBR ? 'roughnessFactor = mix(roughnessFactor, 0.78, dkS * (1.0 - lmA));' : 'specularStrength *= 1.0 - 0.85 * dkS * (1.0 - lmA);').replace('roughnessFactor_', PBR ? 'roughnessFactor = mix(roughnessFactor, 0.9, dkC);' : 'specularStrength *= 1.0 - dkC;')); };
   m.customProgramCacheKey = () => key + 'doku' + (boya ? 'B' : 'D'); return m; }
 /* S.lamba: far ve stop kendi dokusundan (tools/arac/lamba.mjs) çizilir. Boya dokusunda 1 nokta ~1 cm'ydi, kenarlar yırtık duruyordu. Lamba aracın köşesine açıyla bakan düzlemden yansıtılır (on/ar: sol kenar u, üst v, en, boy m, yana açı°, yukarı eğim°; eğim yoksa v = y. Yatık yüzeyde eğim şart: Porsche farı önden ve üstten yuvarlaklığını yitiriyordu),
    içi camın 2 cm arkasındaymış gibi kayar. Işık: G park/gündüz farı, B kısa-uzun far ya da fren; durum pmk bitlerinde (litBits). canli: oyundaki örnekli arabalar */
@@ -4776,7 +4790,7 @@ function drawCars() {
     if (SPc.moto) { g.rotation.order = 'YXZ'; g.rotation.x = tp; const tl = -(c.steer || 0) * Math.min(1, Math.abs(c.v || 0) / 14) * 0.9; g.rotation.z += (tl - g.rotation.z) * 0.25; if (!c.driver && c !== me.car && !c.traffic) g.rotation.z = 0.18; } else if (c.roll || c.pitch || g.rotation.z || g.rotation.x || fr || FL || tp || tr) { g.rotation.order = 'YXZ'; g.rotation.x = (c.pitch || 0) + tp + (FL ? FL.F * 0.025 - (FL.n - FL.F) * 0.02 : 0); g.rotation.z = (c.roll || 0) + tr + fr - (FL ? (FL.L - FL.R) * 0.035 : 0); } const md = c.mods, lw = md && md.lo && !SPc.moto, yay = SPc.mw?.yay; if (lw) g.position.y -= 0.07; if (yay) { if (c !== me.car && !c.driver && c.yy !== undefined) { c.yy *= 0.9; c.pitch *= 0.9; c.roll *= 0.9; } /* inince gövde düzelir */ g.position.y += (c.yy || 0) - yay.alcak; } g.updateMatrix();
     if (!SHADOWS && c !== me.car && !_cfr.intersectsSphere(_csp.set(g.position, 5))) return; /* ekran dışındaki araba çizilmez (gölge varken dışarıdan gölgesi düşebilir, o yüzden yalnız gölgesizde) */
     if (I.lo && c !== me.car && !c.dn && !c.pm && !c.mods && !c.tb && !c.fr && !c.dA?.some(Boolean) && (c.x - camera.position.x) ** 2 + (c.z - camera.position.z) ** 2 > (c.park ? parkSq : farSq)) { const L = I.lo, m = L.n++; L.paint.setMatrixAt(m, g.matrix); L.rest.setMatrixAt(m, g.matrix); L.paint.setColorAt(m, c.wreck ? _wreckCol : g.userData.col); return; }
-    const tu = I.orta && c !== me.car && (c.x - camera.position.x) ** 2 + (c.z - camera.position.z) ** 2 > ORTA_SQ, V = tu ? I.orta : I, n = V.n++;
+    const tu = I.orta && c !== me.car && (c.x - camera.position.x) ** 2 + (c.z - camera.position.z) ** 2 > (c.park ? ORTA_SQ / 4 : ORTA_SQ) /* otoparkta yan yana 20 araba */, V = tu ? I.orta : I, n = V.n++;
     { const DN = c.dn, PG = V.paint.geometry.attributes, DG = V.detail.geometry.attributes; ['dA', 'dB', 'dC'].forEach((a, k) => { const d = DN && DN[k]; if (d || PG[a].array[n * 4 + 3]) { PG[a].setXYZW(n, d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); DG[a].setXYZW(n, d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); V.dnU = true; } }); }
     V.paint.setMatrixAt(n, g.matrix); V.detail.setMatrixAt(n, g.matrix); V.inside.setMatrixAt(n, c._hi && hiShow(c, g) ? HI_Z : g.matrix); const tn = md && md.tn && !SPc.moto && I.tg[0] < 12;
     const pmk = c.pm || 0, dA = c.dA; for (let k = 0; k < 4; k++) _cpA[k] = dA ? dA[k] * 1.15 : 0; const pml = pmk + litBits(c) + ((c.mods?.bo | 0) << 20); cpSet(V.paint.geometry, n, pml); cpSet(V.detail.geometry, n, pml); cpSet(V.inside.geometry, n, pmk);
@@ -4817,8 +4831,20 @@ function drawCars() {
   for (const k in CRIM) imSet(CRIM[k].im, CRIM[k].n);
   if (MODI) { imSet(MODI.neon, MODI.nn); imSet(MODI.sp, MODI.sn); }
   imSet(DRVI.legs, ln); imSet(DRVI.body, bn); imSet(DRVI.arm, an); imSet(DRVI.hand, hn); imSet(DRVI.torso, dn); imSet(DRVI.head, dn);
-  drawPlates();
+  drawPlates(); temasCiz();
 }
+/* temas gölgesi: araba ve insanın altındaki yumuşak karartı, hepsi tek çizim. Gerçek gölge yalnız Yüksek'te var; onda da bina gölgesinde ve kapalı yerde her şey havada duruyor gibiydi */
+let TEMAS = null; const _tm = new THREE.Matrix4();
+function temasCiz() {
+  if (!TEMAS) { const B = 64, D = new Uint8Array(B * B * 4); for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) { const u = Math.abs((i + 0.5) / B * 2 - 1), v = Math.abs((j + 0.5) / B * 2 - 1), t = Math.min(1, Math.max(0, ((u ** 4 + v ** 4) ** 0.25 - 0.32) / 0.66)); D[(j * B + i) * 4 + 3] = 255 * (1 - t * t * (3 - 2 * t)); }
+    const tx = new THREE.DataTexture(D, B, B); tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true;
+    const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, color: 0, transparent: true, opacity: SHADOWS ? 0.6 : 0.85, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 256); im.frustumCulled = false; im.renderOrder = 1; scene.add(im); TEMAS = { im, sabit: lmGroups.filter(g => g.userData.sabit) }; }
+  const { im, sabit } = TEMAS, C = camera.position, uz = PHONE ? 60 : 100; let n = 0;
+  const ek = (x, y, z, yaw, w, l, far = uz) => { if (n === 256 || (x - C.x) ** 2 + (z - C.z) ** 2 > far * far) return; _tm.makeRotationY(yaw).scale(_tv.set(w, 1, l)).setPosition(x, y + 0.02, z); im.setMatrixAt(n++, _tm); };
+  const araba = (S, x, y, z, yaw) => { const o = (S.f + S.r) / 2; ek(x + Math.sin(yaw) * o, y, z + Math.cos(yaw) * o, yaw, S.W + (S.moto ? 0.4 : 1.4), S.f - S.r + (S.moto ? 0.4 : 1.4)); };
+  if (!INT) { for (const L of [cars, traffic, PARK.near]) for (const c of L) if (c && c.vis && c.gy != null && !(c.ah > 0.6) && !c.sunk) araba(CAR_SPECS[c.ty], c.x, c.gy, c.z, c.yaw); for (const g of sabit) if (g.visible) araba(CAR_SPECS[g.userData.sabit], g.position.x, g.position.y > 1 ? groundH(g.position.x, g.position.z) : g.position.y /* liftteki araba: gölgesi yerde */, g.position.z, g.rotation.y); }
+  const kisi = (x, y, z) => ek(x, y, z, 0, 1.1, 1.1, uz * 0.6); if (!me.car && !me.ride) kisi(me.x, floorY(), me.z); if (!INT) for (const q of DURAN) kisi(...q); for (const q of peds) if (q.ch.visible && !q.fly) kisi(q.x, q.ch.position.y, q.z); for (const o of Object.values(net.others)) if (o.mesh.visible) kisi(o.x, o.y, o.z);
+  im.count = n; im.visible = n > 0; imUp(im.instanceMatrix, n); }
 function imUp(a, n) { const k = n * a.itemSize; if (!k) return; a.clearUpdateRanges(); a.addUpdateRange(0, k); a.needsUpdate = true; }
 
 // ---------- TRAFİK IŞIKLARI ----------
@@ -6467,7 +6493,7 @@ const ENG = [['Fabrika', 0, 1, 1], ['Stage 1', 15000, 1.08, 1.15], ['Stage 2', 4
 const PAINT_PRICE = 8000;
 function carStats(ty, eng = 0) { const S = CAR_SPECS[ty], E = ENG[eng] || ENG[0]; return { hiz: Math.round(S.vmax * E[2] * 3.6 * 1.25), ivme: S.acc * E[3], tut: S.st === 'golf' ? 0.9 : S.st === 'p911' ? 0.95 : S.st === 'm3' ? 0.92 : S.st === 'cla' ? 0.85 : ty === 'navi' || ty === 'xc90' || ty === 'pickup' || ty === 'proace' ? 0.55 : 0.68 }; }
 // statik araba (galeri vitrini, sanayi, menü sahnesi)
-function staticCar(ty, hex, rim, pl, bo = 0) { const G = CARG[ty], S = CAR_SPECS[ty], g = new THREE.Group(); const add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = SHADOWS; g.add(x); return x; };
+function staticCar(ty, hex, rim, pl, bo = 0) { const G = CARG[ty], S = CAR_SPECS[ty], g = new THREE.Group(); g.userData.sabit = ty; const add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = SHADOWS; g.add(x); return x; };
   const dk = S.doku && S.mdlOn; g.userData.paint = add(G.paint, dk ? dokuPaint(S, hex, bo) : bo ? boyaTur(paintM(hex).clone(), null, bo) : paintM(hex)); add(G.detail, dk ? dokuDet(S, carDetailM) : carDetailM); add(G.inside, carInsideM); add(G.swheel, carInsideM).applyMatrix4(G.sw.M); G.glassParts.forEach((gg, q) => { add(gg, q >= 2 ? carGlassSideM : carGlassM).castShadow = false; });
   const wg = rim && rim !== S.rim ? rimGeo(ty, rim) : G.wheel; g.userData.wheels = (S.moto ? [G.wheelPos[0], G.wheelPos[2]] : G.wheelPos).map(([x, z]) => { const w = add(wg, carWheelM); w.position.set(x, S.wR, z); if (x < 0) w.rotation.y = Math.PI; return w; }); addPlates(g, ty, pl); g.traverse(o => { if (o.isMesh && !Array.isArray(o.material)) o.material = stM(o.material); }); return g; }
 /* sabit araba (galeri, sanayi, menü) arazide gölgelendiriciyle kaydırılır. Trafik örnekleri ortak cam/iç/teker malzemesine NOTERR ekliyor (onlar araziye JS'de oturur): aynı malzemeyi kullanınca teker, cam ve iç yerinde kalıp kasa uzaklaştıkça kalkıyordu. Sabit arabaya NOTERR'siz kopya */

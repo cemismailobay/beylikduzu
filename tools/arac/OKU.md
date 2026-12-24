@@ -55,3 +55,5 @@ bash tools/arac/olc/sira.sh <en çok saniye> <komut>
 - Teker çok geniş çıkarsa (`genislik`) fren ya da davlumbaz parçası karışmıştır: `a.tx0`'ı büyüt (M3).
 - Gövdede dokusu beyaz ama oyunda siyah görünen parça iç döşemedir: `zC`, `zD`, `hIn` küçült (Sprinter plaka çukuru).
 - Birden çok küme tek oturumda: `cek.js <ad> genel,yakin,kapi,far`. Oda testi: `online.js`. Çok arabayı döngüyle pişirirken her birinin GLB'sini yazdır (CLA'ya Corolla kasası pişmişti).
+
+Dev 50: `keskin_el.py` türleri: `amblem` (üst üste renkli çokgen), `halka` (tek parça çerçeve), `yuzey` (kesmeden boya: `sec(orta, yön)`), `tasi` (köşe taşıma), `levha` (aralığın arkasını kapatma). Ölçüyü `olc/ciz.js` ile çıkar, sonucu `olc/yakin.js` ile güneşte ve mavi boyada gör (mavi, çiziği ve dalgayı beyazdan iyi gösterir).

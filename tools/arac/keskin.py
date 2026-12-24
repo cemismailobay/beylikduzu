@@ -227,6 +227,19 @@ def renk_no(r):
 for tur, eks, cok, sec, ne in EL.get(AD, lambda: [])():
     if tur == 'camsil':  # eski (testere) cam kenarı: hepsi siyah çerçeve olur, yeni sınır 'cam' ile çizilir
         n = len(CAMP[ne]); P2, N2, U2, E2, T2 = np.concatenate([P2, CAMP[ne]]), np.concatenate([N2, CAMN[ne]]), np.concatenate([U2, np.full((n, 3, 2), -1.)]), np.r_[E2, np.full(n, renk_no('#0b0c0e'))], np.r_[T2, np.zeros(n, int)]; CAMP[ne], CAMN[ne] = CAMP[ne][:0], CAMN[ne][:0]; continue
+    if tur == 'yuzey':  # kesmeden: sec(üçgenler, yönleri) hangi yüzler ne rengine geçer (modelin kendi kenarı sınır olan parçalar)
+        n = np.cross(P2[:, 1] - P2[:, 0], P2[:, 2] - P2[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]; n *= np.where((n * N2.mean(1)).sum(1) < 0, -1, 1)[:, None]; m = sec(P2.mean(1), n); E2[m] = renk_no(ne); de('el yüzey', int(m.sum())); continue
+    if tur == 'tasi': m = sec(P2); P2 = P2.copy(); P2[m] = ne(P2[m]); de('el taşınan köşe', int(m.sum())); continue  # sec(noktalar) köşeleri ne(noktalar) yerine gider
+    if tur == 'levha': q = np.array(cok, float); P2 = np.concatenate([P2, q[None, [0, 1, 2]], q[None, [0, 2, 3]]]); n = np.cross(q[1] - q[0], q[2] - q[0]); N2 = np.concatenate([N2, np.tile(n / np.linalg.norm(n), (2, 3, 1))]); U2 = np.concatenate([U2, np.full((2, 3, 2), -1.)]); E2 = np.r_[E2, [renk_no(ne)] * 2].astype(int); T2 = np.r_[T2, [0, 0]].astype(int); continue  # cok: dört köşe (3B), modeldeki aralığın arkasını kapatır
+    if tur == 'halka':  # köşeleri kopuk çubuklardan yapılmış çerçeve (renk ne, yer sec) silinir, aynı yüzeye oturan tek parça çerçeve konur. eks: (en, derinlik), cok: orta çizgi (x, y; saat yönünün tersine)
+        en_, der = eks; r0 = np.array([int(ne[i:i + 2], 16) / 255 for i in (1, 3, 5)]); renkler = np.array([(9., 9, 9)] + [tuple(p) for p in PAL[1:]]); m = (U2[..., 0].max(1) < 0) & (np.abs(renkler[E2] - r0).max(1) < .02) & sec(P2).all(1); q = P2[m].reshape(-1, 3); M_ = np.c_[np.ones(len(q)), q[:, 0] ** 2, q[:, 1]]; w = np.ones(len(q))
+        for _ in range(20): c = np.linalg.lstsq(M_ * w[:, None], q[:, 2] * w, rcond=None)[0]; w = np.where(q[:, 2] > M_ @ c, 1., .03)
+        P2, N2, U2, E2, T2 = P2[~m], N2[~m], U2[~m], E2[~m], T2[~m]; o = np.array(cok, float); t = np.roll(o, -1, 0) - np.roll(o, 1, 0); nd = np.stack([t[:, 1], -t[:, 0]], 1); nd /= np.linalg.norm(nd, axis=1)[:, None]; Y = []; pr = [(en_ / 2, -der, 1, 0), (en_ / 2, -.004, 1, .15), (en_ / 2 - .004, 0, .3, 1), (.004 - en_ / 2, 0, -.3, 1), (-en_ / 2, -.004, -1, .15), (-en_ / 2, -der, -1, 0)]; H_ = []
+        for a, h, na, nh in pr: p = o + nd * a; n = np.c_[nd * na, np.full(len(o), nh)]; H_.append((np.c_[p, c[0] + c[1] * p[:, 0] ** 2 + c[2] * p[:, 1] + h], n / np.linalg.norm(n, axis=1)[:, None]))
+        for (a, na), (b, nb) in zip(H_, H_[1:]):
+            for i in range(len(o)): j = (i + 1) % len(o); Y += [((a[i], a[j], b[i]), (na[i], na[j], nb[i])), ((a[j], b[j], b[i]), (na[j], nb[j], nb[i]))]
+        p, n = np.array([y[0] for y in Y]), np.array([y[1] for y in Y]); ters = (np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]) * n.sum(1)).sum(1) < 0; p[ters] = p[ters][:, ::-1]; n[ters] = n[ters][:, ::-1]
+        P2 = np.concatenate([P2, p]); N2 = np.concatenate([N2, n]); U2 = np.concatenate([U2, np.full((len(p), 3, 2), -1.)]); E2 = np.r_[E2, np.full(len(p), renk_no(ne))].astype(int); T2 = np.r_[T2, np.zeros(len(p), int)]; de('el halka: silinen', int(m.sum()), 'eklenen', len(p), 'yüzey', np.round(c, 3).tolist()); continue
     if tur == 'amblem':  # cok: [(renk, çokgen), ...] ilki dış sınır. Altındaki parça silinir, amblem yüzeye yaslanan tek düz levha olarak örülür (az üçgen)
         K = Kes(); K.P, K.NL, K.UV = P2, N2, U2; n = np.cross(P2[:, 1] - P2[:, 0], P2[:, 2] - P2[:, 0]); K.N = n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]; k3 = 3 - sum(eks); ic = oy(K, eks, cok[0][1], sec, esik=0.); P2, N2, U2 = K.P, K.NL, K.UV; E2, T2 = E2[K.ata], T2[K.ata]; q = P2[ic].reshape(-1, 3); on = np.sign(q[:, k3].mean()); M_ = np.c_[np.ones(len(q)), q[:, list(eks)]]; w = np.ones(len(q))
         for _ in range(12): c = np.linalg.lstsq(M_ * w[:, None], q[:, k3] * w, rcond=None)[0]; r = q[:, k3] - M_ @ c; w = 1 / (1 + (r / .003) ** 2)
@@ -257,13 +270,14 @@ for x0, y0, rx, ry, rk, *yan in EGZ.get(AD, []):
         k = (np.arctan2(q[:, 1] - y0, q[:, 0] - x0) / np.pi * 8 + 8).astype(int); u = np.array([q[k == i][np.argmin(q[k == i][:, 2])] for i in np.unique(k)]); M_ = np.c_[np.ones(len(u)), u[:, 0] - x0, u[:, 1] - y0]; w = np.ones(len(u))
         for _ in range(15): c = np.linalg.lstsq(M_ * w[:, None], u[:, 2] * w, rcond=None)[0]; w = 1 / (1 + ((u[:, 2] - M_ @ c) / .006) ** 2)
         c[1:] = np.clip(c[1:], -.6, .6); duz_ = lambda p: c[0] + c[1] * (p[..., 0] - x0) + c[2] * (p[..., 1] - y0); or_ = X.mean(1); sil_ = (ic | acik & (np.hypot((or_[:, 0] - x0) / rx, (or_[:, 1] - y0) / ry) < 1) & (or_[:, 2] < -1.5)) & (X[..., 2] < duz_(X) + np.where(acik, .5, .16)[:, None]).all(1); P2, N2, U2, E2, T2 = P2[~sil_], N2[~sil_], U2[~sil_], E2[~sil_], T2[~sil_]
+        if rk: k = acik[~sil_] & (np.abs(or_[~sil_][:, 0] - x0) < rx + .06) & (np.abs(or_[~sil_][:, 1] - y0) < ry + .06) & (or_[~sil_][:, 2] < -1.7); E2[k] = renk_no('#101114')  # köşeli uçta eski kromun kalıntısı yeni ucun arkasından üçgen üçgen çıkıyordu
         n_ = 32 if max(rx, ry) > .08 else 24
         def cevre(d):
             if not rk: a = np.arange(n_) / n_ * 2 * np.pi; p = np.stack([(rx - d) * np.cos(a), (ry - d) * np.sin(a)], 1); m = np.stack([np.cos(a) / rx, np.sin(a) / ry], 1)
             else: r = max(rk - d, .002); a = np.radians(np.concatenate([np.linspace(k, k + 90, 7) for k in (0, 90, 180, 270)])); m = np.stack([np.cos(a), np.sin(a)], 1); p = np.sign(np.stack([np.repeat((1, -1, -1, 1), 7), np.repeat((1, 1, -1, -1), 7)], 1)) * (rx - d - r, ry - d - r) + m * r
             return p + (x0, y0), m / np.linalg.norm(m, axis=1)[:, None]
         L = .016 if rk else .012; geri = np.array([c[1], c[2], -1]) / np.sqrt(1 + c[1] ** 2 + c[2] ** 2); Y = []
-        for prof, r in (([(-.003, .15), (-.003, .007), (-.0015, .002), (.0015, 0), (L - .003, 0), (L, .003), (L + .001, .02)], '#d5d9dc'), ([(L + .001, .02), (L + .003, .07)], '#24272a'), ([(L + .003, .07), (min(rx, ry) * .97, .07)], '#050506')):
+        for prof, r in (([(-.003, .035 if rk else .15), (-.003, .007), (-.0015, .002), (.0015, 0), (L - .003, 0), (L, .003), (L + .001, .02)], '#d5d9dc'), ([(L + .001, .02), (L + .003, .07)], '#24272a'), ([(L + .003, .07), (min(rx, ry) * .97, .07)], '#050506')):
             q = np.array(prof); t = np.gradient(q, axis=0) if len(q) > 2 else np.repeat(q[1:] - q[:1], 2, 0); t /= np.linalg.norm(t, axis=1)[:, None]; H_ = []
             for (d_, h), (td, th) in zip(q, t): p, m = cevre(d_); H_.append((np.c_[p, duz_(p) + h], np.c_[m, np.zeros(len(m))] * -th + geri * td))
             for (a, na), (b, nb) in zip(H_, H_[1:]):
@@ -272,10 +286,10 @@ for x0, y0, rx, ry, rk, *yan in EGZ.get(AD, []):
         P2 = np.concatenate([P2, p]); N2 = np.concatenate([N2, n]); U2 = np.concatenate([U2, np.full((len(p), 3, 2), -1.)]); E2 = np.r_[E2, np.array([renk_no(y[2]) for y in Y])[g]].astype(int); T2 = np.r_[T2, np.zeros(len(p), int)]; de('egzoz', sg, 'silinen', int(sil_.sum()), 'eklenen', len(p), 'uç z', round(float(c[0]), 3), 'eğim', np.round(c[1:], 2).tolist())
 
 # ---- kapı kolları: modelin kırık kabartısı kapı yüzeyine düzlenir, yerine yuvası gölgeli üç boyutlu kol konur
-def golge_n(m):
+def golge_n(m, eksen=False):
     """m pikselllerinde ekranda görünen (köşe normali + kabartma) yön, araba ekseninde"""
     t = TID[m]; p = KON[m].astype(float); a, b, c_ = P[t, 0], P[t, 1], P[t, 2]; v0, v1, v2 = b - a, c_ - a, p - a; d00, d01, d11, d20, d21 = (v0 * v0).sum(1), (v0 * v1).sum(1), (v1 * v1).sum(1), (v2 * v0).sum(1), (v2 * v1).sum(1); q = np.maximum(d00 * d11 - d01 * d01, 1e-18); u = np.clip((d11 * d20 - d01 * d21) / q, 0, 1); w = np.clip((d00 * d21 - d01 * d20) / q, 0, 1); n = (1 - u - w)[:, None] * NL[t, 0] + u[:, None] * NL[t, 1] + w[:, None] * NL[t, 2]; n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
-    T_, B_ = JAC[t][..., 0], JAC[t][..., 1]; T_ = T_ - (T_ * n).sum(1)[:, None] * n; T_ /= np.maximum(np.linalg.norm(T_, axis=1), 1e-9)[:, None]; B_ = B_ - (B_ * n).sum(1)[:, None] * n; B_ /= np.maximum(np.linalg.norm(B_, axis=1), 1e-9)[:, None]; k = kab[m][:, :2] * 2 - 1; r = T_ * k[:, :1] + B_ * k[:, 1:2] + n * np.sqrt(np.maximum(0, 1 - (k * k).sum(1)))[:, None]; return r / np.linalg.norm(r, axis=1)[:, None]
+    T_, B_ = JAC[t][..., 0], JAC[t][..., 1]; T_ = T_ - (T_ * n).sum(1)[:, None] * n; T_ /= np.maximum(np.linalg.norm(T_, axis=1), 1e-9)[:, None]; B_ = B_ - (B_ * n).sum(1)[:, None] * n; B_ /= np.maximum(np.linalg.norm(B_, axis=1), 1e-9)[:, None]; k = kab[m][:, :2] * 2 - 1; r = T_ * k[:, :1] + B_ * k[:, 1:2] + n * np.sqrt(np.maximum(0, 1 - (k * k).sum(1)))[:, None]; r /= np.linalg.norm(r, axis=1)[:, None]; return (r, T_, B_) if eksen else r
 for z0, y0, *kr in KOL.get(AD, []):
     for sg in (1, -1):
         X = np.concatenate([P2, *CAMP]); w = np.random.default_rng(3).dirichlet((1, 1, 1), 120); m = (X[..., 0].min(1) * sg > SP['W'] * .3 if sg > 0 else X[..., 0].max(1) < -SP['W'] * .3) & (np.abs(X[..., 2].mean(1) - z0) < .8) & (np.abs(X[..., 1].mean(1) - y0) < .5); Q = np.einsum('kb,tbc->tkc', w, X[m]).reshape(-1, 3); Q = Q[(np.abs(Q[:, 2] - z0) < .27) & (np.abs(Q[:, 1] - y0) < .12)]; a, b, x = Q[:, 2] - z0, Q[:, 1] - y0, Q[:, 0] * sg
@@ -330,6 +344,16 @@ for ad, sg in () if os.path.exists(ONB) else ((1, .05), (2, .035), (4, .03), (8,
             dx, dy = (i - 2) * ad, (j - 2) * ad; a, b = kaydir(nx, dx, dy), kaydir(ny, dx, dy); uz = ((kaydir(KN, dx, dy) - KN) ** 2).sum(2); w = cek[i] * cek[j] * kaydir(g, dx, dy) * np.exp(-((a - nx) ** 2 + (b - ny) ** 2) / (2 * sg * sg)) * (uz < yk + 1e-6); T += w; X += w * a; Y += w * b
     k = T > 1e-6; nx = np.where(k, X / np.maximum(T, 1e-6), nx).astype(np.float32); ny = np.where(k, Y / np.maximum(T, 1e-6), ny).astype(np.float32)
 if not os.path.exists(ONB): np.save(ONB, np.stack([nx, ny]).astype(np.float32))
+# arka tamponun yukarı bakan üst yüzü: güneş tam orada parlar, kabartmanın gürültüsü çizik çizik görünürdü. Yalnız kendi içinde, ortalaması korunarak düzleşir
+raf = dolu & (FN[TID][..., 1] > .85) & (KON[..., 2] < P[..., 2].min() + .4) & (KON[..., 1] > .35) & (KON[..., 1] < .85) & (ET == 0)
+if raf.any():  # yönler araba ekseninde ortalanır (üçgenlerin kendi ekseni farklı, orada ortalayınca yüz yüz kırılıyordu)
+    r_, T_, B_ = golge_n(raf, True); V = np.zeros((R, R, 3), np.float32); V[raf] = r_
+    for ad in (1, 2, 4, 8, 16, 8, 4, 2, 1) * 3:
+        T = raf.astype(np.float32)[..., None]; Y = V * T
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)): w = (raf & kaydir(raf, i * ad, j * ad) & (((kaydir(KN, i * ad, j * ad) - KN) ** 2).sum(2) < (ad * mm * .0025) ** 2))[..., None]; T = T + w; Y = Y + np.where(w, kaydir(V, i * ad, j * ad), 0)
+        V = (Y / np.maximum(T, 1)).astype(np.float32)
+    v = V[raf]; v = v / np.linalg.norm(v, axis=1)[:, None]; k_ = (T_ * B_).sum(1); p, q = (v * T_).sum(1), (v * B_).sum(1); w = np.maximum(1 - k_ * k_, .05); nx[raf] = np.clip((p - k_ * q) / w, -.95, .95); ny[raf] = np.clip((q - k_ * p) / w, -.95, .95)
+de('tampon üstü piksel', int(raf.sum()))
 if AD in DUZ: m = DUZ[AD](KON) & dolu; nx[m] = ny[m] = 0; de('düzlenen piksel', int(m.sum()))
 de('kabartma temiz')
 
@@ -490,12 +514,12 @@ sil = (UZ < 11) & dolu; y_, x_ = np.nonzero(sil); no = np.full((R, R), -1); no[y
 for a in (nx, ny):
     for _ in range(260): a[y_, x_] = sum(np.where(g, a[p, q], 0) for (p, q), g in zip(kom, gec)) / pay_
 al_ = np.where(UZ < ERIM, 128 + UZ * ISR / .16, 255); al_ = np.clip(al_, 1, 255) / 255
-en = lambda v: (np.round(np.sign(v) * np.sqrt(np.abs(v)) * 127.5 / 4) * 4 + 128).clip(0, 255) / 255  # 4'er basamak: kayıpsız dosya üçte bir küçülür, düz yerde hata en çok 0,5 derece. Kayıplı webp kullanma: %98'de bile 2 dereceyi geçiyor, parlak boyada kare kare görünür
+en = lambda v, a: (np.round(np.sign(v) * np.sqrt(np.abs(v)) * 127.5 / a) * a + 128).clip(0, 255) / 255  # a: basamak. 4: kayıpsız dosya üçte bir küçülür, düz yerde hata en çok 0,5 derece (oyunda dokunun küçük hâliyle yumuşar); tampon üstünde 1. Kayıplı webp kullanma: %98'de bile 2 dereceyi geçiyor, parlak boyada kare kare görünür
 yak = dolu.copy()
 for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)): yak |= kaydir(dolu, i, j)
-KB = np.zeros((R, R, 4), np.float32); KB[..., 0] = np.where(yak, en(nx), .5); KB[..., 1] = np.where(yak, en(ny), .5); KB[..., 3] = al_
+KB = np.zeros((R, R, 4), np.float32); AD_ = np.where(raf, 1, 4); KB[..., 0] = np.where(yak, en(nx, AD_), .5); KB[..., 1] = np.where(yak, en(ny, AD_), .5); KB[..., 3] = al_
 def yaz_im(a, yol): n = a.shape[0]; im = bpy.data.images.new('y', n, n, alpha=True); im.alpha_mode = 'CHANNEL_PACKED'; im.pixels.foreach_set(a.astype(np.float32).ravel()); im.filepath_raw = yol; im.file_format = 'WEBP'; im.save(quality=100); return os.path.getsize(yol) // 1024
-KC = np.zeros((R, R, 4), np.float32); KC[..., 0] = np.where(yak, nx, 0); KC[..., 1] = np.where(yak, ny, 0); KC[..., 3] = al_; k2 = KC.reshape(R // 2, 2, R // 2, 2, 4).mean((1, 3)); k2[..., 0] = en(k2[..., 0]); k2[..., 1] = en(k2[..., 1])
+KC = np.zeros((R, R, 4), np.float32); KC[..., 0] = np.where(yak, nx, 0); KC[..., 1] = np.where(yak, ny, 0); KC[..., 3] = al_; k2 = KC.reshape(R // 2, 2, R // 2, 2, 4).mean((1, 3)); AD_ = np.where(raf.reshape(R // 2, 2, R // 2, 2).any((1, 3)), 1, 4); k2[..., 0] = en(k2[..., 0], AD_); k2[..., 1] = en(k2[..., 1], AD_)
 boy = (yaz_im(KB, f'{CIK}/{AD}_kabart.webp'), yaz_im(k2, f'{CIK}/{AD}_kabart_m.webp'))
 for uc, on in (('f', 1), ('r', -1)):
     if not H['pl'].get(uc): continue
