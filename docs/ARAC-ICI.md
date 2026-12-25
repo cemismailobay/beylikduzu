@@ -15,10 +15,10 @@ Sürücünün gördüğü her şey arabaya özel: direksiyon, çalışan hız ve
 
 ## Sıra
 1. **Fotoğraf bul.** Doğru kasa ve yıl. Wikimedia Commons iyi kaynak (`"<araba> interior"`, `dashboard`, `Innenraum`). Üç bakış gerek: karşıdan torpido (soldan direksiyonlu), kadran yakından, direksiyon karşıdan. Tarayıcıda açıp bakılır; fotoğraf projeye ya da siteye konmaz.
-2. **Ölç.** Atölyede `CAR_SPECS` ve `CARG` ölçüleri (`belt`, `zA`, cam sınırları, `seats`, `entry`). Hazır kabini `is/<ad>ic/eski.json`'a al (betikteki `eski` bölümü bunu okur ve ön tarafı atar).
+2. **Ölç.** Atölyede `CAR_SPECS` ve `CARG` ölçüleri (`belt`, `zA`, cam sınırları, `seats`, `entry`). Hazır kabini al: `node tools/atolye/de.js "globalThis.__ty = 'golf'"`, sonra `node tools/atolye/de.js -f tools/atolye/kabin_eski.js > tools/arac/is/golfic/eski.json` (git dışı, her zaman yeniden üretilir; betikteki `eski` bölümü bunu okur ve ön tarafı atar).
 3. **Modelle.** `m3_ic.py`'yi kopyala, şekilleri değiştir. Yardımcılar hazır: `kutu`, `torna`, `boru`, `yuzey`, `etiket` (atlas parçası), `serit` (dikiş).
 4. **Kadranı çiz.** `lib/kokpit.js` `ciz`: sayı yerleri fotoğraftan **açıyla** ölçülür (`HIZ_A`, `DEV_A`); ibre aynı işlevi kullanır, böylece sayıyı tam gösterir. M3 dışındaki arabada bu tablo ve çizim arabaya göre ayrılacak (şu an tek araba var).
-5. **Bak, sına, düzelt.** Atölyede ileri, aşağı, sağ, sol, sağa ve sola kırık, gece; sonra `kabin_sina.js`; sonra `--tel`; sonra tam oyunda FPS (kabin açık ve kapalı).
+5. **Bak, sına, düzelt.** Atölyede `tools/atolye/kabin_bak.js` (8 bakış tek resimde: ileri, aşağı, sağ, sol, kırık, gece, eller) ve `kabin_sina.js`; ikisini `--tel` ile de çalıştır; sonra tam oyunda `node tools/arac/olc/kabin.js pc <araba>` ve `tel <araba>` (bin, sür, in, kabin açık ve kapalı FPS). Resmi kullanıcıya bunlar temizken göster.
 
 ## Yerleşim ölçüleri (M3, metre; göz x .36, y 1.14, z −.19)
 - Direksiyon merkezi göze göre 27 cm aşağıda, 45 cm ileride, 0,40 rad yatık; simit yarıçapı 17,2 cm, kalınlığı 3,8 cm. Hazır kabindeki direksiyon (y .71) fazla alçaktı: kadran simidin içinden değil üstünden görünüyordu.
