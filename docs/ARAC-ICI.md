@@ -37,6 +37,7 @@ M3 kendi betiğinde kaldı; öteki 13 araba tek parça takımıyla kuruldu. Bir 
 - Hazır kabinin aynası, tavan lambası ve ön direği ayıklanır (`yap.py` içindeki `at`), yoksa yenisinin yanında ikinci parça görünür.
 - Üst üste iki üçgen ağı olan camlar (golf, p911, navi, xc90) `camKat` ile tek parça örülür; tek kat silmek camda delik açar.
 - Araba tek parça durur ama karakterin her noktası altındaki arazi kadar kayar. Duruş hesabı arabanın ortasını değil sürücünün yerini kullanmalı (`araziTers`): dolmuşta yokuşta eller 10 cm kopuyordu ve düz atölye alanında görünmüyordu. Yeni arabayı **tam oyunda da** aç (`tools/arac/olc/kabin.js`).
+- Cam üçgenleri dışa bakmalı: içe bakan camı köşe gölgesi efekti dolu yüzey sanıp ön görüşü karartır. Efekt yavaş makinede kendiliğinden kapandığı için **sayfayı yeni açıp** bak (`tools/atolye/kabin_hepsi.js`, 15 araba tek resim, ~50 sn).
 - Yukarı bakan etiket `yatik` ile konur; elle verilen üç eksenli dönüş dikine duran parça çıkarır.
 
 ## Yerleşim ölçüleri (M3, metre; göz x .36, y 1.14, z −.19)
