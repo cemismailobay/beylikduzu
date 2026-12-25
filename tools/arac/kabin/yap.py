@@ -9,8 +9,9 @@ def ky(y):  # eşik ve taban arabadan; dirsek yüksekliği (0,65) göze göre ka
     d = max(y0 + .22, min(y1 - .14, .652 + OF.y)); return d + (y - .652) / (.889 - .652) * (y1 - d) if y > .652 else y0 + (y - .235) / (.652 - .235) * (d - y0)
 o = len(K.v); K.v += [(x - (.752 - A.iw) * (1 if x > 0 else -1), ky(y), kz(z)) for x, y, z in KP.v]; K.f += [[o + k for k in q] for q in KP.f]; K.m += KP.m; K.uv += KP.uv
 # ---- hazır kabinden kalanlar
-E = json.load(open(os.path.join(KOK, f'tools/arac/is/kabin/{A.ty}.json'))); P = np.array(E['p']).reshape(-1, 3, 3); m = P.mean(1); r = m - np.array(OF); ax = np.abs(m[:, 0]); X = P[:, :, :]; bz = A.O['camUst']
-at = (r[:, 2] > .10) & (m[:, 1] < A.sil + .15) | (ax > A.iw - .10) & (m[:, 1] < A.sil + .03) & (m[:, 2] > A.bp - .02) | (r[:, 2] > -.62) & (r[:, 1] < 1.14) & (ax < .625) | (m[:, 2] > bz[1] - .25) & (ax > .42) & (m[:, 1] < bz[0] - .035) | (ax < .16) & (m[:, 2] > bz[1] - .26) & (m[:, 1] < bz[0] - .035)
+E = json.load(open(os.path.join(KOK, f'tools/arac/is/kabin/{A.ty}.json'))); P = np.array(E['p']).reshape(-1, 3, 3); m = P.mean(1); r = m - np.array(OF); ax = np.abs(m[:, 0]); X = P[:, :, :]; bz = A.O['camUst']; enb = np.max([np.linalg.norm(P[:, i] - P[:, i - 1], axis=1) for i in range(3)], 0)
+at = (r[:, 2] > .10) & (m[:, 1] < A.sil + .15) | (ax > A.iw - .10) & (m[:, 1] < A.sil + .03) & (m[:, 2] > A.bp - .02) | (r[:, 2] > -.62) & (r[:, 1] < 1.14) & (ax < max(.625, A.iw - .09)) | (m[:, 2] > bz[1] - .25) & (ax > .42) & (m[:, 1] < bz[0] - .035) | (ax < .16) & (m[:, 2] > bz[1] - .26) & (m[:, 1] < bz[0] - .035) | (enb < .2) & (ax < .25) & (m[:, 2] > bz[1] - .45) & (r[:, 1] > 1.14 - .06)  # sonuncusu: hazır kabinin ayna ve tavan lambası
+at |= ((P[:, :, 2] > bz[1] + .02) & (np.abs(P[:, :, 0]) > .42) & (P[:, :, 1] < bz[0] - .06)).any(1)  # hazır kabinin ön direği
 for t, i in zip(P[~at], m[~at]): K.ekle(t, [(0, 1, 2)], 'kumas' if i[1] > A.sil + .03 else 'eski')
 print('hazırdan kalan', int((~at).sum()), 'atılan', int(at.sum()))
 # ---- ağ ve ışık

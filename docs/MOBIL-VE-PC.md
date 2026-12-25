@@ -589,3 +589,11 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav:** `tools/atolye/kiyafet_sina.js` (omuz, bel, etek eni tişörtle kıyaslanır), `tools/atolye/kiyafet_bak.js` (7 üst, dört yönden tek resim). Bilgisayar ve telefon profilinde temiz. Gerçek iPhone'da denenmedi.
 - **Tişört (aynı gün):** benzetimde büzülen etek ve kol ağzı yüklenirken düzlenir (`ucDuz`), örtülen pantolon her kombinde kesilir (`RIG.yeni.etek`).
 - **Kalan:** paltoda nişan alırken koltuk altında çok küçük bir parlama. Beş vücut tipine de bakıldı (hırka, gömlek, takım): omuzlar düzgün.
+
+## Dev 57: bütün arabaların ayrıntılı içi (2026-12-25, dal `calisma/yeni-karakter`)
+
+- **Ne:** Golf R, 911, CLA, XC90, Egea (taksi de), Corolla, Clio, 408, Punto, Hilux, Navigator, Proace, dolmuş. Her birinin direksiyonu, çalışan ibreleri, orta ekranı, vitesi ve kapısı kendi fotoğrafından; sarı maket el yerine karakterin elleri. Arka koltuk ve tavan hazır kabinden.
+- **Araç:** `tools/arac/kabin` ortak parça takımı, tarif [ARAC-ICI.md](ARAC-ICI.md). Dosya başına ~0,6 MB, **yalnız bindiğin arabanınki iner**.
+- **Cam:** `camKat` iki ağı üst üste binen camı tek parça örer (golf, p911, navi, xc90).
+- **Bilinen eksik:** düz vitesli arabada gösterge yine P/R/D yazar (oyunun vitesi otomatik). 408'in göstergesi gerçeğindeki gibi simidin üstünde değil.
+- **Geri dönüş:** `CAR_SPECS.<tip>.kokpit` silinirse o araba hazır kabine döner.

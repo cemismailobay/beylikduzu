@@ -27,13 +27,13 @@ class Kabin:
         for p in H['parts']:
             nv, ni = p['nv'], p['ni']; Q = np.frombuffer(b, '<i2', nv * 3, o).reshape(-1, 3); o += al(nv * 6) + nv * 4 + (nv * 4 if p['col'] else 0) + (nv * 4 if p.get('uv') else 0); J = np.frombuffer(b, '<u4' if p.get('i32') else '<u2', ni, o).reshape(-1, 3); o += al(ni * (4 if p.get('i32') else 2)); s.P[p['k']] = (np.array(H['lo']) + (Q + 32768.) / 65535 * np.array(H['span']), J)
         c = s.P['g0'][0]; s.cx = c; ax = np.abs(c[:, 0]); s.xc = ax.max(); xs = np.linspace(0, s.xc, 9); al_ = []
-        for x in xs: q = c[np.abs(ax - x) < s.xc / 11]; q = q if len(q) else c[np.argsort(np.abs(ax - x))[:6]]; i = q[:, 1].argmin(); al_.append((q[i, 1], q[i, 2]))
+        for x in xs: q = c[np.abs(ax - x) < s.xc / 11]; q = q if len(q) else c[np.argsort(np.abs(ax - x))[:6]]; i = q[:, 1].argmin(); y, z = q[i, 1], q[i, 2]; al_.append((min(y, al_[-1][0] + .012), z) if al_ and y > al_[-1][0] + .012 else (y, z))  # köşede camın yanına tırmanmasın
         s.cam_alt = lambda x: (float(np.interp(abs(x), xs, [a[0] for a in al_])) - s.OF.y, float(np.interp(abs(x), xs, [a[1] for a in al_])) - s.OF.z)
         zF, bp = O['giris'][0], O['giris'][1]; y = s.P['g2'][0]; y = y[(y[:, 0] > 0) & (y[:, 2] > bp + .08) & (y[:, 2] < zF - .22)]; s.zF, s.bp = zF, bp; k = y[y[:, 1] < y[:, 1].min() + .03]; s.sil = float(np.median(k[:, 1])) + .004; s.iw = float(np.median(k[:, 0])) - .030; s.taban = O['y0'] + .06
         print(ty, 'kapı eşiği y %.3f iç en %.3f OF %s' % (s.sil, s.iw, tuple(round(v, 3) for v in s.OF)))
     # ---- atlas: raf raf yerleşir
-    def at(s, ad, en, boy, tip, **par):
-        s.AT[ad] = [None, None, en, boy, tip, par]; return ad
+    def at(s, ad_, en, boy, tip, **par):
+        s.AT[ad_] = [None, None, en, boy, tip, par]; return ad_
     def yerles(s):  # boyu büyük olandan başlayıp en alçak yere koyar
         ust = [0] * 1025
         for ad in sorted(s.AT, key=lambda a: (-s.AT[a][3], -s.AT[a][2])):
@@ -167,7 +167,7 @@ def koltuk(cx, orta='koltuk2', yan='koltuk', dikis=None, bas=(.25, .16, .085), k
         for L, w, ek in (([(z, y) for z, y in ((.284, .4263), (.27, .4485), (.235, .4560), (.20, .4545), (.14, .4508), (.08, .4465), (.015, .4410), (-.05, .4345), (-.105, .4312), (-.16, .4285), (-.20, .4320))], .25, 0), ([(z, y) for y, z in ((.47, -.2535), (.50, -.262), (.56, -.277), (.62, -.292), (.68, -.3085), (.74, -.325), (.795, -.3415), (.85, -.358), (.89, -.3715), (.93, -.385))], .24, 1)):
             t = 0
             for (z0, y0), (z1, y1) in zip(L, L[1:]):
-                l = math.hypot(z1 - z0, y1 - y0) / boy; t0 = t % 1; t += l; t1 = min(1, t0 + l); n = Vector((0, abs(z1 - z0), 0)) if not ek else Vector((0, 0, abs(y1 - y0))); o = (.0062 if not ek else .0010, .0062 if ek else 0); q = [(cx - en * w, y0 + o[0], z0 + o[1]), (cx + en * w, y0 + o[0], z0 + o[1]), (cx + en * w, y1 + o[0], z1 + o[1]), (cx - en * w, y1 + o[0], z1 + o[1])]; K.ekle(q, [(0, 1, 2, 3)], 'beyaz', [[uvk(ad, 0, t0), uvk(ad, 1, t0), uvk(ad, 1, t1), uvk(ad, 0, t1)]], bak=(cx, 2, .1) if not ek else (cx, .8, 2))
+                l = math.hypot(z1 - z0, y1 - y0) / boy; t0 = t if t + l <= 1.02 else 0; t = t0 + l; t1 = min(1, t); n = Vector((0, abs(z1 - z0), 0)) if not ek else Vector((0, 0, abs(y1 - y0))); o = (.0062 if not ek else .0010, .0062 if ek else 0); q = [(cx - en * w, y0 + o[0], z0 + o[1]), (cx + en * w, y0 + o[0], z0 + o[1]), (cx + en * w, y1 + o[0], z1 + o[1]), (cx - en * w, y1 + o[0], z1 + o[1])]; K.ekle(q, [(0, 1, 2, 3)], 'beyaz', [[uvk(ad, 0, t0), uvk(ad, 1, t0), uvk(ad, 1, t1), uvk(ad, 0, t1)]], bak=(cx, 2, .1) if not ek else (cx, .8, 2))
     kutu(K, yan, (cx, 1.075, -.425), bas, (-.12, 0, 0), bev=.035, seg=4); [boru(K, 'krom', [(cx + s * .06, .97, -.43), (cx + s * .06, 1.02, -.43)], .006, 8) for s in (-1, 1)]; kutu(K, 'alt', (cx, .33, .02), (.46, .14, .50), bev=.03); kutu(K, 'plastik', (cx - math.copysign(.262, cx), .455, -.17), (.03, .07, .045), bev=.006); kutu(K, 'kirmizi', (cx - math.copysign(.262, cx), .492, -.17), (.02, .006, .03), bev=.002)
 def pedal(manuel=False, mat='pedal', ciz='krom'):
     K = A.K; L = [(.255, .055, .17, .66), (.375, .06 if manuel else .085, .062, .645)] + ([(.475, .06, .062, .645)] if manuel else [])
@@ -183,7 +183,7 @@ def ayna(cer='plastik'):
     c = A.O['camUst']; M = yer(0, c[0] - .089 - A.OF.y, c[1] - .092 - A.OF.z, -.06, .34); K = A.K
     v = lambda k, z: [tuple(M @ Vector((math.copysign(abs(cos(t)) ** .55, cos(t)) * .122 * k, math.copysign(abs(sin(t)) ** .55, sin(t)) * .034 * k + .004 * cos(t) ** 2, z))) for t in (2 * pi * i / 40 for i in range(40))]; on = tuple(M @ Vector((0, 0, -9)))
     yuzey(K, cer, [v(.93, -.004), v(1, -.006), v(1.03, 0), v(1.0, .016), v(.7, .028)], on, dongu=True); K.ekle(v(.935, -.0045), [tuple(range(40))], 'ayna', bak=on); m = M.translation; boru(K, 'plastik', [tuple(M @ Vector((0, 0, .02))), (0, m.y + .037, m.z + .035), (0, m.y + .064, m.z + .045)], .009, 10)
-def tavan_lambasi(): c = A.O['camUst']; kutu(A.K, 'kumas', (0, c[0] - .02 - A.OF.y, c[1] - .16 - A.OF.z), (.15, .03, .11), bev=.01); kutu(A.K, 'beyaz', (0, c[0] - .0365 - A.OF.y, c[1] - .16 - A.OF.z), (.07, .002, .05), bev=0)
+def tavan_lambasi(): c = A.O['camUst']; kutu(A.K, 'kumas', (0, c[0] + .013 - A.OF.y, c[1] - .16 - A.OF.z), (.15, .05, .11), bev=.01); kutu(A.K, 'beyaz', (0, c[0] - .0125 - A.OF.y, c[1] - .16 - A.OF.z), (.07, .002, .05), bev=0)
 def diz(x=.36, y=.655, z=.40, en=.30, mat='alt'): kutu(A.K, mat, (x, y, z), (en, .14, .05), (.25, 0, 0), bev=.02, seg=3)
 def torpido_gozu(y=.60, z=.405, x=-.47, en=.49, mat='alt', kol='plastik'): kutu(A.K, mat, (x, y, z), (en, .12, .025), (.18, .012, 0), bev=.012, seg=3); kutu(A.K, kol, (x, y + .032, z - .016), (.09, .018, .008), (.18, 0, 0), bev=.003)
 # ================= KAPI (M3 ölçüsünde yazılır, arabanın kapısına esnetilir) =================
@@ -204,24 +204,33 @@ def kapilar(mats=('ust', 'plastik', 'alu', 'kapi1', 'alt'), dikis=None, cam4=Non
             if hop_ust: N = yer(s * .7615, .70, .575, 0, s * pi / 2); torna(K, 'alu', [(.056, .004), (.0555, -.004), (.052, -.006), (.0495, -.003)], 36, N, kapa=False); etiket(K, hop, (0, 0, -.002), .1, .1, M=N, kose=36)
             N = yer(s * .7615, .37, .56, 0, s * pi / 2); torna(K, 'plastik', [(.088, .004), (.087, -.006), (.082, -.008), (.079, -.004)], 36, N, kapa=False); etiket(K, hop, (0, 0, -.003), .158, .158, M=N, kose=36)
 def direkler(mat='kumas'):  # ön cam ile yan cam arası, camların gerçek kenarından
-    g0, g2 = A.P['g0'][0], A.P['g2'][0]; y0, y1 = g0[:, 1].min() + .02, g0[:, 1].max() - .02; o = Vector((-.55, -.1, -.5)).normalized() * .034
-    a_, b_ = [], []
+    def kesit(ad, y):  # camın y yüksekliğindeki kesiti (yarısı): [(|x|, z)]
+        V, J = A.P[ad]; T = V[J]; P = []
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            p, q = T[:, a], T[:, b]; k = (p[:, 1] - y) * (q[:, 1] - y) < 0; t = ((y - p[k, 1]) / (q[k, 1] - p[k, 1]))[:, None]; P.append(p[k] + (q[k] - p[k]) * t)
+        P = np.concatenate(P); return [(abs(x), z) for x, _, z in P]
+    g0, g2 = A.P['g0'][0], A.P['g2'][0]; y0, y1 = g0[:, 1].min() + .02, g0[:, 1].max() - .02; o = Vector((-.55, -.1, -.5)).normalized() * .034; a_, b_ = [], []; on = g2[(g2[:, 2] < A.zF - .02) & (g2[:, 2] > A.bp)]; alt = on[on[:, 2] > on[:, 2].max() - .25][:, 1].min() + .012; ust = on[:, 1].max() - .012
     for i in range(9):
-        y = y0 + (y1 - y0) * i / 8; q = g0[np.abs(g0[:, 1] - y) < .035]; k = np.abs(q[:, 0]).argmax(); a_.append((abs(q[k, 0]), y, q[k, 2])); r = g2[g2[:, 2] < A.zF - .02]; r = r[np.argsort(np.abs(r[:, 1] - max(y, r[:, 1].min() + .02)))[:max(6, int((np.abs(r[:, 1] - max(y, r[:, 1].min() + .02)) < .035).sum()))]]; k = r[:, 2].argmax(); b_.append((abs(r[k, 0]), y, r[k, 2]))
-    f = lambda L: [Vector([np.polyval(np.polyfit(range(9), [p[c] for p in L], 2), i) for c in range(3)]) for i in range(9)]; a_, b_ = f(a_), f(b_)
+        y = y0 + (y1 - y0) * i / 8; x, z = max(kesit('g0', y)); a_.append((x, y, z)); L = [(z, x) for x, z in kesit('g2', min(ust, max(alt, y))) if A.bp - .2 < z < A.zF - .02]; b_.append((L and max(L)[1] or x, y, L and max(L)[0] or z - .10))
+    print('direk eni', [round(math.hypot(a[0] - b[0], a[2] - b[2]), 2) for a, b in zip(a_, b_)])
+    def f(L):  # yumuşatılmış kenar, altta torpidonun içine 7 cm uzar, üstte tavana girer
+        L = [Vector(p) for p in L]
+        for _ in range(2): L = [L[0]] + [L[k - 1] * .25 + L[k] * .5 + L[k + 1] * .25 for k in range(1, len(L) - 1)] + [L[-1]]
+        d, u = L[0] - L[2], L[-1] - L[-3]; return [L[0] + d * (.07 / max(.02, -d.y))] + L + [L[-1] + u * (.035 / max(.02, u.y))]
+    a_, b_ = f(a_), f(b_)
     for s in (1, -1):
         R = [[(s * p.x, p.y - A.OF.y, p.z - A.OF.z) for p in (a.lerp(b, k) + o * (.72 + .28 * max(0, sin(pi * k)) ** .6) for k in (-.10, .06, .2, .4, .6, .8, .94, 1.10))] for a, b in zip(a_, b_)]; yuzey(A.K, mat, R, (0, 1.0, -.2))
 # ================= DİREKSİYON (yerel: göbek merkez, -z sürücü, +y üst, +x sürücünün solu) =================
-def simit(R=.172, r=.0178, duzalt=0, dikis=None, mat='deri', birles=(35, 145, 212, 328), mat2=None):
-    """duzalt: altı düz direksiyon (m, tabandan kesilen)"""
-    A.R = R; n, m = 96, 16; D = A.D; v = []; yr = lambda t: R if not duzalt else min(R, (R - duzalt) / max(.02, -sin(t)) if sin(t) < 0 else R)
+def simit(R=.172, r=.0178, duzalt=0, dikis=None, mat='deri', birles=(35, 145, 212, 328), mat2=None, duzust=0):
+    """duzalt, duzust: altı, üstü düz direksiyon (m, kesilen); mat2: (malzeme, açı0, açı1) ahşap üst yarı gibi"""
+    A.R = R; n, m = 96, 16; D = A.D; v = []; yr = lambda t: min(R, (R - (duzalt if sin(t) < 0 else duzust)) / max(.02, abs(sin(t))))
     ys = [yr(2 * pi * i / n) for i in range(n)]
     for _ in range(6): ys = [(ys[i - 1] + 2 * ys[i] + ys[(i + 1) % n]) / 4 for i in range(n)]
     f = lambda t: float(np.interp(t % (2 * pi), [2 * pi * i / n for i in range(n + 1)], ys + ys[:1]))
     for i in range(n):
         a = 2 * pi * i / n; d = math.degrees(a) % 360; b0 = max(math.exp(-((d - q + 180) % 360 - 180) ** 2 / 160) for q in (30, 150)); q = r + .0020 * b0
         for k in range(m): b = 2 * pi * k / m; w = ys[i] + cos(b) * q; v.append((w * cos(a), w * sin(a), sin(b) * q * 1.12))
-    F = [(i * m + k, i * m + (k + 1) % m, ((i + 1) % n) * m + (k + 1) % m, ((i + 1) % n) * m + k) for i in range(n) for k in range(m)]; kapali(v, F, mat, D)
+    F = [(i * m + k, i * m + (k + 1) % m, ((i + 1) % n) * m + (k + 1) % m, ((i + 1) % n) * m + k) for i in range(n) for k in range(m)]; kapali(v, F, [mat2[0] if mat2[1] <= 360 * (i + .5) / n <= mat2[2] else mat for i in range(n) for k in range(m)] if mat2 else mat, D)
     if dikis: a = list(np.linspace(0, 2 * pi, 85)); serit(D, dikis, [((f(t) - r + .0006) * cos(t), (f(t) - r + .0006) * sin(t), -.0048) for t in a], .0085, lambda i: (-cos(a[i]), -sin(a[i]), -.75))
     for t in birles: t = math.radians(t); w = f(t); boru(D, 'mat', [(cos(t) * (w + (r + .0008) * cos(b)), sin(t) * (w + (r + .0008) * cos(b)), (r + .0030) * sin(b)) for b in np.linspace(0, 2 * pi, 20)[:-1]], .0011, 5, kapali_=True, bas=(-sin(t), cos(t), 0))
     A.simitR = f
@@ -239,10 +248,18 @@ def dir_gobek(sek, mat='ust', z=-.014, kab=.020, n=48, dy=0):
     yuzey(A.D, mat, [H(1.0, -.004), H(1.0, z), H(.975, z - kab * .2), H(.92, z - kab * .38), H(.78, z - kab * .63), H(.55, z - kab * .86), H(.25, z - kab * .97), H(.001, z - kab)], (0, 0, -9), dongu=True); yuzey(A.D, 'plastik', [H(.95, .01), H(.7, .03), H(.001, .034)], (0, 0, 9), dongu=True); A.gz = z - kab
 def oval(a, b, p=2.4, alt=None, dy=0):
     return lambda t: (math.copysign(abs(cos(t)) ** (2 / p), cos(t)) * a, math.copysign(abs(sin(t)) ** (2 / p), sin(t)) * (b if sin(t) > 0 or alt is None else alt) + dy)
-def dir_logo(ad, r=.0215, y=0, cer='krom', en=None, boy=None):
+def dir_logo(ad, r=.0215, y=0, cer='krom', en=None, boy=None, kose=36):  # kose 4: baklava, 0: yuvarlak köşeli
     if cer: torna(A.D, cer, [(r + .0018, .004), (r + .0018, -.002), (r + .0004, -.0032), (r - .0006, -.0025)], 40, Matrix.Translation((0, y, A.gz + .0002)), kapa=False)
-    etiket(A.D, ad, (0, y, A.gz - .0026), en or r * 2 - .0005, boy or r * 2 - .0005, kose=0 if en else 36)
+    etiket(A.D, ad, (0, y, A.gz - .0026), en or r * 2 - .0005, boy or r * 2 - .0005, kose=kose, r=0 if kose else .008)
 def dir_tus(sol, sag, x=.1135, y=.006, en=.048, boy=.040, z=-.0128, aci=.03): [etiket(A.D, a, (s * x, y, z), en, boy, (0, 0, s * aci), r=.006) for s, a in ((1, sol), (-1, sag))]
+def dir_kol(g, mat='plastik', kab=.002):  # yan kollar: [(x, alt y, üst y)]
+    for s in (1, -1): yuzey(A.D, mat, [[(s * x, a, .010), (s * x, a, -.006), (s * x, a + .003, -.0105), (s * x, (a + b) / 2, -.0105 - kab), (s * x, b - .003, -.0105), (s * x, b, -.006), (s * x, b, .010)] for x, a, b in g], (0, 0, -9))
+def dir_alt(L, mat='alu', oyuk=0):  # alt kol: [(y, yarı en)]; oyuk: ortası koyu
+    yuzey(A.D, mat, [[(-w, y, .006), (-w, y, -.007), (-w + .003, y, -.0108), (0, y, -.0122), (w - .003, y, -.0108), (w, y, -.007), (w, y, .006)] for y, w in L], (0, 0, -9))
+    if oyuk: yuzey(A.D, 'mat', [[(-w * oyuk, y, -.0118), (0, y, -.0130), (w * oyuk, y, -.0118)] for y, w in L[:-1]], (0, 0, -9))
+def atlas(marka, dz='#2b2b2d', dr='#85888e'):  # her arabada olan küçük parçalar
+    A.at('logo', 128, 128, 'logo', marka=marka); A.at('dikis', 512, 16, 'dikis', zemin=dz, renk=[dr]); A.at('hop', 200, 200, 'izgara'); A.at('cam4', 130, 110, 'tus', zemin='#1b1c1e', sat=[['▲▼', '▲▼'], ['▲▼', '▲▼']], b=20)
+def vites_kafa(ad='vkafa', n=6): A.at(ad, 90, 90, 'panel', zemin='#17181a', p=[['c', 45, 45, 43, '#202124'], ['l', 20, 45, 70, 45, '#e8eaec', 3], *[['l', x, 28, x, 62, '#e8eaec', 3] for x in (20, 45, 70)], *[['t', t, x, y, 17, '#e8eaec'] for t, x, y in (('1', 20, 17), ('2', 20, 74), ('3', 45, 17), ('4', 45, 74), ('5', 70, 17), ('6' if n > 5 else 'R', 70, 74))]])
 def kulakcik(mat='alu', b=1.0): [boru(A.D, mat, [(s * .085, .040, .024), (s * .108, .050, .028), (s * .132, .056, .028), (s * .147, .055, .026)], lambda i: ((.002, .006 * b), (.002, .011 * b), (.002, .0115 * b), (.0018, .007 * b))[i], 10, bas=(0, 1, 0)) for s in (1, -1)]
 # ================= GÖSTERGE =================
 def kadran(M, ad, x, y, r, tablo, tip, cer='alu', gob='gob', boy=None, ibre=1, z=.002, renk=None, kalin=.0075):
