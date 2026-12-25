@@ -610,3 +610,17 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Bütün haritaya yaymak için:** zemin, cam, gök ve ışık kuralları zaten genel, onları yalnız bölge maskesi tutuyor. Bölgeye özel olan üç şey var: gölge resmi (384 m), elle yazılmış kaldırımlar (`promenade`), hastane cephesi. Yol: gölge resmi oyuncuyla kayan bir pencere olsun ve ilerledikçe parça parça yeniden çizilsin; doku boyu ve kare başı maliyet aynı kalır. Önce ölçülecek: telefonda bir pencerenin çizim süresi (hızlı arabada ~2 sn'de yetişmeli).
 - **Dikkat:** `lib/gunduz.js` `?v=` almadan çağrılıyor (`game.js` ve `lib/beykent.js`); yayından sonra değişirse ikisine de sürüm ekle.
 - `Gunduz.cmd` yerelde eski/yeni kıyas düğmeleriyle açar (`?gunduz=1`, yalnız 127.0.0.1).
+
+## Dev 59: harita turu ve büyük optimizasyon, nitro alevi (2026-12-25, dal `calisma/gunduz-chatgpt`, sürüm `20261225k`)
+
+- **Nitro:** alev doğduğu karede bir de araba hızıyla ilerliyordu; 204 km/s'de egzozun 1,9 m içine giriyordu. Artık her karede borunun ucundan hesaplanır (`boruYer`). Sınav: `node tools/arac/olc/nitro.js`.
+- **Gezerken donma (telefonda asıl dert):** yükleme ekranında yalnız görünen malzemeler hazırdı, geri kalanı yolda ilk görüldüğü karede derleniyordu (telefon profili 24 program, 60-700 ms). `derle()` oyun açılınca hepsini arkada, karede bir tane hazırlar. Sınav: `tools/arac/olc/derleme.js` (24 → 3).
+- **Araba dokusu:** 2048'lik resim araba ilk göründüğünde açılıyordu; `resimAc` arka planda açar (Safari'de tarayıcının kendi ön açması).
+- **Yüksek, ortam gölgesi:** şehir yalnız derinlik için ikinci kez çiziliyordu (karenin yarısı). Artık ilk çizimin derinliğinden okunur (`derinlikYon`). 1-2 piksellik kenarda yön güvenilmez, orası gölgesiz geçer; yoksa ince bordür boyunca kara nokta çıkar.
+- **Zemin:** tünel ağzı olmayan parça piksel silen kodu taşımaz (`deliksiz`; `discard` varken kart arkada kalanı eleyemiyor), aniso 8 → 4 ve 2 (yan yana ayırt edilmiyor), leke dokusunda aniso yok.
+- **Çizim sırası:** şehir parçaları yakından uzağa (`group.renderOrder`). Hepsinin merkezi (0,0,0) olduğu için kütüphane aynı uzaklıkta sanıyordu. Numaralar negatif kalmalı: arazi en son çizilir.
+- **Saydam iki yüzlü malzeme** tek geçişte çizilir (`forceSinglePass`); her karede baştan aranan program 65 → 12.
+- **Ölçüm (aynı yollar, sürerken; asıl site → yeni):** telefon profili Orta 160 km/s: 57-59 → 61 FPS, en uzun kare 684 → 74 ve 426 → 31 ms. Bilgisayar Orta, oyundaki gibi (otomatik ayar açık): E-5 Haramidere 45,5 → 49, Marmara Park 39 → 60. Yüksek, zorlama: 28-29 → 38.
+- **Ders:** bu dizüstünde işlemci ve ekran kartı gücü paylaşıyor; kart dolunca işlemci hızı %196'dan %136'ya iniyor, aynı bakış 15 ile 34 ms arasında oynuyor. Ölçerken ChatGPT gibi uygulamalar kapalı olsun, eski ve yeniyi arka arkaya ölç, tek sayıya güvenme.
+- **Açık:** (1) E-5 Haramidere (3270, -1180) bilgisayar Orta'da hâlâ 60'ın altında. (2) Zorlamalı taramada test sayfası üç kez çöktü, sebebi bulunamadı; eski sürümlerin canlı denetiminde de arada görülüyordu. (3) Gerçek iPhone'da denenmedi.
+- **Araçlar** (`tools/arac/olc`): `tur.js` (haritada sürüş, `GERCEK=1` oyundaki koşul), `profil.js` (`UZUN=1` donan karelerde ne çalışmış), `ayrim.js` (bakışın yükü malzeme malzeme), `cizim.js`, `harita_tara.js`.
