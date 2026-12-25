@@ -587,4 +587,5 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Araç:** `tools/karakter/yeni_oturt.py` (~65 sn) `kiyafet.glb`'yi yeni iskelete ve gövdeye çevirir → `erkek_kiyafet.glb` (983 KB, telefonda da iner). Oyun `RIG.kiy.y` ile yalnız yeni erkek karakterde kullanır; kadın ve eski model aynı.
 - **Kurallar:** yumuşatma ağa göre değil **yere göre** (iç ve dış kat, dikişin iki yanı birlikte kayar); kumaşın kol payı eski dikimden en çok 0,10 ayrılır (yoksa kol kalkınca koltuk altı ters döner); palto ve takımın eteği kalçadan düz iner; üstün örttüğü pantolon çizilmez (`kiyBirles`).
 - **Sınav:** `tools/atolye/kiyafet_sina.js` (omuz, bel, etek eni tişörtle kıyaslanır), `tools/atolye/kiyafet_bak.js` (7 üst, dört yönden tek resim). Bilgisayar ve telefon profilinde temiz. Gerçek iPhone'da denenmedi.
+- **Tişört (aynı gün):** benzetimde büzülen etek ve kol ağzı yüklenirken düzlenir (`ucDuz`), örtülen pantolon her kombinde kesilir (`RIG.yeni.etek`).
 - **Kalan:** paltoda nişan alırken koltuk altında çok küçük bir parlama. Beş vücut tipine de bakıldı (hırka, gömlek, takım): omuzlar düzgün.
