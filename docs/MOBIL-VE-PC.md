@@ -631,3 +631,17 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Kabin, yokuş:** `surucuPoz` kemikleri arazi için kaydırılmış eksende tek tek kuruyordu, yokuşta gövde arabaya göre 4 cm yatıyordu. Poz artık arabanın kendi ekseninde kurulur, kaydırma en sonda bütün gövdeden birden geri alınır (`g.matrixAutoUpdate` kapalı; `updateCamera` her karede açar).
 - **Kabin, göğüs:** göz göğsün hemen üstünde olduğundan koyu üst kıyafet önü kapatıyordu. Kendi kabininde yalnız kollar ve belden aşağısı çizilir (`govsuz`, `rigLod` takar). Üst kıyafetin yalnız kolu kalır, paltonun eteği de çizilmez. İnince ve 3. şahısta gövde bütündür. Sınav: `node tools/arac/olc/kabin_yokus.js [araba]`.
 - **Ölçüm:** bilgisayar Orta, oyundaki gibi: Marmara Park 60,7; E-5 Haramidere'nin ilk 22 saniyesi 46 (Dev 59'un sayıları tünel üstü kapalıyken alınmıştı, fark yok denecek kadar az). Gerçek iPhone'da denenmedi.
+
+## Dev 61: kadın karakter, saçlar, sakal, yeni dikim ve yaka (2026-12-25, dal `calisma/kadin-karakter`, sürüm `20261225m`)
+
+- **Kadın gövdesi:** kullanıcının Meshy modeli, erkekle aynı üretim hattı: `KISI=kadin` ortam değişkeniyle `yeni_govde` → `yeni_pisir` → `yeni_boya` → `yeni_kumas` + `yeni_dikim` → `yeni_paket` → `yeni_oturt`. Bel %11, kol ve bacak %6-10 inceltildi; Meshy'nin parmak arasına ördüğü perde kesildi; göz altı, kaş, dudak ve kirpik dokuda bakım gördü (kaşın iç ucunu 1,4 mm'den çok kaldırma, üzgün duruyor).
+- **Önbellek:** `assets/chars` dosyaları `?v=CHR_V` ile çağrılır; dosya değişince `CHR_V`yi artır.
+- **Bellek:** kadının dosyaları ilk kadın karakter gerektiğinde iner (`ykKadin`), her saç modeli ayrı dosya (400-580 KB), yalnız takılan iner. Oyunda kadın yoksa telefona hiç girmez. Ölçüler `YK_OLC`, gövde seçimi `ykB(o)`.
+- **Saç (`yeni_sac.py`, `yeni_sac.sh`, `yeni_sac_doku.js`):** kafa derisinden çıkan şeritler başa, omuza ve sırta çarparak düşer; altı model (uzun, dalgalı, kâküllü, küt, at kuyruğu, topuz). Işık `ykSacK`'ta tele göre; koşarken uçlar savrulur (`stepSac`, karede bir vektör). Kapüşon ve yaka saçı `YK_ITME` kadar iter.
+- **Sakal:** yedi seçenek (`SAKALLAR`, `YK_SK`). Bölge yüzün kendi ölçüsünden (`YK_SAKAL`), deride gölge + kabuk kıl (`ykSakal`). Kayıtta ve online paketinde `sb`.
+- **Tişört ve kot baştan:** kalıp ayrıntılı gövdeden, daha az bolluk (göğüsten eteğe büzgü bolluktandı), kol kesimi yalnız koldan (gövdenin yanını kesince koltuk altı deliniyordu), etek ucu düz, uçta yön kıvrıma dönmez (koyu testere bandı). `ucDuz` kalktı.
+- **Öteki kıyafetler (`yeni_oturt.py`):** kumaş kemikle değil **ten yüzeyine bağlanarak** taşınır (`bagli`); boşluk da orada verilir. Kol inince koltuk altında en yakın nokta kol mu gövde mi karışıyor, kumaş katlanıyordu. Yumuşatmada kaybolan hacim geri verilir.
+- **Palto ve takım yakası (`yaka.py`):** eski parçalar atıldı. Yaka ceketin kendi kenarından doğar: V kenarından klapa, boyun kenarından devrik yaka, çentikte 4 mm bindirme.
+- **Tuzak:** pişen kabartmada tek sıfır yön (burun deliği) parlamaya bulaşıp ekranı tümden karartıyor. Sınav: `node tools/karakter/yon_sina.js`; `yeni_boya` ve `yeni_oturt` artık temizler.
+- **Sınavlar:** `yon_sina.js`, `menu_bak.js [tel]`, `tools/online/gorunum.js` (iki oyuncu birbirini doğru görüyor mu), `tools/atolye/kiyafet_sina.js` (iki cinsiyet), `tools/atolye/karakter_bak.js` (istenen görünümü istenen yönden çeker).
+- **Eksik:** gerçek iPhone'da denenmedi; yayalar hâlâ eski hafif model; kadının yürüyüşü erkekle aynı klip.

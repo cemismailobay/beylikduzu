@@ -48,10 +48,12 @@ from mathutils.kdtree import KDTree; KD = KDTree(len(GP)); [KD.insert(Vector(p),
 def ornek(kd, X, Q, n, s): o = np.zeros((len(Q), X.shape[1])); [o.__setitem__(i, (lambda L: np.average(X[[l[1] for l in L]], axis=0, weights=[np.exp(-((l[2] - L[0][2]) / s) ** 2) + 1e-6 for l in L]))(kd.find_n(Vector(p), n))) for i, p in enumerate(Q)]; return o
 # yüzeye bağlı taşıma: kumaş noktası eski gövdedeki en yakın yerine ve oradaki boşluğuna bağlanır, yeni gövdede aynı yere konur. Kol çok indiğinde kemikle taşınan koltuk altı kumaşı ters dönüp katlanıyordu
 def cekirdek(X, T_, n): N = yon(X, T_); return (lambda q: q / np.maximum(np.linalg.norm(q, axis=1)[:, None], 1e-9))(yum(N, K_G, dg_G, n))
-K_G, dg_G = kom(GT, len(GP)); GA0 = agac(GP, GT); GQY = yum(GQ, K_G, dg_G, 16); GN1 = cekirdek(GQY, GT, 6); GN0 = cekirdek(GP, GT, 2)
+K_G, dg_G = kom(GT, len(GP)); GA0 = agac(GP, GT); GQY = yum(GQ, K_G, dg_G, 14); ny_ = cekirdek(GQY, GT, 4); GQY = GQY + ny_ * yum(np.einsum('ij,ij->i', GQ - GQY, ny_)[:, None], K_G, dg_G, 14)  # yumuşatma büzmesin: kaybolan hacim geri verilir (omuz 5 cm daralıyordu)
+GN1 = cekirdek(GQY, GT, 6); GN0 = cekirdek(GP, GT, 2)
 if (np.einsum('ij,ij->i', GN1, YN[YT[yakin(YA_, GQ)[1]]].mean(1)).mean()) < 0: GN1 = -GN1; GN0 = -GN0
 def bagli(P):
     r, f = yakin(GA0, P); a, b, c = (GP[GT[f][:, i]] for i in range(3)); v0, v1, v2 = b - a, c - a, r - a; d00, d01, d11, d20, d21 = (np.einsum('ij,ij->i', x, y) for x, y in ((v0, v0), (v0, v1), (v1, v1), (v2, v0), (v2, v1))); pay = np.maximum(d00 * d11 - d01 * d01, 1e-14); v = np.clip((d11 * d20 - d01 * d21) / pay, 0, 1); w = np.clip((d00 * d21 - d01 * d20) / pay, 0, 1); B_ = np.c_[1 - v - w, v, w][:, :, None]; tas = lambda X: (X[GT[f]] * B_).sum(1); o = P - r; u = np.linalg.norm(o, axis=1); s = np.sign(np.einsum('ij,ij->i', o, tas(GN0))); nb = tas(GN1); nb /= np.maximum(np.linalg.norm(nb, axis=1)[:, None], 1e-9); return u, u * s, tas(GQY), nb  # yumuşatılmış ten: eski gövdenin sırt oluğu ve kas izi ceketten okunmasın
+import math; exec(open('tools/karakter/yaka.py', encoding='utf8').read())
 # ---- kıyafetler
 CZ = []; dug = {n.get('mesh'): n['name'] for n in EJ['nodes'] if 'mesh' in n}
 for mi, m in enumerate(EJ['meshes']):
@@ -76,7 +78,7 @@ for mi, m in enumerate(EJ['meshes']):
     for _ in range(2): fk = S0 @ fk
     Q = uyg(topla(Ws), P) + topla(fk)
     if kok not in ('esofman', 'kumas'): # boşluk da burada verilir: en içteki kat en az bos, en çok enc uzakta; bütün katlar aynı kadar kayar
-        u_, sd, Rb, Nb = bagli(P); wb = np.clip((.085 - u_) / .04, 0, 1) * np.clip((P[:, 1] - .86) / .10, 0, 1); wb = (S0 @ (S0 @ wb))[:, None]; ic_k = np.where(kare(P.astype(np.float32)) < .028 ** 2, np.where(u_ < .09, sd, 9)[None], 9).min(1); ek_ = np.ones(n) if kok[:3] == 'ic_' else np.clip(((1.50 if KADIN else 1.42) - Q[:, 1]) / .06, 0, 1) * (np.clip((Q[:, 1] - .84) / .07, 0, 1) if kok in ('palto', 'takim') else 1); it = np.where(ic_k < 8, np.clip(PARCA[kok] + .003 - ic_k, 0, .05) - np.clip(ic_k - ENCOK.get(kok, 9), 0, .04) * .7 * ek_, 0); it = S0 @ (S0 @ it); Qb = Rb + Nb * (sd + it)[:, None]; Q = Q + topla(S0 @ ((Qb - Q) * wb))
+        u_, sd, Rb, Nb = bagli(P); wb = np.clip(((.24 if kok in ('palto', 'takim') else .085) - u_) / .04, 0, 1) * np.clip((P[:, 1] - .86) / .10, 0, 1); wb = (S0 @ (S0 @ wb))[:, None]; ic_k = np.where(kare(P.astype(np.float32)) < .028 ** 2, np.where(u_ < .24, sd, 9)[None], 9).min(1); ek_ = np.ones(n) if kok[:3] == 'ic_' else np.clip(((1.50 if KADIN else 1.42) - Q[:, 1]) / .06, 0, 1) * (np.clip((Q[:, 1] - .84) / .07, 0, 1) if kok in ('palto', 'takim') else 1); it = np.where(ic_k < 8, np.clip(PARCA[kok] + .003 - ic_k, 0, .05) - np.clip(ic_k - ENCOK.get(kok, 9), 0, .15) * .85 * ek_, 0); it = S0 @ (S0 @ it); Qb = Rb + Nb * (sd + it)[:, None]; Q = Q + topla(S0 @ ((Qb - Q) * wb))
     else: wb = np.zeros((n, 1))
     bos, enc = PARCA[kok], ENCOK.get(kok, 9); ayri |= kare(P.astype(np.float32)) > .065 ** 2  # kol inince gövdeye yaklaşan kumaş birbirini çekmez (kollar açıkken uzaktılar)
     S1 = yakinlik(Q.astype(np.float32), .018); kom_ = kare(Q.astype(np.float32)) < .028 ** 2; kom_[ayri] = False
@@ -93,6 +95,11 @@ for mi, m in enumerate(EJ['meshes']):
             for j_, tt in enumerate(ac): q = dis(y - .03, y + .03, tt); ol[i, j_] = min(1, (kal[j_] + max(0, .95 - y) * (.07 if kok == 'palto' else .04)) / q) if q > 0 else 1
         for _ in range(4): ol[:, 1:-1] = (ol[:, 2:] + ol[:, :-2] + 2 * ol[:, 1:-1]) / 4; ol[1:-1] = (ol[2:] + ol[:-2] + 2 * ol[1:-1]) / 4
         for i in np.where(kz & (Q[:, 1] < .99))[0]: fy = np.clip((.99 - Q[i, 1]) / .03, 0, len(ys) - 1.001); ft = np.clip((th[i] + np.pi) / (2 * np.pi) * 48, 0, 47.999); a, c_ = int(fy), int(ft); u, w_ = fy - a, ft - c_; k_ = (ol[a, c_] * (1 - w_) + ol[a, c_ + 1] * w_) * (1 - u) + (ol[a + 1, c_] * (1 - w_) + ol[a + 1, c_ + 1] * w_) * u; Q[i, 0] *= k_; Q[i, 2] = mz + (Q[i, 2] - mz) * k_
+    if kok == 'kravat' or kok[:3] == 'ic_': Q[:, 2] -= np.clip((1.25 - Q[:, 1]) / .10, 0, 1) * .020 * (Q[:, 2] > 0)  # ceketin düğmelendiği yerin altında kalsın, kravat ucu kumaştan çıkmasın
+    if kok == 'ic_gomlek': GOMLEK = agac(Q, T)
+    if kok == 'kravat':  # kravat gömleğin önünde: her yükseklikte bütün eni birlikte öne gelir
+        zz = lambda A_, x, y: (lambda h: h[0][2] if h[0] else None)(A_.ray_cast(Vector((x, y, .6)), Vector((0, 0, -1)))); KR = agac(Q, T); ys_ = np.linspace(Q[:, 1].min(), Q[:, 1].max(), 60); ek = np.array([max([0] + [zz(GOMLEK, x, y) - zz(KR, x, y) + .005 for x in np.linspace(-.034, .034, 15) if zz(KR, x, y) is not None and zz(GOMLEK, x, y) is not None]) for y in ys_]); ek = np.array([ek[np.abs(ys_ - y) < .07].max() for y in ys_])  # kravat ağı seyrek: gömlek iki köşesinin arasından öne taşıyordu
+        Q[:, 2] += np.interp(Q[:, 1], ys_, ek); print('  kravat öne mm', (ek * 1000).round(0).max())
     if kok in ('kazak', 'gomlek', 'bomber', 'hirka', 'palto', 'takim'):  # etek ucu düz ve yuvarlak: her yönde en alt nokta aynı yüksekliğe, dış yarıçap komşularının ortasına çekilir
         kolp = W[:, [no[a] for a in no if a[:4] in ('hand', 'lowe', 'uppe')]].sum(1); gv_ = (kolp < .3) & (np.abs(Q[:, 0]) < .32) & (Q[:, 1] < 1.15); mz = Q[gv_][:, 2].mean(); th = np.arctan2(Q[:, 0], Q[:, 2] - mz); R = np.hypot(Q[:, 0], Q[:, 2] - mz); nb_ = 40; ac = (np.arange(nb_) + .5) * 2 * np.pi / nb_ - np.pi; yk = lambda a: np.abs(np.angle(np.exp(1j * (th - a)))) < .13
         al_ = np.array([Q[gv_ & yk(a)][:, 1].min() if (gv_ & yk(a)).any() else np.nan for a in ac]); hz = float(np.nanmedian(al_)); al_ = np.where(np.isnan(al_) | (al_ > hz + .05), hz, al_); rd = np.array([R[gv_ & yk(a) & (Q[:, 1] < al_[i] + .035)].max() if (gv_ & yk(a) & (Q[:, 1] < al_[i] + .035)).any() else np.nan for i, a in enumerate(ac)]); rd = np.where(np.isnan(rd), np.nanmedian(rd), rd); rs = rd.copy()
@@ -116,7 +123,9 @@ for mi, m in enumerate(EJ['meshes']):
     if kok in ('kazak', 'gomlek', 'bomber', 'hirka'):  # etek bandında ışık yuvarlak kalçadan gelir: üçgen üçgen koyu lekeler gitsin
         rad = np.c_[Q[:, 0], np.full(n, .02), Q[:, 2] - mz]; rad /= np.maximum(np.linalg.norm(rad, axis=1)[:, None], 1e-6); u = (np.clip(1 - (Q[:, 1] - hz) / .12, 0, 1) ** .5 * (W[:, [no[a] for a in no if a[:4] in ('hand', 'lowe', 'uppe')]].sum(1) < .3) * ~kati)[t][:, None] * .85; c_ = np.einsum('ij,ij->i', B_, rad)[t][:, None]; N1 = np.where(np.abs(c_) > .05, N1 * (1 - u) + rad[t] * np.sign(c_) * u, N1); N1 /= np.maximum(np.linalg.norm(N1, axis=1)[:, None], 1e-9)
     N1 = np.where(np.linalg.norm(N1, axis=1)[:, None] < .5, gn[t], N1)  # sıfır yön ekranı karartır (yon_sina.js)
-    CZ.append((ad, [(ma, Q[t[of[i]:of[i + 1]]], N1[of[i]:of[i + 1]], uv[t[of[i]:of[i + 1]]], w4[t[of[i]:of[i + 1]]], s[t[of[i]:of[i + 1]]], tr) for i, (_, tr, ma) in enumerate(PR)]))
+    YK_ = yaka_yap(kok, Q, t[next(p[1] + of[i] for i, p in enumerate(PR) if p[2] == 'ust')], uv, w4, s, 'k' if KADIN else 'e') if kok in YK_KES else None  # Q'yu da düzeltir: önce çağrılır
+    CZ.append((ad, [(ma, Q[t[of[i]:of[i + 1]]], N1[of[i]:of[i + 1]], uv[t[of[i]:of[i + 1]]], w4[t[of[i]:of[i + 1]]], s[t[of[i]:of[i + 1]]], tr) for i, (_, tr, ma) in enumerate(PR) if not (kok in YK_KES and ma == 'rib')]))
+    if YK_: CZ[-1][1].insert(1, ('rib', *YK_))
 # ---- yaz: iskelet erkek.glb'den aynen, sayılar paketle.py düzeninde
 kutu = bytearray(); BV, AC, ME, MT = [], [], [], []; js = [YJ['nodes'][j]['name'] for j in YJ['skins'][0]['joints']]; sir = np.array([js.index(a) for a in EA])
 def ekle(a, tur, kod, norm=False, adim=None, sinir=None):

@@ -1,6 +1,6 @@
 # Kadın saçları: kafa derisinden çıkan saç şeritleri başa, omuza ve sırta çarparak düşer. Her model tek ağ, dokusu ortak (yeni_sac_doku.js)
-# blender -b --factory-startup -P tools/karakter/yeni_sac.py -- <çalışma klasörü> <iskelet.glb> <çıktı.glb>
-# SAC=ad: yalnız o model hesaplanır ve <çalışma>/<ad>.npz'ye yazılır (altısı aynı anda koşabilir); SAC=hepsi: npz'ler birleştirilip GLB yazılır; boş: hepsi sırayla
+# blender -b --factory-startup -P tools/karakter/yeni_sac.py -- <çalışma klasörü> <iskelet.glb> <çıktı ön adı: assets/chars/kadin_>
+# Her model ayrı dosya (kadin_sac_uzun.glb...): telefon yalnız takılan saçı indirir. SAC=ad: yalnız o model (hepsi birden: yeni_sac.sh)
 # Köşe rengi: içteki katlar koyu (gölge). uv: u şerit cinsi (4 cins), v kökten uca. Eksen oyunun ekseni: x sol, y yukarı, z ön
 import bpy, sys, os, json, struct, math, time, numpy as np
 from mathutils import Vector
@@ -54,6 +54,7 @@ class Ag:
             for y in (-1, 1): s.P.append(P[i] + Y[i] * y * g[i]); s.N.append(nrm(N[i] + Y[i] * y * .16)); s.F.append(F[i]); s.U.append(((cins + .5 + y * .47) / 4, mix(v0, v1, t[i]))); s.R.append(ton[0] + (ton[1] - ton[0]) * min(1, t[i] * 3))
         for i in range(ns - 1): a_ = k + i * 2; s.T += [(a_, a_ + 1, a_ + 2), (a_ + 1, a_ + 3, a_ + 2)]
         s.n += ns * 2
+dik = lambda P: any(yuzey(p)[2] > .021 for p in P[2:9] if p[1] > 1.735)  # tepede havaya kalkan tel
 yuz_ = lambda pay=0: (lambda p: np.array([math.copysign(max(abs(p[0]), np.interp(p[1], [1.45, 1.53, 1.60, 1.66, 1.70, 1.735, 1.755], [.0, .040, .062, .071, .070, .052, .0]) + pay), p[0] if p[0] else 1), p[1], p[2]]) if p[2] > .028 and p[1] < 1.755 else p)
 XE = lambda y: np.interp(y, [1.25, 1.40, 1.50, 1.56, 1.62], [.112, .108, .100, .094, .110])  # saç omuzdan dışarı yayılmaz: öne ya da arkaya düşer
 def omuz_(f):
@@ -69,7 +70,7 @@ def uzun(px, boy, dal=None, kat=((.0165, 0, .0195), (.0210, 1, .0180), (.0260, 2
             d, u, t = tepeden(r, ay); on = ss(.01, .06, r[2]); sg = np.sign(r[0] - px) or 1.; hed = np.array([sg * .084, 1.700 + .012 * rng.random(), mix(-.030, .024, rng.random())]) if r[2] > -.012 else None; d0 = nrm(d + np.array([0, .10 * on, -.35 * on])); hm = (.0032 + .0042 * min(j, 2) + .0075 * (1 - min(1, u / .12))) * hac; govde = .010 + .0035 * j + rng.random() * .004
             h_ = lambda y, p, hm=hm, gv=govde: mix(min(hm, .0025 + .11 * y), gv, ss(1.575, 1.52, p[1])); tar = lambda p, y: np.zeros(3)
             sy = son + rng.normal(0, .010) + (.07 if r[2] > .045 and j else 0) * rng.random() + .018 * j * rng.random(); P, N = tel(r, d0, boy, h_, tar, omuz_(yuz_(.003 * j)), dal=dal, son_y=sy, ic=ic, hed=hed)
-            if ((P[:, 2] > .078) & (P[:, 1] < 1.69) & (P[:, 1] > 1.50)).any(): continue  # yüzün önünde sallanan tel
+            if ((P[:, 2] > .078) & (P[:, 1] < 1.69) & (P[:, 1] > 1.50)).any() or dik(P): continue  # yüzün önünde sallanan tel
             G.serit(P, N, en * (.85 + .3 * rng.random()), cins, ((.58, .72), (.70, .88), (.82, 1.), (.90, 1.))[j], ns=ns, bur=.18)
     A_, B_ = ay  # ayırma sırası: iki yanda sık kökler, deri yalnız ince bir çizgi görünür
     for t in np.arange(-.02, 1.12, .036):
@@ -78,7 +79,7 @@ def uzun(px, boy, dal=None, kat=((.0165, 0, .0195), (.0210, 1, .0180), (.0260, 2
                 c = A_ + (B_ - A_) * (t + .018 * k + .01 * rng.random()); r, n, s = yuzey(c + np.array([sg * ek, .01, 0]))
                 if sacli(r) < .001: continue
                 on = ss(.01, .06, r[2]); hed = np.array([sg * .084, 1.700 + .012 * rng.random(), mix(-.030, .024, rng.random())]) if r[2] > -.012 else None; P, N = tel(r, nrm(np.array([sg, .05, -.30 * on])), boy, (lambda y, p, k=k, gv=.013 + .004 * rng.random(): mix(min((.0062 + .0035 * k) * hac, .0022 + .10 * y), gv, ss(1.575, 1.52, p[1]))), lambda p, y: np.zeros(3), omuz_(yuz_(.003 * k)), dal=dal, son_y=son + rng.normal(0, .010) + .01 * k, ic=ic, hed=hed)
-                if ((P[:, 2] > .078) & (P[:, 1] < 1.69) & (P[:, 1] > 1.50)).any(): continue
+                if ((P[:, 2] > .078) & (P[:, 1] < 1.69) & (P[:, 1] > 1.50)).any() or dik(P): continue
                 G.serit(P, N, en * (.9 + .2 * rng.random()), cins, ((.72, .84), (.84, 1.))[k], ns=ns, bur=.08)
     kenar(G, None, px); return G
 def topla(G, hedef, kat=((.0145, 0, .020), (.018, 1, .017), (.024, 2, .015)), son=.012):  # bütün saç hedefte toplanır
@@ -125,7 +126,7 @@ def topuz():
             for t in np.linspace(0, 1, 14): te = mix(2.35, .03, t); p, n = kure(te, f0 + tw * t); p = M + (p - M) * sis * (1 + .035 * math.sin(t * 9 + i)); P.append(p); N.append(n)
             G.serit(np.array(P), np.array(N), en, [0, 1, 2][j], ((.45, .60), (.66, .86), (.82, 1.))[j], ns=11, bur=.12, v1=.70)
     for sg in (-1, 1):  # yüzün iki yanında ince perçem
-        for k in range(5): r = np.array([sg * (.056 + .004 * k), 1.746 - .005 * k, .064 - .007 * k]); q, n, s = yuzey(r); P, N = tel(q, np.array([sg * .6, -.6, .25]), .17 + .02 * rng.random(), lambda y, p: .003 + .03 * min(y, .1), lambda p, y: np.zeros(3), yuz_(.004), dal=(.007, .13, .6)); G.serit(P, N, .0062, 2, (.80, .98), ns=11, bur=.3)
+        for k in range(4): r = np.array([sg * (.061 + .0012 * k), 1.741 - .002 * k, .056 - .0022 * k]); q, n, s = yuzey(r); P, N = tel(q, np.array([sg * .6, -.6, .25]), .17 + .02 * rng.random(), lambda y, p: .003 + .03 * min(y, .1), lambda p, y: np.zeros(3), yuz_(.004), dal=(.0055, .12, .9)); P = P + np.array([sg * .010, 0, -.012]) * ss(.0, 1., np.linspace(0, 1, len(P)))[:, None]; G.serit(P, N, .0085 - .0012 * k, 1 + k % 2, (.78, .98), ns=12, bur=.25)
     return G
 def kakul(G):  # alna düşen kâkül: şakaktan şakağa, kaşın hemen üstünde biter
     for j, (say, cins, en) in enumerate(((17, 0, .017), (15, 1, .014), (12, 2, .011))):
@@ -136,22 +137,19 @@ def kakul(G):  # alna düşen kâkül: şakaktan şakağa, kaşın hemen üstün
 MODEL = {'sac_uzun': lambda: uzun(.004, .75, dal=(.0030, .22, .3)), 'sac_dalgali': lambda: uzun(.024, .75, dal=(.0105, .105, .75), son=1.33, hac=1.25, ns=15), 'sac_kut': lambda: uzun(.026, .40, dal=(.0015, .16, .2), son=1.570, ic=.55, hac=1.15, ns=10), 'sac_kakul': lambda: kakul(uzun(.0, .75, dal=(.0035, .20, .3), son=1.36)), 'sac_kuyruk': kuyruk, 'sac_topuz': topuz}
 SEC = os.environ.get('SAC'); CIKAN = {}
 for ad, f in MODEL.items():
-    if SEC == 'hepsi': d_ = np.load(f'{IS}/{ad}.npz'); CIKAN[ad] = tuple(d_[k] for k in 'PNURTF'); continue
     if SEC and ad not in SEC.split(','): continue
     rng = np.random.default_rng(11); G = f(); P, N, U, R, T, F = (np.array(a, float) for a in (G.P, G.N, G.U, G.R, G.T, G.F)); CIKAN[ad] = (P, N, U, R, T.astype(int), F); de(ad, 'köşe', len(P), 'üçgen', len(T), 'alt', P[:, 1].min().round(2), 'ön', P[:, 2].max().round(3))
-    if SEC: np.savez(f'{IS}/{ad}.npz', **dict(zip('PNURTF', CIKAN[ad])))
-if SEC and SEC != 'hepsi': sys.exit()
 # ---- GLB: iskelet kadin.glb'den, yalnız kafa, boyun ve göğüs kemiği
 def glb(y): d = open(y, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; return json.loads(d[20:20 + n]), d[28 + n:]
-YJ, YB = glb(ISK); JA = [YJ['nodes'][j]['name'] for j in YJ['skins'][0]['joints']]; kutu = bytearray(); BV, AC, ME = [], [], []
+YJ, YB = glb(ISK); JA = [YJ['nodes'][j]['name'] for j in YJ['skins'][0]['joints']]
 def ekle(a, tur, kod, norm=False, adim=None, sinir=None):
     while len(kutu) % 4: kutu.append(0)
     BV.append(dict(buffer=0, byteOffset=len(kutu), byteLength=a.nbytes, **({'byteStride': adim} if adim else {}))); q = dict(bufferView=len(BV) - 1, componentType=kod, count=len(a), type=tur, **({'normalized': True} if norm else {}))
     if sinir: q['min'], q['max'] = sinir
     kutu.extend(a.tobytes()); AC.append(q); return len(AC) - 1
 for ad, (P, N, U, R, T, F) in CIKAN.items():
-    w = ss(1.57, 1.40, P[:, 1]) * .85 * (0 if ad == 'sac_kuyruk' else 1); wb = ss(1.60, 1.53, P[:, 1]) * (1 - w) * .35 * (0 if ad in ('sac_kuyruk', 'sac_topuz') else 1); W = np.round(np.c_[1 - w - wb, wb, w, w * 0] * 255).astype(int); W[:, 0] += 255 - W.sum(1); J = np.tile([JA.index('Head'), JA.index('neck_01'), JA.index('spine_03'), 0], (len(P), 1)); pq = np.c_[np.round(P / OLC * 32767), np.zeros(len(P))].astype('<i2')
+    kutu = bytearray(); BV, AC, ME = [], [], []; w = ss(1.57, 1.40, P[:, 1]) * .85 * (0 if ad == 'sac_kuyruk' else 1); wb = ss(1.60, 1.53, P[:, 1]) * (1 - w) * .35 * (0 if ad in ('sac_kuyruk', 'sac_topuz') else 1); W = np.round(np.c_[1 - w - wb, wb, w, w * 0] * 255).astype(int); W[:, 0] += 255 - W.sum(1); J = np.tile([JA.index('Head'), JA.index('neck_01'), JA.index('spine_03'), 0], (len(P), 1)); pq = np.c_[np.round(P / OLC * 32767), np.zeros(len(P))].astype('<i2')
     ME.append({'name': ad, 'primitives': [{'attributes': dict(POSITION=ekle(pq, 'VEC3', 5122, True, 8, (pq[:, :3].min(0).tolist(), pq[:, :3].max(0).tolist())), NORMAL=ekle(np.c_[np.round(N * 127), np.zeros(len(N))].astype('i1'), 'VEC3', 5120, True, 4), _YON=ekle(np.c_[np.round(F / np.maximum(np.linalg.norm(F, axis=1), 1e-6)[:, None] * 127), np.zeros(len(F))].astype('i1'), 'VEC3', 5120, True, 4), TEXCOORD_0=ekle(np.round(U / OLC * 32767).astype('<i2'), 'VEC2', 5122, True, 4), COLOR_0=ekle(np.repeat(np.round(np.clip(R, 0, 1) * 255).astype('u1')[:, None], 4, 1), 'VEC4', 5121, True, 4), JOINTS_0=ekle(J.astype('u1'), 'VEC4', 5121, False, 4), WEIGHTS_0=ekle(W.astype('u1'), 'VEC4', 5121, True, 4)), 'indices': ekle(T.astype('<u2').ravel(), 'SCALAR', 5123), 'material': 0}]})
-nd = [n for n in YJ['nodes'] if 'mesh' not in n]; sk = YJ['skins'][0]; a = YJ['accessors'][sk['inverseBindMatrices']]; v = YJ['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); ib = ekle(np.frombuffer(YB, '<f4', a['count'] * 16, o).reshape(-1, 16), 'MAT4', 5126); kok = [i for i in YJ['scenes'][0]['nodes'] if i < len(nd)]
-j = dict(asset={'version': '2.0', 'generator': 'yeni_sac.py', 'extras': {'paket': OLC}}, scene=0, scenes=[{'nodes': kok + list(range(len(nd), len(nd) + len(ME)))}], nodes=nd + [{'name': m['name'], 'mesh': i, 'skin': 0} for i, m in enumerate(ME)], meshes=ME, materials=[{'name': 'sac'}], skins=[{**sk, 'inverseBindMatrices': ib}], accessors=AC, bufferViews=BV, buffers=[{'byteLength': len(kutu) + (-len(kutu) % 4)}])
-kutu.extend(b'\0' * (-len(kutu) % 4)); s = json.dumps(j, separators=(',', ':')).encode(); s += b' ' * (-len(s) % 4); open(CIK, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(s) + len(kutu)) + struct.pack('<I4s', len(s), b'JSON') + s + struct.pack('<I4s', len(kutu), b'BIN\0') + bytes(kutu)); de('YAZILDI', os.path.getsize(CIK) // 1024, 'KB')
+    nd = [n for n in YJ['nodes'] if 'mesh' not in n]; sk = YJ['skins'][0]; a = YJ['accessors'][sk['inverseBindMatrices']]; v = YJ['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); ib = ekle(np.frombuffer(YB, '<f4', a['count'] * 16, o).reshape(-1, 16), 'MAT4', 5126); kok = [i for i in YJ['scenes'][0]['nodes'] if i < len(nd)]
+    j = dict(asset={'version': '2.0', 'generator': 'yeni_sac.py', 'extras': {'paket': OLC}}, scene=0, scenes=[{'nodes': kok + list(range(len(nd), len(nd) + len(ME)))}], nodes=nd + [{'name': m['name'], 'mesh': i, 'skin': 0} for i, m in enumerate(ME)], meshes=ME, materials=[{'name': 'sac'}], skins=[{**sk, 'inverseBindMatrices': ib}], accessors=AC, bufferViews=BV, buffers=[{'byteLength': len(kutu) + (-len(kutu) % 4)}])
+    kutu.extend(b'\0' * (-len(kutu) % 4)); s = json.dumps(j, separators=(',', ':')).encode(); s += b' ' * (-len(s) % 4); open(f'{CIK}{ad}.glb', 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(s) + len(kutu)) + struct.pack('<I4s', len(s), b'JSON') + s + struct.pack('<I4s', len(kutu), b'BIN\0') + bytes(kutu)); de('YAZILDI', ad, os.path.getsize(f'{CIK}{ad}.glb') // 1024, 'KB')
