@@ -597,3 +597,65 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Cam:** `camKat` iki ağı üst üste binen camı tek parça örer (golf, p911, navi, xc90).
 - **Bilinen eksik:** düz vitesli arabada gösterge yine P/R/D yazar (oyunun vitesi otomatik). 408'in göstergesi gerçeğindeki gibi simidin üstünde değil.
 - **Geri dönüş:** `CAR_SPECS.<tip>.kokpit` silinirse o araba hazır kabine döner.
+
+## Dev 58: Hastane ve Opet'te gündüz grafiği (ChatGPT/Codex, 2026-12-25, dal `calisma/gunduz-chatgpt`, sürüm `20261225j`)
+
+- **Bölge:** `lib/gunduz.js`, merkez (-812, -2288), 384 m; kenarda 48 m'de eski görünüme geçer (`dayFactor`). Gece değişmez (`dyPower` gündüz ışığıyla çarpılır).
+- **Neden ucuz:** gölge her karede hesaplanmaz. Yüklenirken bina, ağaç ve direkler tek resme çizilir (telefon 768, bilgisayar 1024 px); saat 9, 13, 17'nin gölgesi resmin kırmızı, yeşil, mavi kanalında, aradaki saat karışımdır. Zemin tek örnekle okur. "Yüksek" ayarda bu kapalı, gerçek gölge çalışır.
+- **Doku:** tek 384 px resim (kırmızı asfalt, yeşil kesme taş, mavi çim); hangisinin okunacağını `surf` numarası seçer.
+- **Gökyüzü:** eski bulut resmi yeniden renklenir ve **en son** çizilir, yalnız görünen gök pikseli boyanır. Camdaki gök yansıması bakış yönünden hesaplanır, ek çizim yok.
+- **Temas gölgesi:** oyuncu ve arabanın altındaki leke güneşe göre uzar (`temasCiz`).
+- **Genel hız:** sürerken (`drivingLOD`, düşük/orta ayar) uzak kademe erken başlar; 15 arabanın lamba gölgelendiricisi tek programda toplandı (`lmP`), yeni araba görününce takılmaz; ekran dışı uzak trafiğin yokuş hesabı atlanır; ilk kare giriş açılmadan çizilir.
+- **Ölçüm** (`tools/arac/olc/gunduz.js pc|tel yeni|main`, aynı noktalar): telefon taklidi 60 (önce 59-60). Bilgisayar yüksek ayar Hastane 41-44 (önce 40-45), Opet gece 37 (önce 33). Şehir parçalarının hiçbiri değişmedi. Gerçek iPhone'da denenmedi.
+- **Bütün haritaya yaymak için:** zemin, cam, gök ve ışık kuralları zaten genel, onları yalnız bölge maskesi tutuyor. Bölgeye özel olan üç şey var: gölge resmi (384 m), elle yazılmış kaldırımlar (`promenade`), hastane cephesi. Yol: gölge resmi oyuncuyla kayan bir pencere olsun ve ilerledikçe parça parça yeniden çizilsin; doku boyu ve kare başı maliyet aynı kalır. Önce ölçülecek: telefonda bir pencerenin çizim süresi (hızlı arabada ~2 sn'de yetişmeli).
+- **Dikkat:** `lib/gunduz.js` `?v=` almadan çağrılıyor (`game.js` ve `lib/beykent.js`); yayından sonra değişirse ikisine de sürüm ekle.
+- `Gunduz.cmd` yerelde eski/yeni kıyas düğmeleriyle açar (`?gunduz=1`, yalnız 127.0.0.1).
+
+## Dev 59: harita turu ve büyük optimizasyon, nitro alevi (2026-12-25, dal `calisma/gunduz-chatgpt`, sürüm `20261225k`)
+
+- **Nitro:** alev doğduğu karede bir de araba hızıyla ilerliyordu; 204 km/s'de egzozun 1,9 m içine giriyordu. Artık her karede borunun ucundan hesaplanır (`boruYer`). Sınav: `node tools/arac/olc/nitro.js`.
+- **Gezerken donma (telefonda asıl dert):** yükleme ekranında yalnız görünen malzemeler hazırdı, geri kalanı yolda ilk görüldüğü karede derleniyordu (telefon profili 24 program, 60-700 ms). `derle()` oyun açılınca hepsini arkada, karede bir tane hazırlar. Sınav: `tools/arac/olc/derleme.js` (24 → 3).
+- **Araba dokusu:** 2048'lik resim araba ilk göründüğünde açılıyordu; `resimAc` arka planda açar (Safari'de tarayıcının kendi ön açması).
+- **Yüksek, ortam gölgesi:** şehir yalnız derinlik için ikinci kez çiziliyordu (karenin yarısı). Artık ilk çizimin derinliğinden okunur (`derinlikYon`). 1-2 piksellik kenarda yön güvenilmez, orası gölgesiz geçer; yoksa ince bordür boyunca kara nokta çıkar.
+- **Zemin:** tünel ağzı olmayan parça piksel silen kodu taşımaz (`deliksiz`; `discard` varken kart arkada kalanı eleyemiyor), aniso 8 → 4 ve 2 (yan yana ayırt edilmiyor), leke dokusunda aniso yok.
+- **Çizim sırası:** şehir parçaları yakından uzağa (`group.renderOrder`). Hepsinin merkezi (0,0,0) olduğu için kütüphane aynı uzaklıkta sanıyordu. Numaralar negatif kalmalı: arazi en son çizilir.
+- **Saydam iki yüzlü malzeme** tek geçişte çizilir (`forceSinglePass`); her karede baştan aranan program 65 → 12.
+- **Ölçüm (aynı yollar, sürerken; asıl site → yeni):** telefon profili Orta 160 km/s: 57-59 → 61 FPS, en uzun kare 684 → 74 ve 426 → 31 ms. Bilgisayar Orta, oyundaki gibi (otomatik ayar açık): E-5 Haramidere 45,5 → 49, Marmara Park 39 → 60. Yüksek, zorlama: 28-29 → 38.
+- **Ders:** bu dizüstünde işlemci ve ekran kartı gücü paylaşıyor; kart dolunca işlemci hızı %196'dan %136'ya iniyor, aynı bakış 15 ile 34 ms arasında oynuyor. Ölçerken ChatGPT gibi uygulamalar kapalı olsun, eski ve yeniyi arka arkaya ölç, tek sayıya güvenme.
+- **Açık:** (1) E-5 Haramidere (3270, -1180) bilgisayar Orta'da hâlâ 60'ın altında. (2) Zorlamalı taramada test sayfası üç kez çöktü, sebebi bulunamadı; eski sürümlerin canlı denetiminde de arada görülüyordu. (3) Gerçek iPhone'da denenmedi.
+- **Araçlar** (`tools/arac/olc`): `tur.js` (haritada sürüş, `GERCEK=1` oyundaki koşul), `profil.js` (`UZUN=1` donan karelerde ne çalışmış), `ayrim.js` (bakışın yükü malzeme malzeme), `cizim.js`, `harita_tara.js`.
+
+## Dev 60: tünellerin üstünü kapatan çimen, kabinde önü kapatan göğüs (2026-12-25, dal `calisma/gunduz-chatgpt`, sürüm `20261225l`)
+
+- **Tüneller:** Dev 59'daki `deliksiz` zemin parçalarına yollardan önce soruyordu; o anda tünel listesi boş olduğu için bütün zemin "deliksiz" kaldı ve bütün tünellerin üstünü çimen örttü. Artık zemin malzemesi `holeBuild()`'den sonra seçilir (100 parçanın 7'si delik kodu taşır). Sınav: `node tools/gercek/tunel_ust.js` (`TELEFON=1`, `KALITE=yuksek`).
+- **Kabin, yokuş:** `surucuPoz` kemikleri arazi için kaydırılmış eksende tek tek kuruyordu, yokuşta gövde arabaya göre 4 cm yatıyordu. Poz artık arabanın kendi ekseninde kurulur, kaydırma en sonda bütün gövdeden birden geri alınır (`g.matrixAutoUpdate` kapalı; `updateCamera` her karede açar).
+- **Kabin, göğüs:** göz göğsün hemen üstünde olduğundan koyu üst kıyafet önü kapatıyordu. Kendi kabininde yalnız kollar ve belden aşağısı çizilir (`govsuz`, `rigLod` takar). Üst kıyafetin yalnız kolu kalır, paltonun eteği de çizilmez. İnince ve 3. şahısta gövde bütündür. Sınav: `node tools/arac/olc/kabin_yokus.js [araba]`.
+- **Ölçüm:** bilgisayar Orta, oyundaki gibi: Marmara Park 60,7; E-5 Haramidere'nin ilk 22 saniyesi 46 (Dev 59'un sayıları tünel üstü kapalıyken alınmıştı, fark yok denecek kadar az). Gerçek iPhone'da denenmedi.
+
+## Dev 61: kadın karakter, saçlar, sakal, yeni dikim ve yaka (2026-12-25, dal `calisma/kadin-karakter`, sürüm `20261225m`)
+
+- **Kadın gövdesi:** kullanıcının Meshy modeli, erkekle aynı üretim hattı: `KISI=kadin` ortam değişkeniyle `yeni_govde` → `yeni_pisir` → `yeni_boya` → `yeni_kumas` + `yeni_dikim` → `yeni_paket` → `yeni_oturt`. Bel %11, kol ve bacak %6-10 inceltildi; Meshy'nin parmak arasına ördüğü perde kesildi; göz altı, kaş, dudak ve kirpik dokuda bakım gördü (kaşın iç ucunu 1,4 mm'den çok kaldırma, üzgün duruyor).
+- **Önbellek:** `assets/chars` dosyaları `?v=CHR_V` ile çağrılır; dosya değişince `CHR_V`yi artır.
+- **Bellek:** kadının dosyaları ilk kadın karakter gerektiğinde iner (`ykKadin`), her saç modeli ayrı dosya (400-580 KB), yalnız takılan iner. Oyunda kadın yoksa telefona hiç girmez. Ölçüler `YK_OLC`, gövde seçimi `ykB(o)`.
+- **Saç (`yeni_sac.py`, `yeni_sac.sh`, `yeni_sac_doku.js`):** kafa derisinden çıkan şeritler başa, omuza ve sırta çarparak düşer; altı model (uzun, dalgalı, kâküllü, küt, at kuyruğu, topuz). Işık `ykSacK`'ta tele göre; koşarken uçlar savrulur (`stepSac`, karede bir vektör). Kapüşon ve yaka saçı `YK_ITME` kadar iter.
+- **Sakal:** yedi seçenek (`SAKALLAR`, `YK_SK`). Bölge yüzün kendi ölçüsünden (`YK_SAKAL`), deride gölge + kabuk kıl (`ykSakal`). Kayıtta ve online paketinde `sb`.
+- **Tişört ve kot baştan:** kalıp ayrıntılı gövdeden, daha az bolluk (göğüsten eteğe büzgü bolluktandı), kol kesimi yalnız koldan (gövdenin yanını kesince koltuk altı deliniyordu), etek ucu düz, uçta yön kıvrıma dönmez (koyu testere bandı). `ucDuz` kalktı.
+- **Öteki kıyafetler (`yeni_oturt.py`):** kumaş kemikle değil **ten yüzeyine bağlanarak** taşınır (`bagli`); boşluk da orada verilir. Kol inince koltuk altında en yakın nokta kol mu gövde mi karışıyor, kumaş katlanıyordu. Yumuşatmada kaybolan hacim geri verilir.
+- **Palto ve takım yakası (`yaka.py`):** eski parçalar atıldı. Yaka ceketin kendi kenarından doğar: V kenarından klapa, boyun kenarından devrik yaka, çentikte 4 mm bindirme.
+- **Tuzak:** pişen kabartmada tek sıfır yön (burun deliği) parlamaya bulaşıp ekranı tümden karartıyor. Sınav: `node tools/karakter/yon_sina.js`; `yeni_boya` ve `yeni_oturt` artık temizler.
+- **Sınavlar:** `yon_sina.js`, `menu_bak.js [tel]`, `tools/online/gorunum.js` (iki oyuncu birbirini doğru görüyor mu), `tools/atolye/kiyafet_sina.js` (iki cinsiyet), `tools/atolye/karakter_bak.js` (istenen görünümü istenen yönden çeker).
+- **Eksik:** gerçek iPhone'da denenmedi; yayalar hâlâ eski hafif model; kadının yürüyüşü erkekle aynı klip.
+
+## Dev 62: FPS donması, üç kamera, ölçülü silah tutuşu, kapüşon ve saç, simge (2026-12-25, sürüm `20261225n`)
+
+- **FPS'te yumrukta ekran donması:** yavaşlık değil, her karede hataydı. `stepTek` `R.w` okuyor, birinci şahıs kolunun (`VMR.R`) `w`'si yoktu; kare çizilmeden kesiliyordu. Ders: `R` alan bir işleve yeni alan ekleyince `VMR.R`'yi de doldur. Sınav: `node tools/arac/olc/fps_giris.js pc|tel e|k` (adım adım en uzun kare, hata, yeni program).
+- **İlk silahta 0,5 sn takılma:** kollar, üç silah ve namlu alevi `vmIsit` ile yükleme ekranının arkasında bir kez çizilir (karakter değişince yine). Yalnız derlemek yetmiyor: ekran kartı programı ilk gerçek çizimde hazırlıyor, üstelik kameranın arkasında kalan nesne hiç çizilmiyor. 441-586 ms → 29-35 ms.
+- **Kamera:** `kam` 0 normal, 1 yakın, 2 birinci şahıs (`fps` eskisi gibi yalnız 2'de doğru). V ve telefondaki kamera düğmesi sırayla gezer. Yakın kamera yayada omuz üstü, arabada %15 daha yakın (`KAMY` yumuşak geçiş).
+- **Silah tutuşu elle yazılmaz:** `tools/atolye/tutus_coz.js` silahın yüzeyinden uzaklık haritası çıkarır, elin gerçek deri köşelerini değene kadar kapatır, avcun yerini, parmakları ve başparmağı arar; `GUN_HOLD` onun çıktısıdır (`kad`: kadının küçük eli). Eskiden parmak uçları kabzadan 2-3 cm uzaktaydı, tetik parmağı havadaydı. `globalThis.__c = { sina: 1 }` oyundaki tutuşu milimetreyle ölçer. Silah modeli ya da el değişirse yeniden çöz.
+- **Yumruk eli:** klipteki parmaklar yeni elde ortası açık simit gibi kalıyordu; `yumrukSik` parmakları avuca kapatır, başparmak `{ yumruk: 1 }` ile çözüldü. Uzun kollu kıyafette kolun kesik ucu görünmesin diye birinci şahısta pazu da çizilir.
+- **Sınav dersi:** kamera artık üç kademeli, `toggleCam()` bir kez çağrılınca FPS açılmaz. Betiklerde `while (!g.fps) g.toggleCam()` kullan.
+- **Birinci şahısta el/silah oranı:** kollar silaha göre %30 büyüktü (silah 0,68, kol 1,1). `vmArms` kolu silahın üçüncü şahıstaki oranına ölçekler.
+- **Nişan duruşu:** gez gözün 7 cm sağında ve 3 cm altındaydı, dipçik omuzdan 9-14 cm öndeydi. `GUN_AIM.n` ölçülerek değişti: göz gezin tam arkasında, yanak dipçikte.
+- **Kapüşon ve uzun saç:** `YK_ITME` saçı dışarı itiyor, saç kapüşonu delip göğüste kopuk tutam bırakıyordu. Hırkada uzun, dalgalı ve kâküllü saç kapüşonun içine girer (`uKap`: ağzın açıya göre yüksekliği ve yarıçapı `kiyafet.glb`'den ölçüldü, altı çizilmez). Palto, bomber ve takımda öndeki tutam yaka kıvrımında 24 mm öne alınır.
+- **Simge:** `assets/ui/simge.png` (`node tools/simge/simge.js`), iPhone için `apple-touch-icon`. iPhone simgeyi eklerken kaydeder: eskiden eklenmiş kısayol silinip yeniden eklenmeli.
+- **Test dersi:** aynı anda iki atölye penceresi ve tam oyun açılınca sayfa bellekten çöküyor. Atölye tek pencere olsun, tam oyun testleri sırayla.

@@ -202,3 +202,4 @@ Sonuçları okurken:
 - **Kamera, izlediği şeyin o karedeki yerine bakmalı:** yükseklik çizimde, kamera çizimden önce hesaplanınca düz yolda fark edilmez, yokuşta kabin 10 cm zıplar. Hız = fark / süre yaparken farkın oluştuğu karenin süresini kullan.
 - **"Cam boş" cam olmayabilir:** parçaları tek tek gizleyip bak (`layers.mask = 0`). CLA'da camın arkasındaki tavan döşemesiydi.
 - **Ölçüm aracını da ölç:** yolun yerini bir kare geriden alan araç 60 karede olmayan 5 cm'lik sıçrama gösterdi.
+- **Hızlandırma da görüntü sınavı ister:** `deliksiz` bütün tünelleri kapattı, FPS sınavları geçti, kimse tünele bakmadı. Zemine ya da çizim koşuluna dokununca `tools/gercek/tunel_ust.js` çalıştır.

@@ -3,7 +3,7 @@
 import bpy, bmesh, sys, os, json, math, time, numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
-A = sys.argv[sys.argv.index('--') + 1:]; IS = os.path.abspath(A[0]); AD = A[1]; T0 = time.time(); de = lambda *a: print('%5.1f sn' % (time.time() - T0), *a, flush=True)
+A = sys.argv[sys.argv.index('--') + 1:]; IS = os.path.abspath(A[0]); AD = A[1]; KADIN = os.environ.get('KISI') == 'kadin'; T0 = time.time(); de = lambda *a: print('%5.1f sn' % (time.time() - T0), *a, flush=True)
 bpy.ops.wm.open_mainfile(filepath=IS + '/govde.blend'); sc = bpy.context.scene; B = lambda g: Vector((g[0], -g[2], g[1])); J = json.load(open(IS + '/eklem.json')); D = np.load(IS + '/agirlik.npz'); AW, WA, PL = D['AW'], [str(a) for a in D['AD']], D['P']; LO = bpy.data.objects['hafif']; HI = bpy.data.objects['kalip']; F = np.array([p.vertices for p in LO.data.polygons])
 for o in bpy.data.objects: o.hide_render = True
 def sec(o):
@@ -14,7 +14,7 @@ def uygula(o, tur, **k):
     for a, v in k.items(): setattr(m, a, v)
     sec(o); bpy.ops.object.modifier_apply(modifier='m')
 # ---- benzetim pozu: kollar yarı inik (en çok görülen duruş), sonra ağırlıkla bağ pozuna geri alınır
-KOL = math.radians(9 if AD == 'tisort' else 0)
+KOL = math.radians((-24 if os.environ.get('KISI') == 'kadin' else 9) if AD == 'tisort' else 0)  # kadının kolu bağ pozunda zaten inik: koltuk altı için biraz açılır
 def poz():  # kemik adı -> 4x4 (bağdan benzetim pozuna)
     M = {a: np.eye(4) for a in WA}
     for y, sg in (('l', 1), ('r', -1)):
@@ -34,28 +34,35 @@ def agir(P, yay=0, kom=None):  # gövdeden ağırlık: en yakın üçgenin köş
     return W / np.maximum(W.sum(1), 1e-9)[:, None]
 G = LO.copy(); G.data = LO.data.copy(); G.name = 'carpan'; sc.collection.objects.link(G); G.modifiers.clear(); G.parent = None; G.data.vertices.foreach_set('co', uyg(kar(AW), PL).ravel()); G.data.update()
 # atlet kenarı, etek kıvrımı ve şort kabarıklığı kumaşa çıkmasın: gövde yumuşatılmış çarpışma kabuğu
-KB = G.copy(); KB.data = G.data.copy(); KB.name = 'kabuk'; sc.collection.objects.link(KB); uygula(KB, 'REMESH', mode='VOXEL', voxel_size=.008); uygula(KB, 'SMOOTH', factor=.6, iterations=14 if AD == 'tisort' else 10); uygula(KB, 'DISPLACE', strength=.004, mid_level=0)
+KB = HI.copy(); KB.data = HI.data.copy(); KB.name = 'kabuk'; sc.collection.objects.link(KB); KB.data.materials.clear(); uygula(KB, 'DECIMATE', ratio=26000 / len(KB.data.polygons)); q = np.array([v.co for v in KB.data.vertices]); KB.data.vertices.foreach_set('co', uyg(kar(agir(q)), q).ravel()); KB.data.update()  # kabuk ayrıntılı kalıptan: hafif gövdenin iri üçgenleri göğüste çizgi bırakıyordu
+uygula(KB, 'REMESH', mode='VOXEL', voxel_size=.008); uygula(KB, 'SMOOTH', factor=.6, iterations=34 if AD == 'tisort' else 18); uygula(KB, 'DISPLACE', strength=.004, mid_level=0)
 if AD == 'tisort':  # belden aşağısı kotun üstünden iner
     q = np.array([v.co for v in KB.data.vertices]); nn = np.array([v.normal for v in KB.data.vertices]); t = np.clip((1.06 - q[:, 2]) / .07, 0, 1) * (np.abs(q[:, 0]) < .24); q += nn * (.013 * t * t * (3 - 2 * t))[:, None]; KB.data.vertices.foreach_set('co', q.ravel()); KB.data.update()
+if True:  # şort paçasının kabarığı kumaşa çıkmasın
+    v_ = KB.vertex_groups.new(name='duz')
+    for i, v in enumerate(KB.data.vertices):
+        w = float(np.clip(min((v.co.z - .70) / .04, (.88 - v.co.z) / .04), 0, 1))
+        if w > 0: v_.add([i], w, 'REPLACE')
+    uygula(KB, 'SMOOTH', factor=.6, iterations=40, vertex_group='duz')
 P = np.array([v.co for v in KB.data.vertices])
 if AD == 'kot':  # ön düz insin (gövdedeki şort kabarıklığı kumaşa çıkmasın)
-    m = (np.abs(P[:, 0]) < .13) & (P[:, 2] > .76) & (P[:, 2] < .99) & (P[:, 1] < -.05); sn = np.interp(P[:, 2], [.76, .80, .86, .92, .99], [-.070, -.082, -.094, -.101, -.108]) + 1.2 * P[:, 0] ** 2; P[m, 1] = np.maximum(P[m, 1], sn[m]); KB.data.vertices.foreach_set('co', P.ravel()); KB.data.update(); uygula(KB, 'SMOOTH', factor=.6, iterations=26); P = np.array([v.co for v in KB.data.vertices])
+    m = (np.abs(P[:, 0]) < .13) & (P[:, 2] > .76) & (P[:, 2] < .99) & (P[:, 1] < -.05); sn = np.interp(P[:, 2], [.76, .80, .86, .92, .99], [-.078, -.088, -.098, -.106, -.116] if KADIN else [-.070, -.082, -.094, -.101, -.108]) + 1.2 * P[:, 0] ** 2; P[m, 1] = np.maximum(P[m, 1], sn[m]); KB.data.vertices.foreach_set('co', P.ravel()); KB.data.update(); uygula(KB, 'SMOOTH', factor=.6, iterations=26); P = np.array([v.co for v in KB.data.vertices])
 de('kabuk', len(P))
 # ---- kalıp
 K = KB.copy(); K.data = KB.data.copy(); K.name = 'k_' + AD; sc.collection.objects.link(K); b = bmesh.new(); b.from_mesh(K.data)
-yaka = lambda p: p[2] - 1.488 - .47 * (p[1] + .06) - 4.5 * p[0] ** 2
+yaka = lambda p: p[2] - (1.474 if KADIN else 1.488) - .47 * (p[1] + .06) - 4.5 * p[0] ** 2
 def kes(co, no, sec=None):
     f = [q for q in b.faces if sec is None or sec(q.calc_center_median())]; bmesh.ops.bisect_plane(b, geom=list({v for q in f for v in q.verts}) + list({e for q in f for e in q.edges}) + f, dist=1e-5, plane_co=co, plane_no=no, clear_outer=True)
 if AD == 'tisort':
-    n0 = B(J['neck_01']); kes((0, 0, .905), (0, 0, -1)); 
+    n0 = B(J['neck_01']); kes((0, 0, .942 if KADIN else .905), (0, 0, -1)); 
     # yaka: tek yumuşak eğri (iki düzlem köşe ve ince üçgen bırakıyordu)
     b.verts.ensure_lookup_table(); al = {v: yaka(v.co) for v in b.verts}; ye = []
     for e in [e for e in b.edges if al[e.verts[0]] * al[e.verts[1]] < 0 and abs(e.verts[0].co.x) < .16 and e.verts[0].co.z > 1.4]: u, v = e.verts; ye.append(bmesh.utils.edge_split(e, u, al[u] / (al[u] - al[v]))[1])
     bmesh.ops.connect_verts(b, verts=ye); ys = set(ye); bmesh.ops.delete(b, geom=[v for v in b.verts if v not in ys and al.get(v, 0) > 0 and abs(v.co.x) < .16 and v.co.z > 1.4], context='VERTS')
     for y, sg in (('l', 1), ('r', -1)):
-        o_ = Vector(uyg(PM[WA.index('upperarm_' + y)][None], np.array([B(J['upperarm_' + y])]))[0]); d_ = Vector(uyg(PM[WA.index('upperarm_' + y)][None], np.array([B(J['lowerarm_' + y])]))[0]); d = (d_ - o_).normalized(); kes(o_ + d * .19, d, lambda c, sg=sg: c.x * sg > .19 and c.z > 1.15 and (c - o_).dot(d) > .10)
+        o_ = Vector(uyg(PM[WA.index('upperarm_' + y)][None], np.array([B(J['upperarm_' + y])]))[0]); d_ = Vector(uyg(PM[WA.index('upperarm_' + y)][None], np.array([B(J['lowerarm_' + y])]))[0]); d = (d_ - o_).normalized(); kes(o_ + d * (.150 if KADIN else .19), d, lambda c, sg=sg, o_=o_, d=d: c.x * sg > .10 and (c - o_).dot(d) > .08 and ((c - o_) - d * (c - o_).dot(d)).length < .078)  # yalnız kol: gövdenin yanı kesilince koltuk altı deliniyordu
 else:
-    kes((0, 0, 1.005), (0, 0, 1)); kes((0, 0, .062), (0, 0, -1))
+    kes((0, 0, 1.015 if KADIN else 1.005), (0, 0, 1)); kes((0, 0, .062), (0, 0, -1))
 par = set(); en = []
 for v in b.verts:  # en büyük bağlı parça kalsın (düzlemler kafayı, eli ayrı parça bırakabilir)
     if v in par: continue
@@ -71,9 +78,10 @@ kn = {v for e in b.edges if e.is_boundary for v in e.verts}; bmesh.ops.remove_do
 P = np.array([v.co for v in K.data.vertices]); N = np.array([v.normal for v in K.data.vertices]); z = P[:, 2]; ss = lambda a, b_, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b_ - a), 0, 1))
 if AD == 'tisort':  # bolluk: göğüs altından eteğe doğru açılır, kolda bol
     ax = np.abs(P[:, 0]); kol = ss(.17, .24, ax) * (z > 1.15); bol = .005 + .010 * ss(1.40, 1.10, z) * (1 - kol) + .012 * kol * ss(.18, .30, ax); bol = np.where(z > 1.44, np.minimum(bol, .006), bol)
+    bol = np.minimum(bol, .005 + .004 * ss(1.02, .94, z) + .005 * kol) if KADIN else np.minimum(bol, .006 + .003 * ss(1.15, .95, z) + .005 * kol)  # bol kesim göğüsten eteğe büzgü yapıyordu
     P2 = P + N * bol[:, None]
 else:
-    bol = .004 + .007 * ss(.78, .50, z) + .004 * ss(.42, .12, z); bol[z > .93] = .003; P2 = P + N * bol[:, None]
+    bol = .004 + .007 * ss(.78, .50, z) + .004 * ss(.42, .12, z); bol[z > .93] = .003; bol = .003 + (bol - .003) * (.55 if KADIN else .75); P2 = P + N * bol[:, None]
 K.data.vertices.foreach_set('co', P2.ravel()); K.data.update(); uygula(K, 'REMESH', mode='VOXEL', voxel_size=.02) if 0 else None
 de('kalıp', len(P)); bpy.ops.wm.save_as_mainfile(filepath=f'{IS}/{AD}0.blend', compress=False)
 # ---- benzetim
