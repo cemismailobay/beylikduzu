@@ -597,3 +597,16 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Cam:** `camKat` iki ağı üst üste binen camı tek parça örer (golf, p911, navi, xc90).
 - **Bilinen eksik:** düz vitesli arabada gösterge yine P/R/D yazar (oyunun vitesi otomatik). 408'in göstergesi gerçeğindeki gibi simidin üstünde değil.
 - **Geri dönüş:** `CAR_SPECS.<tip>.kokpit` silinirse o araba hazır kabine döner.
+
+## Dev 58: Hastane ve Opet'te gündüz grafiği (ChatGPT/Codex, 2026-12-25, dal `calisma/gunduz-chatgpt`, sürüm `20261225j`)
+
+- **Bölge:** `lib/gunduz.js`, merkez (-812, -2288), 384 m; kenarda 48 m'de eski görünüme geçer (`dayFactor`). Gece değişmez (`dyPower` gündüz ışığıyla çarpılır).
+- **Neden ucuz:** gölge her karede hesaplanmaz. Yüklenirken bina, ağaç ve direkler tek resme çizilir (telefon 768, bilgisayar 1024 px); saat 9, 13, 17'nin gölgesi resmin kırmızı, yeşil, mavi kanalında, aradaki saat karışımdır. Zemin tek örnekle okur. "Yüksek" ayarda bu kapalı, gerçek gölge çalışır.
+- **Doku:** tek 384 px resim (kırmızı asfalt, yeşil kesme taş, mavi çim); hangisinin okunacağını `surf` numarası seçer.
+- **Gökyüzü:** eski bulut resmi yeniden renklenir ve **en son** çizilir, yalnız görünen gök pikseli boyanır. Camdaki gök yansıması bakış yönünden hesaplanır, ek çizim yok.
+- **Temas gölgesi:** oyuncu ve arabanın altındaki leke güneşe göre uzar (`temasCiz`).
+- **Genel hız:** sürerken (`drivingLOD`, düşük/orta ayar) uzak kademe erken başlar; 15 arabanın lamba gölgelendiricisi tek programda toplandı (`lmP`), yeni araba görününce takılmaz; ekran dışı uzak trafiğin yokuş hesabı atlanır; ilk kare giriş açılmadan çizilir.
+- **Ölçüm** (`tools/arac/olc/gunduz.js pc|tel yeni|main`, aynı noktalar): telefon taklidi 60 (önce 59-60). Bilgisayar yüksek ayar Hastane 41-44 (önce 40-45), Opet gece 37 (önce 33). Şehir parçalarının hiçbiri değişmedi. Gerçek iPhone'da denenmedi.
+- **Bütün haritaya yaymak için:** zemin, cam, gök ve ışık kuralları zaten genel, onları yalnız bölge maskesi tutuyor. Bölgeye özel olan üç şey var: gölge resmi (384 m), elle yazılmış kaldırımlar (`promenade`), hastane cephesi. Yol: gölge resmi oyuncuyla kayan bir pencere olsun ve ilerledikçe parça parça yeniden çizilsin; doku boyu ve kare başı maliyet aynı kalır. Önce ölçülecek: telefonda bir pencerenin çizim süresi (hızlı arabada ~2 sn'de yetişmeli).
+- **Dikkat:** `lib/gunduz.js` `?v=` almadan çağrılıyor (`game.js` ve `lib/beykent.js`); yayından sonra değişirse ikisine de sürüm ekle.
+- `Gunduz.cmd` yerelde eski/yeni kıyas düğmeleriyle açar (`?gunduz=1`, yalnız 127.0.0.1).

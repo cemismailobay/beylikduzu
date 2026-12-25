@@ -6,7 +6,7 @@ const js=fs.readdirSync('.',{recursive:true}).filter(n=>/\.[cm]?js$/.test(n))
 let ast
 for(const name of js) {
   const code=fs.readFileSync(name,'utf8')
-  const tree=parser.parse(code,{ecmaVersion:'latest',sourceType:name.endsWith('.cjs')?'script':'module',locations:true})
+  const tree=parser.parse(code,{ecmaVersion:'latest',sourceType:name.endsWith('.cjs')?'script':'module',allowReturnOutsideFunction:/^tools[\\/]atolye[\\/]/.test(name),locations:true})
   if(name==='game.js') ast=tree
 }
 const funcs=new Set(),duplicates=[],ids=new Set(),html=fs.readFileSync('index.html','utf8')

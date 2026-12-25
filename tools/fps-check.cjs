@@ -14,14 +14,17 @@ for (const PHONE of [true,false]) for (const QUAL of ['dusuk','orta']) {
     const devicePixelRatio=3, innerWidth=844, innerHeight=390, gpuScale=1, PHOTO={on:false}
     GFX.res=100; GFX.px=1
     ${part('const BASE_PR =', 'let dynR =')}
-    ${part('function viewScale()', 'renderer.setPixelRatio(pixelBudget());')}
+    ${part('function drivingLOD()', 'renderer.setPixelRatio(pixelBudget());')}
     const budget=pixelBudget()
     if(PHONE)assert(budget**2*innerWidth*innerHeight <= (QUAL==='dusuk' ? 260000 : 390000)+.01)
     const renderer={getPixelRatio:()=>1,setPixelRatio:tick}
     const composer=LOW?null:{renderTarget1:{samples:2},renderTarget2:{samples:2},setPixelRatio:tick}
     ${part('function carFarSq()', 'function carLo(')}
     ${part('let dynLo =', 'let dynUpT')}
-    const full=carFarSq()
+    const me={car:null}, full=carFarSq()
+    me.car={}; assert(carFarSq()<full); assert.equal(viewScale(),.93)
+    PHOTO.on=true; assert.equal(carFarSq(),full); assert.equal(viewScale(),1)
+    me.car=null;PHOTO.on=false
     dynQual();dynQual();assert.equal(resizes,0)
     for(let i=0;i<20;i++)dynQual()
     assert.equal(dynR,composer ? .75 : .90);assert(carFarSq()<full);assert.equal(viewScale(),.9)
@@ -49,7 +52,7 @@ for (const [hz,fps,want] of [[59.94,60,59.94],[60,60,60],[60.1,60,60.1],[90,60,6
 ;(async()=>{
   const T=await import('data:text/javascript;base64,'+fs.readFileSync('lib/three.module.min.js').toString('base64'))
   const wheels=Function('c','g','I','SPc','_cm',`
-    const CAR_SPECS={test:SPc},lw=false,yay=SPc.mw?.yay
+    const CAR_SPECS={test:SPc},lw=false,tu=false,yay=SPc.mw?.yay
     ${part('const ws = g.userData.wheels, ty =','// şoför: trafik')}
   `)
   for (const moto of [false,true]) {
