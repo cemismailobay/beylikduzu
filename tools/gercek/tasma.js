@@ -16,7 +16,7 @@ const { oyun, levha, IS } = require('../arac/olc/ortak'); const tel = process.ar
   await git(-1, 9.5, 0); await yuru(3500); y = await yer(); ok(y.v > 7, 'saksının içinden geçilmiyor v ' + y.v);
   const s = await p.evaluate(() => { const g = window.__game, Q = nev(), s = Q.yer.find(s => !s.dolu && Math.hypot(...[s.x - Q.x, s.z - Q.z]) > 9 && (s.x - Q.x) * Q.M.s + (s.z - Q.z) * Q.M.c < 0); g.teleport(s.x, s.z); const x = s.x - Math.sin(s.yaw) * .7, z = s.z - Math.cos(s.yaw) * .7; g.me.x = x; g.me.z = z; g.me.y = .12; return 1; });
   await p.waitForTimeout(700); y = await yer(); ok(/otur/i.test(y.ipucu), 'ipucu: ' + y.ipucu); await p.keyboard.press('KeyE'); await p.waitForTimeout(900); y = await yer(); ok(y.ot, 'E ile oturdu ' + JSON.stringify(y)); await cek('masada');
-  await p.evaluate(() => window.__game.toggleCam?.()); await p.waitForTimeout(500); await cek('kendi gözünden'); await p.evaluate(() => window.__game.toggleCam?.());
+  await p.evaluate(() => { const g = window.__game; while (!g.fps) g.toggleCam(); }); await p.waitForTimeout(500); await cek('kendi gözünden'); await p.evaluate(() => window.__game.toggleCam?.());
   await yuru(500); y = await yer(); ok(!y.ot, 'yürüyünce kalktı'); await p.waitForTimeout(400); await cek('kalktı'); }
   if (B2) {
   /* öteki mekanlar: Köfteci Yusuf, meydandaki üç kafe, Özsüt (kapı ortada) ve Gloria (kapı soldan ikinci gözde) */

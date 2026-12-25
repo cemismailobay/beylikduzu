@@ -3797,7 +3797,7 @@ function rigKiyafet(sc, o, bones, body, vm) { if (o.yk) { ykKumas(sc, o, vm); if
     m.customProgramCacheKey = () => 'kiyafet' + (ten ? 0 : dis ? 2 : 1) + (vm ? 'vm' : ''); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uBody: { value: bd }, uYH: { value: new THREE.Vector2(o.y0, o.bh) }, uFem: { value: o.female && !dis ? 1 : 0 }, uGoz: gozU(o), uPal: { value: KIY_BOS.map((c, i) => pal[i] || c) }, uPr: { value: KIY_BOS.map((c, i) => pr[i] || new THREE.Vector2(0.8, 0)) } });
       sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\nattribute vec4 czA; attribute vec4 czB; uniform vec4 uBody, uGoz; uniform vec2 uYH; uniform float uFem;\n' + (ten ? '' : 'attribute float kS; varying float vS;\n') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (ten ? RIG_GOZ + RIG_SEKIL : 'vS = kS;\n' + sek.replace('N = normal', 'N = vec3(sin(uv.x * PI) * sqrt(max(0.0, 1.0 - uv.y * uv.y)), uv.y, cos(uv.x * PI) * sqrt(max(0.0, 1.0 - uv.y * uv.y)))'))); /* kumaşın uv'sinde alttaki gövdenin yönü yazılı: kumaş kendi kıvrımına göre şişerse etek ve fermuar dağılıyor */
       if (!ten) sh.fragmentShader = 'uniform vec3 uPal[16]; uniform vec2 uPr[16]; varying float vS;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nint ks = int(vS + 0.5); diffuseColor.rgb = uPal[ks];').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = uPr[ks].x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = uPr[ks].y;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (metalnessFactor > 0.88) normal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));'); /* fermuar dişi düz yüzlü */
-      if (vm) { sh.vertexShader = 'varying vec4 vKol;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKol = vec4(czA.y, czA.z, abs(position.x) / uYH.y, 0.0);'); sh.fragmentShader = 'varying vec4 vKol;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vKol.y < 0.3 && !(vKol.z > 0.3 && vKol.x < 0.5)) discard;'); } };
+      if (vm) { sh.vertexShader = 'varying vec4 vKol;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKol = vec4(czA.y, czA.z, abs(position.x) / uYH.y, 0.0);'); sh.fragmentShader = 'varying vec4 vKol;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vKol.x + vKol.y < 0.45) discard; /* pazu ve ön kol çizilir, gövde çizilmez */'); } };
     if (!vm) beykentNight.person(m);
     const s = new THREE.SkinnedMesh(G.g, m); s.userData.privateMaterial=true; s.name = ten ? 'kiy_ten' : 'kiy_kumas'; s.castShadow = SHADOWS && !vm; s.frustumCulled = false; s.bind(new THREE.Skeleton(G.sk.bones.map(b => bones[b.name]), G.sk.boneInverses), G.bm); sc.add(s); }
   R.n = (R.n || 0) + 1; sc.userData.kiyR = R; body?.removeFromParent(); }
@@ -3851,13 +3851,14 @@ function ykSakal(sc, o) { const S = YK_SK[o.sakal], kaynak = sc.getObjectByName(
       diffuseColor.rgb = uSr * mix(0.42, 1.35, kt) * (0.66 + 0.68 * hr) * (0.80 + 0.40 * tut);`).replace('#include <normal_fragment_maps>', ''); };
   const s = new THREE.SkinnedMesh(YK_SKAG, m); s.name = 'yk_sakal'; s.userData.privateMaterial = true; s.castShadow = false; s.frustumCulled = false; s.bind(kaynak.skeleton, kaynak.bindMatrix); sc.add(s); beykentNight.person(m); }
 /* KADIN SAÇI (assets/chars/kadin_sac_*.glb, her model ayrı dosya: yalnız takılan iner; kaynağı tools/karakter/yeni_sac.py): saç şeritleri. Köşe rengi iç katın gölgesi, 0 olan toka. Yön kumaş gibi değil saç gibi parlar: ışık tele dik gelince halka halinde parlaklık.
-   uIt: kapüşon ve yaka saçı sırttan bu kadar iter */
+   uIt: kapüşon ve yaka saçı sırttan bu kadar iter. uKap: hırkada uzun saç kapüşonun içine girer (dışına itilince omuzda kumaşı delip göğüste kopuk tutam bırakıyordu): kpY ağzın açıya göre yüksekliği, kpR yarıçapı (kiyafet.glb'den ölçüldü), altı çizilmez */
 const YK_SACK = { 0: 'sac_kut', 1: 'sac_uzun', 3: 'sac_topuz', 4: 'sac_dalgali', 5: 'sac_dalgali', 6: 'sac_kuyruk', 7: 'sac_kakul' }, YK_ITME = { hirka: 0.082, palto: 0.030, jacket: 0.026, takim: 0.020 };
 function ykSacK(sc, o, bones, gec) { const K = RIG.yeniK.sacK, ad = o.hat === 2 ? null : YK_SACK[o.hairStyle]; if (!ad) return; const src = K.ag[ad]; if (!src?.isObject3D) { (K.ag[ad] ||= RIG.ld('kadin_' + ad).then(g => K.ag[ad] = kiyAc(g), e => { console.warn('saç', e); K.ag[ad] = null; })).then(() => { if (K.ag[ad]?.isObject3D && sc.parent) { ykSacK(sc, o, bones, 1); const g = sc.parent.parent; if (g?.userData.rig) g.userData.lod = -1; } }); return; } /* saç inene kadar deri boyalı durur, inince takılır */
-  const m = new THREE.MeshStandardMaterial({ map: K.t, color: (c => c.multiplyScalar(1.42 - 0.62 * Math.min(1, (c.r + c.g + c.b) / 1.1)))(new THREE.Color(o.hair)) /* koyu saç kararmasın, sarı fosforlu olmasın */, vertexColors: true, roughness: 0.58, alphaTest: 0.42, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'yksack'; m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uIt: { value: YK_ITME[o.top] || (o.ic === 'kazak' ? 0.012 : 0) }, uSal: sc.userData.sacSal = { value: new THREE.Vector3() }, uSk2: { value: new THREE.Color(o.hair) } });
-    sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\nuniform float uIt; uniform vec3 uSal; attribute vec3 _yon; varying vec3 vTel;\n' + sh.vertexShader.replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nvTel = normalMatrix * (skinMatrix * vec4(_yon, 0.0)).xyz;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      { float a = smoothstep(1.62, 1.53, position.y) * mix(uIt > 0.06 ? 0.22 : 0.7, 1.0, smoothstep(0.0, -0.06, position.z)); /* öne düşen tutam yanlara açılmasın */ vec2 d = vec2(position.x, position.z + 0.035); d /= max(length(d), 0.02); transformed.xz += d * a * uIt * smoothstep(0.05, 0.09, length(vec2(position.x, position.z + 0.035))); transformed += uSal * uv.y * uv.y * smoothstep(0.0, 0.05, max(1.60 - position.y, -0.125 - position.z)); }`);
-    sh.fragmentShader = 'uniform vec3 uSk2; varying vec3 vTel;\n' + sh.fragmentShader.replace('#include <map_fragment>', `vec4 st = texture2D(map, vMapUv); { vec2 w = fwidth(vMapUv) * vec2(1024.0); st.a *= 1.0 + clamp(log2(max(w.x, w.y)), 0.0, 4.0) * 0.32; } float tn = pow(st.r, 0.4545), toka = step(vColor.r, 0.02); diffuseColor.a = max(st.a, toka); diffuseColor.rgb *= mix(0.45, 2.05, tn);`)
+  const m = new THREE.MeshStandardMaterial({ map: K.t, color: (c => c.multiplyScalar(1.42 - 0.62 * Math.min(1, (c.r + c.g + c.b) / 1.1)))(new THREE.Color(o.hair)) /* koyu saç kararmasın, sarı fosforlu olmasın */, vertexColors: true, roughness: 0.58, alphaTest: 0.42, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'yksack'; m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uKap: { value: o.top === 'hirka' && /uzun|dalgali|kakul/.test(ad) ? 1 : 0 }, uIt: { value: YK_ITME[o.top] || (o.ic === 'kazak' ? 0.012 : 0) }, uSal: sc.userData.sacSal = { value: new THREE.Vector3() }, uSk2: { value: new THREE.Color(o.hair) } });
+    sh.vertexShader = '#define RIGS ' + RIG.s.toFixed(4) + '\nuniform float uIt, uKap; uniform vec3 uSal; attribute vec3 _yon; varying vec3 vTel; varying float vKap;\n' + sh.vertexShader.replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nvTel = normalMatrix * (skinMatrix * vec4(_yon, 0.0)).xyz;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vKap = 1.0; if (uKap > 0.5) { vec2 d = vec2(position.x, position.z + 0.035); float r = length(d), t = atan(abs(d.x), d.y) / 3.1416, kpY = 1.518 + 0.17 * t - 0.07 * t * t, kpR = 0.104 + 0.020 * smoothstep(0.8, 1.0, t), w = smoothstep(kpY + 0.10, kpY + 0.005, position.y); transformed.xz += d / max(r, 0.02) * (min(r, 0.06 + (r - 0.06) * (kpR - 0.06) / 0.078) - r) * w; transformed += uSal * uv.y * uv.y * 0.4 * (1.0 - w); vKap = position.y - kpY + 0.035; }
+      else { float a = smoothstep(1.62, 1.53, position.y) * mix(uIt > 0.06 ? 0.22 : 0.7, 1.0, smoothstep(0.0, -0.06, position.z)); /* öne düşen tutam yanlara açılmasın */ vec2 d = vec2(position.x, position.z + 0.035); d /= max(length(d), 0.02); transformed.xz += d * (a * uIt + step(0.015, uIt) * 0.024 * exp(-pow((position.y - 1.505) / 0.034, 2.0)) * smoothstep(-0.03, 0.0, position.z) /* yaka kıvrımı öndeki tutamı kesmesin */) * smoothstep(0.05, 0.09, length(vec2(position.x, position.z + 0.035))); transformed += uSal * uv.y * uv.y * smoothstep(0.0, 0.05, max(1.60 - position.y, -0.125 - position.z)); }`);
+    sh.fragmentShader = 'uniform vec3 uSk2; varying vec3 vTel; varying float vKap;\n' + sh.fragmentShader.replace('#include <map_fragment>', `if (vKap < 0.0) discard; vec4 st = texture2D(map, vMapUv); { vec2 w = fwidth(vMapUv) * vec2(1024.0); st.a *= 1.0 + clamp(log2(max(w.x, w.y)), 0.0, 4.0) * 0.32; } float tn = pow(st.r, 0.4545), toka = step(vColor.r, 0.02); diffuseColor.a = max(st.a, toka); diffuseColor.rgb *= mix(0.45, 2.05, tn);`)
       .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(diffuseColor.rgb * pow(vColor.r, 1.4), vec3(0.012), toka);')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal, telY = normalize(vTel + vec3(1e-6));')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -4004,7 +4005,7 @@ function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return
   const bind = {}; for (const k in bones) bind[k] = bones[k].quaternion.clone(); /* bağ (dik) pozu: duruşta bacak/gövde buna çekilir */
   const mix = new THREE.AnimationMixer(sc), act = {}; for (const [k, n0] of Object.entries(RIG_CLIPS)) { const n = o.yk && KOSU[k] ? KOSU[k].ad + (o.female ? 'K' : '') : n0; if (!RIG.clips[n]) continue; const a = mix.clipAction(RIG.clips[n]); a.play(); a.setEffectiveWeight(k === 'idle' ? 1 : 0); act[k] = a; }
   act.idle.time = Math.random() * 3; act.walk.time = Math.random(); mix.update(0);
-  const R = U.rig = { sc, bones, bind, mix, act, w: { idle: 1, walk: 0, jog: 0, run: 0, jump: 0, swim: 0, swimI: 0 }, ref: null, af: -1 };
+  const R = U.rig = { sc, kad: !!(o.yk && o.female), bones, bind, mix, act, w: { idle: 1, walk: 0, jog: 0, run: 0, jump: 0, swim: 0, swimI: 0 }, ref: null, af: -1 };
   // şapka / gözlük: kafa kemiğine bağlı, karakter yönünde duran tutucu
   if (o.hat || o.glasses) { const h = new THREE.Group(); bones.Head.add(h); R.hatH = h; }
   R.fing = Object.values(bones).filter(b => /^(index|middle|ring|pinky|thumb)_0[123]_/.test(b.name)); R.ph = Math.random() * 20;
@@ -4123,7 +4124,10 @@ function stepKol(g, R, dt) { const U = g.userData, bos = R.w.idle > 0.97 && !R.t
 function rigTek(ch, ad, hiz = 1) { const R = ch?.userData?.rig, c = RIG.clips?.[ad]; if (R && c) R.tek = { ad, t: 0, hiz, d: c.duration }; }
 function stepTek(R, dt, dur) { const gk = R.gard = Math.max(0, Math.min(1, (R.gard || 0) + (R.gardT > 0 ? dt * 6 : -dt * 3))); R.gardT = (R.gardT || 0) - dt * (1 + 2 * Math.min(1, (R.w.jog || 0) + (R.w.run || 0))); /* koşarken yumruktan hemen sonra kollar koşuya döner */ const T = R.tek; let w = 0;
   if (gk > 0) klipPoz(R, 'Punch_Jab', 0, gk * gk * (3 - 2 * gk), dur * 0.8, true);
-  if (T) { T.t += dt * T.hiz; if (T.t >= T.d) R.tek = null; else { w = Math.min(1, T.t / 0.07, (T.d - T.t) / 0.16); klipPoz(R, T.ad, T.t, w, dur, true); } } R.tekW = Math.max(w, gk); }
+  if (T) { T.t += dt * T.hiz; if (T.t >= T.d) R.tek = null; else { w = Math.min(1, T.t / 0.07, (T.d - T.t) / 0.16); klipPoz(R, T.ad, T.t, w, dur, true); } } R.tekW = Math.max(w, gk); if (R.tekW > 0.02) yumrukSik(R, R.tekW); }
+/* klipteki yumruk yeni elde simit gibi ortası açık kalıyordu: parmaklar avuca kapanır (kadının parmağı kısa, avcu küçük: daha az kıvrılır), başparmak önlerinden geçer (T: tutus_coz.js, { yumruk: 1 }) */
+const YUMRUK_K = [[1.6, 2.1, 1.25], [1.52, 1.88, 1.05]], YUMRUK_T = { r: [[-0.494, 0.116, -0.16, 0.628, 1.1], [-0.553, -0.108, -0.396, 0.89, 0.703]], l: [[-0.579, -0.162, 0.15, 0.729, 1.094], [-0.584, 0.333, 0.744, 0.858, 0.7]] };
+function yumrukSik(R, w) { const E = R.fing.map(b => [b.quaternion, b.quaternion.clone()]); const c = R.kad ? 1 : 0, K = Array(4).fill(YUMRUK_K[c]); for (const s in YUMRUK_T) elParmak(R, s, { K, T: YUMRUK_T[s][c] }); for (const [q, e] of E) q.copy(_raq.copy(e).slerp(q, w)); if (R.sc) (R.geri ||= []).unshift(...E); }
 /* dururken etrafa bakma: baş ve boyun rastgele bir yöne döner, biraz bakar, geri gelir; ara sıra ağırlık değiştirir */
 function stepBakis(R, dt, wi) { const B = R.bak ||= { t: 2 + Math.random() * 4, y: 0, x: 0, ty: 0, tx: 0, hy: 0 }; B.t -= dt; const acik = wi > 0.85 && !(R.tekW > 0.05) && !STYLE;
   if (!acik) { B.ty = B.tx = 0; if (B.t < 1.2) B.t = 1.2; } else if (B.t <= 0) { if (B.ty || Math.random() < 0.12) { B.ty = B.tx = 0; B.t = 2 + Math.random() * 4.5; } else { B.ty = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.6); B.tx = (Math.random() - 0.45) * 0.28; B.t = 1.1 + Math.random() * 2.2; } }
@@ -4169,20 +4173,30 @@ function rigHand(B, s, D, A) { const h = B['hand_' + s], mi = B['middle_01_' + s
   if (ac.lengthSq() > 0.5 && at.lengthSq() > 0.5) rotW(h, _iq.setFromUnitVectors(ac, at)); }
 const _gU = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gp = new THREE.Vector3(), _gp2 = new THREE.Vector3();
 /* Tutuş: silahın kendi ekseninde (+x sol, +y yukarı, +z namlu). p: parmak köklerinin (orta boğum) duracağı nokta, D: bilekten parmaklara yön, A: serçeden işarete yön,
-   K: parmak bükülmesi [işaret, orta, yüzük, serçe] × [kök, orta, uç] radyan, B: başparmak (0 açık, 1 yumruk) */
-const _kv = [1.15, 1.25, 0.6], GUN_HOLD = {
-  1: { R: { p: [-0.026, -0.022, 0.128], D: [0.12, -0.2, 1], A: [0.1, 1, 0.28], K: [[0.35, 0.75, 0.35], _kv, _kv, _kv], B: 0.75 }, L: { p: [-0.02, 0.002, 0.44], D: [-0.85, 0.12, 0.45], A: [0.35, 0.1, 0.95], K: [[0.85, 0.95, 0.5], [0.95, 0.95, 0.5], [1, 0.95, 0.5], [1.05, 0.95, 0.5]], B: 0.35 } },
-  2: { R: { p: [-0.032, -0.03, 0.012], D: [0.12, -0.2, 1], A: [0.1, 1, 0.22], K: [[0.35, 0.75, 0.35], _kv, _kv, _kv], B: 0.7 }, L: { p: [-0.034, -0.014, 0.4], D: [-0.85, 0.12, 0.45], A: [0.35, 0.1, 0.95], K: [[0.8, 0.9, 0.5], [0.9, 0.9, 0.5], [0.95, 0.9, 0.5], [1, 0.9, 0.5]], B: 0.35 } },
-  3: { R: { p: [-0.023, -0.008, 0.03], D: [0.12, -0.12, 1], A: [0.08, 1, 0.2], K: [[0.3, 0.7, 0.3], _kv, _kv, _kv], B: 0.6 }, L: { p: [0.004, -0.032, 0.04], D: [-0.75, -0.1, 0.75], A: [0.1, 0.95, 0.15], K: [[1, 1.1, 0.5], [1.05, 1.15, 0.5], [1.1, 1.15, 0.5], [1.1, 1.15, 0.5]], B: 0.35 } } };
-const _hD = new THREE.Vector3(), _hA = new THREE.Vector3(), _hT = new THREE.Vector3(), PARM = ['index', 'middle', 'ring', 'pinky'];
+   K: parmak bükülmesi [işaret, orta, yüzük, serçe] × [kök, orta, uç] radyan, T: başparmak [kökün x, y, z dönüşü, orta, uç], kad: kadının küçük eli.
+   Elle yazılmaz: tools/atolye/tutus_coz.js parmakları silahın yüzeyine değene kadar kapatıp bulur */
+const GUN_HOLD = {
+  1: { R: { p: [-0.059, -0.028, 0.14], D: [-0.012, -0.366, 0.931], A: [0.006, 0.873, 0.487], K: [[0.65, 1.775, 1.025], [1.2, 1.32, 0.675], [1.1, 1.32, 0.72], [0.9, 0.99, 0.547]], T: [0.058, -0.899, -0.146, 0, 0.094],
+      kad: { p: [-0.051, -0.031, 0.133], D: [-0.196, -0.065, 0.978], A: [0.008, 0.979, 0.203], K: [[0.975, 1.75, 0.95], [1.2, 1.32, 0.825], [1.313, 1.32, 0.81], [1.15, 1.21, 0.705]], T: [-0.06, -0.164, 0.006, 0.399, 0] } },
+    L: { p: [-0.008, -0.011, 0.463], D: [-0.74, 0.062, 0.67], A: [0.594, 0.133, 0.794], K: [[0.7, 0.66, 0.825], [0.8, 0.88, 0.532], [0.9, 0.88, 0.6], [0.9, 0.88, 0.69]], T: [-0.35, 0.323, -0.26, 0.186, 0.277],
+      kad: { p: [-0.015, 0.008, 0.436], D: [-0.665, 0.157, 0.731], A: [0.677, 0.159, 0.719], K: [[0, 1.54, 0.863], [0.3, 1.581, 1.05], [0.5, 1.65, 0.87], [0.9, 1.1, 0.57]], T: [-0.64, 0.095, -0.422, 0.377, 0.418] } } },
+  2: { R: { p: [-0.074, -0.036, -0.023], D: [-0.133, -0.239, 0.962], A: [-0.146, 0.937, 0.318], K: [[0.6, 0.6, 0.075], [0.65, 0.55, 0.593], [0.8, 0.88, 0.668], [0.7, 0.66, 0.803]], T: [-0.463, -0.173, -0.9, 0.341, 0.703],
+      kad: { p: [-0.06, -0.037, -0.002], D: [-0.124, -0.105, 0.987], A: [0.012, 0.978, 0.208], K: [[0.4, 1.2, 0], [0.812, 0.949, 1.05], [1.025, 0.99, 0.728], [0.9, 0.88, 0.517]], T: [0.143, 0.038, -0.047, 0.343, 0] } },
+    L: { p: [-0.004, -0.036, 0.374], D: [-0.809, 0.138, 0.572], A: [0.504, 0.22, 0.835], K: [[0.6, 0.88, 0.42], [0.8, 0.88, 0.615], [0.8, 0.88, 0.705], [0.8, 0.88, 0.435]], T: [-0.3, 0.572, -0.089, 0, 0.34],
+      kad: { p: [-0.037, -0.017, 0.415], D: [-0.915, 0.16, 0.37], A: [0.296, 0.136, 0.945], K: [[1, 1.1, 0.563], [1, 0.99, 0.705], [1, 0.99, 0.615], [0.9, 0.99, 0.54]], T: [-0.9, 0.806, -0.098, 0.364, 0.002] } } },
+  3: { R: { p: [-0.053, -0.018, 0.024], D: [0.071, -0.055, 0.996], A: [0.021, 0.979, 0.203], K: [[0.125, 1.5, 1.075], [0.975, 1.114, 1.05], [1.2, 1.1, 0.683], [0.9, 0.99, 0.705]], T: [-0.356, -0.254, -0.383, 0.221, 0.558],
+      kad: { p: [-0.036, -0.023, 0.028], D: [0.092, 0.112, 0.989], A: [-0.057, 0.997, 0.044], K: [[0.15, 1.75, 1.05], [1.2, 1.32, 0.788], [1.1, 1.43, 0.75], [1.1, 1.21, 0.803]], T: [-0.305, -0.056, -0.082, 0.335, 0.287] } },
+    L: { p: [0.018, -0.078, 0.034], D: [-0.735, -0.206, 0.646], A: [-0.101, 0.988, 0.117], K: [[0.7, 0.66, 0.623], [1.1, 1.1, 0.735], [0.9, 1.21, 0.713], [1.5, 1.75, 1.05]], T: [-0.9, 0.741, -0.736, 0.586, 0.603],
+      kad: { p: [0.01, -0.049, 0.023], D: [-0.685, -0.042, 0.728], A: [0.056, 0.998, 0.036], K: [[0.7, 0.66, 1.05], [0.7, 0.99, 0.953], [0.6, 0.88, 1.05], [0.625, 0.797, 1.05]], T: [-0.576, 0.584, -0.9, 0.78, 0.672] } } } };
+const _hE = new THREE.Euler(), _hD = new THREE.Vector3(), _hA = new THREE.Vector3(), _hT = new THREE.Vector3(), PARM = ['index', 'middle', 'ring', 'pinky'];
 /* parmak ekseni bir kez bulunur: gerçek yumruk klibindeki dönüşün ekseni (model tahmini yok) */
 function elEksen(R) { if (R.elE) return R.elE; const E = R.elE = {}, c = RIG.clips?.Punch_Jab, v = new THREE.Vector3(); for (const b of R.fing) { const t = c?.tracks.find(t => t.name === b.name + '.quaternion'), q0 = R.bind[b.name], q1 = t ? new THREE.Quaternion().fromArray(t.values) : R.fist[b.name]; const q = q0.clone().invert().multiply(q1); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); v.set(q.x, q.y, q.z); E[b.name] = { ax: v.lengthSq() > 1e-6 ? v.clone().normalize() : new THREE.Vector3(0, 0, 1), q1 }; } return E; }
 function elParmak(R, s, H) { const E = elEksen(R), B = R.bones; PARM.forEach((f, i) => { for (let j = 0; j < 3; j++) { const n = f + '_0' + (j + 1) + '_' + s, b = B[n]; if (b) b.quaternion.copy(R.bind[n]).multiply(_iq.setFromAxisAngle(E[n].ax, H.K[i][j])); } });
-  for (let j = 1; j < 4; j++) { const n = 'thumb_0' + j + '_' + s, b = B[n]; if (b) b.quaternion.copy(R.bind[n]).slerp(E[n].q1, H.B); } }
+  for (let j = 1; j < 4; j++) { const n = 'thumb_0' + j + '_' + s, b = B[n]; if (b) b.quaternion.copy(R.bind[n]).multiply(j > 1 ? _iq.setFromAxisAngle(E[n].ax, H.T[j + 1]) : _iq.setFromEuler(_hE.set(H.T[0], H.T[1], H.T[2]))); } }
 /* eli silaha oturt. tL: sol el hedefi başka yerdeyse (şarjör değişimi) dünya noktası */
 function rigAimIK(R, gq, gm, w, tL, pr = [-0.75, -1, -0.25], pl = [0.7, -1, -0.05]) { const B = R.bones; gm.updateMatrixWorld(true); gm.getWorldQuaternion(_gq);
-  for (const [s, k, pv] of [['r', 'R', pr], ['l', 'L', pl]]) { const h = B['hand_' + s], mi = B['middle_01_' + s], H = GUN_HOLD[w][k]; if (!mi) continue;
-    _hD.set(...H.D).normalize().applyQuaternion(_gq); _hA.set(...H.A).normalize().applyQuaternion(_gq); if (k === 'L' && tL) _hT.copy(tL); else gm.localToWorld(_hT.set(...H.p));
+  for (const [s, k, pv] of [['r', 'R', pr], ['l', 'L', pl]]) { const h = B['hand_' + s], mi = B['middle_01_' + s], H0 = GUN_HOLD[w][k], H = R.kad ? H0.kad : H0; if (!mi) continue;
+    _hD.set(...H.D).normalize().applyQuaternion(_gq); _hA.set(...H.A).normalize().applyQuaternion(_gq); if (k === 'L' && tL) _hT.set(H.p[0] - H0.p[0], H.p[1] - H0.p[1], H.p[2] - H0.p[2]).applyQuaternion(_gq).multiplyScalar(gm.getWorldScale(_gp).x).add(tL); else gm.localToWorld(_hT.set(...H.p));
     _hT.addScaledVector(_hD, -h.getWorldPosition(_gp).distanceTo(mi.getWorldPosition(_gp2))); rigIK2(B, s, _hT.clone(), _gU.set(...pv).applyQuaternion(gq)); rigHand(B, s, _hD.clone(), _hA.clone()); bilekBurul(R, s); elParmak(R, s, H); } }
 /* elin kendi ekseninde dönüşünü ön kol paylaşır (gerçek kolda da öyle): hepsi bileğe binince bilek bezelenmiş kese gibi büzülüyordu */
 function bilekBurul(R, s, pay = 0.62) { const h = R.bones['hand_' + s], lo = R.bones['lowerarm_' + s], b0 = R.bind?.['hand_' + s]; if (!h || !lo || !b0) return; const ax = _ia.copy(h.position).normalize(), d = _iq.copy(h.quaternion).multiply(_iq2.copy(b0).invert()); let a = 2 * Math.atan2(d.x * ax.x + d.y * ax.y + d.z * ax.z, d.w); a = Math.atan2(Math.sin(a), Math.cos(a)) * pay; lo.quaternion.multiply(_iq.setFromAxisAngle(ax, a)); h.quaternion.premultiply(_iq2.setFromAxisAngle(ax, -a)); lo.updateMatrixWorld(true); }
@@ -5326,7 +5340,7 @@ function updateCarVis(px, pz) { const lim = (LOW ? 170 : 280) ** 2; for (const c
 
 // ---------- oyuncu ----------
 const me = { id: 'me', name: 'Oyuncu', x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: -0.15, car: null, run: false, phase: 0, moving: 0, color: '#ffb636' };
-let fps = false, mesh;
+let fps = false, kam = 0, mesh; /* kam: 0 normal, 1 yakın, 2 birinci şahıs (fps) */
 const keys = {};
 const input = { mx: 0, mz: 0, jump: false, gas: 0, brake: 0, hb: 0, nos: 0 };
 function lockLand() { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (e) {} }
@@ -5437,7 +5451,7 @@ function photoShot() { if (!PHOTO.on) return; photoCam(0); if (composer) compose
 setupPhoto();
 setupPause();
 addEventListener('mousemove', e => { if (document.pointerLockElement === canvas) { if (paused) return; me.bakT = performance.now(); me.yaw -= e.movementX * 0.0025 * SET.sens * (gun.scoped ? 0.3 : gun.ads ? 0.7 : 1); me.pitch = Math.max(-1.3, Math.min(1.2, me.pitch - e.movementY * 0.0025 * SET.sens * (gun.scoped ? 0.3 : gun.ads ? 0.7 : 1))); } });
-function toggleCam() { fps = !fps; toast(fps ? 'FPS kamera' : 'TPS kamera', 900); }
+function toggleCam() { kam = (kam + 1) % 3; fps = kam === 2; toast(['Normal kamera', 'Yakın kamera', 'FPS kamera'][kam], 900); }
 
 // dokunmatik
 let stickId = null, stickC = null, lookId = null, lookP = null;
@@ -6274,7 +6288,7 @@ function crashSound(k) { const ac = audio(); if (!ac || !sGate('crash', 140)) re
   n.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + k * 1500; const g = ac.createGain(); g.gain.value = 0.25 + k * 0.5; n.connect(f); f.connect(g); g.connect(masterOut()); n.start(t); }
 let shakeA = 0; function camShake(a) { shakeA = Math.max(shakeA, a); }
 const camT = new THREE.Vector3();
-let CAMA = 0;
+let CAMA = 0, KAMY = 0;
 function setNear(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
 /* yarış kamerası: hızda ve gazda geriler, frende yaklaşır, görüş açısı açılır, virajda hafif yatar. Telefonda açı az açılır (geniş açı = daha çok çizim) */
 const KAM = { g: 0, f: 0, r: 0, t: 0 };
@@ -6307,8 +6321,9 @@ function updateCamera(dt) { mesh.matrixAutoUpdate = true;
   if (pilotShot && !inCar && camera.aspect>1 && camera.fov!==51) {camera.fov=51;camera.updateProjectionMatrix();}
   /* silah elde olsa da kamera aynı kalır (GTA gibi); yalnızca sağ tıkla nişan alınca yumuşakça omuz üstüne yaklaşır */
   const ads = gun.w && !inCar && !me.dead && gun.ads ? 1 : 0; CAMA = CAMA + (ads - CAMA) * Math.min(1, dt * 9);
-  const yakin = inCar && (mw || veh.ty !== 'minibus'), /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = mw ? Math.max(3.4, mw.kam.uzak + KAM.g) : inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) : pilotShot ? 5.65 : 4.2 - 1.9 * CAMA, hgt = yakin ? (CAR_SPECS[veh.ty]?.h || 1.4) * 0.8 : inCar ? 1.6 : pilotShot ? .98 : 1.55; /* arabanın boyuna göre: kuş bakışı değil, arkadan */
-  camT.set(me.x, me.y + hgt, me.z); if (!inCar && CAMA > 0.005) { camT.x += Math.cos(me.yaw) * 0.55 * CAMA; camT.z -= Math.sin(me.yaw) * 0.55 * CAMA; }
+  KAMY += ((kam === 1) - KAMY) * Math.min(1, dt * 9); /* yakın kamera: yayada omuz üstü, arabada bagajın hemen arkası */
+  const yakin = inCar && (mw || veh.ty !== 'minibus'), /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = (mw ? Math.max(3.4, mw.kam.uzak + KAM.g) : inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) : pilotShot ? 5.65 : 4.2 - 1.9 * CAMA) * (1 - (inCar ? 0.15 : 0.46 - 0.18 * CAMA) * KAMY), hgt = yakin ? (CAR_SPECS[veh.ty]?.h || 1.4) * 0.8 : inCar ? 1.6 : pilotShot ? .98 : 1.55; /* arabanın boyuna göre: kuş bakışı değil, arkadan */
+  camT.set(me.x, me.y + hgt, me.z); { const om = inCar ? 0 : Math.max(0.55 * CAMA, 0.45 * KAMY); camT.x += Math.cos(me.yaw) * om; camT.z -= Math.sin(me.yaw) * om; }
   if(pilotShot && dayTest && dayView!==1){
     const y=terrH(-737,-2341)-TERR.P[3];
     if(dayView===0){camera.position.set(-707,y+15,-2370);camera.lookAt(-761,y+3,-2330);}
@@ -7169,14 +7184,14 @@ function attachGuns(ch) { const holder = {}; for (const w of [1, 2, 3]) { const 
 function showGun(ch, w) { if (!ch.userData.guns) attachGuns(ch); if (ch.userData.w === w) return; for (const k of [1, 2, 3]) ch.userData.guns[k].visible = +k === w; ch.userData.w = w; }
 /* silah tutuşu: k=1 nişan (dipçik omuz çukurunda, sol omuz önde, baş silaha eğik), k=0 alçak hazır duruş. Eller IK ile silaha oturur (rigAimIK).
    n: nişanda silahın yeri (gövdeye göre), a: alçakta yeri + [eğim, yana dönüş], y: gövde dönüşü [nişan, alçak], b: başın [eğilme, yana yatma] */
-const GUN_AIM = { 1: { n: [-0.15, 0.52, 0.2], a: [-0.1, 0.2, 0.2, 0.62, 0.42], y: [-0.55, -0.25], b: [0.2, -0.22] }, 2: { n: [-0.15, 0.49, 0.32], a: [-0.1, 0.18, 0.3, 0.6, 0.4], y: [-0.55, -0.25], b: [0.16, -0.22] }, 3: { n: [-0.02, 0.53, 0.5], a: [-0.03, 0.14, 0.36, 0.7, 0.06], y: [-0.1, -0.05], b: [0.05, 0] } };
+const GUN_AIM = { 1: { n: [-0.084, 0.555, 0.17], a: [-0.1, 0.2, 0.2, 0.62, 0.42], y: [-0.55, -0.25], b: [0.2, -0.22] }, 2: { n: [-0.081, 0.538, 0.325], a: [-0.1, 0.18, 0.3, 0.6, 0.4], y: [-0.55, -0.25], b: [0.16, -0.22] }, 3: { n: [-0.058, 0.59, 0.5], a: [-0.03, 0.14, 0.36, 0.7, 0.06], y: [-0.1, -0.05], b: [0.05, 0] } };
 const _aY = new THREE.Vector3(0, 1, 0), _aQ = new THREE.Quaternion(), _aE = new THREE.Euler();
 /* görünen geri tepme: [yukarı, geriye (m), namlu kalkması (radyan)]. Seri ateşte her mermide 3,4° ve 4,5 cm oynayınca kollar sallanıyor görünüyordu; asıl geri tepme (nişanın yukarı kayması) ayrı ve değişmedi */
 const TEPME = { 1: [0.003, 0.013, 0.014], 2: [0.012, 0.045, 0.06], 3: [0.008, 0.022, 0.05] };
 function aimPose(ch, w, pitch = 0, k = 1, d = 1) { if (!w) return; rigPx(ch, true); ch.userData.nisK = d; ch.userData.nisan = k; /* silah eldeyken hep, nişan almasa da */ { const B = ch.userData.body, e = 1 - d; B.rotation.y *= e; B.rotation.z *= e; B.position.x *= e; B.position.y = 0.93 + (B.position.y - 0.93) * e; } /* silah eldeyken bel yürüyüşle sallanmaz: silah gövdeye bağlı */ const U = ch.userData, L = U.limbs, c = U.chest, G = GUN_AIM[w], j = 1 - k, yw = G.y[0] * k + G.y[1] * j; c.rotation.set(-pitch * 0.55 * k + 0.05 * k, yw, 0);
   U.head.rotation.set((G.b[0] - pitch * 0.35) * k, -yw, G.b[1] * k);
   const gm = U.guns?.[w]; if (gm) { const s = gm.scale.x, kk = U.kick || 0, tp = TEPME[w]; gm.position.set(G.n[0] * k + G.a[0] * j, G.n[1] * k + G.a[1] * j + kk * tp[0], G.n[2] * k + G.a[2] * j - kk * tp[1]).applyAxisAngle(_aY, -yw); /* silah hedefe bakar, gövde yan durur */
-    gm.quaternion.setFromAxisAngle(_aY, -yw).multiply(_aQ.setFromEuler(_aE.set(-pitch * 0.45 * k + G.a[3] * j - kk * tp[2], G.a[4] * j, 0))); }
+    gm.quaternion.setFromAxisAngle(_aY, -yw).multiply(_aQ.setFromEuler(_aE.set(-pitch * 0.45 * k - 0.05 * k /* göğsün öne eğimi silahı aşağı baktırmasın */ + G.a[3] * j - kk * tp[2], G.a[4] * j, 0))); }
   L.aL.rotation.set(-0.95, 0, -0.05); L.eL.rotation.x = -0.9; L.aR.rotation.set(-1.35, 0, -0.55); L.eR.rotation.x = -0.35;
   if (d < 1) { const e = d * d * (3 - 2 * d); for (const p of [L.aL, L.aR, U.head, c]) p.rotation.set(p.rotation.x * e, p.rotation.y * e, p.rotation.z * e); L.eL.rotation.x *= e; L.eR.rotation.x *= e; } }
 // silah çekme/bırakma (bizde ve online oyuncularda aynı): kollar ~0.4 sn'de kalkar/iner, silah yolun yarısında ele gelir/gider
@@ -7226,18 +7241,21 @@ function vmRig() { const o = mesh?.userData?.o; if (!RIG.ready || !o || !mesh.us
     if (m.isSkinnedMesh && (/Superhero|Retopology/.test(m.name) || m.material.name?.startsWith('MI_Superhero'))) { body = m; if (!kiy) m.material = rigBodyMat(m.material, o, o.skin, true); } else m.visible = false; }); if (o.yk) ykTen(sc, o, true); if (kiy) rigKiyafet(sc, o, B, body, true);
   const bind = {}; for (const k in B) bind[k] = B[k].quaternion.clone();
   sc.scale.setScalar(1.78 / base.h * 1.1); sc.rotation.y = Math.PI - 0.45; /* nişancı duruşu: sol omuz önde */ view.add(sc);
-  VMR = { o, sc, R: { bones: B, bind, fing: Object.values(B).filter(b => /^(index|middle|ring|pinky|thumb)_0[123]_/.test(b.name)), fist: mesh.userData.rig.fist } }; return VMR; }
+  VMR = { o, sc, olc: sc.scale.x / 1.1, R: { w: {}, kad: o.yk && o.female, bones: B, bind, fing: Object.values(B).filter(b => /^(index|middle|ring|pinky|thumb)_0[123]_/.test(b.name)), fist: mesh.userData.rig.fist } }; return VMR; }
 const _vq = new THREE.Quaternion(), _vn = new THREE.Vector3(), _vl = new THREE.Vector3(), _vt = new THREE.Vector3(), _va = new THREE.Vector3(), _vb = new THREE.Vector3();
-function vmArms(w) { const V = vmRig(); if (V) V.sc.rotation.y = Math.PI - 0.45; const A = VM[w].userData.arms; for (const s of ['R', 'L']) for (const k of ['up', 'lo', 'el', 'cuff', 'hand']) A[s][k].visible = !V; if (!V) return;
+function vmArms(w) { const V = vmRig(); if (V) { V.sc.rotation.y = Math.PI - 0.45; V.sc.scale.setScalar(V.olc * VM[w].scale.x / (w === 3 ? 0.9 : 0.8)); /* el ile silahın oranı üçüncü şahıstaki gibi: kollar %30 büyüktü, parmaklar kabzadan taşıyordu */ } const A = VM[w].userData.arms; for (const s of ['R', 'L']) for (const k of ['up', 'lo', 'el', 'cuff', 'hand']) A[s][k].visible = !V; if (!V) return;
   const R = V.R, B = R.bones; for (const k in B) B[k].quaternion.copy(R.bind[k]);
   V.sc.position.set(0, 0, 0); V.sc.updateMatrixWorld(true); view.worldToLocal(B.neck_01.getWorldPosition(_vn)); V.sc.position.set(0.03 - _vn.x, -0.36 - _vn.y, 0.04 - _vn.z); /* omuzlar kameranın altında: kollar ekranın altından uzanır, önkol kameraya yapışmaz */ V.sc.updateMatrixWorld(true);
   /* omuzları silaha göre ileri al: iki kol da boyunun ~%95'inden kısa mesafede kalsın, el silaha yetişsin */
   const gm = VM[w].userData.gun, tL = VM_REL ? VM[w].localToWorld(_vl.copy(V_hl)) : null, pL = tL || gm.localToWorld(_vl.set(...GUN_HOLD[w].L.p)), tR = gm.localToWorld(_vt.set(...GUN_HOLD[w].R.p)), bl = (a, b) => B[a].getWorldPosition(_va).distanceTo(B[b].getWorldPosition(_vb));
-  if (!V.aL) V.aL = bl('upperarm_l', 'lowerarm_l') + bl('lowerarm_l', 'hand_l');
+  V.aL = bl('upperarm_l', 'lowerarm_l') + bl('lowerarm_l', 'hand_l');
   for (let i = 0; i < 14; i++) { const rL = B.upperarm_l.getWorldPosition(_va).distanceTo(pL), rR = B.upperarm_r.getWorldPosition(_vb).distanceTo(tR); if (Math.max(rL, rR) < V.aL * 0.95) break; V.sc.position.z -= 0.025; V.sc.updateMatrixWorld(true); }
   rigAimIK(R, V.sc.getWorldQuaternion(_vq), gm, w, tL, [-0.6, -1, -0.35], [0.6, -1, -0.2]); V.sc.visible = true; }
+/* kollar, silah ve namlu alevi bir kez görünmeden çizilir: ekran kartı programı ilk çizimde hazırlıyor, ilk yumruk ve ilk silah oyunu donduruyordu. Açılışta yükleme ekranının arkasında, sonra karakter değişince. Eski kollar sonra bırakılır ki ortak programlar silinip baştan derlenmesin */
+function vmIsit() { if (gpuLost) return; const eski = VMR; VMR = null; if (!vmRig()) { VMR = eski; return; } const G = [VM[1], VM[2], VM[3], ALEV.vm.g], on = G.map(g => g.visible), rt = renderer.getRenderTarget(); for (const g of G) g.visible = true; syncVm(); renderer.setRenderTarget(composer ? composer.renderTarget1 : null); renderer.render(vmScene, vmCam); renderer.setRenderTarget(rt);
+  G.forEach((g, i) => { g.visible = on[i]; }); VMR.sc.visible = false; if (eski) releaseAvatar(eski.sc); }
 /* birinci şahıs yumruk: kendi kolların, aynı boks klipleri */
-function vmYumruk(dt) { const V = vmRig(); if (!V) return; const R = V.R, B = R.bones; view.position.set(0, 0, 0); view.rotation.set(0, 0, 0); for (const n in B) B[n].quaternion.copy(R.bind[n]); R.gardT = PUN.son > 0.3 ? 1 : 0; V.sc.rotation.y = Math.PI; stepTek(R, dt, 0);
+function vmYumruk(dt) { const V = vmRig(); if (!V) return; const R = V.R, B = R.bones; view.position.set(0, 0, 0); view.rotation.set(0, 0, 0); for (const n in B) B[n].quaternion.copy(R.bind[n]); R.gardT = PUN.son > 0.3 ? 1 : 0; V.sc.rotation.y = Math.PI; V.sc.scale.setScalar(V.olc * 1.1); stepTek(R, dt, 0);
   V.sc.position.set(0, 0, 0); V.sc.updateMatrixWorld(true); view.worldToLocal(B.Head.getWorldPosition(_vn)); const g = 1 - (R.gard || 0); V.sc.position.set(-_vn.x, 0.03 - _vn.y - g * 0.5, -0.06 - _vn.z); V.sc.updateMatrixWorld(true); V.sc.visible = true; }
 const V_pR = new THREE.Vector3(1, -0.6, 0.2).normalize(), V_pL = new THREE.Vector3(-1, -0.7, 0.1).normalize(), V_hl = new THREE.Vector3();
 // her kare: el hedefleri + şarjör değiştirme animasyonu
@@ -7261,6 +7279,7 @@ function puff(x, y, z, tex, n = 5, size = 0.35, spd = 1.5, life = 0.5, add = fal
 const traceM = new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
 function tracer(a, b) { const g = new THREE.BufferGeometry().setFromPoints([a, b]); const l = new THREE.Line(g, traceM.clone()); scene.add(l); tracers.push({ l, t: 0.07 }); }
 const holeGeo = new THREE.PlaneGeometry(0.14, 0.14), holeM = new THREE.MeshBasicMaterial({ map: FX.hole, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+{ const h = new THREE.Mesh(holeGeo, holeM); h.visible = false; scene.add(h); } /* ilk kurşun deliği donmasın: malzemesi açılışta derlenir */
 function bulletHole(p, nx, nz) { const h = new THREE.Mesh(holeGeo, holeM); h.position.set(p.x + nx * 0.02, p.y, p.z + nz * 0.02); h.rotation.y = Math.atan2(nx, nz); scene.add(h); holes.push(h); if (holes.length > 80) scene.remove(holes.shift()); }
 function stepFx(dt) {
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t -= dt; if (p.t <= 0) { scene.remove(p.s); p.s.material.dispose(); parts.splice(i, 1); continue; } if (p.boru) boruYer(p); else p.s.position.addScaledVector(p.v, dt), p.v.y -= p.gr * dt; if (p.gr < 0) { p.v.x *= 1 - dt; p.v.z *= 1 - dt; p.v.y = Math.min(p.v.y, 3); } const k = p.t / p.life; p.s.material.opacity = k; p.s.scale.setScalar(p.size * (1.6 - k * 0.6)); }
@@ -7469,7 +7488,7 @@ const ALEV = (() => { const ciz = (w, h, f) => { const c = document.createElemen
   const M = map => new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
   const kur = vm => { const g = new THREE.Group(), a = M(yildiz), b = M(dil); if (vm) for (const m of [a, b]) m.defines = { NOTERR: '' }; const s = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), a), p = new THREE.PlaneGeometry(0.5, 0.2); p.translate(0.24, 0, 0); p.rotateY(-Math.PI / 2); const d1 = new THREE.Mesh(p, b), d2 = new THREE.Mesh(p, b); d2.rotation.z = Math.PI / 2; s.position.z = 0.03; g.add(s, d1, d2); g.visible = false; return g; };
   return { kur, dunya: [0, 1, 2].map(() => ({ g: kur(false), t: 0 })), vm: { g: kur(true), t: 0 }, i: 0 }; })(); /* +z namlu yönü */
-for (const a of ALEV.dunya) { a.g.traverse(o => o.layers.set(FXL)); scene.add(a.g); }
+view.add(ALEV.vm.g); ALEV.vm.g.position.z = -1; /* vmIsit'te kameranın önünde olsun ki gerçekten çizilsin */ for (const a of ALEV.dunya) { a.g.traverse(o => o.layers.set(FXL)); scene.add(a.g); }
 const vmIsik = new THREE.PointLight(0xffb060, 0, 2.5, 1.5); vmScene.add(vmIsik); /* alev silahı ve elleri aydınlatır (ışık sayısı sabit, yoksa gölgelendirici yeniden derlenir) */
 const KOV = { l: [], i: 0, g: (() => { const g = new THREE.LatheGeometry([[0, 0], [0.0062, 0], [0.0062, 0.0012], [0.005, 0.0022], [0.0062, 0.0034], [0.0058, 0.028], [0.0042, 0.032], [0.0042, 0.04], [0.0036, 0.04], [0.0036, 0.03]].map(p => new THREE.Vector2(...p)), 10); g.translate(0, -0.02, 0); return g; })(), m: MAT({ color: '#c8963c', rough: 0.28, metal: 0.85 }) };
 for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(KOV.g, KOV.m); m.visible = false; scene.add(m); KOV.l.push({ m, v: new THREE.Vector3(), w: new THREE.Vector3(), t: 0 }); }
@@ -7536,7 +7555,7 @@ function updateWeapons(dt) {
   // geri tepme toparlanması
   const kp = Math.min(gun.kickP, 0.4); gun.kickP = Math.max(0, gun.kickP - dt * (0.3 + gun.kickP * 9));
   // görünüm modeli
-  const fpv = !!(armed && fps && !gun.scoped && !me.car && !me.ride), yumFp = !fpv && fps && !gun.w && PUN.son > 0 && !me.car && !me.ride && !me.dead && !uiBlock(); for (const k of [1, 2, 3]) VM[k].visible = fpv && +k === gun.w; if (VMR && !fpv && !yumFp) VMR.sc.visible = false; VMON = fpv || yumFp; if (VMPASS) VMPASS.enabled = VMON; if (VMON) syncVm(); if (yumFp) vmYumruk(dt);
+  const fpv = !!(armed && fps && !gun.scoped && !me.car && !me.ride), yumFp = !fpv && fps && !gun.w && PUN.son > 0 && !me.car && !me.ride && !me.dead && !uiBlock(); for (const k of [1, 2, 3]) VM[k].visible = fpv && +k === gun.w; if (VMR && !fpv && !yumFp) VMR.sc.visible = false; if (VMR?.o !== mesh?.userData.o && !STYLE) vmIsit(); VMON = fpv || yumFp; if (VMPASS) VMPASS.enabled = VMON; if (VMON) syncVm(); if (yumFp) vmYumruk(dt);
   if (fpv) { const v = VM[gun.w]; gun.bob += dt * (me.moving ? me.moving * 1.6 : 1); const bob = (me.moving ? 0.012 : 0.003) * (gun.ads ? 0.3 : 1); gun.adsK = (gun.adsK || 0) + ((gun.ads ? 1 : 0) - (gun.adsK || 0)) * Math.min(1, dt * 12);
     const ax = -v.position.x * gun.adsK, ay = -(v.position.y + v.userData.gez * v.scale.x) * gun.adsK, rk0 = ((gun.relK ||= 0), gun.relK += ((gun.rel > 0 && gun.relW === gun.w && gun.rel > 0.35 ? 1 : 0) - gun.relK) * Math.min(1, dt * 7));
     const ru = gun.rel > 0 && gun.relW === gun.w ? 1 - gun.rel / WEPS[gun.w].reload : null; if (ru != null && gun.lastRu != null && gun.lastRu < 0.84 && ru >= 0.84) gun.shT = gun.w === 2 ? 0.35 : 0; /* sürgü bırakılır */ gun.lastRu = ru; gun.shT = (gun.shT ?? 9) + dt; surguAnim(VM[gun.w].userData.gun, gun.w, gun.shT); poseView(gun.w, ru); vmArms(gun.w);
@@ -8663,7 +8682,7 @@ async function warmUp() {
     stepChunks();
     await new Promise(r=>setTimeout(r,0));
   }
-  if(RIG.ready){RIG.f++;stepRigs(1/60);}
+  if(RIG.ready){RIG.f++;stepRigs(1/60);vmIsit();}
   if (IS_TOUCH) {
     // Önce başlangıç noktasına ait görünürlük listelerini kur.
     drawCars();

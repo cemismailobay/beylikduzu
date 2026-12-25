@@ -645,3 +645,17 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Tuzak:** pişen kabartmada tek sıfır yön (burun deliği) parlamaya bulaşıp ekranı tümden karartıyor. Sınav: `node tools/karakter/yon_sina.js`; `yeni_boya` ve `yeni_oturt` artık temizler.
 - **Sınavlar:** `yon_sina.js`, `menu_bak.js [tel]`, `tools/online/gorunum.js` (iki oyuncu birbirini doğru görüyor mu), `tools/atolye/kiyafet_sina.js` (iki cinsiyet), `tools/atolye/karakter_bak.js` (istenen görünümü istenen yönden çeker).
 - **Eksik:** gerçek iPhone'da denenmedi; yayalar hâlâ eski hafif model; kadının yürüyüşü erkekle aynı klip.
+
+## Dev 62: FPS donması, üç kamera, ölçülü silah tutuşu, kapüşon ve saç, simge (2026-12-25, sürüm `20261225n`)
+
+- **FPS'te yumrukta ekran donması:** yavaşlık değil, her karede hataydı. `stepTek` `R.w` okuyor, birinci şahıs kolunun (`VMR.R`) `w`'si yoktu; kare çizilmeden kesiliyordu. Ders: `R` alan bir işleve yeni alan ekleyince `VMR.R`'yi de doldur. Sınav: `node tools/arac/olc/fps_giris.js pc|tel e|k` (adım adım en uzun kare, hata, yeni program).
+- **İlk silahta 0,5 sn takılma:** kollar, üç silah ve namlu alevi `vmIsit` ile yükleme ekranının arkasında bir kez çizilir (karakter değişince yine). Yalnız derlemek yetmiyor: ekran kartı programı ilk gerçek çizimde hazırlıyor, üstelik kameranın arkasında kalan nesne hiç çizilmiyor. 441-586 ms → 29-35 ms.
+- **Kamera:** `kam` 0 normal, 1 yakın, 2 birinci şahıs (`fps` eskisi gibi yalnız 2'de doğru). V ve telefondaki kamera düğmesi sırayla gezer. Yakın kamera yayada omuz üstü, arabada %15 daha yakın (`KAMY` yumuşak geçiş).
+- **Silah tutuşu elle yazılmaz:** `tools/atolye/tutus_coz.js` silahın yüzeyinden uzaklık haritası çıkarır, elin gerçek deri köşelerini değene kadar kapatır, avcun yerini, parmakları ve başparmağı arar; `GUN_HOLD` onun çıktısıdır (`kad`: kadının küçük eli). Eskiden parmak uçları kabzadan 2-3 cm uzaktaydı, tetik parmağı havadaydı. `globalThis.__c = { sina: 1 }` oyundaki tutuşu milimetreyle ölçer. Silah modeli ya da el değişirse yeniden çöz.
+- **Yumruk eli:** klipteki parmaklar yeni elde ortası açık simit gibi kalıyordu; `yumrukSik` parmakları avuca kapatır, başparmak `{ yumruk: 1 }` ile çözüldü. Uzun kollu kıyafette kolun kesik ucu görünmesin diye birinci şahısta pazu da çizilir.
+- **Sınav dersi:** kamera artık üç kademeli, `toggleCam()` bir kez çağrılınca FPS açılmaz. Betiklerde `while (!g.fps) g.toggleCam()` kullan.
+- **Birinci şahısta el/silah oranı:** kollar silaha göre %30 büyüktü (silah 0,68, kol 1,1). `vmArms` kolu silahın üçüncü şahıstaki oranına ölçekler.
+- **Nişan duruşu:** gez gözün 7 cm sağında ve 3 cm altındaydı, dipçik omuzdan 9-14 cm öndeydi. `GUN_AIM.n` ölçülerek değişti: göz gezin tam arkasında, yanak dipçikte.
+- **Kapüşon ve uzun saç:** `YK_ITME` saçı dışarı itiyor, saç kapüşonu delip göğüste kopuk tutam bırakıyordu. Hırkada uzun, dalgalı ve kâküllü saç kapüşonun içine girer (`uKap`: ağzın açıya göre yüksekliği ve yarıçapı `kiyafet.glb`'den ölçüldü, altı çizilmez). Palto, bomber ve takımda öndeki tutam yaka kıvrımında 24 mm öne alınır.
+- **Simge:** `assets/ui/simge.png` (`node tools/simge/simge.js`), iPhone için `apple-touch-icon`. iPhone simgeyi eklerken kaydeder: eskiden eklenmiş kısayol silinip yeniden eklenmeli.
+- **Test dersi:** aynı anda iki atölye penceresi ve tam oyun açılınca sayfa bellekten çöküyor. Atölye tek pencere olsun, tam oyun testleri sırayla.
