@@ -20,6 +20,10 @@ for i, p in enumerate(P):
 K = np.array([e.vertices for e in me.edges]); dg = np.maximum(np.bincount(K.ravel(), minlength=len(P)), 1)[:, None]
 for _ in range(26): Q = np.zeros_like(W); np.add.at(Q, K[:, 0], W[K[:, 1]]); np.add.at(Q, K[:, 1], W[K[:, 0]]); W = (W + Q / dg) / 2
 W /= W.sum(1)[:, None]; M = np.einsum('ij,jkl->ikl', W, PM); Pb = np.einsum('ikl,il->ik', np.linalg.inv(M), np.c_[P, np.ones(len(P))])[:, :3]; me.vertices.foreach_set('co', Pb.ravel()); me.update(); de('bağ pozu')
+if AD == 'kot':  # kasık ve üst baldırdaki keskin kırışıklar yumuşar
+    Q = Pb.copy(); w = np.clip((Q[:, 2] - .66) / .06, 0, 1) * np.clip((.945 - Q[:, 2]) / .03, 0, 1) * np.where(Q[:, 1] < .02, 1, .45)
+    for _ in range(36): S_ = np.zeros_like(Q); np.add.at(S_, K[:, 0], Q[K[:, 1]]); np.add.at(S_, K[:, 1], Q[K[:, 0]]); Q += (S_ / dg - Q) * (.5 * w)[:, None]
+    Pb = Q; me.vertices.foreach_set('co', Pb.ravel()); me.update()
 # ---- kenarlara uzaklık (dikiş için): her sınır halkası ayrı
 b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); gor, HL = set(), []
 for v in b.verts:
@@ -38,6 +42,11 @@ for q in HL:
     for _ in range(30):
         Y = {v: sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary), Vector()) / 2 for v in q if sum(e.is_boundary for e in v.link_edges) == 2}
         for v, c in Y.items(): v.co = v.co.lerp(c, .5)
+if AD == 'tisort':  # etek ucu tek düzlemde: dalgalı uçta altındaki pantolonun kesiği görünüyordu
+    q = min(HL, key=lambda q: np.mean([v.co.z for v in q])); hz = float(np.median([v.co.z for v in q])); mer = Vector(np.mean([v.co for v in q], 0)); aci = lambda c: math.atan2(c.x - mer.x, c.y - mer.y); L_ = sorted((aci(v.co), hz - v.co.z) for v in q); A_ = np.array([a for a, _ in L_]); D_ = np.array([d for _, d in L_]); A_, D_ = np.r_[A_ - 2 * math.pi, A_, A_ + 2 * math.pi], np.r_[D_, D_, D_]
+    for v in b.verts:
+        if v.co.z < hz + .09 and abs(v.co.x) < .26: d = float(np.interp(aci(v.co), A_, D_)); u = v.co.z - (hz - d); v.co.z += d * max(0., 1 - max(0., u) / .06)
+    de('etek ucu düzlendi, en çok mm', round(float(np.abs(D_).max() * 1000), 1))
 yk = {v for q in HL for v in q}; hal = set(yk)
 for _ in range(4): hal |= {e.other_vert(v) for v in hal for e in v.link_edges}
 for _ in range(12):  # kenar oynayınca içerideki sıralar da arkasından gelsin
@@ -57,7 +66,7 @@ ort = lambda q: np.mean([v.co for v in q], 0); ust = max(HL, key=lambda q: ort(q
 L = S.copy(); L.data = me.copy(); L.name = 'l_' + AD; sc.collection.objects.link(L); uygula(L, 'DECIMATE', ratio=HEDEF / (len(me.polygons) * 2), use_collapse_triangulate=True, use_symmetry=False)
 uygula(S, 'SMOOTH', factor=.5, iterations=2 if AD == 'tisort' else 5); at = me.color_attributes.new('kenar', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.c_[np.minimum(U1, 1), np.minimum(U2, 1), np.zeros(len(U1)), np.ones(len(U1))].astype(np.float32).ravel()); uygula(S, 'SUBSURF', levels=1)
 # içe kıvrım: kenarda kalınlık görünsün
-b = bmesh.new(); b.from_mesh(L.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); kn = [e for e in b.edges if e.is_boundary]; r = bmesh.ops.extrude_edge_only(b, edges=kn); nv = [v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]; b.normal_update(); ic = {}
+b = bmesh.new(); b.from_mesh(L.data); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.normal_update(); YON0 = [v.normal.copy() for v in b.verts]; kn = [e for e in b.edges if e.is_boundary]; r = bmesh.ops.extrude_edge_only(b, edges=kn); nv = [v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]; b.normal_update(); ic = {}
 for v in nv:
     q = next(e.other_vert(v) for e in v.link_edges if e.other_vert(v) not in set(nv)) if 0 else None
     esk = [e.other_vert(v) for e in v.link_edges if not e.is_boundary and e.other_vert(v) not in nv] if len(nv) < 0 else []
@@ -72,6 +81,7 @@ for v in nv:
 b.verts.index_update(); CIFT = {v.index: ic[v].index for v in nv}
 bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(L.data); b.free()
 for p in L.data.polygons: p.use_smooth = True
+L.data.normals_split_custom_set_from_vertices([tuple(YON0[i]) if i < len(YON0) else tuple(-YON0[CIFT[i]]) for i in range(len(L.data.vertices))])  # uçta yön kıvrıma dönünce etek ve kol ağzında koyu testere bandı çıkıyordu
 for p in S.data.polygons: p.use_smooth = True
 sec(L); L.data.uv_layers.new(name='uv') if not L.data.uv_layers else None; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(75), island_margin=.006, area_weight=.3); bpy.ops.object.mode_set(mode='OBJECT'); u_ = L.data.uv_layers.active.data; disuv = {}
 for p in L.data.polygons:  # iç kıvrım dokusunu kenardan alır: kendisi pişince içeriyi görüp kararıyordu

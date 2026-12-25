@@ -1,0 +1,5 @@
+/* karakter yakından: globalThis.__k = { ad, L: [{ görünüm farkı, ad }], yon: [[ad, açı, eğim, uzaklık, yükseklik]] } → tools/arac/is/atolye/<ad>.jpg */
+if (me.car) { me.car.driver = null; me.car = null; } fps = false; at.hareket('dur'); const K9 = globalThis.__k, eski = JSON.parse(JSON.stringify(ACC.a.look)), H9 = []; await at.saat(K9.saat ?? 13);
+for (const { ad, ...f } of K9.L) { ACC.a.look = { ...eski, g: 0, bd: 1, ht: 1, hs: 0, hc: 1, sk: 2, top: 'tee', ic: 'tisort', pt: 'kot', sh: '#d8d8d6', in: '#d8d8d6', pa: '#2f4468', hat: 0, gl: 0, ...f }; rebuildMe(); for (let i = 0; i < 80 && !mesh.userData.rig; i++) await at.bek(100); if (!mesh.userData.rig) H9.push(ad + ' KURULMADI'); await at.bek(450);
+  for (const [y, a, e, u, k] of K9.yon) { at.bak(k || 'serbest', a, e, u); await at.bek(170); await at.foto(ad + ' ' + y, K9.kirp || { x: .34, w: .32, y: .02, h: .9, en: 380 }); } }
+ACC.a.look = eski; rebuildMe(); if (H9.length) return H9; return at.levha(K9.ad, K9.sutun || K9.yon.length);
