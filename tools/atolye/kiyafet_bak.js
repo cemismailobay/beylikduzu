@@ -1,0 +1,4 @@
+/* bütün üstler önden, çaprazdan, yandan, arkadan. node tools/atolye/de.js -f tools/atolye/kiyafet_bak.js → tools/arac/is/atolye/kiyafet.jpg. Yalnız bazıları: globalThis.__ust = ['hirka'] */
+if (me.car) { me.car.driver = null; me.car = null; } fps = false; at.hareket('dur'); const eski = JSON.parse(JSON.stringify(ACC.a.look)), L = globalThis.__ust || ['tisort', 'kazak', 'gomlek', ...Object.keys(KIY_DIS)];
+for (const u of L) { const l = { ...eski, g: 0, bd: 1, ht: 1, top: KIY_DIS[u] ? u : 'tee', ic: KIY_DIS[u] ? 'tisort' : u, pt: { kazak: 'esofman', gomlek: 'kumas', takim: 'kumas' }[u] || 'kot', sh: '#8a8f96', pa: '#2f4468', sk: 2 }; ACC.a.look = l; rebuildMe(); await at.bek(500); for (const [ad, y] of [['on', 0], ['capraz', .7], ['yan', 1.57], ['arka', 3.14]]) { at.bak('serbest', y, .06, 2.5); await at.bek(160); await at.foto(u + ' ' + ad, { x: .34, w: .32, y: .02, h: .62, en: 300 }); } }
+ACC.a.look = eski; rebuildMe(); return at.levha('kiyafet', 8);

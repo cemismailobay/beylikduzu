@@ -1,7 +1,7 @@
 /* node tools/atolye/de.js -f tools/atolye/savas_sina.js  (atölye --gizli açıkken, ~25 sn): nişan kutusu ne zaman görünür, ateş yakınlaştırır mı, koşarken yumrukta gövde savrulur mu */
 const HATA = [], bak = (ad, o, is) => { for (const k in is) if (o[k] !== is[k]) HATA.push(`${ad}: ${k} ${o[k]}, beklenen ${is[k]}`); }, hal = () => ({ kutu: !$('cross').classList.contains('hidden'), yakin: !!gun.ads }), fpsEski = fps, K = {};
 const ates = async (ms, dok) => { gun.fire = gun.press = true; gun.dok = !!dok; await at.bek(ms); const h = hal(); gun.fire = gun.dok = false; return h; };
-at.hareket('dur'); at.bak('oyun', 3.14, .1, 4); fps = false; if (!ECO.guns) ECO.guns = {};
+if (me.car) { me.car.driver = null; me.car = null; await at.bek(200); } at.hareket('dur'); at.bak('oyun', 3.14, .1, 4); fps = false; if (!ECO.guns) ECO.guns = {};
 for (const w of [1, 2, 3]) { if (gun.w) setWeapon(0); showGun(mesh, w); gun.w = w; gun.ammo[w] = [WEPS[w].mag, 90]; gun.rel = 0; gun.cd = 0; gun.aimHold = 0; gun.ads = gun.scoped = false; gun.oto = 0; await at.bek(400);
   bak(w + ' elde', hal(), { kutu: false, yakin: false }); bak(w + ' ateş', K['ates' + w] = await ates(250), { kutu: true, yakin: w !== 2 }); await at.bek(1500); bak(w + ' ateşten sonra', hal(), { kutu: false, yakin: false });
   if (w !== 2) { await ates(150); gun.oto = 0; await at.bek(1500); bak(w + ' elle tutulan nişan', hal(), { kutu: true, yakin: true }); setScope(false); await at.bek(300); }

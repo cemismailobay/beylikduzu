@@ -580,3 +580,11 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Araba içinde birinci şahısta nişan artısı kalktı.
 - **Sınav:** `kabin_sina.js` 9 direksiyon açısında temiz (bilgisayar ve telefon profili); `durum.js kabin,nisankos,kosma,motor,yolcu` temiz. Gerçek iPhone'da denenmedi.
 - **Geri dönüş:** `CAR_SPECS.m3` içindeki `kokpit` silinirse M3 hazır kabine döner.
+
+## Dev 56: bütün kıyafetler yeni gövdeye oturtuldu (2026-12-25, dal `calisma/yeni-karakter`)
+
+- **Sorun:** tişört ve kot dışındaki 12 parça eski karaktere göreydi: kaslı gövde, kollar yana açık (T duruşu), başka eklem yerleri. Omuz başı fırlıyor, koltuk altı çöküyor, belde şişiyordu.
+- **Araç:** `tools/karakter/yeni_oturt.py` (~65 sn) `kiyafet.glb`'yi yeni iskelete ve gövdeye çevirir → `erkek_kiyafet.glb` (983 KB, telefonda da iner). Oyun `RIG.kiy.y` ile yalnız yeni erkek karakterde kullanır; kadın ve eski model aynı.
+- **Kurallar:** yumuşatma ağa göre değil **yere göre** (iç ve dış kat, dikişin iki yanı birlikte kayar); kumaşın kol payı eski dikimden en çok 0,10 ayrılır (yoksa kol kalkınca koltuk altı ters döner); palto ve takımın eteği kalçadan düz iner; üstün örttüğü pantolon çizilmez (`kiyBirles`).
+- **Sınav:** `tools/atolye/kiyafet_sina.js` (omuz, bel, etek eni tişörtle kıyaslanır), `tools/atolye/kiyafet_bak.js` (7 üst, dört yönden tek resim). Bilgisayar ve telefon profilinde temiz. Gerçek iPhone'da denenmedi.
+- **Kalan:** paltoda nişan alırken koltuk altında çok küçük bir parlama. Beş vücut tipine de bakıldı (hırka, gömlek, takım): omuzlar düzgün.

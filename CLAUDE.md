@@ -61,6 +61,7 @@ node tools/atolye/de.js "at.silah(1, 1); at.bak('serbest', .9); await at.bek(600
 node tools/atolye/sina.js                   # parça takma sınavı, ~1 sn
 node tools/atolye/de.js -f tools/atolye/savas_sina.js   # nişan kutusu, ateşte yakınlaşma, koşarken yumruk sınavı (~20 sn)
 node tools/atolye/de.js -f tools/atolye/kabin_sina.js   # direksiyon tutuşu (bilek, parmak, diz) sınavı (~20 sn)
+node tools/atolye/de.js -f tools/atolye/kiyafet_sina.js   # omuz, bel, etek eni sınavı; kiyafet_bak.js bütün üstleri dört yönden çeker
 ```
 `at`: hareket(dur|yuru|kos|viraj), silah(no, nişan), ates, sarjor, getir(araba, renk), bak(kamera, yön, eğim, uzaklık), zaman(hız), adim, saat. Komutun içinde oyunun bütün iç adları (`me`, `RIG`, `GUN_AIM`…) doğrudan kullanılır. Performans, telefon ve online ölçümü atölyede yapılmaz: onlar tam oyunla (`tools/arac/olc`, `tools/online`).
 
