@@ -624,3 +624,10 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ders:** bu dizüstünde işlemci ve ekran kartı gücü paylaşıyor; kart dolunca işlemci hızı %196'dan %136'ya iniyor, aynı bakış 15 ile 34 ms arasında oynuyor. Ölçerken ChatGPT gibi uygulamalar kapalı olsun, eski ve yeniyi arka arkaya ölç, tek sayıya güvenme.
 - **Açık:** (1) E-5 Haramidere (3270, -1180) bilgisayar Orta'da hâlâ 60'ın altında. (2) Zorlamalı taramada test sayfası üç kez çöktü, sebebi bulunamadı; eski sürümlerin canlı denetiminde de arada görülüyordu. (3) Gerçek iPhone'da denenmedi.
 - **Araçlar** (`tools/arac/olc`): `tur.js` (haritada sürüş, `GERCEK=1` oyundaki koşul), `profil.js` (`UZUN=1` donan karelerde ne çalışmış), `ayrim.js` (bakışın yükü malzeme malzeme), `cizim.js`, `harita_tara.js`.
+
+## Dev 60: tünellerin üstünü kapatan çimen, kabinde önü kapatan göğüs (2026-12-25, dal `calisma/gunduz-chatgpt`, sürüm `20261225l`)
+
+- **Tüneller:** Dev 59'daki `deliksiz` zemin parçalarına yollardan önce soruyordu; o anda tünel listesi boş olduğu için bütün zemin "deliksiz" kaldı ve bütün tünellerin üstünü çimen örttü. Artık zemin malzemesi `holeBuild()`'den sonra seçilir (100 parçanın 7'si delik kodu taşır). Sınav: `node tools/gercek/tunel_ust.js` (`TELEFON=1`, `KALITE=yuksek`).
+- **Kabin, yokuş:** `surucuPoz` kemikleri arazi için kaydırılmış eksende tek tek kuruyordu, yokuşta gövde arabaya göre 4 cm yatıyordu. Poz artık arabanın kendi ekseninde kurulur, kaydırma en sonda bütün gövdeden birden geri alınır (`g.matrixAutoUpdate` kapalı; `updateCamera` her karede açar).
+- **Kabin, göğüs:** göz göğsün hemen üstünde olduğundan koyu üst kıyafet önü kapatıyordu. Kendi kabininde yalnız kollar ve belden aşağısı çizilir (`govsuz`, `rigLod` takar). Üst kıyafetin yalnız kolu kalır, paltonun eteği de çizilmez. İnince ve 3. şahısta gövde bütündür. Sınav: `node tools/arac/olc/kabin_yokus.js [araba]`.
+- **Ölçüm:** bilgisayar Orta, oyundaki gibi: Marmara Park 60,7; E-5 Haramidere'nin ilk 22 saniyesi 46 (Dev 59'un sayıları tünel üstü kapalıyken alınmıştı, fark yok denecek kadar az). Gerçek iPhone'da denenmedi.
