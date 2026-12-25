@@ -151,6 +151,7 @@ Sonuçları okurken:
 ### Hızlı çalışma dersi (atölye)
 - Oyun testlerinin süresi oyunun açılışına gidiyordu (28,6 sn, 22'si şehir). Atölye bir kez açılır, 13 görüntülük tur 10 sn sürer. Önce atölyede bak, bitince bir kez tam oyunda, telefonda ve online sına.
 - **Üst gövdeye klip bindirirken** kalça başka klipte oynuyorsa (koşu) bel kemiğine kalçanın tersi verilir (`klipPoz` `dik`); yoksa bütün gövde kalçayla savrulur (yumrukta 29° yatma). Ölçüt: omuz çizgisinin yatması ve başın yana gidişi, düz koşuyla aynı olmalı.
+- **Araç içi:** tarif, ölçüler ve düşülen hatalar [ARAC-ICI.md](ARAC-ICI.md). Özeti: şekli fotoğraftan nokta nokta ölç, tutuşu hesapla (hazır poz değil), en kötü parmağı ölç, kabini en önce çiz.
 - Windows'ta `fs.watch` dosya yalnız okununca da haber verir: değişiklik saatine bakmadan yenileme yapma.
 
 ### Yeni gövde ve hareket dersleri (Dev 52)

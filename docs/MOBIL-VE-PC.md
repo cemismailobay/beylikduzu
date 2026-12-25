@@ -570,3 +570,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - `gun.aimHold` tek atışta kurulmuyordu (tabanca ateş edince `gun.fire` aynı karede siliniyordu): 3. şahısta tabanca kalkmadan ateş ediyor, telefonda nişan hemen kapanıyordu.
 - **Koşarken yumruk (`klipPoz` `dik`):** boks klibi koşan kalçanın üstüne biniyordu; gövde artık klipteki yönünde kalır. Yatma 28,7° → 5,2°, başın yana savrulması 27,6 → 9,4 cm (düz koşuda 4,2° ve 10,2 cm). Koşarken gard üç kat çabuk iner.
 - **Sınav:** `node tools/atolye/de.js -f tools/atolye/savas_sina.js` (atölye `--gizli`, telefon için `--tel`), ~20 sn. İkisi de temiz. Gerçek iPhone'da denenmedi.
+
+## Dev 55: M3'ün ayrıntılı kabini, direksiyonda kendi karakterin, nişanda koşu (2026-12-25, dal `calisma/yeni-karakter`)
+
+- **Kabin:** BMW M3 E92'nin içi fotoğraftan yeniden (24 bin üçgen + direksiyon 6 bin, 640 KB, binince iner). Tarif, ölçüler ve dersler: [ARAC-ICI.md](ARAC-ICI.md).
+- **Telefon ve bilgisayar:** aynı model. Telefonda ortam yansıması olmadığı için metal parçalara ucuz gök yansıması, deri damarı yalnız bilgisayarda. Ölçüm: bilgisayar Yüksek'te kabin açık 52-55, kapalı 51 FPS; telefon taklidi iki halde 60.
+- **Sürücü:** oyuncunun kendi kolları, bacakları (`surucuPoz`). Arkadaşının M3'ünde yolcuysan onun karakteri de direksiyonda.
+- **Nişanda koşu:** keleş ve tabancada nişan alırken koşma tuşu 4,5 m/sn koşturur (`NISAN_KOS`; yürüme 0,8, normal koşu 9). Bacaklar gidilen yöne döner, geri giderken adımlar tersine oynar (`R.yon`, `bacakYon`). Koşarak nişanda isabet yürümeye göre düşük. Ağda `m: 4`.
+- Araba içinde birinci şahısta nişan artısı kalktı.
+- **Sınav:** `kabin_sina.js` 9 direksiyon açısında temiz (bilgisayar ve telefon profili); `durum.js kabin,nisankos,kosma,motor,yolcu` temiz. Gerçek iPhone'da denenmedi.
+- **Geri dönüş:** `CAR_SPECS.m3` içindeki `kokpit` silinirse M3 hazır kabine döner.
