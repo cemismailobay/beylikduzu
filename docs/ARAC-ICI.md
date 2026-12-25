@@ -27,7 +27,7 @@ Sürücünün gördüğü her şey arabaya özel: direksiyon, çalışan hız ve
 
 ## Sürücü duruşu (`surucuPoz`): kullanıcının baktığı yer
 - **Bilek düz.** Ön kol ile el arası en çok ~8°. 18° insan sınırı içinde ama kullanıcı "bükük" dedi. El, ön kolun geldiği yöne döndürülür (8 tur yakınsama).
-- **Eller 10'a 10 kala** (yatayın ~25° üstü), simitle birlikte döner; çok kırınca simit avuçta kayar (`tanh`).
+- **Eller 10'a 10 kala** (yatayın ~25° üstü), simitle kilitli döner: simit, göbek ve eller tek açıdan (`kokAci`, ~65°'de yumuşakça durur). Simidi avuçta kaydırmak denendi, "direksiyonun içi fazla dönüyor" gibi göründü.
 - **Parmaklar hesapla sarar**, hazır yumruk pozuyla değil: her eklem simidin kesitine teğet çizgide ilerler (dıştan arkaya, içe, öne). Yumruk pozu simidin içine giriyor ve tam sarmıyordu. Başparmak önde simit boyunca yatar.
 - **Dirsek ~120°**, kol dümdüz uzanmaz. **Dizler** simidin altında, ayaklar pedalda.
 - Baş kameranın yerinde olduğu için gizlenir (`basGizle`), inince geri gelir.
