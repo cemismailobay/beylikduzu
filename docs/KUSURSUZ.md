@@ -148,6 +148,21 @@ Sonuçları okurken:
 - Koyu kumaşta yaka aynı renkte kaybolur: `kiyRib` yakaya ayrı ton verir.
 - Blender gizli nesneyi dışa aktarmaz; dosya yarım çıkarsa oyun o parçasız açılır. Aktarımdan sonra dosya boyuna bak.
 - Gardırop: `gardirop()` (U tuşu, ekrandaki askı düğmesi, Esc menüsü). Mağaza/gardırop mantığı: `tools/karakter/menu_sinama.js`.
+### Hızlı çalışma dersi (atölye)
+- Oyun testlerinin süresi oyunun açılışına gidiyordu (28,6 sn, 22'si şehir). Atölye bir kez açılır, 13 görüntülük tur 10 sn sürer. Önce atölyede bak, bitince bir kez tam oyunda, telefonda ve online sına.
+- **Üst gövdeye klip bindirirken** kalça başka klipte oynuyorsa (koşu) bel kemiğine kalçanın tersi verilir (`klipPoz` `dik`); yoksa bütün gövde kalçayla savrulur (yumrukta 29° yatma). Ölçüt: omuz çizgisinin yatması ve başın yana gidişi, düz koşuyla aynı olmalı.
+- **Araç içi:** tarif, ölçüler ve düşülen hatalar [ARAC-ICI.md](ARAC-ICI.md). Özeti: şekli fotoğraftan nokta nokta ölç, tutuşu hesapla (hazır poz değil), en kötü parmağı ölç, kabini en önce çiz.
+- Windows'ta `fs.watch` dosya yalnız okununca da haber verir: değişiklik saatine bakmadan yenileme yapma.
+
+### Yeni gövde ve hareket dersleri (Dev 52)
+- **Hareketi oyuncunun kamerasından ve gerçek hızında eskisiyle yan yana koy.** Koşu yandan kare kare güzeldi, ama oyun 9 m/sn koşarken klip 6 m/sn'ye göre yapılmıştı: bacaklar pervane gibi döndü, arkadan eskisiyle aynı göründü, kullanıcı "aynı şekilde koşuyor" dedi. Önce hareketin hızını oku, sonra klibi o hıza göre kur.
+- **Kumaşı düzlemle kesince** kenarda ince üçgen kalır, kenar düzeltilince katlanıp koyu diş gibi görünür: kesikteki yakın köşeleri birleştir (`remove_doubles` 3,5 mm), içerideki sıraları da gevşet. Yakayı iki düzlemle değil tek eğri işleviyle kes.
+- **İç kıvrımın dokusunu pişirme:** ışın içeriye çarpıp kararıyor. İç köşe, dış kenarın doku noktasını kullansın.
+- **Yapay zekâ modelinde el ile kol farklı renkte gelir:** renk tonunu kolunkine çek, parlaklığı bilekten geçerek eşitle. Koyu teni palet rengiyle doğrudan çarpma, kiremit kırmızısı olur (`ykTenRenk`).
+- **Aksesuarı (şapka, gözlük) kemiğin bağ matrisinden yerleştir,** o anki pozdan değil: bekleme hareketi 10 cm kaydırıyordu.
+- **Biniş gibi eşyaya değen hareketi** açılarla değil hedef noktalarla yaz (ayak yere, el kola) ve zamanın saf işlevi yap: ters oynar, ağda taşınır, istenen anda dondurup resmi çekilir.
+- **Ayak kayması ölçerken** yalnız tarağın yerde olduğu kareleri say; kaldırım basamağı ve ayağın kalkışı sayıyı şişirir.
+
 ## Silah, yumruk ve canlılık
 - Silahlar: `tools/silah/silah.py` (pencere açmadan: `blender -b -P tools/silah/silah.py`), sonra `py tools/karakter/paketle.py assets/chars/guns.glb`. Parçalar: gövde, şarjör, sürgü (`surguAnim` oynatır).
 - Tutuş `GUN_HOLD` (el yeri, yönü, parmak bükülmesi), duruş `GUN_AIM`. İki kamerada aynı eller kullanılır.
