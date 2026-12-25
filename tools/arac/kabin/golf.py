@@ -1,5 +1,5 @@
 # Volkswagen Golf R (Mk7.5). Kullanıcının seçtiği fotoğraf: Wikimedia "VW Golf VII GTi Innenraum" (altı düz direksiyon, dijital gösterge, petek kumaş, kırmızı çizgi)
-A = Kabin('golf', 'golf', DM=yer(.36, .862, .258, .38)); K, D = A.K, A.D
+A = Kabin('golf', 'golf'); K, D = A.K, A.D
 MT.update(koltuk=('#2b2b2e', .55, 0), koltuk2=('#3a3a3d', .9, 0), ust=('#3b3b3e', .76, 0), kapi1=('#323235', .7, 0), serit=('#c5c9cd', .25, 1))
 A.H['gece'] = '#ffe9d8'
 # ---- atlas

@@ -1,0 +1,39 @@
+# Porsche 911 Carrera (991.2, 2016). Kaynak: Wikimedia "2017 Porsche 911 Turbo S Cabriolet 3.8 Interior", "991.2 GT3 IR"
+A = Kabin('p911', 'p911'); K, D = A.K, A.D
+KIR = '#691a1e'; MT.update(koltuk=(KIR, .5, 0), koltuk2=('#60171b', .6, 0), kapi1=(KIR, .5, 0), alt=(KIR, .55, 0), ust=('#3a3a3d', .7, 0), serit=('#c3c6ca', .3, 1), deri2=(KIR, .5, 0))
+A.H['gece'] = '#ffffff'; A.at('logo', 128, 128, 'logo', marka='porsche'); Tc = A0
+def hz(m, a0=-135, a1=135): return [[0, a0], [m, a1]]
+A.at('devir', 300, 300, 'kadran', t=hz(9), ara=.5, kat=2, kir=7.5, b=42, ry=122, p=[['1/min x 1000', 192, 262, 15], ['PORSCHE', 192, 130, 17]]); A.at('hiz', 230, 230, 'kadran', t=hz(350), ara=25, kat=2, b=27, ry=126, p=[['km/h', 192, 268, 20]]); A.at('coklu', 230, 230, 'panel', zemin='#0b0d11', isik=.9, p=[['h', 115, 115, 104, '#3a4048', 4], ['t', 'D', 115, 84, 66, '#f3f4f5'], ['t', '18.5°C', 115, 140, 24, '#c8cdd3'], ['t', 'NORMAL', 115, 172, 20, '#ff5a3a']])
+A.at('isi', 180, 180, 'kadran', t=[[60, -125], [120, 125]], ara=15, kat=2, yz=['60', '90', '120'], b=40, ry=118, p=[['°C', 192, 250, 30], ['OIL', 192, 290, 26]]); A.at('yak', 180, 180, 'kadran', t=[[0, -125], [1, 125]], ara=.25, kat=2, yz=['0', '½', '1'], b=44, ry=116, p=[['FUEL', 192, 285, 26]]); A.at('krono', 120, 120, 'kadran', t=[[0, 0], [60, 360]], ara=5, kat=3, yz=['60', '15', '30', '45', ''], b=50, ry=118)
+A.at('tussol', 150, 90, 'tus', zemin='#a9adb2', tus='#1a1b1d', sat=[['◀', '▲', '▶'], ['−', '▼', '+']], b=24); A.at('tussag', 150, 90, 'tus', zemin='#a9adb2', tus='#1a1b1d', sat=[['☎', '▲', '◫'], ['−', '▼', '+']], b=24); A.at('hop', 200, 200, 'izgara'); A.at('dikis', 512, 16, 'dikis', zemin='#2b2b2d', renk=['#a3252d']); A.at('dikisk', 512, 16, 'dikis', zemin='#7a1a20', renk=['#c9545a'])
+A.at('medya', 420, 70, 'tus', zemin='#101113', sat=[['MEDIA', 'MAP', 'TEL', 'CAR', 'OPTION'], ['TUNER', 'NAV', '☼', '◧', '↩']], b=15); A.at('klima', 360, 130, 'tus', zemin='#101113', sat=[['21.0', 'AUTO', '▲', 'A/C', '21.0'], ['♨', '−', '⁂', '+', '♨'], ['◧', 'MAX', '▥', 'MONO', '◨']], b=20); A.at('konsol', 200, 230, 'tus', zemin='#101113', sat=[['SPORT', 'SPORT+'], ['PASM', 'PSM'], ['⇕', '♪'], ['⬒', '⬓']], b=22)
+A.at('far', 130, 130, 'panel', zemin='#101113', p=[['c', 65, 65, 56, '#1c1d20'], ['t', 'O', 65, 22, 15, '#e6e8ea'], ['t', 'AUTO', 100, 38, 12, '#e6e8ea'], ['t', '◐', 108, 72, 16, '#e6e8ea']]); A.at('cam4', 130, 110, 'tus', zemin='#1b1c1e', sat=[['▲▼', '▲▼'], ['◐', '◑']], b=20); A.at('vit', 90, 110, 'panel', zemin='#b9bcc0', p=[['t', t, 45, 16 + i * 26, 20, '#17181a'] for i, t in enumerate(['P', 'R', 'N', 'D'])]); A.at('karbon', 128, 64, 'karbon')
+torpido([(.36, .245, .112, 3.0)], yt=.880, yb=.832, dikis='dikis')
+# krono saati ve üst ızgara
+for s in (-1, 1): kutu(K, 'mat', (s * .062, .8915, .475), (.052, .006, .062), (.02, 0, 0), bev=.002); [kutu(K, 'plastik', (s * .062, .896, .452 + i * .0115), (.050, .003, .003), bev=0) for i in range(5)]
+Mk = yer(0, .912, .462, .30); torna(K, 'plastik', [(.030, .030), (.034, .004), (.034, -.006), (.031, -.009)], 36, Mk, kapa=False); etiket(K, 'krono', (0, 0, -.004), .056, .056, M=Mk, kose=40); torna(K, 'krom', [(.0285, -.004), (.0300, -.0085), (.0322, -.0088)], 40, Mk, kapa=False); kutu(K, 'krom', (0, .009, -.0062), (.0016, .022, .0008), M=Mk, bev=0); torna(K, 'plastik', [(.004, -.004), (.0038, -.008), (.0001, -.0082)], 16, Mk, kapa=False)
+yuz(-.80, .155, [(.836, .41), (.832, .399), (.80, .392), (.762, .394), (.752, .400)], 'ust'); yuz(.56, .80, [(.836, .41), (.832, .399), (.80, .392), (.762, .394), (.752, .400)], 'ust'); bant(-.80, -.20, .738, .032, .397, 'serit', .008); yuz(.150, .565, [(.834, .41), (.828, .399), (.79, .398), (.745, .400), (.70, .408)], 'plastik')
+alt_govde(-.80, -.175, y=.722, z=.402); alt_govde(.175, .80, y=.722, z=.402); torpido_gozu(.622, .395, kol='krom'); diz()
+izgara((-.675, .795, .388), .115, .044, (-.02, .09, 0), n=5); izgara((.672, .795, .388), .115, .044, (-.02, -.09, 0), n=5); kutu(K, 'serit', (.655, .705, .393), (.19, .07, .012), (-.02, -.05, 0), bev=.008); panel('far', (.692, .705, .3865), .058, .058, (-.02, -.05, 0), arka=None); dugme((.692, .705, .386), .018, .013, (-.02, -.05, 0), 'krom', 'plastik'); torna(K, 'krom', [(.021, .002), (.0205, -.004), (.0001, -.0045)], 28, yer(.622, .705, .386), kapa=False)
+# orta ada: ızgara, ekran, tuşlar, yükselen konsol
+kutu(K, 'plastik', (0, .742, .398), (.30, .215, .03), (.03, 0, 0), bev=.012, seg=3)
+for s in (-1, 1): izgara((s * .073, .823, .381), .118, .040, (.03, 0, 0), n=5, dik=2)
+ekran((0, .738, .3800), .205, .112, (.04, 0, 0), kal=.006, pay=.006); panel('medya', (0, .658, .381), .225, .036, (.06, 0, 0), arka=None)
+for s in (-1, 1): dugme((s * .122, .660, .3815), .011, .013, (.06, 0, 0), 'krom', 'plastik')
+yigin(.176, .128, .715, .400, .570, .335, 'plastik'); konsol([(.385, .632, .128), (.34, .600, .124), (.28, .575, .118), (.20, .552, .112), (.10, .530, .106), (.0, .514, .102), (-.12, .503, .100), (-.24, .498, .100)], 'plastik', 'alt', 'dikisk')
+for s in (-1, 1): boru(K, 'serit', [(s * (w - .008), y + .0045, z) for z, y, w in A.konT], (.0045, .003), 8)
+panel('klima', (0, .592, .315), .180, .062, (pi / 2 - .52, 0, 0), arka=None, kal=.004); kutu(K, 'alu', (0, .5520, .185), (.075, .006, .075), (-.24, 0, 0), bev=.004); koruk(.556, .185, .026, .030, .02, 'deri', 'krom'); topuz((0, .588, .180), -.14, -.02, 'oto', ('alu', 'deri'), 'vit'); panel('konsol', (0, .5345, .075), .125, .118, (pi / 2 - .20, 0, 0), arka=None, kal=.004); kutu(K, 'piyano', (0, .513, -.045), (.13, .006, .09), (-.10, 0, 0), bev=.003); kolcak(.560, -.30, .175, .26, 'deri2', 'dikisk')
+# beş yuvarlak
+Mg = yer(.36, .906, .458, .30); gosterge(Mg, (.40, .115)); L = [(.186, 'yak', .037, 'yakit', [[0, -125], [1, 125]]), (.105, 'hiz', .049, 'hiz', hz(350)), (-.105, 'coklu', .049, None, None), (-.186, 'isi', .037, 'isi', [[0, -125], [1, 125]]), (0, 'devir', .061, 'devir', [[0, -135], [9000, 135]])]
+for x, ad, r, t, T in L:
+    z = -.004 if ad == 'devir' else .002
+    if t: kadran(Mg, ad, x, -.004, r, T, t, cer='alu' if ad == 'devir' else 'plastik', z=z)
+    else: etiket(K, ad, (x, -.004, z), 2 * r, 2 * r, M=Mg, kose=44); torna(K, 'plastik', [(r * .955, z + .002), (r * .95, z - .0075), (r * 1.03, z - .0105), (r * 1.06, z + .004)], 48, Mg @ Matrix.Translation((x, -.004, 0)), kapa=False)
+kapilar(('ust', 'plastik', 'serit', 'kapi1', 'alt'), 'dikis', 'cam4', 'hop', kol='deri', acma='krom')
+for c in (.36, -.36): koltuk(c, 'koltuk2', 'koltuk', 'dikisk')
+pedal(False, 'alu', 'mat'); zemin(); kolon(); ayna(); tavan_lambasi(); direkler()
+simit(.172, .0172, 0, None, birles=(40, 140, 215, 325))
+for s in (1, -1):
+    g = [(.055, .017, -.019), (.080, .017, -.018), (.105, .018, -.017), (.130, .019, -.015), (.160, .020, -.013)]; yuzey(D, 'alu', [[(s * x, a, .010), (s * x, a, -.007), (s * x, a - .003, -.0110), (s * x, (a + b) / 2, -.0118), (s * x, b + .003, -.0110), (s * x, b, -.007), (s * x, b, .010)] for x, a, b in g], (0, 0, -9))
+yuzey(D, 'alu', [[(-w, y, .006), (-w, y, -.007), (-w + .003, y, -.0105), (-w * .5, y, -.0112), (-w * .45, y, -.004), (w * .45, y, -.004), (w * .5, y, -.0112), (w - .003, y, -.0105), (w, y, -.007), (w, y, .006)] for y, w in ((-.050, .021), (-.085, .020), (-.120, .021), (-.160, .024))], (0, 0, -9))
+dir_gobek(oval(.054, .054, 2.0), 'ust', -.013, .020); torna(D, 'krom', [(.050, -.017), (.0495, -.0215), (.0475, -.0225)], 44, kapa=False); etiket(D, 'logo', (0, 0, A.gz - .0022), .030, .036, r=.003); dir_tus('tussol', 'tussag', .107, .0, .050, .030, -.0128, 0); kulakcik('alu', .9); kutu(D, 'plastik', (-.050, -.050, -.006), (.052, .016, .010), (0, 0, .75), bev=.004); torna(D, 'piyano', [(.0135, .0), (.0133, -.012), (.0001, -.0125)], 24, Matrix.Translation((-.069, -.068, -.004)), kapa=False); torna(D, 'krom', [(.0142, -.004), (.0146, -.011), (.0132, -.0128)], 24, Matrix.Translation((-.069, -.068, -.004)), kapa=False)

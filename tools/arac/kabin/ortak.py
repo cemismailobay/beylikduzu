@@ -21,7 +21,7 @@ class Ag:
 class Kabin:
     """ty: oyundaki araba tipi, mdl: model dosyası. Ölçüler tools/arac/is/m3ic/olcu.json (kabin_olcu.js), hazır kabin is/kabin/<ty>.json (kabin_eski.js)"""
     def __init__(s, ty, mdl, **ek):
-        global A; A = s; s.ty, s.mdl = ty, mdl; O = json.load(open(os.path.join(KOK, 'tools/arac/is/m3ic/olcu.json')))[ty]; s.O = O; g = O['goz']; s.OF = Vector((g[0] - .36, g[1] - 1.14, g[2] + .19)); s.K, s.KP, s.D, s.I = Ag('kabin'), Ag('kapi'), Ag('dir'), Ag('ibre'); s.AT = {}; s.ax = s.ay = s.ah = 0; s.H = {'ibre': []}; s.R = .172; s.DM = yer(.36, .866, .262, .40); s.__dict__.update(ek)
+        global A; A = s; s.ty, s.mdl = ty, mdl; O = json.load(open(os.path.join(KOK, 'tools/arac/is/m3ic/olcu.json')))[ty]; s.O = O; g = O['goz']; s.OF = Vector((g[0] - .36, g[1] - 1.14, g[2] + .19)); s.K, s.KP, s.D, s.I = Ag('kabin'), Ag('kapi'), Ag('dir'), Ag('ibre'); s.AT = {}; s.ax = s.ay = s.ah = 0; s.H = {'ibre': []}; s.R = .172; s.DM = yer(.36, .874, .270, .38); s.__dict__.update(ek)
         # kasa ve camlar
         b = open(os.path.join(KOK, f'assets/cars/{mdl}.bin'), 'rb').read(); hl = struct.unpack('<I', b[:4])[0]; H = json.loads(b[4:4 + hl]); o = 4 + hl; al = lambda n: n + (4 - n % 4) % 4; s.P = {}
         for p in H['parts']:
@@ -79,6 +79,7 @@ def etiket(S, ad, o, en, boy, rot=(0, 0, 0), M=None, mat='beyaz', kose=0, r=0):
     elif r: P = [(0, 0)] + [(sx * (.5 - r / en) + r / en * cos(a), sy * (.5 - r / boy) + r / boy * sin(a)) for sx, sy, b in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for a in (b * pi / 2 + k * pi / 8 for k in range(5))]
     else: P = [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)]
     F = [(0, i + 1, (i + 1) % (len(P) - 1) + 1) for i in range(len(P) - 1)] if kose or r else [(0, 1, 2, 3)]; v = [tuple(N @ Vector((-a * en, b * boy, 0))) for a, b in P]; uv = [[uvk(ad, P[k][0] + .5, .5 - P[k][1]) for k in q] for q in F]; goz = N @ Vector((0, 0, -1)); S.ekle(v, F, mat, uv, bak=tuple(N.translation + (goz - N.translation) * 50))
+def yatik(S, ad, o, en, boy, egim=0): etiket(S, ad, (0, 0, 0), en, boy, M=yer(*o, pi / 2 - egim) @ Matrix.Rotation(pi / 2, 4, 'Z'))  # yukarı bakan, boyu ileri uzanan parça
 def serit(S, ad, yol, en, yon, adim=.055, ofs=.0008):
     P = [Vector(p) for p in yol]; L = [0]; v, f, uv = [], [], []
     for i in range(1, len(P)): L.append(L[-1] + (P[i] - P[i - 1]).length)
@@ -114,9 +115,9 @@ def izgara(o, en, boy, rot=(0, 0, 0), n=5, cer='plastik', dik=3, kose=.006):
     for i in range(n): kutu(K, 'plastik', (0, (i / (n - 1) - .5) * (boy - .02), -.003), (en - .013, .0032, .012), (.35, 0, 0), M=M, bev=.0008, seg=1)
     kutu(K, 'krom', (0, 0, -.0105), (.024, .003, .003), M=M, bev=.001); kutu(K, 'plastik', (0, 0, -.008), (.03, .009, .006), M=M, bev=.002)
     for k in range(1, dik + 1): kutu(K, 'mat', ((k / (dik + 1) - .5) * (en - .012), 0, .001), (.0016, boy - .012, .008), M=M, bev=0)
-def turbin(o, r, rot=(0, 0, 0), kanat=8, halka='krom', S=None, ic='mat'):
+def turbin(o, r, rot=(0, 0, 0), kanat=8, halka='krom', S=None, ic='mat', km='alu'):
     S = S or A.K; M = yer(*o, *rot); torna(S, halka, [(r * .90, .008), (r * .90, -.004), (r * .96, -.0075), (r * 1.03, -.004), (r * 1.05, .008)], 40, M, kapa=False); torna(S, ic, [(r * .92, .004), (.0001, .004)], 32, M, kapa=False); torna(S, 'plastik', [(r * .26, .004), (r * .25, -.006), (r * .16, -.009), (.0001, -.0095)], 24, M, kapa=False)
-    for i in range(kanat): kutu(S, 'plastik', (r * .57, 0, 0), (r * .66, .0028, .010), (.5, 0, 0), bev=0, M=M @ Euler((0, 0, 2 * pi * i / kanat)).to_matrix().to_4x4())
+    for i in range(kanat): kutu(S, km, (r * .57, 0, 0), (r * .66, .0030, .010), (.5, 0, 0), bev=0, M=M @ Euler((0, 0, 2 * pi * i / kanat)).to_matrix().to_4x4())
 def ekran(o, en, boy, rot=(0, 0, 0), cer='piyano', kal=.012, pay=.008, kose=.006, yaz=True):
     M = yer(*o, *rot); kutu(A.K, cer, (0, 0, kal / 2 + .0008), (en + pay * 2, boy + pay * 2, kal), M=M, bev=kose, seg=3); kutu(A.K, 'cam', (0, 0, .0012), (en, boy, .002), M=M, bev=0)
     if yaz: A.H['ekran'] = M; A.H['ekranB'] = [en * .985, boy * .97]
@@ -198,7 +199,7 @@ def kapilar(mats=('ust', 'plastik', 'alu', 'kapi1', 'alt'), dikis=None, cam4=Non
         if dikis: serit(K, dikis, [(s * (.7435 - .012 * sm(.4, .76, z)), .879, z) for z in Z[1:]], .007, lambda i: (-s, .8, 0))
         if tutamak: boru(K, kol, [(s * .748, .80, .30), (s * .715, .775, .315), (s * .700, .735, .30), (s * .694, .69, .262), (s * .690, .655, .22)], lambda i: ((.012, .016), (.0135, .018), (.0135, .018), (.0135, .018), (.012, .016))[i], 12, bas=(0, 0, 1))
         kutu(K, 'plastik', (s * .7535, .79, .42), (.008, .034, .115), bev=.003); boru(K, acma, [(s * .748, .792, .465), (s * .737, .792, .455), (s * .735, .791, .42), (s * .739, .789, .385)], (.003, .007), 10); kutu(K, 'plastik', (s * .715, .6585, .06), (.056, .010, .125), (0, 0, s * .05), bev=.003)
-        if s > 0 and cam4: etiket(K, cam4, (s * .714, .6652, .06), .110, .050, (pi / 2, 0, pi / 2))
+        if s > 0 and cam4: yatik(K, cam4, (s * .714, .6652, .06), .110, .050)
         if hop:
             if hop_ust: N = yer(s * .7615, .70, .575, 0, s * pi / 2); torna(K, 'alu', [(.056, .004), (.0555, -.004), (.052, -.006), (.0495, -.003)], 36, N, kapa=False); etiket(K, hop, (0, 0, -.002), .1, .1, M=N, kose=36)
             N = yer(s * .7615, .37, .56, 0, s * pi / 2); torna(K, 'plastik', [(.088, .004), (.087, -.006), (.082, -.008), (.079, -.004)], 36, N, kapa=False); etiket(K, hop, (0, 0, -.003), .158, .158, M=N, kose=36)
@@ -206,7 +207,7 @@ def direkler(mat='kumas'):  # ön cam ile yan cam arası, camların gerçek kena
     g0, g2 = A.P['g0'][0], A.P['g2'][0]; y0, y1 = g0[:, 1].min() + .02, g0[:, 1].max() - .02; o = Vector((-.55, -.1, -.5)).normalized() * .034
     a_, b_ = [], []
     for i in range(9):
-        y = y0 + (y1 - y0) * i / 8; q = g0[np.abs(g0[:, 1] - y) < .035]; k = np.abs(q[:, 0]).argmax(); a_.append((abs(q[k, 0]), y, q[k, 2])); r = g2[(np.abs(g2[:, 1] - max(y, g2[:, 1].min() + .02)) < .035) & (g2[:, 2] < A.zF - .02)]; k = r[:, 2].argmax(); b_.append((abs(r[k, 0]), y, r[k, 2]))
+        y = y0 + (y1 - y0) * i / 8; q = g0[np.abs(g0[:, 1] - y) < .035]; k = np.abs(q[:, 0]).argmax(); a_.append((abs(q[k, 0]), y, q[k, 2])); r = g2[g2[:, 2] < A.zF - .02]; r = r[np.argsort(np.abs(r[:, 1] - max(y, r[:, 1].min() + .02)))[:max(6, int((np.abs(r[:, 1] - max(y, r[:, 1].min() + .02)) < .035).sum()))]]; k = r[:, 2].argmax(); b_.append((abs(r[k, 0]), y, r[k, 2]))
     f = lambda L: [Vector([np.polyval(np.polyfit(range(9), [p[c] for p in L], 2), i) for c in range(3)]) for i in range(9)]; a_, b_ = f(a_), f(b_)
     for s in (1, -1):
         R = [[(s * p.x, p.y - A.OF.y, p.z - A.OF.z) for p in (a.lerp(b, k) + o * (.72 + .28 * max(0, sin(pi * k)) ** .6) for k in (-.10, .06, .2, .4, .6, .8, .94, 1.10))] for a, b in zip(a_, b_)]; yuzey(A.K, mat, R, (0, 1.0, -.2))
