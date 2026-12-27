@@ -30,9 +30,10 @@ Herkes **yalnız kendi dosyasına** dokunur. `game.js`, `index.html`, `lib/beyke
 node tools/arac/olc/bakis.js tel orta once                          # sabit bakışlar: çizim, üçgen, doku MB, resim (8 nokta ~2 dk; YER=perla,sokak,gece ile seç)
 node tools/arac/olc/bakis.js tel orta sonra
 node tools/arac/olc/bakis.js kiyas once sonra                       # sayı farkı + yan yana resim (tools/arac/is/bakis/)
+node tools/arac/olc/golgelendirici.js tel dusuk                      # kırık gölgelendirici var mı; tel ve pc, üç kalitede de çalıştır (Düşük'te MeshLambert var, köşe rengi olmayan malzeme var)
 EKSORGU='&kapat=cephe' node tools/arac/olc/bakis.js pc yuksek yok   # parça kapalı
 ```
-Noktalar: perla, sokak, e5, marmara, uzak, aksam, gece, sahil. En az **tel orta** ve **pc orta**; son hâlde **pc yuksek** de. Aynı anda en çok iki tarayıcı. Bulutta kart yok: çizim, üçgen ve MB geçerli, FPS değil. Sayılar koşudan koşuya birkaç çizim, ~%5-10 üçgen oynayabilir (uzakta sonradan yüklenen parçalar): küçük farka güvenme, tekrarla.
+Noktalar: perla, sokak, e5, marmara, uzak, aksam, gece, sahil. En az **tel orta** ve **pc orta**; son hâlde **pc yuksek** de. Aynı anda en çok iki tarayıcı. Bulutta kart yok: çizim, üçgen ve MB geçerli, FPS değil. Betik her noktada sahne durulana kadar bekler; yine de birkaç çizimlik farka güvenme, tekrarla.
 
 ## Teslim
 Kendi dalına gönder (bu dalın üstünden aç), F'ye yaz: dal, commit, önce/sonra tablosu (tel orta, pc orta), kıyas resmi, denenmeyenler. F parçayı tek başına takar, aynı ölçümü alır; görüntü ya da hız tutmazsa geri çıkarır.

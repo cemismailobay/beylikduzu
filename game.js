@@ -15,10 +15,10 @@ import { payOf, isletmeKur, uIc, esya, eskiMi, servis, Yapi, kabuk, lambalar, ka
 import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
 import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=3';
 import { beykent } from './lib/beykent.js?v=6';
-import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=1';
+import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=2';
 import { cephe } from './lib/cephe.js?v=1';
 import { yesil, agacSinir } from './lib/yesil.js?v=1';
-import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle } from './lib/hiz.js?v=1';
+import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle, kareHazir } from './lib/hiz.js?v=1';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md) */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
 const dayTest=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('gunduz')==='1';
@@ -941,7 +941,7 @@ function stepChunks() {
   let count = 0;
   while (chunkQ.length && count < (IS_TOUCH ? 1 : 2)) {
     const c = chunkQ[0][1];
-    if (advanceChunk(c)) { chunkQ.shift(); c.seen = true; c.group.visible = !c.gizli; count++; }
+    if (advanceChunk(c)) { chunkQ.shift(); c.seen = true; if (acik('gizle', 'hiz')) kareHazir(c); c.group.visible = !c.gizli; count++; }
     else if (IDXW.w) { const h = chunkQ.findIndex(q => q[1].idx); if (h < 0) return; chunkQ.unshift(...chunkQ.splice(h, 1)); } /* işçi çalışırken hazır olanı göster */
     if (performance.now() >= until) return;
   }
@@ -2086,7 +2086,7 @@ async function buildWorld() {
   buildTrees();
   promenade(scene,matFlat,hSeg,(x,z)=>yolBos(x,z,.7)&&!insideBuilding(x,z)&&
     !trees.some(([a,b])=>(a-x)**2+(b-z)**2<5)&&!lamps.some(([a,b])=>(a-x)**2+(b-z)**2<5));
-  try { await dayAPI.install(PHONE,trees,lamps); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
+  try { await dayAPI.install(PHONE,trees,lamps,renderer,[...PALM.map(([x,z,k=1])=>[x,z,k,3]),...GER.esya.filter(q=>q[0]==='semsiye').map(q=>[q[1],q[2],1,4])]); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
   cqGrid.clear(); buildBuoys(); kiyiAg();
 }
 
