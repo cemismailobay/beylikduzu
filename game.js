@@ -18,7 +18,7 @@ import { beykent } from './lib/beykent.js?v=6';
 import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=2';
 import { cephe } from './lib/cephe.js?v=1';
 import { yesil, agacSinir } from './lib/yesil.js?v=1';
-import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle } from './lib/hiz.js?v=1';
+import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle, kareHazir } from './lib/hiz.js?v=1';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md) */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
 const dayTest=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('gunduz')==='1';
@@ -941,7 +941,7 @@ function stepChunks() {
   let count = 0;
   while (chunkQ.length && count < (IS_TOUCH ? 1 : 2)) {
     const c = chunkQ[0][1];
-    if (advanceChunk(c)) { chunkQ.shift(); c.seen = true; c.group.visible = !c.gizli; count++; }
+    if (advanceChunk(c)) { chunkQ.shift(); c.seen = true; if (acik('gizle', 'hiz')) kareHazir(c); c.group.visible = !c.gizli; count++; }
     else if (IDXW.w) { const h = chunkQ.findIndex(q => q[1].idx); if (h < 0) return; chunkQ.unshift(...chunkQ.splice(h, 1)); } /* işçi çalışırken hazır olanı göster */
     if (performance.now() >= until) return;
   }
