@@ -23,7 +23,7 @@ def yuvar(P, r, n=5):  # köşeleri yuvarlatılmış çokgen; r tek sayı ya da 
     return o
 def dik(en, boy, r, n=5): return yuvar([(-en / 2, -boy / 2), (en / 2, -boy / 2), (en / 2, boy / 2), (-en / 2, boy / 2)], r, n)
 # ---- atlas. Küçük saatlerin göbeği sağda, yayı solda (fotoğraftaki gibi)
-A.at('dikis', 512, 16, 'dikis', zemin='#2b2b2d', renk=['#77787c']); A.at('dikisd', 512, 16, 'dikis', zemin='#343436', renk=['#8f9094']); A.at('delik', 256, 100, 'izgara', zemin='#3b3b3e', renk='#1f1f21'); A.at('hop', 200, 200, 'izgara'); A.at('ust_iz', 200, 24, 'izgara', zemin='#38383a', renk='#141415')
+A.at('dikis', 512, 16, 'dikis', zemin='#2b2b2d', renk=['#77787c']); A.at('dikisd', 512, 16, 'dikis', zemin='#343436', renk=['#8f9094']); A.at('delik', 256, 100, 'izgara', zemin='#3b3b3e', renk='#1f1f21')
 HZ = [[0, -122], [260, 138]]; DV = [[0, -119], [8, 141]]
 A.at('hiz', 300, 300, 'kadran', t=HZ, ara=10, kat=2, renk=TUR, zemin='#1d1d1f', b=23, ry=134, p=[['km/h', 192, 292, 25, TUR]]); A.at('devir', 300, 300, 'kadran', t=DV, ara=.5, kat=2, kir=7, renk=TUR, zemin='#1d1d1f', b=36, ry=128, p=[['x1000r/min', 192, 290, 20, TUR]])
 KG, KA = 104, (-128, -24)  # küçük saatte göbeğin pikseli ve ibre sınırları
@@ -103,7 +103,8 @@ kutu(K, 'deri', (0, .530, -.335), (.190, .046, .250), (.03, 0, 0), bev=.018, seg
 # ---- koltuklar: siyah deri, yanları yüksek, ortası delikli
 for c in (.36, -.36): koltuk(c, 'koltuk2', 'koltuk', 'dikisd', bas=(.245, .165, .080), kab=1.18, ad='delik', boy=.075, en=.40)
 # ---- taban, paspas, pedallar (soldan sağa debriyaj, fren, gaz)
-w_ = A.iw + .03; z9 = min(.86, A.cam_alt(0)[1] - .05); X = (-1.0, -.57, -.17, .17, .57, 1.0); yuzey(K, 'hali', [[(x * w_, f_, z) for x in X] for z in (-.62, -.3, .1, .4, .58)] + [[(x * w_, f_ + a, z) for x in X] for a, z in ((.02, .66), (.10, .74), (.22, z9 - .03), (.40, z9))], (0, 3, -.5))
+w_ = A.iw + .03; z9 = min(.86, A.cam_alt(0)[1] - .05); X = (-1.0, -.57, -.17, .17, .57, 1.0); X = (-1.16, -1.05, *X, 1.05, 1.16); es = lambda x: max(0, abs(x) - 1.0) * .55  # eşik: kapının altında kenar yükselir
+yuzey(K, 'hali', [[(x * w_, f_ + es(x), z) for x in X] for z in (-.62, -.3, .1, .4, .58)] + [[(x * w_, f_ + a + es(x), z) for x in X] for a, z in ((.02, .66), (.10, .74), (.22, z9 - .03), (.40, z9))], (0, 3, -.5))
 for c in (.40, -.40): cokgen(dik(.36, .48, .03), yer(c, f_ + .006, .32, pi / 2), -.004, .003, 'mat', bev=.002)
 py = f_ + .115
 for x, w, h, z, tl, y in ((.478, .058, .056, .655, .50, py), (.378, .066, .056, .655, .50, py), (.262, .050, .150, .675, .52, py - .015)):
@@ -118,6 +119,6 @@ dir_gobek(lambda t: GA[int(round((t + pi) / (2 * pi) * 240)) % 240], 'deri', -.0
 kolon(kol=False)
 for s in (1, -1): boru(K, 'plastik', [tuple(A.DM @ Vector(p)) for p in ((s * .05, .000, .078), (s * .11, .010, .072), (s * .165, .018, .064), (s * .200, .020, .060))], lambda i: ((.009, .009), (.008, .007), (.0115, .0100), (.0105, .0090))[i], 14)
 # ---- kapılar: siyah deri, köşeli kol
-kapilar(('ust', 'plastik', 'plastik', 'kapi1', 'alt'), None, None, 'hop', tutamak=False, acma='krom', hop_ust=False)
+kapilar(('ust', 'plastik', 'plastik', 'kapi1', 'alt'), None, None, None, tutamak=False, acma='krom', hop_ust=False)
 for s in (1, -1): boru(A.KP, 'deri', [(s * .700, .640, -.02), (s * .692, .668, .06), (s * .690, .702, .16), (s * .696, .742, .25), (s * .714, .776, .315), (s * .744, .796, .350)], lambda i: ((.006, .012), (.0085, .014), (.009, .015), (.009, .015), (.0085, .014), (.007, .012))[i], 12, bas=(0, 0, 1))  # fotoğraftaki gibi öne doğru yükselen ince kol
 exec(compile(open(os.path.join(KOK, 'tools/arac/kabin/rx7/govde.py'), encoding='utf8').read(), 'rx7/govde.py', 'exec'), globals())  # gövdeye oturan her şey: kapı üstü, tavan, direkler, arka

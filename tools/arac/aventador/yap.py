@@ -79,7 +79,7 @@ def ucgenle(P, Q, S):
             M.append(m); TP.append(P[t]); TN.append([KN[f, i] for i in t])
     return np.array(M), np.array(TP), np.array(TN)
 def kasa():
-    P, Q, no = ayna(V, [f for f in F if MZ(f[0]) != 'motor']); ek = [(no[a, s], no[b, s]) for z in KESKIN for a, b in zip(z.split(), z.split()[1:]) for s in (1, -1)]; S = keskinler(P, Q, 24, [(min(e), max(e)) for e in ek])
+    P, Q, no = ayna(V, [f for f in F if MZ(f[0]) != 'motor']); ek = [(no[a, s], no[b, s]) for z in KESKIN for a, b in zip(z.split(), z.split()[1:]) for s in (1, -1)]; S = keskinler(P, Q, 24, [(min(e), max(e)) for e in ek], [(min(e), max(e)) for z in globals().get('DUZ', ()) for a, b in zip(z.split(), z.split()[1:]) for s in (1, -1) for e in [(no[a, s], no[b, s])]])
     P, Q, S = yumusat(P, Q, S, yum=[no[k, s] for ad, *_ in KEMER.values() for k in ad[1:-1] for s in (1, -1)] + [no[k, s] for k in globals().get('YUM', ()) for s in (1, -1)])
     sinir = sorted({i for e, f in kenarlar(Q).items() if len(f) == 1 for i in e})
     for on, (_, z, y, r) in KEMER.items():  # çamurluk ağzı tam daire
