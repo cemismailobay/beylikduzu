@@ -14,11 +14,11 @@ export const KOSE = {
   on: [[85, 598, .548, .581, 2.158], [225, 445, .563, .615, 2.105], [550, 320, .625, .64, 2.032], [1600, 88, .842, .686, 1.826], [1105, 608, .797, .582, 2.045], [930, 828, .782, .533, 2.14], [395, 885, .662, .522, 2.213]],
 /* stop: kasadaki yüzün köşeleri (kasa.py tc lbo lbk tl), 4 mm içeriden: taşan çizim üstteki yatay saca düşüp güneşte bembeyaz parlıyordu */
   ar: [[92, 120, .362, .808, 2.193], [600, 85, .527, .806, 2.139], [1500, 108, .853, .801, 2.031], [1500, 345, .848, .712, 1.996], [600, 380, .537, .726, 2.164], [100, 180, .385, .796, 2.19]] };
-const tasi = (k, on, K) => { const f = homo(K.map(q => [q[0] / 1000, q[1] / 1000]), K.map(q => yer(k, on, q.slice(2)))); return (x, y) => f(x / 1000, y / 1000); };
+export const tasi = (k, on, K) => { const f = homo(K.map(q => [q[0] / 1000, q[1] / 1000]), K.map(q => yer(k, on, q.slice(2)))); return (x, y) => f(x / 1000, y / 1000); };
 const Fo = tasi(kutu.on, 1, KOSE.on), Fa = tasi(kutu.ar, 0, KOSE.ar), s = v => v.map(t => t.toFixed(1)).join(' ');
 /* "x y x y ..." -> yol */
-const yol = F => (t, kapali = 1) => { const n = t.trim().split(/[\s,]+/).map(Number), L = []; for (let i = 0; i < n.length; i += 2) L.push(s(F(n[i], n[i + 1]))); return 'M' + L.join('L') + (kapali ? 'Z' : ''); };
-const cember = F => (x, y, r, n = 40) => { let t = ''; for (let i = 0; i < n; i++) t += `${x + r * Math.cos(i / n * 2 * Math.PI)} ${y + r * Math.sin(i / n * 2 * Math.PI)} `; return yol(F)(t); };
+export const yol = F => (t, kapali = 1) => { const n = t.trim().split(/[\s,]+/).map(Number), L = []; for (let i = 0; i < n.length; i += 2) L.push(s(F(n[i], n[i + 1]))); return 'M' + L.join('L') + (kapali ? 'Z' : ''); };
+export const cember = F => (x, y, r, n = 40) => { let t = ''; for (let i = 0; i < n; i++) t += `${x + r * Math.cos(i / n * 2 * Math.PI)} ${y + r * Math.sin(i / n * 2 * Math.PI)} `; return yol(F)(t); };
 const o = yol(Fo), oc = cember(Fo), a = yol(Fa);
 /* kenar: köşelerin kendisi (homografi artığı kasayla arada açıklık bırakmasın) */
 const cevre = (k, on, K) => 'M' + K.map(q => s(yer(k, on, q.slice(2)))).join('L') + 'Z';
