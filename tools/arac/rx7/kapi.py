@@ -35,7 +35,7 @@ def kes(T, u, v):  # üçgenlerin (z,y) düzleminde u->v çizgisinin solunda kal
         O += [np.array([k[0], k[i], k[i + 1]]) for i in range(1, len(k) - 1)]
     return O
 def ek(p, o, P, mz):
-    import numpy as np, os, yap; from yap import birim; from detay import cerceve, kenar, Parca; from ek import glb, isinla; a = np.array; B0 = os.path.dirname(os.path.abspath(__file__))
+    import numpy as np, os, dikis; from yap import birim; from detay import cerceve, kenar, Parca; from ek import glb, isinla; a = np.array; B0 = os.path.dirname(os.path.abspath(__file__))
     cam = P[(mz == 'yan_cam') & (P.mean(1)[:, 0] > 0)]; UST = lambda m: m[1] > .885 or m[2] < -.80 or m[2] > .25
     def iki(m, T, h):  # hem dışarıdan hem içeriden görünen ince levha
         for t in a(T): n = birim(np.cross(t[1] - t[0], t[2] - t[0])); n = n * np.sign(n[0]); p.uc(m, *(t + n * h), n); p.uc(m, *(t - n * h), -n)
@@ -49,7 +49,7 @@ def ek(p, o, P, mz):
     m = X([(948, 394), (962, 401), (961, 406), (950, 402)]); u = [x + n * .004 for x, _ in m]; w = [x + n * .011 for x, _ in m]; p.cok('metalK:1', w, n); c = sum(w) / 4; p.serit('metalK:1', a(u), a(w), lambda q: q - c)
     # ayna
     i0 = len(p.M)
-    for m, T in glb(B0 + '/ekler/ayna.glb').items(): [p.uc(m + ':12' if m == 'ayna' else 'cam:12', *(t + AYNA)) for t in T]
+    for m, T in glb(B0 + '/ekler/ayna.glb').items(): [p.uc(m + ':12', *(t + AYNA)) for t in T if m == 'ayna' or np.cross(t[1] - t[0], t[2] - t[0])[2] < -1e-9]
     y0, ny = isinla('F2', (1010, 522), P); T8 = np.arange(10) * np.pi / 5; hal = lambda c, bz, bx, ex: a([c + a([0, 0, bz]) * np.cos(t) + ex * bx * np.sin(t) for t in T8]); dik = birim(np.cross(ny, [0, 0, 1])); ust_ = a([AYNA[0] - .036, AYNA[1] - .036, AYNA[2] + .082])
     H = [hal(y0 - ny * .008, .058, .022, dik), hal(y0 + ny * .008, .050, .018, dik), hal((y0 + ny * .018) * .5 + ust_ * .5, .040, .017, birim(dik + a([1, 0, 0]))), hal(ust_, .046, .034, a([1, 0, 0]))]
     for g, h in zip(H, H[1:]): c = (g.mean(0) + h.mean(0)) / 2; p.serit('siyah:12', g, h, lambda q: q - c)
@@ -58,7 +58,7 @@ def ek(p, o, P, mz):
         for x in p.P[i]: KO.setdefault((p.M[i], *x.round(5)), []).append(p.N[i][0])
     for i in range(i0, len(p.M)): f = p.N[i][0]; p.N[i] = [birim(sum(n for n in KO[(p.M[i], *x.round(5))] if n @ f > .6)) for x in p.P[i]]
     # kapı ve gövde ağzının iç kenarı: açılınca sac kâğıt gibi durmasın, gövdenin içi görünmesin
-    M, K, _, derz = yap.kasa(); mer = a([.80, .60, -.20]); ND = {}
+    M, K, _, derz = dikis.kasa(); mer = a([.80, .60, -.20]); ND = {}
     for t, m in zip(K, M):  # köşe normali
         for x in t: ND.setdefault(tuple(x.round(4)), []).append(np.cross(t[1] - t[0], t[2] - t[0]))
     N_ = lambda x: birim(sum(ND[tuple(x.round(4))])); agiz = [(u, v) for u, v, g, h in derz if 'govde:1' in (g, h) and u[0] > 0] + [(u, v) for u, v, _ in kenar(cam) if UST((u + v) / 2)]
