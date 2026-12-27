@@ -25,3 +25,6 @@ Kasa sacına uymuyor (denendi): `subsurf` noktadan geçmiyor, kenar kenar kırı
 ## Ekleri takma
 Parça dosyasına `def ek(p, o, P, mz)` yaz; `ek.py` çağırır. `p`: sol yarı (kendisi aynalar), `o`: iki yan olduğu gibi. `p.cok('siyah', [noktalar], yön)`, `p.serit(m, halka1, halka2, lambda orta: yön)`, Sculta için `for m, T in glb(yol).items(): [p.uc(m, *t) for t in T]` (`from ek import glb, isinla, yama` işlevin İÇİNDE). Malzeme `ad:parça`: kapıyla oynayan her şey `:1`, ayna `:12` (kabuğu `ayna` malzemesi), ön tampon `:6`, arka tampon `:7`, gerisi `:0`. Boyalı ek `govde` değil `ayna` malzemesiyle (dokusuz boya). Renkler `yap.PK` + `kur.py`: siyah, koyu, metal, metalK, krom, egzoz, izgara, cam, turuncu, kirmizi, lastik.
 Çerçeveler (ön, arka cam), silecek, armalar, turuncu sinyal ve taban `ek.py`'de hazır. `.glb` git'e girsin, `.sculta` kaynağı yanında dursun; toplam ek bütçesi parça başına ~900 üçgen.
+
+## Gümüş fotoğraf (burun)
+`/mnt/project-files/rx7/G.jpg` (679x452). Arabanın sağı görünür: resim yatay çevrilir, sonra X = x·2,3564 − 80, Y = y·2,3564 + 8 ile 1440x1080 düzene geçer. Kamera (cam.json düzeni): `[9.3343, 0.7079, 10.1955, -2.3939, 0.0044, -0.0, 1.7119, 0, 0]`. Araba başka (stok) olduğundan noktalar bizim kasadan 1-5 cm sapabilir; yalnız burun buna göre.
