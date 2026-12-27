@@ -2096,6 +2096,9 @@ async function buildWorld() {
     !trees.some(([a,b])=>(a-x)**2+(b-z)**2<5)&&!lamps.some(([a,b])=>(a-x)**2+(b-z)**2<5));
   try { await dayAPI.install(PHONE,trees,lamps,renderer,[...PALM.map(([x,z,k=1])=>[x,z,k,3]),...GER.esya.filter(q=>q[0]==='semsiye').map(q=>[q[1],q[2],1,4])]); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
   cqGrid.clear(); buildBuoys(); kiyiAg();
+  /* yol ağı yalnız kurarken lazımdı: 2 milyon nesne oyun boyunca bellekte duruyordu. Test betikleri okuduğu için onlara kalır (?yol=1 tutar, ?yol=0 bırakır) */
+  if (!/[?&](debug|peerhost|yol=1)/.test(location.search) || /[?&]yol=0/.test(location.search)) { RN.nodes.clear(); RN.ways = []; RN.J = []; RN.edges = []; RN.rings = []; RN.rg = []; RN.yuk = []; RN.dg = RN.tw = null; }
+  for (const G of [hGrid, colGrid, roadGrid]) for (const [k, l] of G) G.set(k, l.slice()); /* büyürken ayrılan boş yer gitsin (~14 MB) */
 }
 
 // ---------- YOL KENARI BOŞLUKLARI: park, oyun alanı, halı saha, küçük dükkan sıraları ----------
@@ -8772,6 +8775,8 @@ async function start(mode, code) {
   teleport(me.x, me.z); await pktBekle(12000);
   if(pilot) startBeykent();
   applyGfx();
+  /* yüklemeden kalan ~90 MB çöp oyunun ortasında toplanıp tek kareyi 60-100 ms donduruyordu. Büyük, dokunulmayan (bellek kaplamayan) bir dizi istemek Chrome'a toplamayı yükleme ekranında yaptırır */
+  if (!PHONE) try { new ArrayBuffer(268435456); } catch { /* yer yoksa eskisi gibi */ }
   await warmUp();
   // Textures and instance buffers may still be queued by the driver after compileAsync.
   // Give the browser a present boundary and draw the actual start view before enabling input.
