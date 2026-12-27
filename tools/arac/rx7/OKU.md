@@ -21,3 +21,7 @@
 
 ## Sculta
 Kasa sacına uymuyor (denendi): `subsurf` noktadan geçmiyor, kenar kenar kırık çizgi alamıyor, yalnız kapalı katı veriyor. Ekler (kanat, ayna, egzoz, anten, plaka tutucu) onunla: `ekler/<ad>.sculta`, metre, Sculta z yukarı → oyun (x, z, −y); malzeme adları kasadakiler.
+
+## Ekleri takma
+Parça dosyasına `def ek(p, o, P, mz)` yaz; `ek.py` çağırır. `p`: sol yarı (kendisi aynalar), `o`: iki yan olduğu gibi. `p.cok('siyah', [noktalar], yön)`, `p.serit(m, halka1, halka2, lambda orta: yön)`, Sculta için `for m, T in glb(yol).items(): [p.uc(m, *t) for t in T]` (`from ek import glb, isinla, yama` işlevin İÇİNDE). Malzeme `ad:parça`: kapıyla oynayan her şey `:1`, ayna `:12` (kabuğu `ayna` malzemesi), ön tampon `:6`, arka tampon `:7`, gerisi `:0`. Boyalı ek `govde` değil `ayna` malzemesiyle (dokusuz boya). Renkler `yap.PK` + `kur.py`: siyah, koyu, metal, metalK, krom, egzoz, izgara, cam, turuncu, kirmizi, lastik.
+Çerçeveler (ön, arka cam), silecek, armalar, turuncu sinyal ve taban `ek.py`'de hazır. `.glb` git'e girsin, `.sculta` kaynağı yanında dursun; toplam ek bütçesi parça başına ~900 üçgen.
