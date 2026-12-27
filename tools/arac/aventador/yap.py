@@ -80,7 +80,7 @@ def ucgenle(P, Q, S):
     return np.array(M), np.array(TP), np.array(TN)
 def kasa():
     P, Q, no = ayna(V, [f for f in F if MZ(f[0]) != 'motor']); ek = [(no[a, s], no[b, s]) for z in KESKIN for a, b in zip(z.split(), z.split()[1:]) for s in (1, -1)]; S = keskinler(P, Q, 24, [(min(e), max(e)) for e in ek])
-    P, Q, S = yumusat(P, Q, S, yum=[no[k, s] for ad, *_ in KEMER.values() for k in ad[1:-1] for s in (1, -1)])
+    P, Q, S = yumusat(P, Q, S, yum=[no[k, s] for ad, *_ in KEMER.values() for k in ad[1:-1] for s in (1, -1)] + [no[k, s] for k in globals().get('YUM', ()) for s in (1, -1)])
     sinir = sorted({i for e, f in kenarlar(Q).items() if len(f) == 1 for i in e})
     for on, (_, z, y, r) in KEMER.items():  # çamurluk ağzı tam daire
         k = [i for i in sinir if P[i][2] * on > 0 and abs(P[i][0]) > .8 and P[i][1] > .13 and abs(np.hypot(P[i][2] - z, P[i][1] - y) - r) < .045]; d = P[k][:, [2, 1]] - [z, y]; P[np.ix_(k, [2, 1])] = [z, y] + birim(d) * r
@@ -102,7 +102,7 @@ def doku(P, M, derz):
         x0, y0 = np.floor(u.min(0) - 2).astype(int); x1, y1 = np.ceil(u.max(0) + 2).astype(int); X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); M = np.array([u[1] - u[0], u[2] - u[0]]).T
         if abs(np.linalg.det(M)) < 1e-6: continue
         w = np.linalg.inv(M) @ np.stack([X.ravel() - u[0, 0], Y.ravel() - u[0, 1]]); w = np.stack([1 - w[0] - w[1], w[0], w[1]], 1); dis = np.maximum(-w.min(1), 0); k = dis < np.maximum(3 / np.maximum(np.abs(np.linalg.det(M)) ** .5, 1), .02); w, dis = w[k], dis[k]; ix, iy = X.ravel()[k].astype(int), Y.ravel()[k].astype(int); q = w @ p; d, j = tr.query(q); e = ait[j]; ab = birim(B[e] - A[e]); r = q - A[e]; bo = (r * ab).sum(1); ic = (bo > 0) & (bo < np.linalg.norm(B[e] - A[e], axis=1)); r = r - ab * bo[:, None]; dd = np.linalg.norm(r, axis=1); s = np.array([1 if m_ == max(derz[i][2:]) or m_ not in derz[i][2:] else -1 for i in e]); d = np.where(ic, dd, d) * s; v = np.clip(128 + d * 1000 / .16, 1, 255); iy = R - 1 - iy; m = dis < en[iy, ix]; al[iy[m], ix[m]] = v[m]; en[iy[m], ix[m]] = dis[m]
-    a = np.full((R, R, 4), 128, np.uint8); a[..., 2] = 0; a[..., 3] = np.round(al); yol = B0 + '/../../../assets/cars/aventador_kabart'; Image.fromarray(a).save(yol + '.webp', lossless=True, exact=True); b = a.astype(float).reshape(R // 2, 2, R // 2, 2, 4).mean((1, 3)); Image.fromarray(np.round(b).astype(np.uint8)).save(yol + '_m.webp', lossless=True, exact=True); return a
+    a = np.full((R, R, 4), 128, np.uint8); a[..., 2] = 0; a[..., 3] = np.round(al); yol = B0 + f'/../../../assets/cars/{os.path.basename(B0)}_kabart'; Image.fromarray(a).save(yol + '.webp', lossless=True, exact=True); b = a.astype(float).reshape(R // 2, 2, R // 2, 2, 4).mean((1, 3)); Image.fromarray(np.round(b).astype(np.uint8)).save(yol + '_m.webp', lossless=True, exact=True); return a
 def bin_yaz(yol, parca, S, pl):
     """parca: [(ad, konum, normal, uv | None, renk | None, parça no | None)]; düzen game.js decodeCarBin, parça no normalin 4. baytında"""
     import struct
