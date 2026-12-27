@@ -23,13 +23,25 @@ for i, (x, y, z) in enumerate(A.KP.v): zc = A.bp + .005 + (z + .495) / 1.255 * (
 zk_ = A.zF - A.OF.z; yuzey_ = lambda s: [[(s * (w_ + e), y, z) for y, e in ((f_ - .02, .03), (.45, .02), (.62, .0), (.86, -.02))] for z in (zk_ - .10, zk_ + .05, zk_ + .20, .92)]
 for s in (1, -1): yuzey(K, 'alt', yuzey_(s), (0, .6, .3))
 # tavan: kasanın iç yüzünü izler
-bz = A.O['camUst']; gy = 1.14 + A.OF.y; za, zb = bz[1] + .005, A.OF.z - .62; TX = np.linspace(0, .58, 11); R = []
-for z in np.linspace(za, zb, 14):
-    L = []
-    for x in TX: h = AG.ray_cast(Vector((x, gy - .06, z)), Vector((0, 1, 0)), .6); L.append(h[0].y if h[0] else None)
-    y0_ = max([v for v in L if v] + [bz[0]]) if any(L) else bz[0]; son = y0_; Y = []
-    for v in L: son = min(son + .004, v if v else son - .012); Y.append(son - .020)
-    R.append([(x, y - A.OF.y, z - A.OF.z) for x, y in zip(TX, Y)])
+bz = A.O['camUst']; gy = 1.14 + A.OF.y; zb = A.OF.z - .62; TX = np.linspace(0, .58, 13); R = []
+def camust(x):  # ön camın üst kenarı ortadan yana geriye kıvrılır: x kesitindeki en yüksek noktanın z'si
+    V, J = A.P['g0']; T = V[J]; P = []
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        p, q = T[:, a], T[:, b]; k = (p[:, 0] - x) * (q[:, 0] - x) < 0; t = ((x - p[k, 0]) / (q[k, 0] - p[k, 0]))[:, None]; P.append(p[k] + (q[k] - p[k]) * t)
+    P = np.concatenate(P); return P[P[:, 1].argmax(), 2]
+ZF = [camust(max(.004, min(x, .50))) + .004 for x in TX]; print('ön cam üst kenarı z', [round(float(z), 3) for z in ZF])
+CT = BVHTree.FromPolygons([tuple(p) for p in A.P['g0'][0].tolist()], A.P['g0'][1].tolist()); G2Z = A.P['g2'][0][:, 2]
+def yancam(z):  # yan camın üst kenarının x'i: tavan orada biter, camı örtmez
+    z = max(G2Z.min() + .03, min(G2Z.max() - .03, z)); V, J = A.P['g2']; T = V[J]; P = []
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        p, q = T[:, a], T[:, b]; k = (p[:, 2] - z) * (q[:, 2] - z) < 0; t = ((z - p[k, 2]) / (q[k, 2] - p[k, 2]))[:, None]; P.append(p[k] + (q[k] - p[k]) * t)
+    P = np.concatenate(P); i = P[:, 1].argmax(); return abs(P[i, 0]), P[i, 1]
+for u in np.linspace(0, 1, 14):
+    L = []; zk = ZF[-1] + (zb - ZF[-1]) * u; xm, ym = yancam(zk)
+    for x, zf in zip(TX / TX[-1] * (min(xm, .60) - .003), ZF): z = zf + (zb - zf) * u; h = AG.ray_cast(Vector((x, gy - .06, z)), Vector((0, 1, 0)), .6); h = h if h[0] else CT.ray_cast(Vector((x, gy - .06, z)), Vector((0, 1, 0)), .6); L.append((x, h[0].y if h[0] else None, z))  # kenarda sac yoksa camın kendisi
+    y0_ = max([v for _, v, _ in L if v] + [0]) or bz[0]; son = y0_; Y = []
+    for k, (_, v, _) in enumerate(L): son = min(son + .004, v if v else ym + .012 if k > 9 else son - .004); Y.append(son - .014)
+    R.append([(x, y - A.OF.y, z - A.OF.z) for (x, _, z), y in zip(L, Y)])
 R = [[(-x, y, z) for x, y, z in r[:0:-1]] + r for r in R]; yuzey(K, 'kumas', R, (0, .6, -.4)); TAV = R
 ayna(); direkler()
 # kapının arkası: yan duvar, arka direk ve bagaj üstü tek kabuk. Orta eksenden dışa ışın atılır, ilk çarptığı sacın 18 mm içine nokta konur; cama çarpan yer boş kalır
