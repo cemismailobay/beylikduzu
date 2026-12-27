@@ -11,8 +11,6 @@ def oyun(M, P, N, derz):
     k = boya & (mz != 'ayna'); yap.doku(P[k], M[k], derz); print(yap.bin_yaz(B0 + '/../../../assets/cars/rx7.bin', par, S_, dict(f=[.47, 2.06, 0], r=[.42, -2.16, -.05])))
 if __name__ == '__main__':
     M, P, N, derz = yap.kasa(); print('kasa', len(M), 'derz', len(derz))
-    try: from ek import yapkoy
-    except ImportError: yapkoy = None
-    if yapkoy: M2, P2, N2 = yapkoy(P, M); M, P, N = np.concatenate([M, M2]), np.concatenate([P, P2]), np.concatenate([N, N2]); print('toplam', len(M))
+    from ek import yapkoy; M2, P2, N2 = yapkoy(P, M); M, P, N = np.concatenate([M, M2]), np.concatenate([P, P2]), np.concatenate([N, N2]); print('toplam', len(M))
     os.makedirs('/tmp/w', exist_ok=True); np.savez('/tmp/w/ag.npz', M=np.array([yap.MZ(m) for m in M]), P=P, N=N)
     if 'oyun' in sys.argv: oyun(M, P, N, derz)
