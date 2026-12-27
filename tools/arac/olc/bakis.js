@@ -12,7 +12,9 @@ const oku = e => JSON.parse(fs.readFileSync(path.join(D, e + '.json')));
     for (const [ad, x, z, yaw, h] of N.filter(q => !process.env.YER || process.env.YER.split(',').includes(q[0]))) {
       const o = await p.evaluate(async ([x, z, yaw, h]) => { const g = window.__game, W = ms => new Promise(r => setTimeout(r, ms)); window.__todH = h;
         if (yaw === null) { let b = null; for (const { R } of g.RN.edges) for (let i = 1; i < R.length; i++) { const [ax, az] = R[i - 1], [bx, bz] = R[i], d = Math.hypot(ax - x, az - z); if (Math.hypot(bx - ax, bz - az) > 8 && (!b || d < b[0])) b = [d, ax, az, Math.atan2(bx - ax, bz - az)]; } x = b[1]; z = b[2]; yaw = b[3] + Math.PI; }
-        g.teleport(x, z); await W(300); g.me.yaw = yaw; g.me.pitch = -.05; await W(7000);
+        g.teleport(x, z); await W(300); g.me.yaw = yaw; g.me.pitch = -.05;
+        /* çevre çizilmeden yerleşir (kartsız makinede kare 5 FPS, bina ayrıntısı yetişmiyor ve koşudan koşuya %10-15 fark çıkıyordu): sahne 1,5 sn değişmeyene kadar, en çok 12 sn */
+        const cz = g.composer || g.renderer, eski = cz.render; cz.render = () => {}; const say = () => { let n = 0; for (const c of g.scene.children) if (c.visible) n += 1 + c.children.length; return n; }; for (let k = 0, son = -1, dur = 0; k < 24 && dur < 3; k++) { await W(500); const n = say(); dur = n === son ? dur + 1 : 0; son = n; } cz.render = eski; await W(1200);
         const I = g.renderer.info, K = window.__kr; Object.assign(K, { on: 1, n: 0, c: 0, t: 0 }); while (K.n < 4) await W(200); K.on = 0; I.autoReset = true;
         let mb = 0; const T = new Set(); g.scene.traverse(m => { for (const t of [].concat(m.material || [])) for (const k in t) { const q = t[k]; if (q?.isTexture && !T.has(q)) { T.add(q); const i = q.image || {}; mb += (q.mipmaps?.[0]?.data ? q.mipmaps.reduce((a, l) => a + l.data.byteLength, 0) : (i.width || 0) * (i.height || 0) * (i.depth || 1) * 4 * 1.33) / 1e6; } } });
         return { cizim: Math.round(K.c / K.n), ucgen: Math.round(K.t / K.n), geo: I.memory.geometries, doku: I.memory.textures, dokuMB: Math.round(mb), prog: I.programs.length }; }, [x, z, yaw, h]);

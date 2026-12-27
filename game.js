@@ -15,10 +15,10 @@ import { payOf, isletmeKur, uIc, esya, eskiMi, servis, Yapi, kabuk, lambalar, ka
 import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
 import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=3';
 import { beykent } from './lib/beykent.js?v=6';
-import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=1';
+import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=2';
 import { cephe } from './lib/cephe.js?v=1';
 import { yesil, agacSinir } from './lib/yesil.js?v=1';
-import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle } from './lib/hiz.js?v=1';
+import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle, kareHazir } from './lib/hiz.js?v=1';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md) */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
 const dayTest=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('gunduz')==='1';
@@ -941,7 +941,7 @@ function stepChunks() {
   let count = 0;
   while (chunkQ.length && count < (IS_TOUCH ? 1 : 2)) {
     const c = chunkQ[0][1];
-    if (advanceChunk(c)) { chunkQ.shift(); c.seen = true; c.group.visible = !c.gizli; count++; }
+    if (advanceChunk(c)) { chunkQ.shift(); c.seen = true; if (acik('gizle', 'hiz')) kareHazir(c); c.group.visible = !c.gizli; count++; }
     else if (IDXW.w) { const h = chunkQ.findIndex(q => q[1].idx); if (h < 0) return; chunkQ.unshift(...chunkQ.splice(h, 1)); } /* işçi çalışırken hazır olanı göster */
     if (performance.now() >= until) return;
   }
@@ -2086,7 +2086,7 @@ async function buildWorld() {
   buildTrees();
   promenade(scene,matFlat,hSeg,(x,z)=>yolBos(x,z,.7)&&!insideBuilding(x,z)&&
     !trees.some(([a,b])=>(a-x)**2+(b-z)**2<5)&&!lamps.some(([a,b])=>(a-x)**2+(b-z)**2<5));
-  try { await dayAPI.install(PHONE,trees,lamps); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
+  try { await dayAPI.install(PHONE,trees,lamps,renderer,[...PALM.map(([x,z,k=1])=>[x,z,k,3]),...GER.esya.filter(q=>q[0]==='semsiye').map(q=>[q[1],q[2],1,4])]); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
   cqGrid.clear(); buildBuoys(); kiyiAg();
 }
 
@@ -5139,24 +5139,26 @@ function drawCars() {
   drawPlates(); temasCiz(); kareNo++;
 }
 /* temas gölgesi: araba ve insanın altındaki yumuşak karartı, hepsi tek çizim. Gerçek gölge yalnız Yüksek'te var; onda da bina gölgesinde ve kapalı yerde her şey havada duruyor gibiydi */
-let TEMAS = null; const _tm = new THREE.Matrix4();
+let TEMAS = null; const _tm = new THREE.Matrix4(), GOLL = []; /* gölgesi düşecek araba ve insanlar, dayAPI.golgeCiz için düz liste: tür ('araba' | 'kisi'), araba türü ya da karakter, x, y, z, yön, eğim */
 function temasCiz() {
   if (!TEMAS) { const B = 64, D = new Uint8Array(B * B * 4); for (let j = 0; j < B; j++) for (let i = 0; i < B; i++) { const u = Math.abs((i + 0.5) / B * 2 - 1), v = Math.abs((j + 0.5) / B * 2 - 1), t = Math.min(1, Math.max(0, ((u ** 4 + v ** 4) ** 0.25 - 0.32) / 0.66)); D[(j * B + i) * 4 + 3] = 255 * (1 - t * t * (3 - 2 * t)); }
     const tx = new THREE.DataTexture(D, B, B); tx.magFilter = THREE.LinearFilter; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.generateMipmaps = true; tx.needsUpdate = true;
     const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, color: 0, transparent: true, opacity: SHADOWS ? 0.6 : 0.85, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 256); im.frustumCulled = false; im.renderOrder = 1; scene.add(im); TEMAS = { im, sabit: lmGroups.filter(g => g.userData.sabit) }; }
   const { im, sabit } = TEMAS, C = camera.position, uz = PHONE ? 60 : 100; let n = 0;
-  const cast=!SHADOWS && dayAPI.weight>.1 && !INT;
+  const sekil = !!dayAPI.golgeCiz && !SHADOWS, cast=!SHADOWS && !!GFX.sh && dayAPI.weight>.1 && !INT; GOLL.length = 0;
   const ek = (x, y, z, yaw, w, l, far = uz, eg = 0 /* yolun eğimi: rampada düz duran gölgenin yarısı yolun altında kalıyordu, araba havada gibiydi */) => { if (n === 256 || (x - C.x) ** 2 + (z - C.z) ** 2 > far * far) return; _tm.makeRotationFromEuler(_eu.set(eg, yaw, 0, 'YXZ')).scale(_tv.set(w, 1, l)).setPosition(x, y + 0.02, z); im.setMatrixAt(n++, _tm); };
-  const araba = (S, x, y, z, yaw, eg = 0) => { const o = (S.f + S.r) / 2; ek(x + Math.sin(yaw) * o, y - Math.tan(eg) * o, z + Math.cos(yaw) * o, yaw, S.W + (S.moto ? 0.4 : 1.4), S.f - S.r + (S.moto ? 0.4 : 1.4), uz, eg);
-    if(cast && !S.moto) ek(x+Math.sin(yaw)*o+dayAPI.dx*.66,y-.004,z+Math.cos(yaw)*o+dayAPI.dz*.66,yaw,S.W+1,S.f-S.r+.75,uz,eg);
+  const araba = (ty, x, y, z, yaw, eg = 0) => { const S = CAR_SPECS[ty], o = (S.f + S.r) / 2; ek(x + Math.sin(yaw) * o, y - Math.tan(eg) * o, z + Math.cos(yaw) * o, yaw, S.W + (S.moto ? 0.4 : 1.4), S.f - S.r + (S.moto ? 0.4 : 1.4), uz, eg);
+    if(cast && sekil) GOLL.push('araba', ty, x, y, z, yaw, eg); else if(cast && !S.moto) ek(x+Math.sin(yaw)*o+dayAPI.dx*.66,y-.004,z+Math.cos(yaw)*o+dayAPI.dz*.66,yaw,S.W+1,S.f-S.r+.75,uz,eg);
   };
-  if (!INT) { for (const L of [cars, traffic, PARK.near]) for (const c of L) if (c && c.vis && c.gy != null && !(c.ah > 0.6) && !c.sunk) araba(CAR_SPECS[c.ty], c.x, c.gy, c.z, c.yaw, c.cpS); for (const g of sabit) if (g.visible) araba(CAR_SPECS[g.userData.sabit], g.position.x, g.position.y > 1 ? groundH(g.position.x, g.position.z) : g.position.y /* liftteki araba: gölgesi yerde */, g.position.z, g.rotation.y); }
-  const kisi = (x,y,z)=>{
+  if (!INT) { for (const L of [cars, traffic, PARK.near]) for (const c of L) if (c && c.vis && c.gy != null && !(c.ah > 0.6) && !c.sunk) araba(c.ty, c.x, c.gy, c.z, c.yaw, c.cpS); for (const g of sabit) if (g.visible) araba(g.userData.sabit, g.position.x, g.position.y > 1 ? groundH(g.position.x, g.position.z) : g.position.y /* liftteki araba: gölgesi yerde */, g.position.z, g.rotation.y); }
+  const kisi = (x,y,z,g)=>{
+    if(cast && sekil && g){ek(x,y,z,0,.74,.63,uz*.6);GOLL.push('kisi',g,x,y,z,g.rotation.y,0);return;}
     if(!cast)return ek(x,y,z,0,1.1,1.1,uz*.6);
     const {dx,dz}=dayAPI;
     ek(x,y,z,0,.74,.63,uz*.6);
     ek(x+dx*.8,y,z+dz*.8,Math.atan2(dx,dz),.75,1.9*Math.hypot(dx,dz)+.45,uz*.6);
-  }; if (!me.car && !me.ride) kisi(me.x, floorY(), me.z); if (!INT) for (const q of DURAN) kisi(...q); for (const q of peds) if (q.ch.visible && !q.fly) kisi(q.x, q.ch.position.y, q.z); for (const o of Object.values(net.others)) if (o.mesh.visible) kisi(o.x, o.y, o.z);
+  }; if (!me.car && !me.ride) kisi(me.x, floorY(), me.z, mesh); if (!INT) for (const q of DURAN) kisi(...q); for (const q of peds) if (q.ch.visible && !q.fly) kisi(q.x, q.ch.position.y, q.z, q.ch); for (const o of Object.values(net.others)) if (o.mesh.visible) kisi(o.x, o.y, o.z, o.mesh);
+  if (sekil) dayAPI.golgeCiz(GOLL, { scene, camera, renderer, CARG, CAR_SPECS, PHONE, LOW, INT }); /* boş listeyle de çağrılır: kendi ağını gizlesin */
   im.count = n; im.visible = n > 0; imUp(im.instanceMatrix, n); }
 function imUp(a, n) { const k = n * a.itemSize; if (!k) return; a.clearUpdateRanges(); a.addUpdateRange(0, k); a.needsUpdate = true; }
 
@@ -5422,13 +5424,13 @@ function applyGfx() { if(!GFX.liteBlur)releaseLiteBlur(); dynLo = dynHi = dynUpT
   if (composer) composer.setPixelRatio(renderer.getPixelRatio() * dynR);
   fitView();
   scene.fog.near = VIEW * 0.3 * GFX.view; scene.fog.far = VIEW * 1.02 * GFX.view; camera.far = (VIEW + 400) * Math.max(0.7, GFX.view); camera.updateProjectionMatrix();
-  sun.castShadow = SHADOWS && !!GFX.sh; if (gtao) gtao.enabled = !!GFX.ao; filtreUygula(TOD.day); if (BLOOM) BLOOM.enabled = !INT && !!GFX.bloom; }
+  sun.castShadow = SHADOWS && !!GFX.sh; dayAPI.golge = !!GFX.sh; /* Yüksek dışında gölgeyi lib/gunduz.js çizer */ if (gtao) gtao.enabled = !!GFX.ao; filtreUygula(TOD.day); if (BLOOM) BLOOM.enabled = !INT && !!GFX.bloom; }
 function setupGfx() { const P = $('gfxBox'); if (!P) return; const opt = (id, key, list) => { const e = $(id); e.innerHTML = list.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); e.value = String(GFX[key]); e.onchange = () => { GFX[key] = +e.value; saveGfx(); applyGfx(); }; };
   const chk = (id, key, ok, why) => { const e = $(id); e.checked = ok && !!GFX[key]; e.disabled = !ok; e.previousElementSibling.lastElementChild.textContent = ok ? '' : why; e.parentElement.classList.toggle('dis', !ok); e.onchange = () => { GFX[key] = e.checked ? 1 : 0; saveGfx(); applyGfx(); }; };
   const r = $('gRes'), rv = $('gResV'); r.max = maxResolution; r.value = GFX.res; rv.textContent = GFX.res + '%'; r.oninput = () => { GFX.res = +r.value; rv.textContent = GFX.res + '%'; }; r.onchange = () => { if(PHONE) store.set('bdz_res5','1'); saveGfx(); applyGfx(); };
   opt('gView', 'view', [[0.55, 'Yakın'], [0.8, 'Orta'], [1, 'Uzak']]); opt('gTraf', 'traf', [[0.4, 'Az'], [1, 'Normal'], [1.5, 'Kalabalık']]); opt('gPed', 'ped', [[0.4, 'Az'], [1, 'Normal'], [1.6, 'Kalabalık']]); opt('gFps', 'fps', [[30, '30'], [60, '60'], [0, 'Sınırsız']]); $('gPxW').hidden = !PHONE; if (PHONE) { if (![1, 1.5, 2].includes(GFX.px)) GFX.px = 1; opt('gPx', 'px', [[1, 'Normal'], [1.5, 'Yüksek'], [2, 'Çok yüksek']]); }
   $('gSehirW').hidden = !PHONE; { const e = $('gSehir'); e.value = store.get('bdz_sehir') === '0' ? '0' : '1'; e.onchange = () => { store.set('bdz_sehir', e.value); if (started) pktIndir(); pktYaz(); }; pktYaz(); }
-  const q = 'Grafik kalitesi Yüksek olunca açılır'; chk('gSh', 'sh', SHADOWS, q); chk('gBloom', 'bloom', !!BLOOM, q); chk('gAo', 'ao', !!gtao, IS_TOUCH ? 'Telefonda kapalı (bellek)' : q); opt('gFil', 'fil', [[0, 'Kapalı'], [1, 'Hafif'], [2, 'Orta'], [3, 'Güçlü']]); opt('gBlur', TONE ? 'blur' : 'liteBlur', [[0, 'Kapalı'], [1, 'Hafif'], [2, 'Güçlü']]); $('gBlur').disabled = false; chk('gAuto', 'auto', true, '');
+  const q = 'Grafik kalitesi Yüksek olunca açılır'; chk('gSh', 'sh', true, ''); chk('gBloom', 'bloom', !!BLOOM, q); chk('gAo', 'ao', !!gtao, IS_TOUCH ? 'Telefonda kapalı (bellek)' : q); opt('gFil', 'fil', [[0, 'Kapalı'], [1, 'Hafif'], [2, 'Orta'], [3, 'Güçlü']]); opt('gBlur', TONE ? 'blur' : 'liteBlur', [[0, 'Kapalı'], [1, 'Hafif'], [2, 'Güçlü']]); $('gBlur').disabled = false; chk('gAuto', 'auto', true, '');
   $('gReset').onclick = e => { e.stopPropagation(); Object.assign(GFX, { res: maxResolution, px: 1, view: 1, sh: 1, bloom: 1, ao: 1, fil: 2, blur: 1, liteBlur: 0, traf: 1, ped: 1, fps: PHONE ? 60 : 0, auto: 1 }); dynR = 1; saveGfx(); applyGfx(); setupGfx(); secYap(); toast('Grafik ayarları sıfırlandı', 1200); }; }
 // ---------- FOTO MODU (K): serbest kamera, zaman durdurma, saat, filtre, odak uzaklığı, eğim, sinema şeridi, PNG indirme ----------
 const PH_FIL = [['', 'Normal'], ['saturate(1.45) contrast(1.08)', 'Canlı'], ['sepia(.25) saturate(1.3) brightness(1.03)', 'Sıcak'], ['hue-rotate(-12deg) saturate(1.1) brightness(1.04)', 'Soğuk'], ['sepia(.4) contrast(.9) brightness(1.08) saturate(.8)', 'Vintage'], ['sepia(.85) contrast(1.05)', 'Sepya'], ['grayscale(1) contrast(1.12)', 'Siyah-beyaz'], ['grayscale(1) contrast(1.6) brightness(.88)', 'Noir']];
