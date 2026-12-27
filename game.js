@@ -18,7 +18,7 @@ import { beykent } from './lib/beykent.js?v=7';
 import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=3';
 import { cephe } from './lib/cephe.js?v=2';
 import { yesil, agacSinir } from './lib/yesil.js?v=2';
-import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle, kareHazir } from './lib/hiz.js?v=2';
+import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir } from './lib/hiz.js?v=3';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md) */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
 const dayTest=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('gunduz')==='1';
@@ -145,7 +145,7 @@ function buildMask() { MK = MAP.mask; MASK = new Uint8Array(MK.w * MK.h); let p 
   // kıyı çizgisi yumuşak: su maskesi bulanıklaştırılıp dokuya konur, zemin suyun olduğu yerde kesilir (8 m'lik merdiven görünmez)
   { let A = new Float32Array(W * H), B = new Float32Array(W * H); for (let i = 0; i < W * H; i++) A[i] = MASK[i] >= 2 ? 1 : 0;
     for (let pass = 0; pass < 2; pass++) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let t = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; t += A[Y * W + X]; n++; } B[y * W + x] = t / n; } [A, B] = [B, A]; }
-    const D8 = SEA_D = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) D8[i] = Math.round(A[i] * 255); const tx = new THREE.DataTexture(D8, W, H, THREE.RedFormat, THREE.UnsignedByteType); tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.needsUpdate = true;
+    const D8 = SEA_D = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) D8[i] = Math.round(A[i] * 255); const tx = new THREE.DataTexture(D8, W, H, THREE.RedFormat, THREE.UnsignedByteType); tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.needsUpdate = true; tx.clone = () => tx;
     const G = new THREE.Vector4(MK.x0, MK.z0, 1 / (W * MK.c), 1 / (H * MK.c)); for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u) { u.uSeaM = { value: tx }; u.uSeaG = { value: G }; } }
     const SC = THREE.ShaderChunk; if (!SC.common.includes('GROUND_SEA')) { SC.common += '\n#ifdef GROUND_SEA\nvarying vec2 vSeaXZ; uniform sampler2D uSeaM; uniform vec4 uSeaG;\n#endif';
       SC.project_vertex += '\n#ifdef GROUND_SEA\nvSeaXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\n#endif';
@@ -236,6 +236,7 @@ async function loadTerrain() { if (!TERR.on) return; try {
     const A = new Float32Array(W * H); for (let i = 0; i < W * H; i++) A[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 10;
     const tex = new THREE.DataTexture(A, W, H, THREE.RedFormat, THREE.FloatType); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
     TERR.H = A; TERR.tex = tex; TERR.G.set([TERR.x0, TERR.z0, 1 / TGS, 0]); TERR.P.set([1, TERR.nx, TERR.nz, 0]);
+    tex.clone = () => tex; /* kütüphane her yeni malzemede dokuyu kopyalıyor, kopya da 1,8 MB'ı karta yeniden yolluyordu */
     for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (!u) continue; u.uTerr = { value: tex }; u.uTerrG = { value: TERR.G }; u.uTerrP = { value: TERR.P }; u.uKur = { value: KUR }; /* ışınlanınca şehir yerden yükselir */ }
   } catch (e) { console.warn('arazi yüklenemedi', e); TERR.H = null; } }
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !PHONE && !POST, powerPreference: 'high-performance' }); /* Düşük'te de MSAA: yüksek dpi telefonda 1x çözünürlük + kenar yumuşatmasız uzaklar tırtıklı/pikselli görünüyordu (karo GPU'da ucuz) */
@@ -635,8 +636,10 @@ const boy = (a, n) => { const T = a.constructor; if (a.buffer.transfer) return n
 class GA { constructor(T = Float32Array, k = 1) { this.T = T; this.k = k; this.a = new T(192); this.length = 0; }
   push() { const k = arguments.length; if (this.length + k > this.a.length) this.a = boy(this.a, Math.max(Math.ceil(this.a.length * 1.5), this.length + k));
     if (this.k === 1) for (let i = 0; i < k; i++) this.a[this.length++] = arguments[i]; else for (let i = 0; i < k; i++) this.a[this.length++] = Math.round(arguments[i] * this.k); return this.length; }
+  yer(k) { if ((this.length += k) > this.a.length) this.a = boy(this.a, Math.max(Math.ceil(this.a.length * 1.5), this.length)); } /* k değerlik yer açar, çağıran a'ya kendi yazar */
   arr() { const a = boy(this.a, this.length); this.a = null; return a; } /* tek seferlik: taslak biter */
-  attr(n) { return new THREE.BufferAttribute(this.arr(), n, this.k !== 1); } }
+  attr(n) { return new THREE.BufferAttribute(this.arr(), n, this.k !== 1); }
+  kopya(n) { return new THREE.BufferAttribute(this.a.slice(0, this.length), n, this.k !== 1); } } /* taslak kalır */
 /* hazır şehirde telefon köşe biriktirmez, yalnız sayar: yolları kuran kod çarpışma, trafik ve tabela için yine çalışır */
 class SAY { constructor() { this.length = 0; } push() { return this.length += arguments.length; } }
 const SAYB = new SAY(), say = (...K) => { const o = { p: new SAY() }; for (const k of K) o[k] = SAYB; return o; };
@@ -747,19 +750,23 @@ function regDetail(R, h, y0, wc, v, cx, cz) { if (!DET_R || h < 3) return; const
 const detM = MAT({ vertexColors: true, rough: 0.62, metal: 0.05 }), detGlassM = PBR ? new THREE.MeshStandardMaterial({ color: 0x1d2a36, roughness: 0.04, metalness: 0.2, envMapIntensity: 1.2, transparent: true, opacity: 0.55, depthWrite: false }) : new THREE.MeshPhongMaterial({ color: 0x2a3b4a, transparent: true, opacity: 0.55, depthWrite: false });
 for (const m of [detM, detGlassM]) m.defines = Object.assign(m.defines || {}, { TERR_BASE: '' });
 const FRAME_COLS = ['#efefea', '#efefea', '#efefea', '#3b3d40', '#6b4a32', '#d9d6cf'];
+const DTAS = [0, 1].map(() => ({ p: new GA(), n: new GA(Int8Array, 127), c: new GA() }));
 function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDetailJob kare bütçesiyle sürer
-  /* tipli diziler (GA): düz JS dizisi hücre başına yüzlerce MB geçici bellek yapıyor, telefonda sürerken sekme çöküyordu */ const A = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, Gl = { p: new GA(), n: new GA(Int8Array, 127), c: new GA() }, tmp = new THREE.Color();
+  /* tipli diziler (GA): düz JS dizisi hücre başına yüzlerce MB geçici bellek yapıyor, telefonda sürerken sekme çöküyordu. Taslak hücreden hücreye aynı kalır (aynı anda tek hücre işlenir): büyütürken kopyalamak 8 ms'yi buluyordu */ const [A, Gl] = DTAS, tmp = new THREE.Color(); for (const T of DTAS) { T.p.length = T.n.length = T.c.length = 0; T.tb = null; }
   // duvara hizalı kutu: s (kenar boyunca), y, o (duvardan dışarı) merkez; w, hh, d boyutlar; arka yüz çizilmez
   let ex, ez, ux, uz, nx, nz;
-  const quad = (T, a, b, c, d, n, cc) => { T.p.push(...a, ...b, ...c, ...a, ...c, ...d); for (let k = 0; k < 6; k++) { T.n.push(...n); T.c.push(cc.r, cc.g, cc.b); } };
-  const P = (s, y, o) => [ex + ux * s + nx * o, y, ez + uz * s + nz * o];
+  /* geçici dizi açmadan yazar: sürerken belleğe atılan çöpün yarısı buradaydı. Köşe (s, y, o), yüz (a, b, c, d), yön (p, q, w) */
+  const P = (p, i, s, y, o) => { p[i] = ex + ux * s + nx * o; p[i + 1] = y; p[i + 2] = ez + uz * s + nz * o; };
+  const quad = (T, as, ay, ao, bs, by, bo, cs, cy, co, ds, dy, o3, p, q, w, cc) => { const i = T.p.length; T.p.yer(18); T.n.yer(18); T.c.yer(18); const A = T.p.a, N = T.n.a, C = T.c.a; p = Math.round(p * 127); q *= 127; w = Math.round(w * 127);
+    P(A, i, as, ay, ao); P(A, i + 3, bs, by, bo); P(A, i + 6, cs, cy, co); P(A, i + 9, as, ay, ao); P(A, i + 12, cs, cy, co); P(A, i + 15, ds, dy, o3);
+    for (let k = i; k < i + 18; k += 3) { N[k] = p; N[k + 1] = q; N[k + 2] = w; C[k] = cc.r; C[k + 1] = cc.g; C[k + 2] = cc.b; } };
   const box = (T, s, y, o, w, hh, d, cc, back = false) => { const s0 = s - w / 2, s1 = s + w / 2, y0 = y - hh / 2, y1 = y + hh / 2, o0 = o - d / 2, o1 = o + d / 2;
-    quad(T, P(s0, y0, o1), P(s1, y0, o1), P(s1, y1, o1), P(s0, y1, o1), [nx, 0, nz], cc); // ön
-    quad(T, P(s0, y1, o0), P(s0, y1, o1), P(s1, y1, o1), P(s1, y1, o0), [0, 1, 0], cc); // üst
-    quad(T, P(s0, y0, o0), P(s1, y0, o0), P(s1, y0, o1), P(s0, y0, o1), [0, -1, 0], cc); // alt
-    quad(T, P(s0, y0, o0), P(s0, y0, o1), P(s0, y1, o1), P(s0, y1, o0), [-ux, 0, -uz], cc); // yan
-    quad(T, P(s1, y0, o1), P(s1, y0, o0), P(s1, y1, o0), P(s1, y1, o1), [ux, 0, uz], cc);
-    if (back) quad(T, P(s1, y0, o0), P(s0, y0, o0), P(s0, y1, o0), P(s1, y1, o0), [-nx, 0, -nz], cc); };
+    quad(T, s0, y0, o1, s1, y0, o1, s1, y1, o1, s0, y1, o1, nx, 0, nz, cc); // ön
+    quad(T, s0, y1, o0, s0, y1, o1, s1, y1, o1, s1, y1, o0, 0, 1, 0, cc); // üst
+    quad(T, s0, y0, o0, s1, y0, o0, s1, y0, o1, s0, y0, o1, 0, -1, 0, cc); // alt
+    quad(T, s0, y0, o0, s0, y0, o1, s0, y1, o1, s0, y1, o0, -ux, 0, -uz, cc); // yan
+    quad(T, s1, y0, o1, s1, y0, o0, s1, y1, o0, s1, y1, o1, ux, 0, uz, cc);
+    if (back) quad(T, s1, y0, o0, s0, y0, o0, s0, y1, o0, s1, y1, o0, -nx, 0, -nz, cc); };
   for (const b of list) { const ta0 = A.p.length, tg0 = Gl.p.length; try {
     const H = hash(b.cx | 0, b.cz | 0), H2 = hash(b.cz | 0, 17 + (b.cx | 0));
     const fc = col(b.v === 1 ? '#2f3236' : FRAME_COLS[Math.floor(H * FRAME_COLS.length)]), sill = col('#d8d3ca'), shut = col(H2 < 0.5 ? '#e6e6e2' : '#8a8f94');
@@ -803,7 +810,7 @@ function* buildDetailCell(list) { // üreteç: bina başına bir adım, stepDeta
       if (b.v !== 1) box(A, L / 2, b.h + 0.72, 0.03, L + 0.06, 0.08, 0.16, sill); }
   } finally { tbMark(A, ta0, b.cx, b.cz); tbMark(Gl, tg0, b.cx, b.cz); } yield; }
   const g = new THREE.Group();
-  for (const [T, M] of [[A, detM], [Gl, detGlassM]]) if (T.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', T.p.attr(3)); yield; tbAttr(geo, T); yield; geo.setAttribute('normal', T.n.attr(3)); geo.setAttribute('color', T.c.attr(3)); yield; geo.computeBoundingSphere(); yield;
+  for (const [T, M] of [[A, detM], [Gl, detGlassM]]) if (T.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', T.p.kopya(3)); yield; tbAttr(geo, T); yield; geo.setAttribute('normal', T.n.kopya(3)); geo.setAttribute('color', T.c.kopya(3)); yield; { const a = geo.attributes.position.array, u = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < a.length; i++) { const k = i % 3, v = a[i]; if (v < u[k]) u[k] = v; if (v > u[k + 3]) u[k + 3] = v; } const S = geo.boundingSphere = new THREE.Sphere(new THREE.Vector3((u[0] + u[3]) / 2, (u[1] + u[4]) / 2, (u[2] + u[5]) / 2)); S.radius = Math.hypot(u[3] - S.center.x, u[4] - S.center.y, u[5] - S.center.z); } /* kutunun köşesine kadar küre: kütüphanenin köşe köşe hesabı bu karede 16 ms'yi buluyordu */ yield;
     const m = new THREE.Mesh(geo, M); m.castShadow = SHADOWS && M === detM; m.receiveShadow = SHADOWS; if (M === detGlassM) m.renderOrder = 1; g.add(m); }
   return g; }
 let detJob = null;
@@ -1004,7 +1011,7 @@ const HG = 12, hGrid = new Map();
 function addHSeg(a, b, hw, sw, y) { const s = [a[0], a[1], b[0], b[1], hw, sw, y, y, y - 0.03]; const x0 = Math.floor((Math.min(a[0], b[0]) - sw) / HG), x1 = Math.floor((Math.max(a[0], b[0]) + sw) / HG), z0 = Math.floor((Math.min(a[1], b[1]) - sw) / HG), z1 = Math.floor((Math.max(a[1], b[1]) + sw) / HG);
   for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const k = i * 100000 + j; let l = hGrid.get(k); if (!l) hGrid.set(k, l = []); l.push(s); } }
 // katmanlı zemin: ref (mevcut yükseklik) + 1.2 m'ye kadar olan en yüksek yüzey → köprü altındaki yol ile köprü üstü karışmaz
-function groundH(x, z, ref = 0.6, cls) { const l = hGrid.get(Math.floor(x / HG) * 100000 + Math.floor(z / HG)); if (!l) return cls ? 0 : zkat(x, z); let h = HOLE.n && (inHole(x, z) || (BLT.on && bltIn(x, z))) ? -99 : 0; /* alt geçit kutusu baştan sona delik: yollar arası şeritte zemin yüzeyde sanılıp oyuncu meydana fırlatılıyordu */ if (!h && !cls) h = zkat(x, z); const lim = ref + 1.2; let uc = -99, rampa = false; /* uc: düz yolun ucundan taşan yuvarlak pay. Yalnız viraj aralarını doldurur; rampanın üstüne taşınca araba 4-6 m havada düz gidip sonra 6-8 cm düşüyordu */
+function groundH(x, z, ref = 0.6, cls) { if (cls) cls = HCLS[cls]; const l = hGrid.get(Math.floor(x / HG) * 100000 + Math.floor(z / HG)); if (!l) return cls ? 0 : zkat(x, z); let h = HOLE.n && (inHole(x, z) || (BLT.on && bltIn(x, z))) ? -99 : 0; /* alt geçit kutusu baştan sona delik: yollar arası şeritte zemin yüzeyde sanılıp oyuncu meydana fırlatılıyordu */ if (!h && !cls) h = zkat(x, z); const lim = ref + 1.2; let uc = -99, rampa = false; /* uc: düz yolun ucundan taşan yuvarlak pay. Yalnız viraj aralarını doldurur; rampanın üstüne taşınca araba 4-6 m havada düz gidip sonra 6-8 cm düşüyordu */
   for (const s of l) { if (s.P) { if (s.y > h && s.y <= lim && !cls && x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && pip(x, z, s.P)) h = s.y; continue; } if (cls && s[9] !== cls) continue;
     const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1; let t = ((x - s[0]) * dx + (z - s[1]) * dz) / L2; const eg = s[6] !== s[7], dis = t < 0 || t > 1; if (eg && (t < -0.05 || t > 1.05)) continue; t = t < 0 ? 0 : t > 1 ? 1 : t; // eğimli parça yalnız kendi boyunca
     const d = Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t); if (d < s[4]) { const v = s[6] + (s[7] - s[6]) * t; if (v > lim) continue; if (eg) rampa = true; if (dis && !eg) { if (v > uc) uc = v; } else if (v > h) h = v; } else if (d < s[5] && s[8] > h && s[8] <= lim) h = s[8]; }
@@ -1530,7 +1537,8 @@ function holeBuild() { const S = HOLE.segs; if (!S.length) return; const T = HOL
   HOLEU.uHoleT.value = tex; HOLEU.uHN.value = B.length; HOLE.n = B.length; HOLE.segs = []; }
 function inHole(x, z) { const B = HOLE.boxes, T = HOLE.T; for (let i = 0; i < HOLE.n; i++) { const b = B[i], u = x - b.ox, v = z - b.oz; if (u < 0 || v < 0 || u >= T || v >= T) continue;
     if (HOLE.img[(Math.floor(i / HOLE.A) * T + (v | 0)) * HOLE.A * T + (i % HOLE.A) * T + (u | 0)] > 127) return true; } return false; }
-function hSeg(ax, az, bx, bz, hw, ya, yb, cls) { const s = [ax, az, bx, bz, hw, hw, ya, yb, ya, cls]; hPut(s, Math.min(ax, bx) - hw, Math.max(ax, bx) + hw, Math.min(az, bz) - hw, Math.max(az, bz) + hw); }
+/* sınıf adı yazı olunca dizinin bütün sayıları ayrı nesneye dönüşüyor (1,1 milyon nesne, bellek temizliği uzuyor): sıra numarası yazılır */ const HCLS = Object.fromEntries(Object.keys(ROAD).map((k, i) => [k, i + 1]));
+function hSeg(ax, az, bx, bz, hw, ya, yb, cls) { cls = HCLS[cls] || 0; const s = [ax, az, bx, bz, hw, hw, ya, yb, ya, cls]; hPut(s, Math.min(ax, bx) - hw, Math.max(ax, bx) + hw, Math.min(az, bz) - hw, Math.max(az, bz) + hw); }
 function hPoly(P, y) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const v of P) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); z0 = Math.min(z0, v[1]); z1 = Math.max(z1, v[1]); } const s = { P, y, x0, x1, z0, z1 }; hPut(s, x0, x1, z0, z1); }
 // band noktalarından (iç kenar pa, dış kenar pb) orta çizgi boyunca yükseklik kaydı
 function hBand(pa, pb, y) { for (let k = 0; k + 1 < pa.length; k++) { const P = pa[k], Q = pa[k + 1], P2 = pb[k], Q2 = pb[k + 1]; const ax = (P[0] + P2[2]) / 2, az = (P[1] + P2[3]) / 2, bx = (Q[0] + Q2[2]) / 2, bz = (Q[1] + Q2[3]) / 2, hw = Math.hypot(P2[2] - P[0], P2[3] - P[1]) / 2 + 0.05; hSeg(ax, az, bx, bz, hw, y + P[4], y + Q[4]); } }
@@ -1741,7 +1749,7 @@ const SPEED = { service: 30, minor: 30, busway: 50, tertiary: 50, secondary: 50,
 const DEST = [['İSTANBUL', 'Avcılar'], ['SAHİL YOLU', 'Marmara Mh.'], ['BÜYÜKÇEKMECE', 'Silivri · Edirne'], ['ESENYURT', 'TEM · Hadımköy']];
 const destOf = (ux, uz) => Math.abs(ux) > Math.abs(uz) ? (ux > 0 ? 0 : 2) : (uz > 0 ? 1 : 3);
 function canvasTex(key, w, h, draw) { if (RSIGN.tex[key]) return RSIGN.tex[key]; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return RSIGN.tex[key] = t; }
-function fitText(g, s, maxW, px, weight = 'bold') { let p = px; do { g.font = `${weight} ${p}px Arial, sans-serif`; p -= 2; } while (g.measureText(s).width > maxW && p > 10); }
+function fitText(g, s, maxW, px, weight = 'bold') { sigdir(g, s, px, 2, 12, maxW, p => `${weight} ${p}px Arial, sans-serif`); }
 function arrowPath(g, x, y, s, dir) { g.save(); g.translate(x, y); g.rotate(dir); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.62, -s * 0.2); g.lineTo(s * 0.2, -s * 0.2); g.lineTo(s * 0.2, s); g.lineTo(-s * 0.2, s); g.lineTo(-s * 0.2, -s * 0.2); g.lineTo(-s * 0.62, -s * 0.2); g.closePath(); g.fill(); g.restore(); }
 function dirTex(a, r, e5) { return canvasTex('d' + a + r + (e5 ? 'e' : ''), 512, 256, (g, w, h) => { g.fillStyle = '#1d4f9e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#fff';
   g.beginPath(); g.moveTo(24, h / 2); g.lineTo(w - 24, h / 2); g.lineWidth = 3; g.stroke();
@@ -2243,11 +2251,17 @@ function streetFurniture() {
 
 // ---------- tabela / etiket dokuları ----------
 /* tuvalden doku: tuval ancak ekran kartına yüklenirken çizilir, yüklenince boşaltılır (telefonda 255 tuval 85 MB tutuyordu). Grafik bağlantısı kopup gelirse three resmi yeniden ister, yine çizilir */
+/* yaklaşılan tabelalar görünmeden önce, her seferinde bir tane çizilip karta yollanır: köşeyi dönünce üçü aynı karede 30-67 ms sürüyordu */
+const TUVAL = new Set(), TUVAL_R = PHONE ? 120 : 300; let TUVAL_L = null;
+function stepTuval(px, pz) { if (!TUVAL_L) { TUVAL_L = []; scene.traverse(o => { if (o.isMesh && o.geometry) for (const m of [].concat(o.material)) { const t = m.map; if (!t || !TUVAL.has(t)) continue; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const S = o.geometry.boundingSphere, c = S.center.clone().applyMatrix4(o.matrixWorld); TUVAL_L.push({ t, x: c.x, z: c.z, r: S.radius * o.matrixWorld.getMaxScaleOnAxis() }); } }); TUVAL.clear(); return; }
+  let en = null, d0 = TUVAL_R; TUVAL_L = TUVAL_L.filter(q => !renderer.properties.get(q.t).__webglTexture); for (const q of TUVAL_L) { const d = Math.hypot(q.x - px, q.z - pz) - q.r; if (d < d0) { d0 = d; en = q; } } if (en) renderer.initTexture(en.t); }
 function tuvalDoku(w, h, ciz) { const c = document.createElement('canvas'); let dolu = false; c.width = c.height = 1; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  Object.defineProperty(t.source, 'data', { get() { if (!dolu) { dolu = true; c.width = w; c.height = h; ciz(c.getContext('2d', { willReadFrequently: true }) /* bir kez çizilip okunacak: ekran kartında yer ayırmasın */, w, h); } return c; } }); t.onUpdate = () => { c.width = c.height = 1; dolu = false; }; return t; }
+  Object.defineProperty(t.source, 'data', { get() { if (!dolu) { dolu = true; c.width = w; c.height = h; ciz(c.getContext('2d', { willReadFrequently: true }) /* bir kez çizilip okunacak: ekran kartında yer ayırmasın */, w, h); } return c; } }); t.onUpdate = () => { c.width = c.height = 1; dolu = false; }; TUVAL.add(t); return t; }
+/* yazıyı ene sığdırır: ilk ölçümden boyu tahmin eder, sonra adım adım iner. Eskiden her boy tek tek ölçülüyordu; yeni boyda ilk ölçüm pahalı, tek tabela 20 ms'yi buluyordu */
+function sigdir(g, text, fs, adim, alt, en, font) { const olc = () => (g.font = font(fs), g.measureText(text).width), e = olc(); if (e > en && fs > alt) { fs -= adim * Math.max(1, Math.min(Math.ceil((fs - alt) / adim), Math.floor(fs * (1 - en / e) / adim) - 1)); while (olc() > en && fs > alt) fs -= adim; } return fs; }
 function textTex(text, bg, fg = '#fff', w = 512, h = 128, font = 64) { const o = PHONE ? 0.5 : 1; return tuvalDoku(w * o, h * o, g => { g.scale(o, o);
   g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff55'; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
-  g.fillStyle = fg; let fs = font; g.font = `900 ${fs}px system-ui,sans-serif`; while (g.measureText(text).width > w - 30 && fs > 16) { fs -= 2; g.font = `900 ${fs}px system-ui,sans-serif`; }
+  g.fillStyle = fg; sigdir(g, text, font, 2, 16, w - 30, f => `900 ${f}px system-ui,sans-serif`);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); });
 }
 function labelSprite(text, color = '#ffb636') {
@@ -2564,7 +2578,7 @@ const invTex = (f, rx, ry) => { const t = (INV_TX[f] || (INV_TX[f] = new THREE.T
 const INV_SIGNS = [];
 const invSign = (x, z, y, ry, text, w, h, bg, fg = '#fff') => INV_SIGNS.push({ x, z, y, ry, text, w, h, bg, fg });
 function invSignsFlush() { if (!INV_SIGNS.length) return; const T = [...new Set(INV_SIGNS.map(s => s.text + '|' + s.bg + '|' + s.fg))], CW = PHONE ? 256 : 512, CH = CW * 3 / 16, FK = CW / 512, cols = T.length > 80 ? 4 : 2, /* telefonda doku boyu 4096'yı geçmesin */ rows = Math.ceil(T.length / cols);
-  const tex = tuvalDoku(CW * cols, CH * rows, k => T.forEach((t, i) => { const [txt, bg, fg] = t.split('|'), x = (i % cols) * CW, y = Math.floor(i / cols) * CH; k.fillStyle = bg; k.fillRect(x, y, CW, CH); k.fillStyle = fg; k.textAlign = 'center'; k.textBaseline = 'middle'; let f = 64 * FK; k.font = `bold ${f}px sans-serif`; while (k.measureText(txt).width > CW * 0.9 && f > 20 * FK) k.font = `bold ${f -= 4 * FK}px sans-serif`; k.fillText(txt, x + CW / 2, y + CH / 2 + 2); }));
+  const tex = tuvalDoku(CW * cols, CH * rows, k => T.forEach((t, i) => { const [txt, bg, fg] = t.split('|'), x = (i % cols) * CW, y = Math.floor(i / cols) * CH; k.fillStyle = bg; k.fillRect(x, y, CW, CH); k.fillStyle = fg; k.textAlign = 'center'; k.textBaseline = 'middle'; sigdir(k, txt, 64 * FK, 4 * FK, 20 * FK, CW * 0.9, f => `bold ${f}px sans-serif`); k.fillText(txt, x + CW / 2, y + CH / 2 + 2); }));
   const P = [], U = [], N = [], back = [];
   for (const s of INV_SIGNS) { const i = T.indexOf(s.text + '|' + s.bg + '|' + s.fg), u0 = (i % cols) / cols, u1 = u0 + 1 / cols, v1 = 1 - Math.floor(i / cols) / rows, v0 = v1 - 1 / rows, g = new THREE.PlaneGeometry(s.w, s.h).toNonIndexed(); const fx = Math.sin(s.ry), fz = Math.cos(s.ry);
     const uv = g.attributes.uv.array; for (let q = 0; q < uv.length; q += 2) { uv[q] = u0 + uv[q] * (u1 - u0); uv[q + 1] = v0 + uv[q + 1] * (v1 - v0); } g.applyMatrix4(M4(s.x + fx * 0.13, s.y, s.z + fz * 0.13, s.ry));
@@ -3540,7 +3554,7 @@ function buildPOIs() {
 // dinamik tabelalar: yakındakiler için doku oluştur, uzaktakileri bırak
 const SIGN_R = LOW ? 110 : 190, SIGN_MAX = LOW ? 70 : 160; const signGeo = new THREE.PlaneGeometry(1, 1);
 function signTex(text, bg, fg, w, h) { const W = 256, H = Math.max(32, Math.min(256, Math.round(256 * h / w))); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; let fs = Math.round(H * 0.62); g.font = `800 ${fs}px system-ui,sans-serif`; while (g.measureText(text).width > W - 12 && fs > 9) { fs--; g.font = `800 ${fs}px system-ui,sans-serif`; }
+  g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; sigdir(g, text, Math.round(H * 0.62), 1, 9, W - 12, f => `800 ${f}px system-ui,sans-serif`);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 1); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 const SGRID = new Map(); let signsLive = [];
 function indexSigns() { for (const s of SIGNS) { const k = Math.floor(s.x / 100) * 1000 + Math.floor(s.z / 100); let a = SGRID.get(k); if (!a) SGRID.set(k, a = []); a.push(s); } }
@@ -3550,7 +3564,7 @@ function updateSigns(px, pz) {
   signsLive = keep; const cand = [];
   for (let i = Math.floor((px - SIGN_R) / 100); i <= Math.floor((px + SIGN_R) / 100); i++) for (let j = Math.floor((pz - SIGN_R) / 100); j <= Math.floor((pz + SIGN_R) / 100); j++) { const a = SGRID.get(i * 1000 + j); if (a) for (const s of a) if (!s.mesh) { const d = (s.x - px) ** 2 + (s.z - pz) ** 2; if (d < r2) cand.push([d, s]); } }
   cand.sort((a, b) => a[0] - b[0]);
-  let yeni = 0; for (const [, s] of cand) { if (signsLive.length >= SIGN_MAX || ++yeni > 6) break; /* yakından başlayarak 0.15 sn'de en çok 6 tabela: hepsi aynı karede 23 ms sürüyordu */
+  const t0 = performance.now(); let yeni = 0; for (const [, s] of cand) { if (signsLive.length >= SIGN_MAX || ++yeni > 6 || performance.now() - t0 > 2) break; /* yakından başlayarak 0.15 sn'de en çok 6 tabela ya da 2 ms */
     const m = new THREE.Mesh(signGeo, new THREE.MeshBasicMaterial({ map: signTex(s.text, s.bg, s.fg, s.w, s.h) })); m.scale.set(s.w, s.h, 1); m.position.set(s.x, s.y, s.z); m.rotation.y = s.ry; scene.add(m); s.mesh = m; signsLive.push(s); }
 }
 
@@ -3657,14 +3671,16 @@ function makeChar(shirt, skin = SKIN[0], opts = {}) {
   g.userData.limbs = limbs; g.userData.body = body; g.userData.chest = chest; g.userData.head = head; g.userData.t = Math.random() * 10;
   g.userData.o = Object.assign({}, o, { shirt, skin, sleeve: o.sleeve ?? (o.top === 'tee' ? 1 : 2), legs: o.legs ?? 2 });
   // performans: her eklemdeki parçaları tek ağa birleştir (karakter başına ~35 yerine 11 çizim)
-  for (const [k, pv] of [['b', body], ['c', chest], ['h', head], ...Object.entries(limbs)]) mergePivot(pv, k);
+  const bos = RIG.on && RIG.ready && !kadinBekler(g.userData.o); for (const [k, pv] of [['b', body], ['c', chest], ['h', head], ...Object.entries(limbs)]) mergePivot(pv, k, bos);
   addFace(g.userData, head, skin, o.hair);
   { const sc = (pv, x, z) => { const m = pv.children.find(c => c.isMesh); if (m) m.scale.set(x, 1, z); }; sc(chest, B[0], B[1]); sc(body, B[4], B[4]);
     for (const k of ['L', 'R']) { sc(limbs['a' + k], B[2], B[2]); sc(limbs['e' + k], Math.sqrt(B[2]), Math.sqrt(B[2])); sc(limbs['l' + k], B[3], B[3]); sc(limbs['k' + k], Math.sqrt(B[3]), Math.sqrt(B[3])); } }
   animChar(g, 0, 0); if (RIG.on) { if (RIG.ready) upgradeChar(g); else RIG.pend.push(g); } return g;
 }
 const CHM = MAT({ vertexColors: true, rough: 0.72 }), CHG = new Map();
-function mergePivot(pv, key) { const ms = pv.children.filter(c => c.isMesh); if (!ms.length) return;
+const BOS_GOV = new THREE.BufferGeometry(); /* iskeletli model hemen takılacaksa eski gövde hiç görünmez: ağını birleştirmek her yeni yayada 12 ms alıyordu */
+function mergePivot(pv, key, bos) { const ms = pv.children.filter(c => c.isMesh); if (!ms.length) return;
+  if (bos) { for (const m of ms) pv.remove(m); pv.add(new THREE.Mesh(BOS_GOV, CHM)); return; }
   for (const m of ms) m.updateMatrix(); const k = key + '|' + ms.map(m => m.geometry.uuid + m.material.color.getHexString() + m.matrix.elements.map(v => v.toFixed(3)).join(',')).join(';');
   let geo = CHG.get(k); if (!geo) { geo = mergeColored(ms.map(m => [m.geometry, '#' + m.material.color.getHexString(), m.matrix])); CHG.set(k, geo); }
   for (const m of ms) pv.remove(m); const mm = new THREE.Mesh(geo, CHM); mm.castShadow = SHADOWS; pv.add(mm); }
@@ -4000,7 +4016,8 @@ function curlyMat(color) { const m = new THREE.MeshStandardMaterial({ color, rou
 function rigHair(ch, key, color, bones, curly) { const src = RIG.hair[key]; if (!src) return; src.scene.traverse(o => { if (!o.isSkinnedMesh) return;
     const sm = new THREE.SkinnedMesh(o.geometry, curly ? curlyMat(color) : new THREE.MeshStandardMaterial({ color, roughness: 0.75 })); sm.userData.privateMaterial=true; sm.castShadow = SHADOWS; sm.frustumCulled = false;
     sm.bind(new THREE.Skeleton(o.skeleton.bones.map(b => bones[b.name]), o.skeleton.boneInverses), o.bindMatrix); ch.add(sm); }); }
-function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return; if (o.female && o.kiy && RIG.yeni && RIG.kiy?.f && !RIG.yeniK && !RIG.yeniKyok) { RIG.pendK.push(g); ykKadin(); return; } const base = (o.yk = ykMi(o)) ? ykB(o) : RIG.base[o.female ? 'f' : 'm']; o.y0 = base.y0; o.bh = base.h;
+const kadinBekler = o => o.female && o.kiy && RIG.yeni && RIG.kiy?.f && !RIG.yeniK && !RIG.yeniKyok; /* yeni kadın modeli iniyor: o ana kadar eski gövde görünür */
+function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return; if (kadinBekler(o)) { RIG.pendK.push(g); ykKadin(); return; } const base = (o.yk = ykMi(o)) ? ykB(o) : RIG.base[o.female ? 'f' : 'm']; o.y0 = base.y0; o.bh = base.h;
   const sc = SkeletonUtils.clone(base.sc), s = 1.78 / base.h; sc.scale.setScalar(s); sc.position.y = -base.y0 * s + 0.06; /* ayak bileği yerden ~2 cm'deydi, ayakkabı zemine gömülüyordu */
   const bones = {}; sc.traverse(b => { if (b.isBone) bones[b.name] = b; }); let body = null; const kiy = o.kiy && RIG.kiy?.[o.female ? 'f' : 'm'];
   sc.traverse(m => { if (!m.isSkinnedMesh) return; m.castShadow = SHADOWS && !/^Eye/.test(m.name); /* göz ve kaşın gölgesi başın içinde kalıyor */ m.receiveShadow = false; m.frustumCulled = false;
@@ -4011,6 +4028,7 @@ function upgradeChar(g) { const U = g.userData, o = U.o; if (!o || U.rig) return
   if (o.yk) ykTen(sc, o); if (kiy && (body || o.yk)) rigKiyafet(sc, o, bones, body);
   let sk0 = null; sc.traverse(m => { if (!m.isSkinnedMesh) return; const k = m.skeleton; if (!sk0) sk0 = k; else if (k !== sk0 && k.bones.length === sk0.bones.length && k.bones.every((b, i) => b === sk0.bones[i] && k.boneInverses[i].elements.every((e, j) => Math.abs(e - sk0.boneInverses[i].elements[j]) < 1e-4))) m.skeleton = sk0; }); /* gövde, göz, kaş, saç aynı iskeleti ayrı ayrı hesaplayıp ekran kartına yolluyordu */
   const root = g.children[0]; root.add(sc); g.updateMatrixWorld(true); { const t = new THREE.Matrix4(); sc.traverse(m => { if (!m.isSkinnedMesh) return; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 4).applyMatrix4(t.copy(m.matrixWorld).invert().multiply(g.matrixWorld)); m.frustumCulled = true; }); } /* arkada kalan kişiler de çiziliyordu; 4 m pay: arabada oturan ve savrulan gövde kökten uzaklaşabiliyor */
+  if (acik('doku', 'hiz')) sc.traverse(m => { if (m.isMesh) for (const a of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) sirayaKoy(m.material[a], renderer); });
   // eski parçalar artık sadece iskelet vekili
   g.traverse(m => { if (m.isMesh && m.material === CHM) { m.visible = false; m.matrixWorldAutoUpdate = false; } });
   const bind = {}; for (const k in bones) bind[k] = bones[k].quaternion.clone(); /* bağ (dik) pozu: duruşta bacak/gövde buna çekilir */
@@ -4840,7 +4858,7 @@ const PAINT = {}; /* boya iki yüzlü: içeriden bakınca kapı/tavan iç yüzü
    alfa = en yakın kapı/kaput/kapak çizgisine işaretli uzaklık (128 = çizgi, 1 basamak 0,16 mm). Çizgi buradan milimetre kalınlığında, her uzaklıkta keskin çizilir. boya 1: araba rengi, 0: detay (köşe rengi). m paylaşılmaz, çağıran kopya verir */
 const DOKU = {}; /* resim arka planda açılır, kareye hazır gelir: düz yüklemede 2048'lik doku araba ilk göründüğü karede açılıyordu (araba başına 200-400 ms donma). Safari resim eşlemde saydamlığı bozabiliyor, orada tarayıcının kendi ön açması kullanılır */
 const SAFARI = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-function resimAc(yol, t) { if (acik('doku', 'hiz') && dokuAc(yol, t, { renderer, PHONE, PBR })) return; const koy = im => { t.image = im; t.onUpdate = im.close ? () => { im.close(); t.onUpdate = null; } : null; t.needsUpdate = true; };
+function resimAc(yol, t, bos) { if (acik('doku', 'hiz') && dokuAc(yol, t, { renderer, safari: SAFARI || !window.createImageBitmap }, bos)) return; const koy = im => { t.image = im; t.onUpdate = im.close ? () => { im.close(); t.onUpdate = null; } : null; t.needsUpdate = true; };
   const duz = async () => { const im = new Image(); im.src = yol; await im.decode(); koy(im); }; return (SAFARI || !window.createImageBitmap ? duz() : fetch(yol).then(r => r.ok ? r.blob() : Promise.reject(Error(yol + ' ' + r.status))).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(koy, duz)).catch(e => console.warn('doku', yol, e?.message)); }
 function dokuTex(ad) { if (DOKU[ad]) return DOKU[ad].nor; const t = new THREE.Texture(), yol = 'assets/cars/' + ad + '_kabart' + (PHONE || !PBR ? '_m' : '') + '.webp?v=' + CAR_MDL_V; resimAc(yol, t); t.userData.yol = yol; t.flipY = false; t.anisotropy = PHONE ? 4 : 8; return (DOKU[ad] = { nor: t }).nor; }
 function dokuMat(m, S, boya) { const nor = dokuTex(S.doku), prev = m.onBeforeCompile, own = prev && prev !== THREE.Material.prototype.onBeforeCompile, key = own ? m.customProgramCacheKey() : ''; m.userData.boya = boya; m.side = THREE.DoubleSide; /* siyah tavan ve direkler içeriden de görünsün */ m.normalMap = nor; m.normalScale.set(1, -1); /* Düşük'te de şart: düşük poligonlu kasanın düzgün yüzeyi bu dokuda, onsuz kapak ve çamurluk göçük gibi duruyor */
@@ -4863,7 +4881,7 @@ function lambaYer(L) { const e = L.onEn || 512, h = e * L.on[3] / L.on[2], y = M
   const yb = L.yazi ? 1024 * L.yazi[2] / L.yazi[0] : 0; /* arka yazı şeridi: altta, bütün genişlik */
   return { on: [0, 0, e, h], ar: [0, y, L.ar[2] * k, L.ar[3] * k], yazi: [0, L.boy, 1024, yb], H: L.boy + (yb ? Math.ceil(yb / 4) * 4 : 0) };
 }
-function lambaDoku(m, S, canli) { if (!S.lamba) return m; const L = S.lamba, Y = lambaYer(L), rad = Math.PI / 180, prev = m.onBeforeCompile, key = m.customProgramCacheKey(), D = DOKU[S.doku]; if (!D.lam) { D.lam = new THREE.TextureLoader().load('assets/cars/' + S.doku + '_lamba' + (PHONE ? '_m' : '') + '.webp?v=' + CAR_MDL_V); D.lam.flipY = false; D.lam.anisotropy = PHONE ? 4 : 8; }
+function lambaDoku(m, S, canli) { if (!S.lamba) return m; const L = S.lamba, Y = lambaYer(L), rad = Math.PI / 180, prev = m.onBeforeCompile, key = m.customProgramCacheKey(), D = DOKU[S.doku]; if (!D.lam) { D.lam = new THREE.Texture(); resimAc('assets/cars/' + S.doku + '_lamba' + (PHONE ? '_m' : '') + '.webp?v=' + CAR_MDL_V, D.lam, [0, 0, 0, 0]); D.lam.flipY = false; D.lam.anisotropy = PHONE ? 4 : 8; }
   // Car-specific dimensions belong in uniforms, not new GLSL for every passing model.
   const data=new Float32Array(9*4);
   for (const [i,side] of ['on','ar'].entries()){
@@ -6140,10 +6158,9 @@ function partOff(c, p, send = true, boom = 0) { const G = CARG[c?.ty]; if (!G ||
 const DEBRIS = []; let debrisM = null;
 // parça geometrisi (tür + parça başına bir kez): boyalı kısım ayrı (araba rengini alsın), gerisi kendi renkleriyle; merkez yerel koordinat
 function partGeo(ty, p) { const G = CARG[ty], K = G.pgeo || (G.pgeo = {}); if (K[p]) return K[p]; const ids = p === 1 ? [1, 12] : p === 2 ? [2, 13] : [p], b = G.pb[p], cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
-  const gc = col('#1b2a38'), mk = list => { const P = [], N = [], C = []; for (const [geo, cc] of list) { const pa = geo.attributes.position.array, na = geo.attributes.normal, ca = geo.attributes.color ? geo.attributes.color.array : null, I = geo.attributes.pid.array;
-      for (let j=0, n=geo.index?.count ?? I.length; j<n; j++) {
-        const v=geo.index ? geo.index.getX(j) : j;
-        if(!ids.includes(Math.round(I[v])))continue; P.push(pa[v * 3] - cx, pa[v * 3 + 1] - cy, pa[v * 3 + 2] - cz); N.push(na.getX(v), na.getY(v), na.getZ(v)); if (cc || !ca) C.push((cc || gc).r, (cc || gc).g, (cc || gc).b); else C.push(ca[v * 3], ca[v * 3 + 1], ca[v * 3 + 2]); } }
+  const gc = col('#1b2a38'), mk = list => { const P = [], N = [], C = []; for (const [geo, cc] of list) { const A = geo.attributes, pa = A.position.array, na = A.normal.array, nk = A.normal.normalized ? 1 / 127 : 1, ca = A.color?.array, I = A.pid.array, ix = geo.index?.array, c = cc || !ca ? cc || gc : null, [k0, k1 = k0] = ids;
+      /* binlerce köşede genel okuyucu (getX) yerine diziler: ilk kopan parça o kareyi 12-16 ms donduruyordu */ for (let j = 0, n = ix ? ix.length : I.length; j < n; j++) { const v = ix ? ix[j] : j, w = I[v] + .5 | 0; if (w !== k0 && w !== k1) continue; const q = v * 3;
+        P.push(pa[q] - cx, pa[q + 1] - cy, pa[q + 2] - cz); N.push(na[q] * nk, na[q + 1] * nk, na[q + 2] * nk); if (c) C.push(c.r, c.g, c.b); else C.push(ca[q], ca[q + 1], ca[q + 2]); } }
     if (!P.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeBoundingSphere(); return g; };
   const ext = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
   return K[p] = { paint: mk([[G.paint]]), rest: mk([[G.detail], [G.inside], [G.glassParts[2], gc], [G.glassParts[3], gc]]), c: [cx, cy, cz], th: Math.min(...ext), ax: ext.indexOf(Math.min(...ext)) }; }
@@ -6307,8 +6324,9 @@ function stepRag(dt) { const R = me.rag; const gy = groundH(me.x, me.z, me.y), a
   R.rx += R.sp * dt; const U = mesh.userData; if (U.rig && !me.dead && !U.rig.tam?.tut) tamOyna(mesh, 'Hit_Knockback', { tut: true, gir: 0.08, hiz: 1.1 }); /* vekil pozunu aynı karede animChar siliyordu: ekranda ayakta kayıyordu */ U.body.rotation.x = air ? R.rx : -1.45; U.body.position.y = air ? 0.6 : 0.25; me.moving = 0;
   if (R.t <= 0) { me.rag = null; U.body.rotation.x = 0; U.body.position.y = 0.93; resetPose?.(mesh); if (U.rig && !me.dead) { tamOyna(mesh, 'LayToIdle', { gir: 0.01, hiz: 1.35, son: 0.96 }); U.rig.tam.w = 1; me.kalk = performance.now() + 950; } } }
 let _ac = null;
-function crashSound(k) { const ac = audio(); if (!ac || !sGate('crash', 140)) return; const t = ac.currentTime, n = ac.createBufferSource(), L = ac.sampleRate * 0.35 | 0, buf = ac.createBuffer(1, L, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.5);
-  n.buffer = buf; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + k * 1500; const g = ac.createGain(); g.gain.value = 0.25 + k * 0.5; n.connect(f); f.connect(g); g.connect(masterOut()); n.start(t); }
+function crashSound(k) { const ac = audio(); if (!ac || !sGate('crash', 140)) return; const t = ac.currentTime, n = ac.createBufferSource(), L = ac.sampleRate * 0.35 | 0, B = crashSound.b ||= [];
+  if (B.length < 3) { const buf = ac.createBuffer(1, L, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.5); B.push(buf); } /* gürültü üç kez üretilir, sonra dönüşümlü çalınır */
+  n.buffer = B[Math.random() * B.length | 0]; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + k * 1500; const g = ac.createGain(); g.gain.value = 0.25 + k * 0.5; n.connect(f); f.connect(g); g.connect(masterOut()); n.start(t); }
 let shakeA = 0; function camShake(a) { shakeA = Math.max(shakeA, a); }
 const camT = new THREE.Vector3();
 let CAMA = 0, KAMY = 0;
@@ -6366,12 +6384,17 @@ function updateCamera(dt) { mesh.matrixAutoUpdate = true;
 
 // ---------- mini harita: büyük haritayla aynı çizer. Çevrenin kuzeye dönük karesi ara sıra çizilir, her karede yalnız döndürülür ----------
 const mm = $('minimap').getContext('2d'), MM = { D: 290, S: 0, u: 1, c: null, x: 0, z: 0, k: 0, yar: 0, yaw: 0 }; // D: görünen çap (m), S: tuval pikseli, u: css pikseli, c/x/z/k/yar: hazır kare
-function mmZemin(k, yar) { if (MM.c && k / MM.k < 1.3 && k / MM.k > 0.77 && Math.hypot(me.x - MM.x, me.z - MM.z) + yar < MM.yar) return; const n = Math.ceil(yar * 3.1 * k / 64) * 64; MM.c ||= document.createElement('canvas'); if (MM.c.width !== n) MM.c.width = MM.c.height = n;
-  HAR.sahne(MM.c.getContext('2d', { alpha: false }), me.x, me.z, k, n, n, null, k / MM.u * 1.4); MM.x = me.x; MM.z = me.z; MM.k = k; MM.yar = n / 2 / k; }
+function mmYeni(k, yar) { const n = Math.ceil(yar * 3.1 * k / 96) * 96, c = MM.bos || document.createElement('canvas'); MM.bos = null; if (c.width !== n) c.width = c.height = n; return { c, x: me.x, z: me.z, k, n, i: 0 }; }
+function mmGec(Y) { MM.bos = MM.c; MM.c = Y.c; MM.x = Y.x; MM.z = Y.z; MM.k = Y.k; MM.yar = Y.n / 2 / Y.k; MM.Y = null; }
+/* sürerken 6-7 saniyede bir yenileniyor ve o kareyi 8-12 ms donduruyordu: eldeki bitmeden yenisi arkada 9 parçada, çağrı başına bir parça çizilir */
+function mmZemin(k, yar, m) { const s = (Y, g, a, b, n) => HAR.sahne(g, Y.x + a / Y.k, Y.z + b / Y.k, Y.k, n, n, null, Y.k / MM.u * 1.4), g2 = (c, cpu) => c.getContext('2d', { alpha: false, willReadFrequently: !!cpu }), o = k / MM.k, u = Math.hypot(me.x - MM.x, me.z - MM.z), pay = MM.yar - yar;
+  if (!MM.c || o >= 2.2 || o <= 0.45 || u >= pay) { const Y = mmYeni(k, yar); s(Y, g2(Y.c), 0, 0, Y.n); return mmGec(Y); }
+  if (!MM.Y && (u > pay * 0.4 || o / m > 1.12 || o / m < 0.89)) MM.Y = mmYeni(k / m, yar * m); /* m: yakınlığın gideceği yön */ const Y = MM.Y; if (!Y) return;
+  const t = Y.n / 3, a = Y.i % 3, b = Y.i / 3 | 0, q = MM.par ||= document.createElement('canvas'); if (q.width !== t) q.width = q.height = t; const G = g2(q, true); s(Y, G, (a - 1) * t, (b - 1) * t, t); G.getImageData(0, 0, 1, 1); /* tarayıcı çizimi biriktirip dokuzunu birden boyuyordu: parça hemen boyansın */ g2(Y.c).drawImage(q, a * t, b * t); if (++Y.i === 9) mmGec(Y); }
 function rozet(g, x, y, r, renk, ik, a = 1) { g.globalAlpha = a; g.fillStyle = '#0b0d0f99'; g.beginPath(); g.arc(x, y + r * .12, r * 1.16, 0, 7); g.fill(); g.fillStyle = renk; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#14171a'; g.lineWidth = 2.1; g.lineCap = g.lineJoin = 'round'; const k = r * 1.22 / 24; g.save(); g.translate(x - 12 * k, y - 12 * k); g.scale(k, k); g.stroke(ikonYol(ik)); g.restore(); g.globalAlpha = 1; }
 function drawMinimap() { if (!HAR || HORT) return; if (!MM.S) { const w = $('minimap').offsetWidth; if (!w) return; MM.u = Math.min(2, devicePixelRatio || 1); MM.S = Math.round(w * MM.u); $('minimap').width = $('minimap').height = MM.S; MM.f = 0; }
-  const g = mm, { S, u } = MM, ar = me.car || me.ride, hiz = ar ? Math.min(1, Math.abs(ar.v || 0) / 36) : 0; MM.D += ((ar ? 400 + 380 * hiz : 290) - MM.D) * 0.1; MM.yaw = me.yaw;
-  const k = S / MM.D, R = S / 2 - u, cx = S / 2, cy = S / 2 + (ar ? S * 0.14 : 0), ca = Math.cos(me.yaw), sa = Math.sin(me.yaw), n = performance.now(), nab = (n % 1600) / 1600; mmZemin(k, MM.D / 2 + (cy - cx) / k);
+  const g = mm, { S, u } = MM, ar = me.car || me.ride, hiz = ar ? Math.min(1, Math.abs(ar.v || 0) / 36) : 0; MM.yaw = me.yaw;
+  const R = S / 2 - u, cx = S / 2, cy = S / 2 + (ar ? S * 0.14 : 0), hD = ar ? 400 + 380 * hiz : 290, D1 = MM.D + (hD - MM.D) * 0.1; if (!MM.Y || Math.hypot(me.x - MM.x, me.z - MM.z) + D1 * (0.5 + (cy - cx) / S) < MM.yar) MM.D = D1; /* uzaklaşma, arkadaki kare bitene kadar bekler */ const k = S / MM.D, ca = Math.cos(me.yaw), sa = Math.sin(me.yaw), n = performance.now(), nab = (n % 1600) / 1600; mmZemin(k, MM.D / 2 + (cy - cx) / k, Math.max(0.8, Math.min(1.25, hD / MM.D)));
   const P = (x, z) => { const a = (x - me.x) * k, b = (z - me.z) * k; return [cx + a * ca - b * sa, cy + a * sa + b * ca]; }, ic = p => Math.hypot(p[0] - cx, p[1] - cx) < R + 10 * u;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, S, S); g.save(); g.beginPath(); g.arc(cx, cx, R, 0, 7); g.clip(); g.save(); g.translate(cx, cy); g.rotate(me.yaw); g.scale(k / MM.k, k / MM.k); g.drawImage(MM.c, (MM.x - me.x) * MM.k - MM.c.width / 2, (MM.z - me.z) * MM.k - MM.c.height / 2); g.restore();
   if (!ar) { const G = g.createRadialGradient(cx, cy, 4 * u, cx, cy, 46 * u); G.addColorStop(0, 'rgba(242,181,58,.42)'); G.addColorStop(1, 'rgba(242,181,58,0)'); g.fillStyle = G; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 46 * u, -Math.PI / 2 - .5, -Math.PI / 2 + .5); g.fill(); }
@@ -8425,7 +8448,7 @@ function loop(now) { if (window.__top) return;
   const urgent=chunkQ.length>0;
   if (!HORT) stepChunks(); lagN = now-lastF>20 && lagN<2 ? lagN+1 : 0; lastF=now;
   if (!urgent && !lagN) { if (detJob) stepDetailJob(); else stepIdx(); }
-  popT -= dt; if (popT <= 0) { popT = 0.15; if (popK = !popK) updatePeds(me.x, me.z); else updateSigns(me.x, me.z); }
+  popT -= dt; if (popT <= 0) { popT = 0.15; stepTuval(me.x, me.z); if (popK = !popK) updatePeds(me.x, me.z); updateSigns(me.x, me.z); }
   if (areaT >= 0 && (areaT -= dt) < 0) $('area').style.opacity = 0;
   netT -= dt; if (netT <= 0) { netT = Math.max(0.02,netT+0.08); if(net.mode!=='solo')net.tick(); }
   saveT -= dt; if (saveT <= 0) { saveT = 5; saveAcc(); }
