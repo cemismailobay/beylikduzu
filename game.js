@@ -8468,7 +8468,7 @@ function loop(now) { if (window.__top) return;
 // Ana sahnedeki gizli alt ağaçları atlayan updateMatrixWorld yukarıda tanımlı.
 // FPS çok düşükse ağır efektleri canlı kapat, bir dahaki açılış için kaliteyi düşür
 // Menü değerinden bağımsız, geçici ölçek. Tek karelik takılmada tamponu yenileme.
-let dynLo = 0, dynHi = 0, dynMax = 1;
+let dynLo = 0, dynHi = 0, dynMax = 1, dynAz = null, dynBek = 0;
 function dynQual() {
   const T = Math.min(60, GFX.fps || 60) * .96;
   const floor = SHADOWS ? .85 : composer ? .75 : .90;
@@ -8482,12 +8482,15 @@ function dynQual() {
   };
   if (fpsV < T) {
     dynHi = 0;
-    if (++dynLo >= 3 && dynR > floor) {
+    if (++dynLo >= 3 && dynR > floor && performance.now() > dynBek) {
+      /* 57 FPS'te kart boşken de netlik en alta iniyordu: iki adım bir şey kazandırmadıysa darboğaz kart değil, netlik geri gelir ve bir dakika denenmez */
+      if (dynAz && dynAz.r - dynR > step * 1.5 && fpsV < dynAz.f + 2 && fpsV > T * .87) { set(dynAz.r); dynAz = null; dynBek = performance.now() + 60000; return; }
+      if (!dynAz || dynAz.r - dynR > step * 1.5) dynAz = { r: dynR, f: fpsV };
       set(Math.max(floor, dynR - step));
       if (dynUpT && performance.now() - dynUpT < 12000) dynMax = dynR;
     }
   } else {
-    dynLo = 0;
+    dynLo = 0; dynAz = null;
     if (++dynHi >= 12 && dynR < dynMax) {
       set(Math.min(dynMax, dynR + step));
       dynUpT = performance.now();
