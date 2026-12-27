@@ -2,7 +2,7 @@
 //   CHROME=/opt/pw-browsers/chromium node tools/arac/olc/bakis.js tel|pc orta|yuksek|dusuk etiket      YER=sokak,gece yalnız o noktalar · EKSORGU='&kapat=cephe,hiz' parçayı kapatır
 //   iki etiketi yan yana:  node tools/arac/olc/bakis.js kiyas etiket1 etiket2     Çıktı: tools/arac/is/bakis/
 const { oyun, IS, fs, path, baslat, levha } = require('./ortak'), [, , mod, kal, et] = process.argv, D = path.join(IS, 'bakis'); fs.mkdirSync(D, { recursive: true });
-const N = [['perla', -640, -2322, null, 13], ['sokak', 800, -900, null, 13], ['e5', 3270, -1180, null, 13], ['marmara', 272, -1126, 1.6, 13], ['uzak', 2395, 172, 0, 13], ['aksam', 800, -900, null, 17.5], ['gece', 272, -1126, 1.6, 23], ['sahil', -3081, -386, null, 13]];
+const N = [['perla', -640, -2322, null, 13], ['sokak', 800, -900, null, 13], ['e5', 3270, -1180, null, 13], ['marmara', 272, -1126, 1.6, 13], ['uzak', 2395, 172, 0, 13], ['aksam', 800, -900, null, 17.5], ['gece', 272, -1126, 1.6, 23], ['sahil', -3081, -386, null, 13], ['agac', 716, -2054, null, 13], ['agac2', -553, -2735, null, 15]];
 const oku = e => JSON.parse(fs.readFileSync(path.join(D, e + '.json')));
 (async () => {
   if (mod === 'kiyas') { const A = oku(kal), B = oku(et), K = []; for (const a of A) { const b = B.find(q => q.ad === a.ad); if (!b) continue; const f = (x, y) => `${x} → ${y} (%${((y / x - 1) * 100).toFixed(1)})`; console.log(a.ad.padEnd(8), 'çizim', f(a.cizim, b.cizim).padEnd(24), 'üçgen', f(a.ucgen, b.ucgen).padEnd(34), 'doku MB', a.dokuMB, '→', b.dokuMB); for (const [e, q] of [[kal, a], [et, b]]) K.push([path.join(D, `${e}_${q.ad}.jpg`), `${e} ${q.ad} ${q.cizim} çizim ${Math.round(q.ucgen / 1000)}k`]); }
