@@ -63,7 +63,7 @@ F = {
 KESKIN = ['bt0 bt3 bt2 bt1 k4', 'bk5 bk1 bk4 k4', 'lt0 lt1 lt2 k0']
 YUM = 'lp1 lpm lp2 lp3 lo3 lo2 k3c bk1 bk4'
 # sert dönse de kırık sayılmasın (yap.keskinler 24 dereceden sonrasını kendiliğinden keskinleştiriyor)
-YUMUSAK = ['k0 k1 k2 k4', 'k1 lo2 k2 k3 bt1', 'pu bn2 bn5', 'bk0 bk3 bk2 bk5 bn5 bl5 bb5', 'bl2 bl5 bl1 bl4 k5', 'bl2 bl5 bl1 bl4', 'bl4 bb4', 'bn2 bl2 bb2']
+DUZ = ['k0 k1 k2 k4', 'k1 lo2 k2 k3 bt1', 'pu bn2 bn5', 'bk0 bk3 bk2 bk5 bn5 bl5 bb5', 'bl2 bl5 bl1 bl4 k5', 'bl2 bl5 bl1 bl4', 'bl4 bb4', 'bn2 bl2 bb2']
 def ek(p, o, P, mz):
     import numpy as np; from ek import glb, B0, CM, isinla; from cam import proj
     A = np.radians(np.linspace(38, 142, 11)); q = [isinla('S', proj(CM['S'], [-.535 + .078 * np.cos(t), .288 + .078 * np.sin(t), -2.055]), P) for t in A]; o.cok('koyu:7', [x + n * .0025 for x, n in q], (0, 0, -1))  # egzoz ağzı çentiği, yalnız sağda
