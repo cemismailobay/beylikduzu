@@ -2,7 +2,7 @@
 
 - **Ad:** `rx7` her yerde (`CAR_SPECS.rx7`, `SURUS.rx7`, `TEKER.rx7`, `assets/cars/rx7*.bin|webp`, iç `rx7_ic`). Direksiyon solda (x > 0).
 - **Eksen:** metre; +z ileri, +y yukarı, +x sol. Başlangıç: yerde, iki aksın ortası. Yalnız **sol yarı** yazılır, sağ yarı ayna.
-- **Ölçü:** aks z ±1,2125 · en 1,76 · burun (dudak) z 2,11 · tampon arkası z −2,155 · tavan y 1,19 · kaput dibi z 0,64 y 0,805 · marşpiyel altı y 0,15 · lastik R 0,318 · jant yüzü |x| ön 0,843, arka 0,862 (fotoğraftan).
+- **Ölçü:** aks z ±1,2125 · en 1,76 · burun (dudak) z 2,11 · tampon arkası z −2,205 · tavan y 1,19 · kaput dibi z 0,64 y 0,805 · marşpiyel altı y 0,15 · lastik R 0,318 · jant yüzü |x| ön 0,843, arka 0,862 (fotoğraftan).
 - **Kameralar:** `cam.json` (F ön sol, L arka sol, S arka sağ; fotoğraflar `/mnt/project-files/rx7/{F,L,S}.jpg`, git'te yok). L ile S birbirinin aynası gibi durur, yan yüzde derinlik ancak F + L birlikte verir.
 
 | Parça | Dosya | Kapsam |
