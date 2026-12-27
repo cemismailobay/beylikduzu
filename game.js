@@ -4249,7 +4249,9 @@ const CAR_SPECS = {
   moto:    { f: 0.9, r: -1.07, y0: 0.3, hood: 1.0, belt: 1.0, tail: 0.62, zA: 0.5, zB: 0, zC: -0.5, zD: -0.9, h: 1.3, wR: 0.2335, W: 0.73, wf: 0.666, wr: -0.667, vmax: 44, acc: 13, cam: 6.5, w: 0, moto: 1, isik: [[0, 1.056, 0.455, 1, 0.95, 0.85], [0, 0.6, -0.93, 0.9, 0.05, 0.03]], st: 'moto', rim: 'blk', ad: 'Arora Cappucino S50', cols: ['#7fbccb', '#e6dcc6', '#b3232b', '#1c1d20', '#6b4634'] },
   kurye:   { f: 0.9, r: -1.07, y0: 0.3, hood: 1.0, belt: 1.0, tail: 0.62, zA: 0.5, zB: 0, zC: -0.5, zD: -0.9, h: 1.3, wR: 0.2335, W: 0.73, wf: 0.666, wr: -0.667, vmax: 40, acc: 12, cam: 6.5, w: 0, moto: 1, isik: [[0, 1.056, 0.455, 1, 0.95, 0.85], [0, 0.6, -0.93, 0.9, 0.05, 0.03]], st: 'moto', rim: 'blk', box: '#7a3fcf', color: '#7a3fcf', ad: 'Getir Motoru' },
   proace: { lamba: { on: [-1.12, 1.04, 0.6, 0.29, 45], ar: [-0.76, 1.345, 0.285, 0.68, 45], boy: 1024, z: [1.5, -1.85], nokta: [[0.72, 0.9, 1.86], [0.8, 1.02, -2.04]] }, f: 2.2, r: -2.2, y0: 0.38, hood: 1.02, belt: 1.12, tail: 1.12, zA: 1.28, zB: 0.62, zC: -2.08, zD: -2.15, h: 1.84, wR: 0.34, W: 1.85, vmax: 34, acc: 8, cam: 9.5, w: 0, st: 'van', rim: 'std', ad: 'Toyota Proace City 2025', cols: ['#4e5143'], doku: 'proace', kokpit: 'proace_ic', /* dokulu model (tools/arac/proace_doku.py) */
-    kapi: { zF: 0.892, onEgri: [[1.085, 0.892], [0.66, 0.87], [0.31, 0.82]], bp: -0.205, zR: [[-9, -1.163]], egri: [[0.94, -1.163], [0.76, -1.125], [0.61, -1.07], [0.385, -1.012], [0.31, -0.995]], kol: 0.185, kolY: 1.01, ust: 1.12, alt: 0.31 } /* derzler modelin kabartmasından yandan ölçüldü */ } };
+    kapi: { zF: 0.892, onEgri: [[1.085, 0.892], [0.66, 0.87], [0.31, 0.82]], bp: -0.205, zR: [[-9, -1.163]], egri: [[0.94, -1.163], [0.76, -1.125], [0.61, -1.07], [0.385, -1.012], [0.31, -0.995]], kol: 0.185, kolY: 1.01, ust: 1.12, alt: 0.31 } /* derzler modelin kabartmasından yandan ölçüldü */ },
+  aventador: { f: 2.39, r: -2.39, wf: 1.35, wr: -1.35, y0: 0.13, hood: 0.8, belt: 0.79, tail: 0.92, zA: 1.05, zB: 0.02, zC: -0.55, zD: -1.5, h: 1.136, wR: 0.33, W: 2.03, vmax: 63, acc: 18, cam: 9, w: 0, st: 'aventador', rim: 'spor', seat: '#d9661f', ad: 'Lamborghini Aventador LP 700-4', cols: ['#1b1c1f'], /* ortak ölçüler: tools/arac/aventador/OKU.md */
+    kapi: { zF: 0.74, bp: -0.62, zR: [[-9, -0.62]], iki: 1, kol: 0.11, kolY: 0.72, ust: 0.8, alt: 0.24 } } };
 // iç mekân renkleri: koltuk, koltuk ortası, torpido alt/üst, süs (krom/gümüş), vurgu, tavan, halı; scr: orta ekran tipi, auto: otomatik vites, turb: yuvarlak havalandırma
 const INT_STYLE = {
   egea:   { seat: '#34363c', ins: '#454952', dash: '#25272b', up: '#2f3136', trim: '#9aa1a8', acc: '#6a7078', head: '#c4c0b8', carpet: '#222326', scr: 's' },
@@ -4261,6 +4263,7 @@ const INT_STYLE = {
   cla:    { seat: '#222224', ins: '#3a1215', dash: '#1c1c1f', up: '#28282c', trim: '#cfd4d9', acc: '#c0141f', head: '#1d1d20', carpet: '#18181a', scr: 'wide', auto: 1, turb: 1 },
   m3:     { seat: '#1b1b1d', ins: '#27272a', dash: '#1c1c1f', up: '#252528', trim: '#d3d7db', acc: '#5a5f66', head: '#2a2a2d', carpet: '#151517', scr: 's', auto: 1 },
   p911:   { seat: '#7a1f24', ins: '#8c262b', dash: '#1b1b1e', up: '#232327', trim: '#c3c8cd', acc: '#9a2a30', head: '#1f1f22', carpet: '#17171a', scr: 'tall', auto: 1 },
+  aventador: { seat: '#d9661f', ins: '#e27a30', dash: '#c65a1a', up: '#1f2023', trim: '#c3c8cd', acc: '#d9661f', head: '#1c1c1f', carpet: '#151517', scr: 's', auto: 1 },
   navi:   { seat: '#cbc0a9', ins: '#d8cdb8', dash: '#383733', up: '#47453f', trim: '#c9cdd1', acc: '#6b3a22', head: '#d5cdbc', carpet: '#5f584b', scr: 's', auto: 1, wood: '#6b3a22' },
   golf:   { seat: '#1f2023', ins: '#2b2d33', dash: '#1c1d20', up: '#26282c', trim: '#8f979f', acc: '#2b5fe0', head: '#26272a', carpet: '#17181a', scr: 'float', auto: 1 },
   van:    { seat: '#383a3e', ins: '#4c4f55', dash: '#2b2c30', up: '#36383c', trim: '#959ba1', acc: '#555a60', head: '#a8a59f', carpet: '#2b2c2f', scr: 's' },
@@ -6726,7 +6729,7 @@ const PLACES = []; // { x, z, r, inside: bool (iç mekân mı), t: ipucu, use() 
 // ---------- YAKIT ----------
 const FUELS = []; const FUEL_TL = 46; // ₺ / litre
 const tankL = c => { const S = CAR_SPECS[c.ty] || {}; return S.moto ? 12 : c.ty === 'navi' ? 100 : ['suv', 'xc90', 'pickup'].includes(c.ty) ? 70 : c.ty === 'proace' ? 60 : 50; };
-const usePer100 = c => { const S = CAR_SPECS[c.ty] || {}; return S.moto ? 3.5 : ['suv', 'xc90', 'pickup'].includes(c.ty) ? 10 : c.ty === 'proace' ? 9 : S.st === 'golf' ? 9.5 : S.st === 'navi' ? 17 : S.st === 'p911' ? 11 : S.st === 'm3' ? 12.5 : S.st === 'cla' ? 8.5 : 7; };
+const usePer100 = c => { const S = CAR_SPECS[c.ty] || {}; return S.moto ? 3.5 : ['suv', 'xc90', 'pickup'].includes(c.ty) ? 10 : c.ty === 'proace' ? 9 : S.st === 'golf' ? 9.5 : S.st === 'navi' ? 17 : S.st === 'p911' ? 11 : S.st === 'aventador' ? 17 : S.st === 'm3' ? 12.5 : S.st === 'cla' ? 8.5 : 7; };
 function stepFuel(c, dt, thr) { if (c.fuel == null) c.fuel = String(c.own || '').startsWith('job') ? 100 : 30 + Math.random() * 60; if (c.wreck) return;
   if (ECO.can && c.fuel < 90) { ECO.can = 0; c.fuel = Math.min(100, c.fuel + 1000 / tankL(c)); ecoDirty = true; toast('⛽ Bidondaki 10 L benzin depoya boşaltıldı', 2200); }
   const was = c.fuel, k = 15; // oyun ölçeği: gerçeğin 15 katı hızlı biter (dolu depo ~40-60 km)
@@ -6864,12 +6867,12 @@ function setupPerla() { const pl = PLANS.find(p => p.l.id === 'perla' && p.b); i
   g.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } }); }
 // ---------- GALERİ + SANAYİ + GARAJ (menü ilhamı: 2000'lerin yarış oyunları) ----------
 var GALERI_SPOT = null, SANAYI_SPOT = null;
-const GAL_LIST = [['moto', 28000], ['punto', 45000], ['hatch', 85000], ['sedan', 95000], ['corolla', 120000], ['proace', 160000], ['pickup', 175000], ['suv', 210000], ['cla', 420000], ['golf', 480000], ['m3', 750000], ['p911', 1200000], ['navi', 520000], ['xc90', 650000]];
+const GAL_LIST = [['moto', 28000], ['punto', 45000], ['hatch', 85000], ['sedan', 95000], ['corolla', 120000], ['proace', 160000], ['pickup', 175000], ['suv', 210000], ['cla', 420000], ['golf', 480000], ['m3', 750000], ['p911', 1200000], ['aventador', 3500000], ['navi', 520000], ['xc90', 650000]];
 const PAINTS = [['Beyaz', '#f4f4f4'], ['Siyah', '#121315'], ['Gri metalik', '#6b6e72'], ['Gümüş', '#b8bcc0'], ['Kırmızı', '#b71c1c'], ['Bordo', '#5d1220'], ['Lacivert', '#1d2f55'], ['Mavi', '#1565c0'], ['Askeri yeşil', '#2f3b25'], ['Turuncu', '#e65100'], ['Sarı', '#f9a825'], ['Mor', '#4a148c'], ['Bej', '#c8b48a'], ['Bebek mavisi', '#81d4fa'], ['Mat siyah', '#202124'], ['Pembe', '#ec407a']];
 const RIM_PRICE = { std: 0, cap: 0, blk: 6000, amg: 12000, dia: 15000, spor: 9000, altin: 22000, krom: 18000 };
 const ENG = [['Fabrika', 0, 1, 1], ['Stage 1', 15000, 1.08, 1.15], ['Stage 2', 40000, 1.16, 1.32], ['Stage 3', 90000, 1.25, 1.5]];
 const PAINT_PRICE = 8000;
-function carStats(ty, eng = 0) { const S = CAR_SPECS[ty], E = ENG[eng] || ENG[0]; return { hiz: Math.round(S.vmax * E[2] * 3.6 * 1.25), ivme: S.acc * E[3], tut: S.st === 'golf' ? 0.9 : S.st === 'p911' ? 0.95 : S.st === 'm3' ? 0.92 : S.st === 'cla' ? 0.85 : ty === 'navi' || ty === 'xc90' || ty === 'pickup' || ty === 'proace' ? 0.55 : 0.68 }; }
+function carStats(ty, eng = 0) { const S = CAR_SPECS[ty], E = ENG[eng] || ENG[0]; return { hiz: Math.round(S.vmax * E[2] * 3.6 * 1.25), ivme: S.acc * E[3], tut: S.st === 'golf' ? 0.9 : S.st === 'p911' ? 0.95 : S.st === 'aventador' ? 0.98 : S.st === 'm3' ? 0.92 : S.st === 'cla' ? 0.85 : ty === 'navi' || ty === 'xc90' || ty === 'pickup' || ty === 'proace' ? 0.55 : 0.68 }; }
 // statik araba (galeri vitrini, sanayi, menü sahnesi)
 function staticCar(ty, hex, rim, pl, bo = 0) { const G = CARG[ty], S = CAR_SPECS[ty], g = new THREE.Group(); g.userData.sabit = ty; const add = (geo, m) => { const x = new THREE.Mesh(geo, m); x.castShadow = SHADOWS; g.add(x); return x; };
   if (G.skuter) { const D = skuterDoku(CAR_MDL_V, PHONE || !PBR), mt = ku => skuterMat({ PBR, doku: D, kutu: ku && S.box, boya: hex, sar: m => gokMat(m, '0.7 - 0.7 * skN.b') }), a = mt(1), b = mt(0); g.userData.paint = add(G.paint, a); add(G.detail, carDetailM); add(G.swheel, b).applyMatrix4(G.sw.M); g.userData.wheels = [S.wf, S.wr].map(z => { const w = add(G.wheel, b); w.position.set(0, S.wR, z); return w; }); g.traverse(o => { if (o.isMesh) o.material = stM(o.material); }); return g; }
