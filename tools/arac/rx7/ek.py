@@ -31,7 +31,9 @@ def yapkoy(P, M):
     for k, v, r in (('F1', (371, 1003), .055), ('S1', (487, 748), .052)): c, n = isinla(k, v, P); c[0] = 0; mazda(o, c, n * [0, 1, 1], r)
     yama(p, 'turuncu', 'F', [(942.5, 537), (946.5, 530.5), (952.5, 526.5), (960, 523), (964, 525.5), (963, 532), (958, 537), (951.5, 541), (946, 543), (943.3, 541.5)], P)
     # taban: altı boş görünmesin
-    for s in (1, -1): o.cok('koyu', [a([0, .155, 2.03]), a([s * .66, .150, 1.88]), a([s * .60, .150, -1.80]), a([0, .20, -1.98])], (0, -1, 0)); o.cok('koyu', [a([s * .60, .152, .87]), a([s * .84, .152, .87]), a([s * .84, .152, -.87]), a([s * .60, .152, -.87])], (0, -1, 0))
+    for s in (1, -1): o.cok('koyu', [a([0, .155, 2.03]), a([s * .66, .150, 1.88]), a([s * .60, .150, -1.80]), a([0, .20, -1.98])], (0, -1, 0)); o.cok('koyu', [a([s * .60, .152, .87]), a([s * .77, .165, .87]), a([s * .77, .165, -.87]), a([s * .60, .152, -.87])], (0, -1, 0))
+    # direk dibindeki ince üçgenin içi: boya tek yüzlü, içeriden çimen görünmesin (y0 p0 wsb)
+    U = a([V[k] for k in ('y0', 'p0', 'wsb')]); n = np.cross(U[1] - U[0], U[2] - U[0]); n /= np.linalg.norm(n); n *= np.sign(n[0]); p.cok('siyah', list(U + (U - U.mean(0)) * .06 - n * .008), -n)
     for q in (on, kapi, ust, arka):
         if hasattr(q, 'ek'): q.ek(p, o, P, mz)
     p.ayna(); return a([m if ':' in m else m + ':0' for m in p.M + o.M]), a(p.P + o.P), a(p.N + o.N)
