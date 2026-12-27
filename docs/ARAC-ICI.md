@@ -50,6 +50,15 @@ Göz 1,14 yerine ~0,93 m'de olunca çizim uzayı 21 cm aşağı kayar, ortak tak
 - Kapı paneli sacın dışına taşabilir (kasanın yanı içe kıvrılıyor). `A.kapi_son(v, o)` kapı yerine oturduktan sonra çağrılır ve noktaları sacın 12 mm içine çeker. Sınırı `A.KP` üzerinde hesaplama: `yap.py` kapıyı sonradan kaydırıyor, kontrol boşa çıkar.
 - Taşan parçayı gözle arama: `setDrawRange` ile üçgenleri ikiye bölerek pikseli boyayan üçgeni bul.
 
+## Kasanın ağından ölçülen kabin (RX-7)
+
+`tools/arac/kabin/rx7.py` (şekiller), `rx7/govde.py` (kasaya oturan her şey), `rx7/parca.sculta` (tornalanan ve tekrarlayan sert parçalar, `parca.mjs` ile `parca.json` olur). Sculta yalnız araçtır, depoda durmaz.
+- **Hızlı bakış:** `CHROME=/opt/pw-browsers/chromium node tools/arac/kabin/bak.mjs rx7_ic rx7`, 3 sn. `yap.py ... hizli` ile birlikte bir deneme ~6 sn; atölyedeki `kabin_bak.js` ~50 sn, onu sonda çalıştır.
+- **Tavan camın üstünde biter:** önce düz bir çizgide bitiyordu, ön camın yanlara kıvrılan kenarını örtüp görüşün üçte birini kapattı. `camust` ve `yancam` her kesitte camın kendi kenarını bulur.
+- **Arka kabuk ışınla:** orta eksenden dışa ışın, sacın 18 mm içine nokta; cam sınırı ikiye bölerek bulunur, yoksa kenar testere dişi olur.
+- **Kapı üstü** yan camın alt kenarını izler (`camkes`), sayı elle yazılmaz: kasa değişince yalnız yeniden pişirilir.
+- `A.H['lcd']['km'] = 1`: küçük ekran canlı kilometre sayacı olur.
+
 ## Yerleşim ölçüleri (M3, metre; göz x .36, y 1.14, z −.19)
 - Direksiyon merkezi göze göre 27 cm aşağıda, 45 cm ileride, 0,40 rad yatık; simit yarıçapı 17,2 cm, kalınlığı 3,8 cm. Hazır kabindeki direksiyon (y .71) fazla alçaktı: kadran simidin içinden değil üstünden görünüyordu.
 - Kadran simidin üst iç kenarından görünmeli: göz → simit iç kenarı doğrusu kadranın üst sınırından yukarıda kalsın (hesapla, deneme yanılma değil).
