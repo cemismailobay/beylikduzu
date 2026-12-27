@@ -687,3 +687,12 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **İşin başına göre (bulut, yalnız çizim ve üçgen, araba ve yaya oynaması içinde):** telefon Orta 7 bakış çizim %-11 ile %+3, üçgen %-27 ile %-50. Bilgisayar Orta 5 bakış çizim %-1 ile %-15, üçgen %-27 ile %-56. Yüksek 3 bakış çizim %-13 ile %-17, üçgen %-32 ile %-58. Doku telefonda +3 MB, bilgisayarda +12 ile +35 MB. Zemin ve duvarlarda piksel başına ek doku okuması var, bedeli çizim sayısında görünmez.
 - **Dersler:** (1) Arazinin köşe rengi Düşük'te yok, zemin gölgelendiricisi orada bağlanmayıp zemini yok etti: her değişiklikte `tools/arac/olc/golgelendirici.js` üç kalitede. (2) Bulutta yakın bina ayrıntısı yavaş kurulur, önce ve sonra sayıları %15 oynar: `bakis.js` sahne oturana dek çizimi durdurur. (3) `tools/online/durum.js` bulutta 5 FPS'te savrulma, selede oturma, araba çalma ve fren lambası maddelerini BOZUK gösterir; çizim çağrıları boşa alınınca (14 FPS ve üstü) hepsi temiz. (4) `zShot` kendi kamerasıyla çizer, `?kapat=gizle` ile çalıştır.
 - **Eksik:** gerçek telefon, gerçek ekran kartında FPS, yaprakların telefonda üst üste çizim yükü ve ekran kartı kaybından dönüş denenmedi. İki cadde ağacının gövdesi yolun kenarına değiyor (3164,-1234 ve -1930,-3414). **Geri dönüş:** ilgili parçayı `?kapat=` ile sına, kalıcı olarak game.js'teki `acik(...)` çağrısını kapat.
+
+## Dev 66: yokuşta silahın namlusu (2026-12-27, dal `claude/project-thread-0tgebe`)
+
+- **Hata:** üçüncü şahısta nişandayken sağa sola dönünce namlu kalkıp iniyordu. %12,6 yokuşta 14,3° oynuyordu, düz yolda 0°.
+- **Neden:** fizik düz, araziyi gölgelendirici köşe köşe ekler. Uzun silahın ucu ile dipçiği farklı yükseklikte araziye denk gelir, silah yokuş kadar eğilir. Kısa parçalarda göze batmaz.
+- **Çözüm:** `namluTers` bakılan yöndeki eğimi ölçer, `aimPose` göğüs, baş ve silahı o kadar ters açar. Eller silaha IK ile bağlı olduğu için birlikte gider. Arkadaşın karakteri de aynı işlevden geçer, ağ mesajı değişmedi.
+- **Ölçüm:** nişanda üç silahta da 0° (bilgisayar, telefon profili, karşı ekran). Silah aşağıda tutulup yürürken %10 yokuşta 8,3° → 1,7°. Mermi artıya gider (en çok 0,5 piksel), birinci şahıs aynı. Sınav: `node tools/online/namlu.js` (oda açıkken).
+- **Ders:** yokuşta eğik duran uzun parçayı düz yolda arama; `terrH` eklenmiş yüksekliği ölç.
+- **Eksik:** gerçek telefonda denenmedi. Tabancada kol tam açık: %10 yokuş aşağıda sağ el en çok 0,6 cm daha geride kalır. **Geri dönüş:** `namluTers` 0 döndürsün.
