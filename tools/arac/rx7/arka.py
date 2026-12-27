@@ -51,11 +51,11 @@ bb1 .675 .306 -1.988
 bb4 .732 .281 -1.928
 ''')
 F = {
- 'govde:20': ['gb0 g6 ld1 ld0', 'g6 g5 ld1', 'g5 g4 s4 s5 ld1', 'ld0 ld1 lt1 lt0', 'ld1 s5 k0 lt2 lt1', 'lt0 lt1 lp1 lp0'],
+ 'govde:20': ['gb0 g6 ld1 ld0', 'g6 g5 ld1', 'g5 g4 s4 s5 ld1', 'ld0 ld1 lt1 lt0', 'ld1 s5 k0 lt2 lt1'],
  'stop:0': ['lt1 lt2 lp3 lp2 lpm lp1', 'lt2 lo3 lo2 lp3'],
  'govde:23': ['lt2 k0 lo3', 'lo3 k0 k1 lo2', 'lo2 k1 k2', 'lo2 k2 k3 lp3', 'lp3 k3 k3c lp2'],
- 'siyah:0': ['lp0 lp1 bt3 bt0', 'lp1 lpm lp2 k3c bt2 bt3'],
- 'govde:0': ['k3c k3 bt1 bt2', 'k3 k2 k4 bt1'],
+ 'siyah:0': ['lt0 lt1 lp1 lp0'],  # iki stopu birleştiren füme şerit (üçüncü fren lambası içinde)
+ 'govde:0': ['lp0 lp1 bt3 bt0', 'lp1 lpm lp2 k3c bt2 bt3', 'k3c k3 bt1 bt2', 'k3 k2 k4 bt1'],
  'govde:7': ['bt0 bt3 bj3 bj0', 'bt3 bt2 bj2 bj3', 'bt2 bt1 bk5 bk2 bj2', 'bt1 k4 bk4 bk1 bk5', 'bj0 bj3 bk3 bk0', 'bj3 bj2 bk2 bk3',
    'bk0 bk3 pu pu0', 'bk3 bk2 bn2 pu', 'bk2 bk5 bn5 bn2', 'bk5 bk1 bl1 bl5 bn5', 'bk1 bk4 bl4 bl1', 'bk4 k4 k5 bl4', 'bn2 bn5 bl5 bl2',
    'pa0 pa bb3 bb0', 'pu bn2 bl2 bb2 bb3 pa', 'bl2 bl5 bb5 bb2', 'bl5 bl1 bb1 bb5', 'bl1 bl4 bb4 bb1', 'bl4 k5 k6 bb4'],
