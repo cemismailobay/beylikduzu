@@ -2,10 +2,10 @@
 # Tornalanan ve tekrarlayan sert parçalar (hava ağızları, topuz, kaide, düğmeler, teyp) Sculta'dan: rx7/parca.sculta → parca.json. Ötekiler ve ışık Blender'da
 from mathutils.bvhtree import BVHTree
 A = Kabin('rx7', 'rx7'); K, D = A.K, A.D; A.hazir = False
-MT.update(deri=('#38383a', .46, 0), koltuk=('#343436', .44, 0), koltuk2=('#343436', .46, 0), kapi1=('#363638', .5, 0), ust=('#404043', .70, 0), alt=('#2f2f31', .78, 0), plastik=('#38383b', .50, 0), gri=('#58595d', .62, 0), kumas=('#4b4b4f', .92, 0), pedal=('#6a6a6c', .55, 0), gob=('#2a2a2c', .42, 0), krom=('#b9bbbe', .16, 1))
+MT.update(deri=('#38383a', .46, 0), koltuk=('#343436', .44, 0), koltuk2=('#343436', .46, 0), kapi1=('#363638', .5, 0), ust=('#404043', .70, 0), alt=('#2f2f31', .78, 0), plastik=('#38383b', .50, 0), gri=('#58595d', .62, 0), kumas=('#4b4b4f', .92, 0), pedal=('#3d3d40', .7, 0), gob=('#2a2a2c', .42, 0), krom=('#b9bbbe', .16, 1))
 A.H['gece'] = '#ff8a3a'; A.H['ibreR'] = '#eeeae0'; TUR = '#f2953f'
 f_ = A.taban - A.OF.y + .012  # taban, çizim uzayında
-A.H['poz'] = {'pel': [.512, -.125], 'ayak': [['l', [.555, f_ + .085, .590], .32], ['r', [.285, f_ + .095, .600], -.25]]}
+A.H['poz'] = {'pel': [.512, -.125], 'ayak': [['l', [.555, f_ + .085, .655], .32], ['r', [.270, f_ + .090, .670], -.40]]}
 PAR = json.load(open(os.path.join(KOK, 'tools/arac/kabin/rx7/parca.json')))
 def sc(ad, M, S=None):  # Sculta parçası: ad ile başlayan bütün malzemeler
     n = 0
