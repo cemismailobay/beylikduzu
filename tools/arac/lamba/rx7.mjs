@@ -1,11 +1,11 @@
-// Mazda RX-7 FD (son seri): önde alt ünite (pop-up kapağı kaputta kapalı durur), arkada füme kapak altında üç yuvarlak. Çizim fotoğraf pikselinde, KOSE'deki kasa noktalarına homografiyle taşınır.
+// Mazda RX-7 FD (son seri): önde dar sinyal camı (pop-up kapağı kaputta kapalı durur), arkada füme kapak altında üç yuvarlak. Çizim fotoğraf pikselinde, KOSE'deki kasa noktalarına homografiyle taşınır.
 // Arka kutu 45°: stop, tampondaki kırmızı/beyaz lamba ve çamurluktaki yan reflektör üçü birden içinde
 import fs from 'node:fs';
 import { DEFS, cizgi, alan } from './ortak.mjs';
 import { yer, tasi, yol, cember } from './aventador.mjs';
 export { yer };
 export const kutu = { on: [-1.12, 0.57, 0.38, 0.18, 45], ar: [-0.63, 0.82, 0.65, 0.42, 45], boy: 588 };
-/* [piksel x, y, kasada x, y, |z|] (m): ../rx7/lamba_yer.py fotoğraf pikselini kasa ağına düşürür. on: ön çapraz (425, 670) x8 kesiti; st: arka (430, 470) x5; ta: arka (480, 690) x7.14; ya: arka (735, 662) x8 */
+/* [piksel x, y, kasada x, y, |z|] (m): ../rx7/lamba_yer.py fotoğraf pikselini kasa ağına düşürür. on: gümüş araba (465, 265) x20 kesiti; st: arka (430, 470) x5; ta: arka (480, 690) x7.14; ya: arka (735, 662) x8 */
 export const KOSE = JSON.parse(fs.readFileSync(new URL('./rx7.json', import.meta.url), 'utf8'));
 /* kenar: köşelerden geçen yumuşak kapalı eğri */
 const cevre = (k, on, K) => { const P = K.map(q => yer(k, on, q.slice(2))), n = P.length, g = (a, b, c) => [0, 1].map(j => b[j] + (c[j] - a[j]) / 6 * Math.min(1, 1.5 * Math.hypot(c[0] - b[0], c[1] - b[1]) / Math.hypot(c[0] - a[0], c[1] - a[1])));
@@ -13,22 +13,20 @@ const cevre = (k, on, K) => { const P = K.map(q => yer(k, on, q.slice(2))), n = 
 const F = Object.fromEntries(Object.entries(KOSE).map(([k, K]) => [k, tasi(k === 'on' ? kutu.on : kutu.ar, k === 'on', K)]));
 const Y = Object.fromEntries(Object.entries(KOSE).map(([k, K]) => [k, cevre(k === 'on' ? kutu.on : kutu.ar, k === 'on', K)]));
 export const artik = Object.entries(KOSE).map(([k, K]) => K.map(q => { const p = F[k](q[0], q[1]), r = yer(k === 'on' ? kutu.on : kutu.ar, k === 'on', q.slice(2)); return +Math.hypot(p[0] - r[0], p[1] - r[1]).toFixed(1); }));
-const [o, st, ta, ya] = ['on', 'st', 'ta', 'ya'].map(k => yol(F[k])), [oc, sc] = ['on', 'st'].map(k => cember(F[k]));
+const [o, st, ta, ya] = ['on', 'st', 'ta', 'ya'].map(k => yol(F[k])), sc = cember(F.st);
 const elips = (x, y, rx, ry, e = 0, n = 36) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, c = rx * Math.cos(a), s = ry * Math.sin(a); return `${x + c * Math.cos(e) - s * Math.sin(e)} ${y + c * Math.sin(e) + s * Math.cos(e)}`; }).join(' ');
 const parca = (id, C, zemin, ic, kenar = '#050606') => `<clipPath id="${id}"><path d="${C}"/></clipPath><g clip-path="url(#${id})"><rect x="-40" y="-40" width="900" height="600" fill="${zemin}"/>${ic}</g><path d="${C}" fill="none" stroke="${kenar}" stroke-width="3.5"/>`;
 const vparca = (id, C, ic) => `<path d="${C}" fill="#f00" stroke="#f00" stroke-width="3.5"/><clipPath id="${id}"><path d="${C}"/></clipPath><g class="e"><g clip-path="url(#${id})">${ic}</g></g>`;
 const zemin = r => `${DEFS}<rect x="-40" y="-40" width="900" height="600" fill="${r}"/>`, V = '<style>.e *{mix-blend-mode:screen}</style>';
 
-/* ön ünite: koyu yuva, içte mercekli yuvarlak, dışta sinyal ampullü yansıtıcı, altta krom ince çizgi */
-const IC = elips(535, 325, 118, 142, .35), IC2 = elips(535, 325, 96, 118, .35), DIS = elips(930, 320, 168, 178, .2), DIS2 = elips(935, 318, 146, 156, .2);
+/* ön: dar, saydam, dikey çizgili sinyal/park camı (gümüş RX-7 fotoğrafı). Pop-up kapağı hep kapalı: gece ışığı bu camdan çıkar */
+const CIZGI = Array.from({ length: 30 }, (_, i) => 200 + i * 35), IC = elips(690, 390, 470, 105), OZ = elips(660, 385, 190, 75);
 export const on = {
-  renk: zemin('#08090a') + parca('kon', Y.on, '#1b2023',
-    alan(o('130 420 330 225 700 100 1270 150 1310 225 1240 300 700 300 200 400'), '#39424a') + alan(o('330 225 700 100 1270 150 1290 190 700 170 380 260'), '#56636d', 'opacity=".55"')
-    + cizgi(o('130 470 1080 500', 0), '#0d1012', 5) + cizgi(o('150 510 1050 535', 0), '#5b656c', 1.6)
-    + alan(o(IC), '#cfd6da') + alan(o(IC2), '#20262b') + alan(oc(530, 330, 84), 'url(#r)') + alan(oc(530, 330, 62), '#4d5962') + alan(oc(530, 330, 50), '#8796a1') + alan(oc(505, 290, 20, 14), '#f4f8fa')
-    + alan(o(DIS), '#aab3b9') + alan(o(DIS2), '#262c31') + alan(oc(935, 318, 126), 'url(#r)', 'opacity=".55"') + alan(oc(955, 305, 88), '#a8532c') + alan(oc(955, 300, 70), '#d3733f') + alan(oc(935, 272, 22, 14), '#f7d9c6')
-    + alan(o('695 425 760 425 760 447 695 447'), '#e3e8ea') + alan(o('930 437 985 437 985 457 930 457'), '#e3e8ea') + cizgi(o('90 505 350 556 600 566 850 566 1025 535 1120 478 1300 235', 0), '#99a4ab', 2.2), '#090a0b'),
-  veri: V + vparca('kon', Y.on, alan(o(IC), '#0b0') + alan(oc(530, 330, 84), '#00f') + alan(oc(530, 330, 50), '#0f0') + alan(oc(935, 318, 126), '#006') + alan(oc(955, 300, 70), '#040')) };
+  renk: zemin('#08090a') + parca('kon', Y.on, '#39434a',
+    alan(o('190 300 500 285 850 300 1130 350 1230 430 1200 480 800 500 430 490 260 440'), '#9aa7ae') + alan(o('470 300 850 312 900 400 700 430 480 400'), '#d9e2e6') + alan(o('930 400 1130 370 1200 440 1000 480 900 470'), '#c3ced3') + alan(o('290 400 620 420 600 470 330 470'), '#6d6257')
+    + cizgi(CIZGI.map(x => o(`${x} 280 ${x} 500`, 0)).join(''), '#56636b', .9, 'opacity=".75"') + cizgi(CIZGI.map(x => o(`${x + 12} 280 ${x + 12} 500`, 0)).join(''), '#f1f6f8', .6, 'opacity=".6"')
+    + cizgi(o('195 262 500 268 850 286 1150 350 1275 432', 0), '#0a0d10', 4)),
+  veri: V + vparca('kon', Y.on, alan(o(IC), '#040') + alan(o(OZ), '#0c0') + alan(o(IC), '#00b') + alan(o(OZ), '#00f')) };
 
 /* stop: füme cam altında kahverengi-kırmızı yatak, içte büyük yuvarlak, ortada ikinci, dışta turuncu sinyal */
 const T1 = [598, 478, 100], T2 = [838, 545, 92], T3 = [1062, 600, 66], YU = [T1, T2, T3], halka = ([x, y, r], k = 1) => sc(x, y, r * k);
