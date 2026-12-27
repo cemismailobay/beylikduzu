@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { DEFS, cizgi, alan } from './ortak.mjs';
 import { yer, tasi, yol, cember } from './aventador.mjs';
 export { yer };
-export const kutu = { on: [-1.12, 0.57, 0.38, 0.18, 45], ar: [-0.63, 0.82, 0.65, 0.42, 45], boy: 588 };
+export const kutu = { on: [-1.15, 0.53, 0.35, 0.14, 45], ar: [-0.63, 0.82, 0.65, 0.42, 45], boy: 548 };
 /* [piksel x, y, kasada x, y, |z|] (m): ../rx7/lamba_yer.py fotoğraf pikselini kasa ağına düşürür. on: gümüş araba (465, 265) x20 kesiti; st: arka (430, 470) x5; ta: arka (480, 690) x7.14; ya: arka (735, 662) x8 */
 export const KOSE = JSON.parse(fs.readFileSync(new URL('./rx7.json', import.meta.url), 'utf8'));
 /* kenar: köşelerden geçen yumuşak kapalı eğri */
@@ -22,9 +22,9 @@ const zemin = r => `${DEFS}<rect x="-40" y="-40" width="900" height="600" fill="
 /* ön: dar, saydam, dikey çizgili sinyal/park camı (gümüş RX-7 fotoğrafı). Pop-up kapağı hep kapalı: gece ışığı bu camdan çıkar */
 const CIZGI = Array.from({ length: 30 }, (_, i) => 200 + i * 35), IC = elips(690, 390, 470, 105), OZ = elips(660, 385, 190, 75);
 export const on = {
-  renk: zemin('#08090a') + parca('kon', Y.on, '#39434a',
-    alan(o('190 300 500 285 850 300 1130 350 1230 430 1200 480 800 500 430 490 260 440'), '#9aa7ae') + alan(o('470 300 850 312 900 400 700 430 480 400'), '#d9e2e6') + alan(o('930 400 1130 370 1200 440 1000 480 900 470'), '#c3ced3') + alan(o('290 400 620 420 600 470 330 470'), '#6d6257')
-    + cizgi(CIZGI.map(x => o(`${x} 280 ${x} 500`, 0)).join(''), '#56636b', .9, 'opacity=".75"') + cizgi(CIZGI.map(x => o(`${x + 12} 280 ${x + 12} 500`, 0)).join(''), '#f1f6f8', .6, 'opacity=".6"')
+  renk: zemin('#08090a') + parca('kon', Y.on, '#262e33',
+    alan(o('190 300 500 285 850 300 1130 350 1230 430 1200 480 800 500 430 490 260 440'), '#66727a') + alan(o('470 300 850 312 900 400 700 430 480 400'), '#a9b5bb') + alan(o('930 400 1130 370 1200 440 1000 480 900 470'), '#8b979d') + alan(o('290 400 620 420 600 470 330 470'), '#4f463d')
+    + cizgi(CIZGI.map(x => o(`${x} 280 ${x} 500`, 0)).join(''), '#364047', .9, 'opacity=".75"') + cizgi(CIZGI.map(x => o(`${x + 12} 280 ${x + 12} 500`, 0)).join(''), '#b9c5cb', .6, 'opacity=".6"')
     + cizgi(o('195 262 500 268 850 286 1150 350 1275 432', 0), '#0a0d10', 4)),
   veri: V + vparca('kon', Y.on, alan(o(IC), '#040') + alan(o(OZ), '#0c0') + alan(o(IC), '#00b') + alan(o(OZ), '#00f')) };
 
