@@ -41,7 +41,7 @@ def ek(p, o, P, mz):
         for t in a(T): n = birim(np.cross(t[1] - t[0], t[2] - t[0])); n = n * np.sign(n[0]); p.uc(m, *(t + n * h), n); p.uc(m, *(t - n * h), -n)
     iki('siyah:1', kes(cam, (.085, 1.05), (.150, .70)), .0015); iki('siyah:1', kes(cam, (-.690, .860), (-.735, 1.033)), .0015)  # ön üçgen; kolun oturduğu arka üçgen
     q = Parca(); en = lambda m: .024 if UST(m) else .009; cerceve(q, 'siyah:1', cam, en, .0035); iki('siyah:1', q.P, .0004)
-    q = Parca(); cerceve(q, 'koyu:1', cam, .009, .003, .0255); [p.uc(m, *t) for m, t in zip(q.M, a(q.P)) if t[:, 1].mean() > .90]
+    q = Parca(); cerceve(q, 'koyu:1', cam, .012, .003, .0225); iki('koyu:1', [t for t in a(q.P) if t[:, 1].mean() > .90], .0004)
     for u, v, n in kenar(cam):  # cam çevresinden içeri sarkan fitil: içeriden bakınca aralıktan dışarısı görünmesin
         k = birim(np.cross(n, v - u)); c = k * .012 - birim(n) * .003; d = a([.020, -.130, 0]) - birim(n) * .004 if k[1] > .5 else -k * .004 - birim(n) * .003; p.cok('siyah:1', [u + c, v + c, v + d, u + d], -n)
     # kol: siyah üçgenin içinde koyu yuva, altında çekme mandalı
