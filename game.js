@@ -13,7 +13,7 @@ import { kosuKlipleri, KOSU } from './lib/kosu.js?v=2';
 import { LocalPeer } from './lib/local-room.js';
 import { payOf, isletmeKur, uIc, esya, eskiMi, servis, Yapi, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=4';
 import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
-import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=3';
+import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=4';
 import { beykent } from './lib/beykent.js?v=7';
 import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=3';
 import { cephe } from './lib/cephe.js?v=2';
@@ -6384,13 +6384,11 @@ function updateCamera(dt) { mesh.matrixAutoUpdate = true;
 
 // ---------- mini harita: büyük haritayla aynı çizer. Çevrenin kuzeye dönük karesi ara sıra çizilir, her karede yalnız döndürülür ----------
 const mm = $('minimap').getContext('2d'), MM = { D: 290, S: 0, u: 1, c: null, x: 0, z: 0, k: 0, yar: 0, yaw: 0 }; // D: görünen çap (m), S: tuval pikseli, u: css pikseli, c/x/z/k/yar: hazır kare
-function mmYeni(k, yar) { const n = Math.ceil(yar * 3.1 * k / 96) * 96, c = MM.bos || document.createElement('canvas'); MM.bos = null; if (c.width !== n) c.width = c.height = n; return { c, x: me.x, z: me.z, k, n, i: 0 }; }
-function mmGec(Y) { MM.bos = MM.c; MM.c = Y.c; MM.x = Y.x; MM.z = Y.z; MM.k = Y.k; MM.yar = Y.n / 2 / Y.k; MM.Y = null; }
-/* sürerken 6-7 saniyede bir yenileniyor ve o kareyi 8-12 ms donduruyordu: eldeki bitmeden yenisi arkada 9 parçada, çağrı başına bir parça çizilir */
-function mmZemin(k, yar, m) { const s = (Y, g, a, b, n) => HAR.sahne(g, Y.x + a / Y.k, Y.z + b / Y.k, Y.k, n, n, null, Y.k / MM.u * 1.4), g2 = (c, cpu) => c.getContext('2d', { alpha: false, willReadFrequently: !!cpu }), o = k / MM.k, u = Math.hypot(me.x - MM.x, me.z - MM.z), pay = MM.yar - yar;
-  if (!MM.c || o >= 2.2 || o <= 0.45 || u >= pay) { const Y = mmYeni(k, yar); s(Y, g2(Y.c), 0, 0, Y.n); return mmGec(Y); }
-  if (!MM.Y && (u > pay * 0.4 || o / m > 1.12 || o / m < 0.89)) MM.Y = mmYeni(k / m, yar * m); /* m: yakınlığın gideceği yön */ const Y = MM.Y; if (!Y) return;
-  const t = Y.n / 3, a = Y.i % 3, b = Y.i / 3 | 0, q = MM.par ||= document.createElement('canvas'); if (q.width !== t) q.width = q.height = t; const G = g2(q, true); s(Y, G, (a - 1) * t, (b - 1) * t, t); G.getImageData(0, 0, 1, 1); /* tarayıcı çizimi biriktirip dokuzunu birden boyuyordu: parça hemen boyansın */ g2(Y.c).drawImage(q, a * t, b * t); if (++Y.i === 9) mmGec(Y); }
+/* sürerken 6-7 saniyede bir yenileniyor ve o kareyi donduruyordu: eldeki bitmeden yenisi ayrı iş parçacığında çizilir, burada yalnız kopyalanır */
+function mmZemin(k, yar, m) { const css = k => k / MM.u * 1.4, yap = (k, yar, im, x = me.x, z = me.z) => { const n = mmBoy(k, yar), c = MM.bos || document.createElement('canvas'), g = c.getContext('2d', { alpha: false }); if (c.width !== n) c.width = c.height = n; if (im) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(im, 0, 0); im.close(); } else HAR.sahne(g, x, z, k, n, n, null, css(k)); MM.bos = MM.c; MM.c = c; MM.x = x; MM.z = z; MM.k = k; MM.yar = n / 2 / k; };
+  const o = k / MM.k, u = Math.hypot(me.x - MM.x, me.z - MM.z), pay = MM.yar - yar; if (!MM.c || o >= 2.2 || o <= 0.45 || u >= pay) { MM.Y = null; return yap(k, yar); }
+  if (MM.Y || !(u > pay * 0.4 || o / m > 1.12 || o / m < 0.89)) return; const { x, z } = me, K = k / m, Y = yar * m; /* m: yakınlığın gideceği yön */ const is = MM.Y = {}; HAR.arkada(x, z, K, mmBoy(K, Y), css(K)).then(im => { if (MM.Y !== is) return im?.close(); /* bu arada ışınlanıldı */ MM.Y = null; yap(K, Y, im, x, z); }); }
+function mmBoy(k, yar) { return Math.ceil(yar * 3.1 * k / 96) * 96; }
 function rozet(g, x, y, r, renk, ik, a = 1) { g.globalAlpha = a; g.fillStyle = '#0b0d0f99'; g.beginPath(); g.arc(x, y + r * .12, r * 1.16, 0, 7); g.fill(); g.fillStyle = renk; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#14171a'; g.lineWidth = 2.1; g.lineCap = g.lineJoin = 'round'; const k = r * 1.22 / 24; g.save(); g.translate(x - 12 * k, y - 12 * k); g.scale(k, k); g.stroke(ikonYol(ik)); g.restore(); g.globalAlpha = 1; }
 function drawMinimap() { if (!HAR || HORT) return; if (!MM.S) { const w = $('minimap').offsetWidth; if (!w) return; MM.u = Math.min(2, devicePixelRatio || 1); MM.S = Math.round(w * MM.u); $('minimap').width = $('minimap').height = MM.S; MM.f = 0; }
   const g = mm, { S, u } = MM, ar = me.car || me.ride, hiz = ar ? Math.min(1, Math.abs(ar.v || 0) / 36) : 0; MM.yaw = me.yaw;
@@ -6471,7 +6469,7 @@ const _dalQ = new THREE.Quaternion(), _dalQ0 = new THREE.Quaternion().setFromEul
 function dalisKam(now) { const t = Math.min(1, (now - DAL.t) / 2300), e = yumusak(t), q = yumusak(Math.min(1, Math.max(0, (t - .12) / .88))); KUR[0] = me.x; KUR[1] = me.z; KUR[2] = 14 + (VIEW + 160) * Math.pow(t, 2.4) * 1.2; setNear(0.5);
   _dp.copy(camera.position); _dalQ.copy(camera.quaternion); camera.position.set(me.x, me.y + DALH, me.z).lerp(_dp, e); camera.quaternion.copy(_dalQ0).slerp(_dalQ, q); mesh.visible = !me.car && !me.ride; if (t >= 1) { const r = DAL.r; DAL = null; r(); } }
 /* yükleme ekranı: ilçenin haritası gerçek yükleme adımlarıyla kat kat belirir (kara, yollar, binalar), oyuncunun yerine doğru yavaşça yaklaşır. Hareket yalnız transform/opacity: ana iş parçacığı doluyken de akar */
-async function yukHarita(x, z) { HAR = new Harita(MAP, dec, PHONE).bagla($('bigc')); HAR.ust = haritaUst; HAR.dokun = haritaDokun; const B = $('lharita'), L = []; for (const k of ['zemin', 'bina', 'yol']) { const c = HAR.katman(k); c.className = 'l' + k; L.push(c); await sleep(0); }
+async function yukHarita(x, z) { HAR = new Harita(MAP, dec, PHONE).bagla($('bigc')); HAR.ust = haritaUst; HAR.dokun = haritaDokun; HAR.arkada() /* işçi yükleme ekranında açılsın */; const B = $('lharita'), L = []; for (const k of ['zemin', 'bina', 'yol']) { const c = HAR.katman(k); c.className = 'l' + k; L.push(c); await sleep(0); }
   const s = Math.max(innerWidth / HAR.en, innerHeight / HAR.boy) * 1.02, w = HAR.en * s, h = HAR.boy * s, fx = (x - HAR.x0) * s, fz = (z - HAR.z0) * s, kis = (v, a, b) => Math.max(a, Math.min(b, v)); const m = new DOMMatrix(getComputedStyle(B).transform), k0 = m.a * B.offsetWidth / w, son = `translate(${kis(innerWidth * .56 - fx, innerWidth - w, 0) - .9 * fx}px,${kis(innerHeight / 2 - fz, innerHeight - h, 0) - .9 * fz}px) scale(1.9)`; /* girişteki yerinden kopmadan oyuncunun yerine yaklaşır */
   B.querySelectorAll('i').forEach(i => i.remove()); B.style.cssText = `width:${w}px;height:${h}px;--x:${fx}px;--z:${fz}px;transform:${son}`; if (!STYLE_AZ.matches) B.animate([{ transform: `translate(${m.e}px,${m.f}px) scale(${k0})` }, { transform: son }], { duration: 15000, easing: 'cubic-bezier(.15,.5,.4,1)' });
   B.append(...L); B.insertAdjacentHTML('beforeend', '<i class="lben"></i>'); L[0].addEventListener('transitionend', () => $('lresim')?.remove(), { once: true }); /* altta kalan resim bellekten çıksın */ YUKH = L; }
