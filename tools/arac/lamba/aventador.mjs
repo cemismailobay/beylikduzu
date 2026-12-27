@@ -1,7 +1,7 @@
 // Lamborghini Aventador: önde Y gündüz ışığı, arkada yan yatmış üç Y. Çizim fotoğraf pikselinde (far: ön çapraz x6, stop: arka x9 kesiti), köşeler kasadaki yerlerine homografiyle taşınır
-import { DEFS, veri, cizgi, alan } from './ortak.mjs';
+import { krom, DEFS, veri, cizgi, alan } from './ortak.mjs';
 // far yüzeyi 59° yatık ve 25° yana bakar, çizim ona dik bakıştan; stop düzlemi 18°
-export const kutu = { on: [-0.45, -1.35, 0.51, 0.36, 25, 59], onEn: 512, ar: [0.22, 0.87, 0.58, 0.18, 18], boy: 536 };
+export const kutu = { on: [-0.45, -1.35, 0.51, 0.36, 25, 59], onEn: 512, ar: [0.22, 0.87, 0.58, 0.18, 18], boy: 536, yazi: [0.3, 0.805, 0.05] };
 const R = Math.PI / 180;
 /** kasadaki nokta [x, y, |z|] -> kutuda mm (game.js lambaDoku ile aynı hesap) */
 export const yer = (k, on, [x, y, z]) => { const a = k[4] * R, b = (k[5] || 0) * R, u = x * Math.cos(a) - z * Math.sin(a), d = y * Math.cos(b) - (x * Math.sin(a) + z * Math.cos(a)) * Math.sin(b); return [1000 * (on ? u - k[0] : k[0] - u), 1000 * (k[1] - d)]; };
@@ -47,3 +47,7 @@ export const arka = {
   renk: govde(AR, '#1d0c10', alan(a('92 120 385 100 450 205 398 290 480 330 300 280 100 180'), '#5b171d') + alan(a('180 180 290 170 300 220 210 215'), '#a32029') + alan(GERI, '#8f989e') + alan(a('440 115 495 112 556 206 470 292 420 268 500 205'), '#dbe2e6') + cizgi(a('520 100 588 206 500 325', 0), '#3b3336', 4)
     + alan(YY, '#4d1c2a', 'stroke="#0f0608" stroke-width="2"') + alan(OZ, '#a583a4') + alan(SARI, '#b9681c') + cizgi(D3.map(d => [715, 750, 785].map(x => x + d < 1480 ? a(`${x + d} 100 ${x + d + 14} 130`, 0) : '').join('')).join(''), '#f0a548', 3) + alan(BEYAZ, '#c3a6a6') + alan(KIR, '#c9141f') + cizgi(D3.map(d => a(`${700 + d} 270 ${Math.min(884 + d, 1498)} 267`, 0)).join(''), '#f0444c', 2.5), 'ac'),
   veri: veri(AR, alan(YY, '#0c0') + alan(OZ, '#0f0') + alan(KIR, '#050'), alan(KIR, '#00c') + alan(OZ, '#00a')) };
+
+/* arka el yazısı: fotoğraftaki harflerin üstünden çizildi (birim: 16 kat büyütülmüş fotoğraf noktası), 21.8 cm genişlik */
+const EL = 'M405 128Q402 160 345 156M405 140Q400 95 350 100Q290 110 265 175Q245 235 180 240Q130 240 140 215Q155 200 200 220Q250 245 310 236M395 180Q330 165 318 210Q315 240 345 238Q380 225 397 180Q383 225 393 238M396 238L418 180M406 215Q440 170 455 185Q450 215 440 238M448 212Q485 170 503 185Q498 215 490 232Q500 245 530 222Q600 170 630 130M622 135Q585 190 572 225Q575 245 610 236Q650 215 640 190Q625 178 600 200M700 185Q660 180 650 215Q655 243 690 236Q725 215 715 188Q705 180 690 190Q725 200 748 180Q752 194 778 188Q762 215 752 238M880 182Q825 170 805 212Q810 240 840 232Q870 215 885 182L845 262Q820 285 790 265M848 258Q900 235 930 200Q985 155 995 130M992 132Q960 170 935 238M943 215Q985 175 1000 187Q995 215 985 238Q1020 215 1040 182L1018 238Q1060 215 1080 182L1062 238M1070 215Q1110 175 1128 187Q1120 215 1112 238Q1150 215 1175 182Q1155 225 1165 238Q1190 238 1225 210M1070 150L1074 148M1226 152L1230 150';
+export const yazi = krom((r, k = 1) => `<g transform="translate(150 25) scale(.1955) translate(-688 -186)"><path d="${EL}" fill="none" stroke="${r}" stroke-width="${17 * k}" stroke-linecap="round" stroke-linejoin="round"/></g>`).replaceAll('translate(0 1.8)', 'translate(0 .5)').replaceAll('translate(0 1)', 'translate(0 .2)');
