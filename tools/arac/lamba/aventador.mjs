@@ -46,4 +46,4 @@ const GERI = a('385 115 505 108 572 206 480 304 398 272 450 205');
 export const arka = {
   renk: govde(AR, '#1d0c10', alan(a('92 120 385 100 450 205 398 290 480 330 300 280 100 180'), '#5b171d') + alan(a('180 180 290 170 300 220 210 215'), '#a32029') + alan(GERI, '#8f989e') + alan(a('440 115 495 112 556 206 470 292 420 268 500 205'), '#dbe2e6') + cizgi(a('520 100 588 206 500 325', 0), '#3b3336', 4)
     + alan(YY, '#4d1c2a', 'stroke="#0f0608" stroke-width="2"') + alan(OZ, '#a583a4') + alan(SARI, '#b9681c') + cizgi(D3.map(d => [715, 750, 785].map(x => x + d < 1480 ? a(`${x + d} 100 ${x + d + 14} 130`, 0) : '').join('')).join(''), '#f0a548', 3) + alan(BEYAZ, '#c3a6a6') + alan(KIR, '#c9141f') + cizgi(D3.map(d => a(`${700 + d} 270 ${Math.min(884 + d, 1498)} 267`, 0)).join(''), '#f0444c', 2.5), 'ac'),
-  veri: veri(AR, alan(YY, '#0c0') + alan(OZ, '#0f0') + alan(KIR, '#060'), alan(KIR, '#00f') + alan(OZ, '#00a')) };
+  veri: veri(AR, alan(YY, '#0c0') + alan(OZ, '#0f0') + alan(KIR, '#050'), alan(KIR, '#00c') + alan(OZ, '#00a')) };
