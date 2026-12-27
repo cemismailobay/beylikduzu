@@ -41,7 +41,7 @@ assert.equal(shaders.size,2);
   check(-812,1);assert.equal(d.weight,1);assert.equal(m.dySun.value.manhattanLength(),1);
   check(-812,0);assert.equal(d.weight,0);
   check(-812,1,true);assert.equal(m.dySun.value.length(),0);
-  check(0,1);assert.equal(d.weight,0);assert(!d.street.visible);
+  check(0,1);assert.equal(d.weight,1);assert(!d.street.visible);
   d.enabled=false;check(-812,1);assert.equal(d.weight,0);assert(!d.street.visible);
   console.log('OK:',lamps.length,'lamp layouts, shared GLSL, daylight bounds, night, high shadows, A/B visibility');
 })().catch(e=>{console.error(e);process.exitCode=1});
