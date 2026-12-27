@@ -17,7 +17,7 @@ d2 .846 .640 .465
 d3 .868 .460 .365
 d4 .862 .300 .325
 d5 .850 .235 .325
-sb0 .845 .150 .325
+sb0 .825 .155 .325
 # kapi | ust: yan camın üst kenarı (p0'dan q0'a), arka kapı ek yeri, marşpiyel
 y1 .603 .973 .089
 y2 .550 1.075 -.070
@@ -32,7 +32,7 @@ e3 .862 .680 -.820
 e4 .865 .585 -.770
 e5 .860 .475 -.700
 e6 .852 .352 -.510
-sb3 .850 .160 -.550
+sb3 .790 .170 -.550
 # ust | arka: arka camın altı, bagaj ek yeri, stop dış kenarı, tampon ek yeri
 gb0 0 .902 -1.640
 g6 .220 .895 -1.580
@@ -40,15 +40,15 @@ g5 .420 .892 -1.430
 g4 .550 .896 -1.250
 s4 .668 .865 -1.480
 s5 .665 .845 -1.760
-k0 .690 .812 -1.945
-k1 .800 .735 -1.945
-k2 .755 .668 -1.955
+k0 .692 .796 -1.914
+k1 .762 .734 -1.909
+k2 .742 .676 -1.925
 k4 .800 .605 -1.965
 k5 .800 .455 -1.950
-k6 .740 .270 -1.850
+k6 .740 .295 -1.850
 ''')
 # elle keskin tutulan çizgiler (malzeme sınırı zaten keskin)
-KESKIN = ['wsb p0 y0', 'gb0 g6 g5 g4', 'k4 k5 k6', 'k0 k1 k2']
+KESKIN = ['wsb p0 y0', 'gb0 g6 g5 g4', 'k4 k5 k6']
 # parça no: 1 kapı, 5 kaput, 6 ön tampon, 7 arka tampon (oyun koparır); 20 bagaj, 21 far kapağı, 22 ön çamurluk, 23 stop çevresi: yalnız ek yeri çizgisi; 0 sabit gövde
 # keskin çizgi üstünde olup yuvarlak dönen noktalar (listede olmayan 14 dereceden sert dönüş köşe kalır)
 YUM = 'y1 y2 y3 y3b y4 y5 g4 g5 g6'
