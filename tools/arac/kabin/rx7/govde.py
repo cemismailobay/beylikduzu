@@ -1,13 +1,21 @@
 # RX-7 kabininin gövdeye oturan parçaları: ölçüler kasanın kendi ağından ışınla alınır (rx7.py çağırır)
-V_, F_ = [], []
-for k in ('paint', 'detail'): Q, J = A.P[k]; F_ += (J + len(V_)).tolist(); V_ += [tuple(p) for p in Q.tolist()]
-AG = BVHTree.FromPolygons(V_, F_); PT = BVHTree.FromPolygons([tuple(p) for p in A.P['paint'][0].tolist()], A.P['paint'][1].tolist())
-def kapi_son(v, o):  # panel sacın 12 mm içinde kalır (yap.py kapıyı yerine oturtunca çağırır; noktalar araba uzayında)
-    n, en = 0, 0
+# kapı sacının ek yeri çizgisi, kasa betiğinden: y'ye göre arka ve ön kenar (z), en alt y
+_B = os.path.join(KOK, 'tools/arac'); sys.path[:0] = [_B + '/rx7', _B + '/aventador']; import dikis
+_M, _K, _, _E = dikis.kasa(); _z = np.array([dikis.MZ(m) for m in _M]); _ag = lambda T: BVHTree.FromPolygons([tuple(p) for p in T.reshape(-1, 3).tolist()], np.arange(len(T) * 3).reshape(-1, 3).tolist())
+PT = _ag(_K[_z == 'govde']); AG = _ag(_K[~np.isin(_z, ['on_cam', 'yan_cam', 'arka_cam'])])  # yalnız dış yüz: kapı ağzının iç şeritleri ve fitiller ışını kesmesin
+KE = np.array([(u[1:], v[1:]) for u, v, g, h in _E if 'govde:1' in (g, h) and u[0] > 0]); KM = np.array([.60, -.20]); KU = KE.max((0, 1))[0]
+def kapi_ici(y, z, pay=.015):  # nokta kapı sacının kenarına 15 mm'den yakınsa ya da dışındaysa en yakın kenarın 15 mm içine taşınır; kapının üstünde yalnız z oynar
+    p = np.array([min(y, KU), z]); a, d = KE[:, 0], KE[:, 1] - KE[:, 0]; t = np.clip(((p - a) * d).sum(1) / (d * d).sum(1), 0, 1)[:, None]; c = a + d * t; i = ((p - c) ** 2).sum(1).argmin(); n = np.array([-d[i][1], d[i][0]]) / np.hypot(*d[i]); n = n if n @ (KM - c[i]) > 0 else -n
+    if (p - c[i]) @ n >= pay: return y, z
+    q = c[i] + n * pay; return y if y > KU else float(q[0]), float(q[1])
+def kapi_son(v, o):  # panel kapı sacının kenarından 15 mm, yüzünden 12 mm içeride kalır (yap.py kapıyı yerine oturtunca çağırır; noktalar araba uzayında)
+    n, en, kes, YER = 0, 0, 0, None
+    for i in range(o, len(v)): x, y, z = v[i]; v[i] = (x, *kapi_ici(y, z)); kes += v[i] != (x, y, z)
+    print('PARCA kapı: kenardan içeri alınan nokta', kes)
     for i in range(o, len(v)):
         x, y, z = v[i]; h = [q.x for e in (0, .02, .04) if (q := PT.ray_cast(Vector((.45, y - e, z)), Vector((1, 0, 0)), .7)[0])]
-        if h and abs(x) > min(h) - .012: n += 1; en = max(en, abs(x) - min(h) + .012); v[i] = (math.copysign(min(h) - .012, x), y, z)
-    print('PARCA kapı: sacın içine çekilen nokta', n, 'en çok', round(en, 3))
+        if h and abs(x) > min(h) - .012: n += 1; YER = [round(q, 3) for q in (x, y, z, min(h))] if abs(x) - min(h) + .012 > en else YER; en = max(en, abs(x) - min(h) + .012); v[i] = (math.copysign(min(h) - .012, x), y, z)
+    print('PARCA kapı: sacın içine çekilen nokta', n, 'en çok', round(en, 3), YER)
 A.kapi_son = kapi_son
 # kapının üstü ve eni yan camın alt kenarını izler: camın z kesitindeki en alçak nokta (yap.py'deki kz ve ky'nin tersi)
 def camkes(z):
