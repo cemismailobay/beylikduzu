@@ -696,3 +696,16 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ölçüm:** nişanda üç silahta da 0° (bilgisayar, telefon profili, karşı ekran). Silah aşağıda tutulup yürürken %10 yokuşta 8,3° → 1,7°. Mermi artıya gider (en çok 0,5 piksel), birinci şahıs aynı. Sınav: `node tools/online/namlu.js` (oda açıkken).
 - **Ders:** yokuşta eğik duran uzun parçayı düz yolda arama; `terrH` eklenmiş yüksekliği ölç.
 - **Eksik:** gerçek telefonda denenmedi. Tabancada kol tam açık: %10 yokuş aşağıda sağ el en çok 0,6 cm daha geride kalır. **Geri dönüş:** `namluTers` 0 döndürsün.
+
+## Dev 67: takılma ve bellek (2026-12-27, dal `claude/project-thread-j6psdx`)
+
+- **Dokular (`lib/hiz.js`, `dokuAc`, `sirayaKoy`):** araba ve karakter resimleri tek karede karta gidip oyunu donduruyordu. Artık işçide açılır, 1 MB'lık şeritlerle, karede bir şerit yüklenir. Karttaki sonuç eskisiyle bire bir aynı.
+- **Küçük harita (`mmZemin`, `lib/harita.js` `arkada`):** arka kare ayrı iş parçacığında çizilir, oyun yalnız kopyalar. İşçi açılamazsa eski yol sürer.
+- **Tabelalar:** yazı ölçümü azaltıldı (`sigdir`), yakındaki tabelalar sırayla önceden hazırlanır (`stepTuval`), `updateSigns` karede en çok 2 ms çalışır.
+- **Bellek:** şehir kurulunca yol ağı (`RN`) bırakılır, `hGrid`, `colGrid`, `roadGrid` sıkıştırılır. Test betikleri `RN` okur: `?peerhost` ve `?debug` varken kalır, `?yol=0` bırakır, `?yol=1` her durumda tutar.
+- **Çöp toplama:** yüklemeden kalan ~90 MB oyunun ortasında toplanıyordu. `start()` içinde `warmUp` öncesi dokunulmayan büyük bir dizi istenir, Chrome toplamayı yükleme ekranında yapar (yalnız bilgisayarda).
+- **Otomatik çözünürlük (`dynQual`):** iki adım netlik düşürmek 2 FPS kazandırmadıysa ve kare hızı 50'nin üstündeyse netlik geri gelir, bir dakika denenmez.
+- **Zemin sırası (`ustten`):** zemin üstten alta çizilir, örtülen katman boyanmaz. Bulutta sokakta zeminin boyanan pikseli yaklaşık yarıya indi, GeForce 840M'de ölçülebilir kazanç çıkmadı; kullanıcı kalmasını istedi. `?kapat=sira` kapatır.
+- **Ölçüm (bulut, kart süresi yok, sürüş):** 16 ms'yi geçen kare bilgisayar Orta'da 14 → 2 (son 25 sn'lik sürüş), telefon Orta'da 7 → 0. JS belleği telefon görünümünde 194 → 141 MB.
+- **Ders:** `getImageData` ile çizimi zorlamak bulutta bedava görünüyordu, gerçek bilgisayarda parça başına 11-42 ms sürdü. Tuval ve doku yükleme bedelini bulutta ölçme.
+- **Eksik:** gerçek telefonda denenmedi. Chrome'un kendi çöp toplaması seyrek de olsa tek kareyi uzatabilir. **Geri dönüş:** `?kapat=hiz` ve `?kapat=sira`; kalanı için bu dalın commit'leri tek tek geri alınabilir.
