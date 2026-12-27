@@ -15,7 +15,7 @@ import { payOf, isletmeKur, uIc, esya, eskiMi, servis, Yapi, kabuk, lambalar, ka
 import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
 import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=3';
 import { beykent } from './lib/beykent.js?v=6';
-import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=1';
+import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=2';
 import { cephe } from './lib/cephe.js?v=1';
 import { yesil, agacSinir } from './lib/yesil.js?v=1';
 import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle } from './lib/hiz.js?v=1';
@@ -2086,7 +2086,7 @@ async function buildWorld() {
   buildTrees();
   promenade(scene,matFlat,hSeg,(x,z)=>yolBos(x,z,.7)&&!insideBuilding(x,z)&&
     !trees.some(([a,b])=>(a-x)**2+(b-z)**2<5)&&!lamps.some(([a,b])=>(a-x)**2+(b-z)**2<5));
-  try { await dayAPI.install(PHONE,trees,lamps); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
+  try { await dayAPI.install(PHONE,trees,lamps,renderer); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
   cqGrid.clear(); buildBuoys(); kiyiAg();
 }
 
