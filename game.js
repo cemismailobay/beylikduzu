@@ -18,7 +18,7 @@ import { beykent } from './lib/beykent.js?v=7';
 import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=3';
 import { cephe } from './lib/cephe.js?v=2';
 import { yesil, agacSinir } from './lib/yesil.js?v=2';
-import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle, kareHazir } from './lib/hiz.js?v=1';
+import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, gizle, kareHazir } from './lib/hiz.js?v=2';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md) */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
 const dayTest=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('gunduz')==='1';
