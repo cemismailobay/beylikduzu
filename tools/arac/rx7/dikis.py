@@ -4,7 +4,7 @@ import functools, numpy as np, yap; from collections import defaultdict; from ka
 def dikisler(Q): return {e for e, f in yap.kenarlar(Q).items() if len(f) == 2 and Q[f[0]][0] != Q[f[1]][0] and MZ(Q[f[0]][0]) == MZ(Q[f[1]][0]) == 'govde'}
 @functools.lru_cache(1)
 def kasa(kose=55, tur=60):
-    P, Q, no = yap.ayna(V, F); ek = [(no[a, s], no[b, s]) for z in KESKIN for a, b in zip(z.split(), z.split()[1:]) for s in (1, -1)]; S = yap.keskinler(P, Q, 24, [(min(e), max(e)) for e in ek]); yum = [no[k, s] for ad, *_ in KEMER.values() for k in ad[1:-1] for s in (1, -1)] + [no[k, s] for k in YUM for s in (1, -1)]
+    P, Q, no = yap.ayna(V, F); ek = [(no[a, s], no[b, s]) for z in KESKIN for a, b in zip(z.split(), z.split()[1:]) for s in (1, -1)]; S = yap.keskinler(P, Q, 24, [(min(e), max(e)) for e in ek], [(min(e), max(e)) for z in DUZ for a, b in zip(z.split(), z.split()[1:]) for s in (1, -1) for e in [(no[a, s], no[b, s])]]); yum = [no[k, s] for ad, *_ in KEMER.values() for k in ad[1:-1] for s in (1, -1)] + [no[k, s] for k in YUM for s in (1, -1)]
     D = dikisler(Q) - S; K = defaultdict(list)
     for a, b in D | S: K[a].append(b); K[b].append(a)
     don = [i for i in {i for e in D for i in e} if len(K[i]) == 2 and birim(P[K[i][0]] - P[i]) @ birim(P[i] - P[K[i][1]]) > np.cos(np.radians(kose))]  # yuvarlak dönen ek yeri noktaları
