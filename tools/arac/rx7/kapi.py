@@ -65,7 +65,7 @@ def ek(p, o, P, mz):
     M, K, _, derz = dikis.kasa(); mer = a([.80, .60, -.20]); ND = {}
     for t, m in zip(K, M):  # köşe normali
         for x in t: ND.setdefault(tuple(x.round(4)), []).append(np.cross(t[1] - t[0], t[2] - t[0]))
-    N_ = lambda x: birim(sum(ND[tuple(x.round(4))])); agiz = [(u, v, 'ayna') for u, v, g, h in derz if 'govde:1' in (g, h) and u[0] > 0] + [(u, v, 'siyah') for u, v, _ in kenar(cam) if UST((u + v) / 2)]
+    N_ = lambda x: birim(sum(ND[tuple(x.round(4))])); agiz = [(u, v, 'siyah' if min(u[1], v[1]) > .77 else 'ayna') for u, v, g, h in derz if 'govde:1' in (g, h) and u[0] > 0] + [(u, v, 'siyah') for u, v, _ in kenar(cam) if UST((u + v) / 2)]
     for u, v, r in agiz:
         for m, s, der in ((r + ':1', 1, .045), (r + ':0', -1, .055)):
             ic = [x - N_(x) * der + birim((mer - x) * [0, 1, 1]) * .004 * s for x in (u, v)]; p.cok(m, [u, v, ic[1], ic[0]], ((u + v) / 2 - mer) * [0, 1, 1] * s)
