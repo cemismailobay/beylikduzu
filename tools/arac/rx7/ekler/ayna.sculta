@@ -1,0 +1,6 @@
+# RX-7 FD kapı aynası (sol), metre. Sculta z yukarı, oyun (x, z, -y): burada x sola dışa, -y ileri, z yukarı. Başlangıç: cam yüzünün ortası.
+def _ov(w,h,dz=0,dx=0,p=2.5)=[(dx+(w if cos(2*pi*i/20)>=0 else -w)*abs(cos(2*pi*i/20))**(2/p), dz+(h if sin(2*pi*i/20)>=0 else -h)*abs(sin(2*pi*i/20))**(2/p)) for i in range(20)]
+# kabuk: arkada ağız, öne doğru daralan yumurta
+_k = loft([(0,_ov(.0835,.0500)),(.006,_ov(.0880,.0545)),(.030,_ov(.0890,.0550,-.001,-.002)),(.062,_ov(.0850,.0515,-.003,-.008)),(.092,_ov(.0750,.0440,-.008,-.018)),(.114,_ov(.0580,.0335,-.013,-.029)),(.128,_ov(.0330,.0190,-.018,-.038))]) | cut(extrude2d(_ov(.0765,.0435),-.01,.010))
+kabuk = _k | rot(90,0,0) | mat("ayna") | smooth(50)
+cam = extrude2d(_ov(.0762,.0432),.0085,.0098) | rot(90,0,0) | mat("cam") | smooth(20)
