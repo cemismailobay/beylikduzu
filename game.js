@@ -4252,8 +4252,8 @@ const CAR_SPECS = {
     kapi: { zF: 0.892, onEgri: [[1.085, 0.892], [0.66, 0.87], [0.31, 0.82]], bp: -0.205, zR: [[-9, -1.163]], egri: [[0.94, -1.163], [0.76, -1.125], [0.61, -1.07], [0.385, -1.012], [0.31, -0.995]], kol: 0.185, kolY: 1.01, ust: 1.12, alt: 0.31 } /* derzler modelin kabartmasından yandan ölçüldü */ },
   aventador: { f: 2.39, r: -2.39, wf: 1.35, wr: -1.35, dz: -0.21, kokpit: 'aventador_ic', ic: { hIn: 1.03 }, icO: [0.9, -0.05] /* yedek iç mekân alçak ve dar kasaya sığsın: [en, y] */, y0: 0.13, hood: 0.8, belt: 0.79, tail: 0.92, zA: 1.05, zB: 0.02, zC: -0.5, zD: -0.95, h: 1.136, wR: 0.33, W: 2.03, vmax: 67, acc: 22, cam: 9, w: 0, st: 'aventador', rim: 'spor', seat: '#c46a35', ad: 'Lamborghini Aventador LP 700-4', cols: ['#1b1c1f'], bo: 2 /* fabrikada mat boya */, makas: [.62, .80] /* kapı yukarı açılır: menteşe [y, z] */, lamba: { on: [-0.45, -1.35, 0.51, 0.36, 25, 59], onEn: 512, ar: [0.22, 0.87, 0.58, 0.18, 18], boy: 536, yazi: [0.3, 0.805, 0.05], x: [0.5, 0.33], z: [1.7, -1.85], dip: 1.55, nokta: [[0.7, 0.62, 2.12], [0.62, 0.8, -2.13]] }, doku: 'aventador', /* ortak ölçüler: tools/arac/aventador/OKU.md */
     kapi: { zF: 0.8, bp: -0.168, zR: [[-9, -0.168]], iki: 1, kol: 0.1, kolY: 0.72, ust: 0.8, alt: 0.24 } },
-  rx7: { f: 2.11, r: -2.205, wf: 1.2125, wr: -1.2125, dz: -0.40, kokpit: 'rx7_ic', ic: { hIn: 1.11 }, icO: [0.9, -0.04], y0: 0.15, hood: 0.8, belt: 0.83, tail: 0.87, zA: 0.64, zB: -0.05, zC: -0.86, zD: -1.55, h: 1.19, wR: 0.318, W: 1.76, vmax: 54, acc: 16.7, cam: 9, w: 0, st: 'rx7', rim: 'spor', seat: '#1c1c1f', ad: 'Mazda RX-7', cols: ['#0b2117'], lamba: { on: [-1.12, 0.57, 0.38, 0.18, 45], ar: [-0.63, 0.82, 0.65, 0.42, 45], boy: 588, x: [0.3, 0.3], z: [1.7, -1.7], nokta: [[0.626, 0.481, 1.915], [0.55, 0.73, -2.02]] }, doku: 'rx7', /* ortak ölçüler: tools/arac/rx7/OKU.md */
-    kapi: { zF: 0.47, bp: -0.8, zR: [[-9, -0.8]], iki: 1, kol: 0.1, kolY: 0.76, ust: 0.83, alt: 0.24 } } };
+  rx7: { f: 2.11, r: -2.205, wf: 1.2125, wr: -1.2125, dz: -0.40, kokpit: 'rx7_ic', ic: { hIn: 1.11 }, icO: [0.9, -0.04], kemer: [0.74, 0.375], y0: 0.15, hood: 0.8, belt: 0.83, tail: 0.87, zA: 0.64, zB: -0.05, zC: -0.86, zD: -1.55, h: 1.19, wR: 0.318, W: 1.76, vmax: 54, acc: 16.7, cam: 9, w: 0, st: 'rx7', rim: 'spor', seat: '#1c1c1f', ad: 'Mazda RX-7', cols: ['#0b2117'], lamba: { on: [-1.15, 0.53, 0.35, 0.14, 45], ar: [-0.63, 0.82, 0.65, 0.42, 45], boy: 548, x: [0.3, 0.3], z: [1.7, -1.7], nokta: [[0.58, 0.461, 1.952], [0.55, 0.73, -2.02]] }, doku: 'rx7', /* ortak ölçüler: tools/arac/rx7/OKU.md */
+    kapi: { dip: [[0.325, 0.26], [0.04, 0.31], [-0.31, 0.36], [-0.51, 0.375], [-0.62, 0.43], [-0.70, 0.50], [-0.77, 0.61], [-0.82, 0.70]], zF: 0.47, bp: -0.8, zR: [[-9, -0.8]], iki: 1, kol: 0.1, kolY: 0.76, ust: 0.83, alt: 0.24 } } };
 // iç mekân renkleri: koltuk, koltuk ortası, torpido alt/üst, süs (krom/gümüş), vurgu, tavan, halı; scr: orta ekran tipi, auto: otomatik vites, turb: yuvarlak havalandırma
 const INT_STYLE = {
   egea:   { seat: '#34363c', ins: '#454952', dash: '#25272b', up: '#2f3136', trim: '#9aa1a8', acc: '#6a7078', head: '#c4c0b8', carpet: '#222326', scr: 's' },
@@ -4551,6 +4551,7 @@ function partify(G, S) { const hw = S.W / 2, xs = hw - (S.mdlOn ? .265 : .21), y
   if (G.mdlIn) { G.inside=clipGeo(G.inside,[...doorP,[2,zI,dBox]]); tagParts(G.inside,fn(true,false),H); }
   else {
     // Döşeme, düğmeler ve hoparlörler tek parça hareket eder. Koltuk ve torpido sabittir.
+    if (S.kapi?.dip) { const A = G.cards.attributes.position.array; for (let i = 0; i < A.length; i += 3) A[i + 1] = Math.max(A[i + 1], egri(S.kapi.dip, A[i + 2])); } /* dip: kapı sacının alt kenarı [z, y]; yuvarlak köşeli kapıda hazır döşeme alttan taşıyordu */
     const start=G.inside.attributes.position.count;
     G.inside=catGeo([G.inside,G.cards]);
     let i=0;
@@ -6908,6 +6909,7 @@ function plateMat(text) { let m = PLATE_MATS.get(text); if (m) return m; const c
 const PLATE_SPOT = {}; function plateSpots(ty) { if (PLATE_SPOT[ty]) return PLATE_SPOT[ty]; const S = CAR_SPECS[ty];
   if (S.moto) return PLATE_SPOT[ty] = []; const F = S.plF || S.plA, R = S.plR || S.plB; // plF/plR: modelin plaka yuvası [y, z, eğim]; plA/plB: elle verilen yer
   const sp = [F ? M4(0, F[0], F[1] + 0.005, 0, Math.atan(F[2] || 0)) : M4(0, S.y0 + 0.17, S.f + 0.032), R ? M4(S.plX || 0 /* plX: arka plaka ortada değilse */, R[0], R[1] - 0.005, Math.PI, -Math.atan(R[2] || 0)) : M4(0, (S.y0 + S.tail) / 2 - 0.02, S.r - 0.022, Math.PI)];
+  if (S.plF === null) sp.shift(); /* önde plakası olmayan araba (RX-7) */
   if (!S.mdl || S.mdlOn) PLATE_SPOT[ty] = sp; return sp; } // model yüklenmeden önce önbelleğe alma
 function addPlates(g, ty, text) { if (!text) return; for (const M of plateSpots(ty)) { const p = new THREE.Mesh(PLATE_GEO, plateMat(text)); p.applyMatrix4(M); g.add(p); } }
 // dünyada: yakındaki plakalı arabalara (oyuncu arabaları) havuzdan plaka yerleştir
