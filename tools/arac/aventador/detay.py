@@ -51,13 +51,15 @@ def cukur(p, ad, it, ic, duvar, taban, petek_en=0, kenar=.93):
     q = np.array([V[i] for i in ad]); o = q.mean(0); r = o + (q - o) * kenar + it; yon = -birim(np.array(it, float))
     p.serit(duvar, q, r, lambda m: (o + np.array(it) / 2) - m + yon * .02); p.cok(taban, r, yon)
     if petek_en: r2 = r - np.array(it) * .3; petek(p, ic, r2, yon, petek_en, petek_en * .5, .0055)
+def kenar(T):  # üçgen bölgesinin dış kenarları: (uç, uç, üçgen normali)
+    E = {}; ad = lambda v: tuple(np.round(v, 4))
+    for t in T:
+        for i in range(3): E.setdefault(frozenset((ad(t[i]), ad(t[(i + 1) % 3]))), []).append((t[i], t[(i + 1) % 3], np.cross(t[1] - t[0], t[2] - t[0])))
+    return [e[0] for e in E.values() if len(e) == 1]
 def cerceve(p, m, T, en, kalk=.0015, ic=0.):
     """üçgen bölgesinin dış kenarı boyunca içe doğru şerit (cam çerçevesi); en: genişlik ya da orta nokta -> genişlik; ic: kenardan başlangıç payı"""
     from collections import defaultdict
-    ad = lambda v: tuple(np.round(v, 4)); E = defaultdict(list)
-    for t in T:
-        for i in range(3): E[frozenset((ad(t[i]), ad(t[(i + 1) % 3])))].append((t[i], t[(i + 1) % 3], np.cross(t[1] - t[0], t[2] - t[0])))
-    B = [e[0] for e in E.values() if len(e) == 1]; IC = defaultdict(list); NN = defaultdict(list)
+    ad = lambda v: tuple(np.round(v, 4)); B = kenar(T); IC = defaultdict(list); NN = defaultdict(list)
     for t in T:
         for v in t: NN[ad(v)].append(birim(np.cross(t[1] - t[0], t[2] - t[0])))
     for a, b, n in B:
@@ -75,6 +77,12 @@ def yapkoy(P, M):
     # cam çerçeveleri, ön üçgen cam çıtası, silecekler
     MM = np.array([m.split(':')[0] for m in M]); on = P[MM == 'on_cam']; yan = [P[(MM == 'yan_cam') & (P.mean(1)[:, 0] * s > 0)] for s in (1, -1)]
     cerceve(o, 'siyah', on, .034, ic=.004); cerceve(o, 'cizgi', on, .005, .002); [cerceve(o, 'siyah', y, .02, ic=.003) for y in yan]; [cerceve(o, 'cizgi', y, .004, .002) for y in yan]
+    for s, y in zip((1, -1), yan):  # cam altından içeri sarkan fitil: kapı döşemesi ile cam arasından dışarısı görünmesin
+        for q, r, n in kenar(y):
+            k = birim(np.cross(n, r - q)); c = k * .016 - birim(n) * .003; d = a([0, -.024, 0]) - birim(n) * .003 if k[1] > .5 else -k * .004 - birim(n) * .003; o.cok('siyah', [q + c, r + c, r + d, q + d], -n)
+    # koltuk arkası duvarı: dışarıdan bakınca camdan arka lambaların içi görünmesin (öne bakar, sacın 2 cm içinde)
+    def tavan(x, z): t, u, v = P[:, 0], P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]; k = u[:, 0] * v[:, 2] - u[:, 2] * v[:, 0]; k = np.where(np.abs(k) < 1e-9, 1e9, k); dx, dz = x - t[:, 0], z - t[:, 2]; f = (dx * v[:, 2] - dz * v[:, 0]) / k; g = (u[:, 0] * dz - u[:, 2] * dx) / k; i = (f >= -1e-6) & (g >= -1e-6) & (f + g <= 1.000001) & (k < 1e8); return (t[:, 1] + f * u[:, 1] + g * v[:, 1])[i].max() - .02
+    X = np.linspace(-.70, .70, 9); [o.cok('siyah', [a([x, .3, -.80]), a([w, .3, -.80]), a([w, tavan(w, -.80), -.80]), a([x, tavan(x, -.80), -.80])], a([0, 0, 1])) for x, w in zip(X, X[1:])]; print('duvar', [round(float(tavan(x, -.80)), 2) for x in X])
     for i in range(len(o.M)):  # yan cam altındaki fitil kapıyla kalkar
         m = sum(o.P[i]) / 3
         if abs(m[0]) > .7 and -.168 < m[2] < .8 and m[1] < .88: o.M[i] += ':1'

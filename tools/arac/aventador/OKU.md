@@ -19,3 +19,10 @@ Araba dört parça hâlinde aynı anda yapılıyor. Herkes bu dosyadaki ada, eks
 | Sürüş, ses | `lib/araclar.js`, `lib/motorses.js` |
 
 `game.js`'te değişiklik gereken parça bunu yazıp kasa parçasına bildirir; dosyayı kendisi değiştirmez.
+
+## Kasa nasıl yapıldı
+1. `cam.py`: dört fotoğrafta aynı noktaların pikselleri. Teker ölçüleri sabit tutulup kameralar ve noktalar birlikte çözülür, sonuç `cam.json`. Fotoğraflar git'te yok.
+2. `kasa.py`: yarım kafes. Yüz etiketi `malzeme:parça`. `KESKIN` kırık çizgiler, `KEMER` çamurluk ağzı, `PARCA` parça numaraları.
+3. `detay.py`: ızgara, panjur, egzoz, ayna, cam çerçevesi, silecek, amblem.
+4. `python3 yap.py`: aynalar, böler, `assets/cars/aventador.bin` ve `_kabart*` yazar (~6 sn). `kontrol.py` deliği ve ters yüzü bulur. Sonra `CAR_MDL_V` artır.
+5. Kasa ağı değişince kabin de yeniden pişer: `tools/arac/kabin/yap.py -- aventador`.
