@@ -2086,7 +2086,7 @@ async function buildWorld() {
   buildTrees();
   promenade(scene,matFlat,hSeg,(x,z)=>yolBos(x,z,.7)&&!insideBuilding(x,z)&&
     !trees.some(([a,b])=>(a-x)**2+(b-z)**2<5)&&!lamps.some(([a,b])=>(a-x)**2+(b-z)**2<5));
-  try { await dayAPI.install(PHONE,trees,lamps,renderer); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
+  try { await dayAPI.install(PHONE,trees,lamps,renderer,[...PALM.map(([x,z,k=1])=>[x,z,k,3]),...GER.esya.filter(q=>q[0]==='semsiye').map(q=>[q[1],q[2],1,4])]); } catch(err){console.warn('Gündüz gölgeleri',err);if(dayTest)throw err;}
   cqGrid.clear(); buildBuoys(); kiyiAg();
 }
 
