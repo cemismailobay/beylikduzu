@@ -1,4 +1,4 @@
-# ön: kaput, far kapakları, ön çamurluk, tampon, dudak. Burun gümüş fotoğraftan (G, cam_g.json), gerisi F fotoğrafından (nokta.py), çamurluk sırtı L ve S siluetinden.
+# ön: kaput, far kapakları, ön çamurluk, tampon, dudak. Burun gümüş fotoğraftan (G; kamerası OKU.md), gerisi F fotoğrafından (nokta.py), çamurluk sırtı L ve S siluetinden.
 from iskelet import n
 import numpy as np
 N = n('''
@@ -31,8 +31,8 @@ hc4 .700 .800 .590
 o_kA .745 .718 1.415
 o_kB .764 .765 1.200
 o_kC .775 .794 .850
-o_bm .748 .558 1.678
-bs1 .808 .508 1.630
+o_bm .752 .570 1.672
+bs1 .806 .520 1.622
 fA .796 .668 1.460
 fB .824 .728 1.2125
 fC .826 .748 .850
@@ -42,13 +42,13 @@ n1 .300 .500 2.010
 n2 .460 .497 1.982
 n3 .602 .494 1.940
 n4 .716 .497 1.858
-n5 .814 .492 1.740
+n5 .812 .482 1.744
 o_r0 0 .575 1.992
 o_r1 .305 .572 1.965
 o_r2 .475 .566 1.922
 o_r3 .612 .548 1.880
-o_r4 .706 .553 1.792
-o_r5 .785 .545 1.712
+o_r4 .706 .549 1.795
+o_r5 .786 .533 1.722
 o_q0 0 .430 2.052
 o_q1 .300 .428 2.040
 o_q2 .460 .425 2.012
@@ -65,14 +65,14 @@ mb2 .395 .275 2.010
 mb1 .300 .256 2.026
 mb0 0 .252 2.040
 # yan kanal: s içe doğru yayvan oluk, d delik
-o_s1 .445 .350 2.000
-o_s2 .480 .300 1.978
-dt1 .600 .340 1.956
-dt2 .690 .336 1.892
+o_s1 .450 .346 1.990
+o_s2 .490 .302 1.958
+dt1 .600 .347 1.950
+dt2 .690 .343 1.888
 o_dr .722 .304 1.870
-db2 .682 .268 1.880
-db1 .590 .268 1.938
-o_di .556 .306 1.952
+db2 .686 .264 1.880
+db1 .590 .264 1.936
+o_di .552 .310 1.940
 # alt kenar ve siyah dudak
 o_l0 0 .222 2.030
 o_l1 .300 .222 2.016
@@ -128,6 +128,8 @@ F = {
    'o_C0 o_C1 B1 B0', 'o_C1 o_C2 B2 B1', 'o_C2 o_C3 B3 B2', 'o_C3 o_C4 B4 B3', 'o_C4 o_C5 B5 B4', 'o_C5 o_C6 B6 B5']}
 DELIK = [('mt0 mb0 mb1 mb2 o_mr mt2 mt1', [0, 0, -.10]), ('dt1 o_di db1 db2 o_dr dt2', [-.02, 0, -.08]), ('o_v1 o_v2 o_v3 o_v4', [-.05, 0, .02])]  # çevre, içeri itme; sacda gerçek delik, içini ek() örer
 KESKIN = ['c0 m0 lif', 'o_P0 o_P1 o_P2 o_P3 o_P4 o_P5 o_P6', 'B0 B1 B2 B3 B4 B5 B6']
+_k = [(a, b) for m in ('govde:6', 'govde:22') for f in F[m] for q in [f.split()] for a, b in zip(q, q[1:] + q[:1])]
+DUZ = [f'{a} {b}' for a, b in _k if a < b and (b, a) in set(_k)]  # tampon ve çamurluğun iç kenarları açısı ne olursa olsun yuvarlak döner
 YUM = 'o_l1k llo lod o_l2k o_l3 lor lir o_l4 mt1 mt2 o_mr mb2 mb1 dt1 dt2 o_dr db2 db1 o_di o_P1 o_P2 o_P3 o_P4 o_P5 B1 B2 B3 B4 B5 o_C1 o_C2 o_C3 o_C4 o_C5 o_l1 o_l2 o_l_3 o_l_4 o_l5 o_v2 o_v3'
 def ek(p, o, P, mz):
     """ağız, kanal ve hava çıkışının içi + çamurluk ağzının iç kenarı: sacın açık kenarından içeri örülür"""
@@ -145,4 +147,4 @@ def ek(p, o, P, mz):
     for a, b in k: g = np.array([.22, 0, 0]); p.cok('siyah:0', [a, b, b - g, a - g], np.array([0, y, z]) - [0, *((a + b) / 2)[1:]])
     # ağızdaki yuvarlak sis farları: kısa siyah kovan, krom halka, bombeli cam
     T = np.linspace(0, 2 * np.pi, 21)[:-1]; H = lambda r, z: np.array([[.284 + r * np.cos(t), .320 + r * np.sin(t), z] for t in T]); on = (0, 0, 1); c = np.array([.284, .320, 1.95])
-    p.serit('siyah:6', H(.037, 1.93), H(.037, 2.000), lambda q: (q - c) * [1, 1, 0]); p.serit('krom:6', H(.037, 2.000), H(.030, 2.003), lambda q: on); p.serit('parlak:6', H(.030, 2.001), H(.016, 2.008), lambda q: on); p.cok('parlak:6', list(H(.016, 2.008)), on)
+    p.serit('siyah:6', H(.034, 1.93), H(.034, 2.000), lambda q: (q - c) * [1, 1, 0]); p.serit('krom:6', H(.034, 2.000), H(.027, 2.003), lambda q: on); p.serit('parlak:6', H(.027, 2.001), H(.016, 2.008), lambda q: on); p.cok('parlak:6', list(H(.016, 2.008)), on)
