@@ -6908,6 +6908,7 @@ function plateMat(text) { let m = PLATE_MATS.get(text); if (m) return m; const c
 const PLATE_SPOT = {}; function plateSpots(ty) { if (PLATE_SPOT[ty]) return PLATE_SPOT[ty]; const S = CAR_SPECS[ty];
   if (S.moto) return PLATE_SPOT[ty] = []; const F = S.plF || S.plA, R = S.plR || S.plB; // plF/plR: modelin plaka yuvası [y, z, eğim]; plA/plB: elle verilen yer
   const sp = [F ? M4(0, F[0], F[1] + 0.005, 0, Math.atan(F[2] || 0)) : M4(0, S.y0 + 0.17, S.f + 0.032), R ? M4(S.plX || 0 /* plX: arka plaka ortada değilse */, R[0], R[1] - 0.005, Math.PI, -Math.atan(R[2] || 0)) : M4(0, (S.y0 + S.tail) / 2 - 0.02, S.r - 0.022, Math.PI)];
+  if (S.plF === null) sp.shift(); /* önde plakası olmayan araba (RX-7) */
   if (!S.mdl || S.mdlOn) PLATE_SPOT[ty] = sp; return sp; } // model yüklenmeden önce önbelleğe alma
 function addPlates(g, ty, text) { if (!text) return; for (const M of plateSpots(ty)) { const p = new THREE.Mesh(PLATE_GEO, plateMat(text)); p.applyMatrix4(M); g.add(p); } }
 // dünyada: yakındaki plakalı arabalara (oyuncu arabaları) havuzdan plaka yerleştir
