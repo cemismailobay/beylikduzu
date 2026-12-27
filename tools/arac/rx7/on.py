@@ -128,6 +128,6 @@ def ek(p, o, P, mz):
         ice = lambda v: v + it - .06 * (v - c) * (np.abs(it) < .03) * [1, 1, 1]
         parca = ':6' if it[2] < -.05 else ':0'; dip = c + it
         for a, b in k: p.cok('siyah' + parca, [a, b, ice(b), ice(a)], c + it / 2 - (a + b) / 2); p.uc('koyu' + parca, ice(a), ice(b), dip, yon)
-        if en: h = [ice(v) - it * .4 for v in q]; petek(o, 'izgara' + parca, h + [v * [-1, 1, 1] for v in h[-1:1:-1]], yon, en, en * .5, .006)
+        if en: h = [ice(v) - it * .4 for v in q]; petek(o, 'izgara' + parca, h[1:] + h[:1] + [v * [-1, 1, 1] for v in h[-1:1:-1]], yon, en, en * .5, .006)
     _, z, y, r = KEMER[1]; m = K.mean(1); k = K[np.abs(np.hypot(m[:, 2] - z, m[:, 1] - y) - r) < .012]; assert len(k) > 20, len(k)
     for a, b in k: g = np.array([.22, 0, 0]); p.cok('siyah:0', [a, b, b - g, a - g], np.array([0, y, z]) - [0, *((a + b) / 2)[1:]])
