@@ -12,7 +12,8 @@ const homo = (P, Q) => { const M = Array.from({ length: 8 }, () => Array(9).fill
 /* köşeler: [piksel x, y, kasada x, y, |z|] (metre, fotoğraflardan çözüldü) */
 export const KOSE = {
   on: [[85, 598, .548, .581, 2.158], [225, 445, .563, .615, 2.105], [550, 320, .625, .64, 2.032], [1600, 88, .842, .686, 1.826], [1105, 608, .797, .582, 2.045], [930, 828, .782, .533, 2.14], [395, 885, .662, .522, 2.213]],
-  ar: [[92, 120, .36, .813, 2.194], [600, 85, .527, .826, 2.2], [1500, 108, .855, .805, 2.03], [1500, 345, .866, .725, 1.985], [600, 380, .53, .725, 2.16], [100, 180, .362, .795, 2.19]] };
+/* stop: kasadaki yüzün köşeleri (kasa.py tc lbo lbk tl), 4 mm içeriden: taşan çizim üstteki yatay saca düşüp güneşte bembeyaz parlıyordu */
+  ar: [[92, 120, .362, .808, 2.193], [600, 85, .527, .806, 2.139], [1500, 108, .853, .801, 2.031], [1500, 345, .848, .712, 1.996], [600, 380, .537, .726, 2.164], [100, 180, .385, .796, 2.19]] };
 const tasi = (k, on, K) => { const f = homo(K.map(q => [q[0] / 1000, q[1] / 1000]), K.map(q => yer(k, on, q.slice(2)))); return (x, y) => f(x / 1000, y / 1000); };
 const Fo = tasi(kutu.on, 1, KOSE.on), Fa = tasi(kutu.ar, 0, KOSE.ar), s = v => v.map(t => t.toFixed(1)).join(' ');
 /* "x y x y ..." -> yol */
