@@ -47,6 +47,8 @@ Göz 1,14 yerine ~0,93 m'de olunca çizim uzayı 21 cm aşağı kayar, ortak tak
 - `A.H['poz']`: sürücünün kalçası ve ayakları (yatık oturuş). `lib/kokpit.js` taşır, `game.js` `surucuPoz` okur; yoksa M3 duruşu geçerli.
 - `dijital` türü `avent`; logo `kalkan` ile kendi kenarından kesik, arkasında kare zemin görünmez.
 - Kasa ağı gelmeden, başka arabanın `.bin` dosyasının `lo/span` değerleri ölçeklenerek geçici kasa yapılabilir; kasa gelince yalnız yeniden pişirilir.
+- Kapı paneli sacın dışına taşabilir (kasanın yanı içe kıvrılıyor). `A.kapi_son(v, o)` kapı yerine oturduktan sonra çağrılır ve noktaları sacın 12 mm içine çeker. Sınırı `A.KP` üzerinde hesaplama: `yap.py` kapıyı sonradan kaydırıyor, kontrol boşa çıkar.
+- Taşan parçayı gözle arama: `setDrawRange` ile üçgenleri ikiye bölerek pikseli boyayan üçgeni bul.
 
 ## Yerleşim ölçüleri (M3, metre; göz x .36, y 1.14, z −.19)
 - Direksiyon merkezi göze göre 27 cm aşağıda, 45 cm ileride, 0,40 rad yatık; simit yarıçapı 17,2 cm, kalınlığı 3,8 cm. Hazır kabindeki direksiyon (y .71) fazla alçaktı: kadran simidin içinden değil üstünden görünüyordu.

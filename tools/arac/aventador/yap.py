@@ -86,7 +86,7 @@ def kasa():
         k = [i for i in sinir if P[i][2] * on > 0 and abs(P[i][0]) > .8 and P[i][1] > .13 and abs(np.hypot(P[i][2] - z, P[i][1] - y) - r) < .045]; d = P[k][:, [2, 1]] - [z, y]; P[np.ix_(k, [2, 1])] = [z, y] + birim(d) * r
     derz = [(P[a], P[b], Q[f[0]][0], Q[f[1]][0]) for (a, b), f in ((e, [i for i, _ in sorted(((i, Q[i][0]) for i in f), key=lambda t: t[1])]) for e, f in kenarlar(Q).items() if len(f) == 2) if Q[f[0]][0] != Q[f[1]][0] and MZ(Q[f[0]][0]) == MZ(Q[f[1]][0]) == 'govde']
     return (*ucgenle(P, Q, S), derz)
-PK = {'far': (.3, .32, .35), 'siyah': (.012, .012, .013), 'koyu': (.004, .004, .0045), 'karbon': (.02, .02, .022), 'izgara': (.03, .03, .033), 'metal': (.35, .35, .37), 'metalK': (.05, .05, .05), 'altin': (.62, .4, .08), 'turuncu': (.85, .16, .02), 'kirmizi': (.5, .01, .015), 'cam': (.05, .07, .085), 'panjur': (.01, .016, .016), 'lastik': (.008, .008, .008), 'parlak': (.55, .56, .58)}
+PK = {'far': (.3, .32, .35), 'siyah': (.012, .012, .013), 'koyu': (.004, .004, .0045), 'karbon': (.02, .02, .022), 'izgara': (.03, .03, .033), 'metal': (.35, .35, .37), 'metalK': (.05, .05, .05), 'altin': (.62, .4, .08), 'turuncu': (.85, .16, .02), 'kirmizi': (.5, .01, .015), 'cam': (.05, .07, .085), 'panjur': (.01, .016, .016), 'lastik': (.008, .008, .008), 'parlak': (.55, .56, .58), 'cizgi': (.09, .092, .097)}
 R = 2048; OL = 414.  # doku: 414 nokta/m; iki yan aynı yeri kullanır
 def uvw(P):
     """üçgen -> (ada, nokta cinsinden x, y): 0 yan (z,y), 1 üst (z,x), 2 ön, 3 arka (x,y)"""
@@ -120,8 +120,8 @@ def oyun(M, P, N, derz):
     U = uvw(P[boya]) / R; U[mz[boya] == 'ayna'] = -1
     MO = np.array([V[k] * [s, 1, 1] + [0, -.035, 0] for s, k in ((1, 'rwi'), (-1, 'rwi'), (-1, 'rwl'), (1, 'rwl'))]); g1 = MO[[0, 1, 2, 0, 2, 3]].reshape(2, 3, 3); g1n = np.repeat(birim(np.cross(g1[:, 1] - g1[:, 0], g1[:, 2] - g1[:, 0]))[:, None], 3, 1); g1n *= np.sign(g1n[:, :1, 1:2])
     par = [('paint', P[boya], N[boya], U, None, no[boya]), ('detail', P[d], N[d], None, np.array([PK[m] for m in mz[d]]), no[d]), ('g0', P[mz == 'on_cam'], N[mz == 'on_cam'], None, None, None), ('g1', g1, g1n, None, None, None)] + [(g, P[(mz == 'yan_cam') & (x * s > 0)], N[(mz == 'yan_cam') & (x * s > 0)], None, None, None) for g, s in (('g2', 1), ('g3', -1))]
-    S = dict(f=2.39, r=-2.39, y0=.13, h=1.136, W=2.03, zA=1.05, zB=.02, zC=-.55, zD=-1.5, belt=.79, hIn=1.06, hood=.8, tail=.92, wR=.33, wf=1.35, wr=-1.35)
+    S = dict(f=2.39, r=-2.39, y0=.13, h=1.136, W=2.03, zA=1.05, zB=.02, zC=-.5, zD=-.95, belt=.79, hIn=1.06, hood=.8, tail=.92, wR=.33, wf=1.35, wr=-1.35)
     doku(P[boya & (mz != 'ayna')], M[boya & (mz != 'ayna')], derz); print(bin_yaz(B0 + '/../../../assets/cars/aventador.bin', par, S, dict(f=[.335, 2.462, .74], r=[.61, -2.178, -.155])))
 if __name__ == '__main__':
     from detay import yapkoy
-    M, P, N, derz = kasa(); print('kasa', len(M), 'derz', len(derz)); M2, P2, N2 = yapkoy(P); M, P, N = np.concatenate([M, M2]), np.concatenate([P, P2]), np.concatenate([N, N2]); print('toplam', len(M)); oyun(M, P, N, derz); np.savez('/tmp/w/ag.npz', M=np.array([MZ(m) for m in M]), P=P, N=N)
+    M, P, N, derz = kasa(); print('kasa', len(M), 'derz', len(derz)); M2, P2, N2 = yapkoy(P, M); M, P, N = np.concatenate([M, M2]), np.concatenate([P, P2]), np.concatenate([N, N2]); print('toplam', len(M)); oyun(M, P, N, derz); np.savez('/tmp/w/ag.npz', M=np.array([MZ(m) for m in M]), P=P, N=N)

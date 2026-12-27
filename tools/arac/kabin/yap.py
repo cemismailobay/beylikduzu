@@ -8,6 +8,7 @@ kz = lambda z: A.bp + .005 + (z + .495) / (1.255) * (A.zF - .005 - A.bp - .005);
 def ky(y):  # eşik ve taban arabadan; dirsek yüksekliği (0,65) göze göre kalır
     d = max(y0 + .22, min(y1 - .14, .652 + OF.y)); return d + (y - .652) / (.889 - .652) * (y1 - d) if y > .652 else y0 + (y - .235) / (.652 - .235) * (d - y0)
 o = len(K.v); K.v += [(x - (.752 - A.iw) * (1 if x > 0 else -1), ky(y), kz(z)) for x, y, z in KP.v]; K.f += [[o + k for k in q] for q in KP.f]; K.m += KP.m; K.uv += KP.uv
+if hasattr(A, 'kapi_son'): A.kapi_son(K.v, o)
 # ---- hazır kabinden kalanlar
 if getattr(A, 'hazir', True):  # False: araba tavanını ve arka duvarını kendi dosyasında kurar
     E = json.load(open(os.path.join(KOK, f'tools/arac/is/kabin/{A.ty}.json'))); P = np.array(E['p']).reshape(-1, 3, 3); m = P.mean(1); r = m - np.array(OF); ax = np.abs(m[:, 0]); X = P[:, :, :]; bz = A.O['camUst']; enb = np.max([np.linalg.norm(P[:, i] - P[:, i - 1], axis=1) for i in range(3)], 0)

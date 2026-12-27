@@ -120,7 +120,7 @@ def yuz_z(x, y):  # torpido ön yüzünün derinliği
     a = abs(x); k = sm(.13, .62, a); b = .012 + .034 * k; ya = .700 - .085 * k; yk = .800 - .030 * k; P = sorted([(.846, .404), (.838, .398), (.822, .390), (yk + .008, .386 - b * .72), (yk, .384 - b * .92), (yk - .020, .386 - b), ((yk + ya) / 2, .392 - b * .92), (ya + .014, .400 - b * .62)]); return float(np.interp(y, [p[0] for p in P], [p[1] for p in P])) + egri(x)
 elyazi(-.326, .800, .0128, .00125)
 # ---- taban, pedallar, halı
-f_ = A.taban - A.OF.y + .012; w_ = A.iw + .03; X = (-1, -.57, -.17, .17, .57, 1); yuzey(K, 'hali', [[(x * w_, f_, z) for x in X] for z in (-.62, -.3, .1, .4, .60)] + [[(x * w_, f_ + a, z) for x in X] for a, z in ((.02, .70), (.12, .80), (.26, .86), (.46, .90))], (0, 3, -.5))
+f_ = A.taban - A.OF.y + .012; w_ = A.iw + .03; X = (-1.09, -1.08, -.57, -.17, .17, .57, 1.08, 1.09); yk = lambda x: .09 * (abs(x) > 1.085); yuzey(K, 'hali', [[(x * w_, f_ + yk(x), z) for x in X] for z in (-.62, -.3, .1, .4, .60)] + [[(max(-1, min(1, x)) * w_, f_ + a, z) for x in X] for a, z in ((.02, .70), (.12, .80), (.26, .86), (.46, .90))], (0, 3, -.5))
 for c in (.40, -.40):
     M = yer(c, f_ + .006, .34, pi / 2); cokgen(yuvar([(-.17, -.22), (.17, -.22), (.17, .24), (-.17, .24)], .03, 4), M, -.003, .003, 'mat', bev=.002)
     for i in range(3):
@@ -140,7 +140,7 @@ def kova(cx):
         if i < 9: n = Vector((0, 1, 0))
         z, y, w, yn = c[:4]; sat = []
         for u in U:
-            a = abs(u); h = yn * sm(.50, .80, a) * (1 - .55 * sm(.86, 1, a) ** 2) - .075 * sm(.955, 1, a) - .007 * math.exp(-((a - .515) / .016) ** 2) + .006 * (1 - (min(a, .5) / .5) ** 2); sat.append((cx + u * w, y + n.y * h, z + n.z * h))
+            a = abs(u); h = yn * sm(.50, .80, a) * (1 - .55 * sm(.86, 1, a) ** 2) - .007 * math.exp(-((a - .515) / .016) ** 2) + .006 * (1 - (min(a, .5) / .5) ** 2); e = (.075 - .040 * sm(36, 44, i)) * sm(.955, 1, a); g = sm(12, 34, i); sat.append((cx + u * w, y + n.y * h - e * (1 - g), z + n.z * h - e * g))  # kenar aşağı, sırtta arkaya kıvrılır
         R.append(sat)
     j0 = [j for j, u in enumerate(U) if abs(u) <= .51]
     yuzey(K, lambda i, j: 'koltuk2' if j in j0[:-1] else 'koltuk', R, (cx, 1.5, .6)); g_ = lambda i: sm(8, 30, i); arka = [[r[0], (r[0][0], r[0][1] - .03 * (1 - g_(i)), r[0][2] - .055 * g_(i) * (1 - .6 * sm(48, 54, i))), (r[-1][0], r[-1][1] - .03 * (1 - g_(i)), r[-1][2] - .055 * g_(i) * (1 - .6 * sm(48, 54, i))), r[-1]] for i, r in enumerate(R)]; yuzey(K, 'plastik', arka, (cx, .3, -3))
@@ -153,6 +153,18 @@ for c in (.36, -.36): kova(c)
 # ---- kapılar: üstü siyah deri, ortası turuncu, çapraz alüminyum kol
 kapilar(('ust', 'ust', 'tor', 'kapi1', 'alt'), 'dikis', 'cam4', 'hop', tutamak=False, hop_ust=False)
 for s in (1, -1): boru(A.KP, 'alu', [(s * .746, .800, .40), (s * .728, .792, .385), (s * .718, .760, .33), (s * .704, .715, .25), (s * .694, .678, .17), (s * .700, .660, .13)], lambda i: ((.006, .012), (.007, .015), (.007, .016), (.007, .016), (.007, .015), (.006, .012))[i], 12, bas=(0, 0, 1))
+# kapının üstü ve eni yan camın alt kenarını izler (cam arkaya doğru yükselip daralıyor); yap.py'deki kz ve ky'nin tersi
+CZ = [-.162, .30, .81, 1.14]; camy = lambda z: float(np.interp(z, CZ, [.846, .786, .731, .787])); camx = lambda z: float(np.interp(z, CZ, [.718, .777, .830, .808])); d_ = max(A.O['y0'] + .305, min(A.sil - .14, .652 + A.OF.y))
+for i, (x, y, z) in enumerate(A.KP.v): zc = A.bp + .005 + (z + .495) / 1.255 * (A.zF - A.bp - .010); f = (camy(zc) - d_) / (A.sil - d_); A.KP.v[i] = (x + math.copysign(camx(zc) - A.iw, x), .652 + (y - .652) * f if y > .652 else y, z)
+# kasanın yanı içe kıvrılıyor: panel sacın 12 mm içinde kalsın, yoksa dışarıdan görünür (yap.py kapıyı yerine oturtunca çağırır; noktalar araba uzayında)
+def kapi_son(v, o):
+    dk = {o + k for q, m in zip(A.KP.f, A.KP.m) if m == 'dikis' for k in q}
+    P, J = A.P['paint']; T = BVHTree.FromPolygons([tuple(p) for p in P.tolist()], J.tolist()); n, en = 0, 0
+    for i in range(o, len(v)):
+        x, y, z = v[i]; h = [q.x for e in (0, .02, .04) if (q := T.ray_cast(Vector((.55, y - e, z)), Vector((1, 0, 0)), .6)[0])]  # cam boşluğuna denk gelen uç için biraz aşağıya da bakılır
+        if h and abs(x) > min(h) - .012: n += 1; en = max(en, abs(x) - min(h) + .012); v[i] = (math.copysign(min(h) - (.016 if i in dk else .012), x), y + .003 * (i in dk), z)  # dikiş deriye gömülmesin
+    print('PARCA kapı: sacın içine çekilen nokta', n, 'en çok', round(en, 3))
+A.kapi_son = kapi_son
 # ---- tavan ve arka duvar: tavan kasanın iç yüzünü izler
 V_, F_ = [], []
 for k in ('paint', 'detail'): Q, J = A.P[k]; F_ += (J + len(V_)).tolist(); V_ += [tuple(p) for p in Q.tolist()]
@@ -168,7 +180,26 @@ R = [[(-x, y, z) for x, y, z in r[:0:-1]] + r for r in R]; yuzey(K, 'kumas', R, 
 yz_ = R[-1][10][1]; zz = R[-1][0][2]; w2 = A.iw + .04; f2 = f_
 yuzey(K, 'alt', [[(-w2, f2, zz + .10), (-w2, .78, zz + .03), (-w2, .90, zz + .02), (-.60, yz_ + .03, zz)], [(-.27, f2, zz + .10), (-.27, .90, zz + .03), (-.27, 1.0, zz + .02), (-.27, yz_ + .03, zz)], [(.27, f2, zz + .10), (.27, .90, zz + .03), (.27, 1.0, zz + .02), (.27, yz_ + .03, zz)], [(w2, f2, zz + .10), (w2, .78, zz + .03), (w2, .90, zz + .02), (.60, yz_ + .03, zz)]], (0, .9, 3))
 cokgen(yuvar([(-.27, -.075), (.27, -.075), (.24, .060), (-.24, .060)], .02, 4), yer(0, 1.065, zz + .035, -.06, pi), -.004, .01, 'piyano', bev=.003); etiket(K, 'hoparlor', (0, .80, zz + .050), .30, .12, (0, pi, 0), r=.02)
-ayna(); kutu(K, 'plastik', (0, R[1][10][1] - .008, R[1][10][2] - .10), (.16, .016, .09), bev=.006); direkler()
+ayna(); kutu(K, 'plastik', (0, R[1][10][1] - .008, R[1][10][2] - .10), (.16, .016, .09), bev=.006)
+# ön direk: camların köşeleri tools/arac/aventador/kasa.py'den (ortak direkler() bu kadar yatık camda kesit bulamıyor)
+def cizgi(P, n=12):  # araba uzayında kırık çizgi, eşit aralıklı n + 1 nokta
+    P = [Vector(p) for p in P]; L = [0]
+    for a, b in zip(P, P[1:]): L.append(L[-1] + (b - a).length)
+    return [Vector([float(np.interp(L[-1] * i / n, L, [p[k] for p in P])) for k in range(3)]) for i in range(n + 1)]
+oc = cizgi([(.835, .765, 1.32), (.800, .820, 1.255), (.705, .955, .875), (.580, 1.074, .475), (.545, 1.095, .37)]); yc = cizgi([(.862, .755, 1.20), (.845, .795, 1.14), (.743, .937, .780), (.662, .990, .470), (.625, 1.030, .37)])
+for s in (1, -1):
+    R = []
+    for a, b in zip(oc, yc):
+        q = []
+        for k in (-.10, 0, .2, .4, .6, .8, 1, 1.10): p = a.lerp(b, k) + Vector((-.55, -.25, -.45)).normalized() * (.024 + .012 * sin(pi * max(0, min(1, k)))); q.append((s * p.x, p.y - A.OF.y, p.z - A.OF.z))
+        R.append(q)
+    yuzey(K, 'kumas', R, (0, 1.0, .1))
+for s in (1, -1): yuzey(K, 'ust', [[(s * x, y - A.OF.y, z - A.OF.z) for x, y, z in ((a + .006, b + .002, c), (a - .010, b + .006, c), (a - .024, b - .006, c), (a - .050, b - .06, c), (max(.60, a - .20), .50, c))] for a, b, c in ((.836, .733, .74), (.836, .735, .82), (.830, .757, .95), (.818, .782, 1.08), (.805, .794, 1.18), (.790, .806, 1.27))], (0, .9, .4))  # kapı ucu ile ön direk arasındaki köşe: açık kalınca teker görünüyordu
+# kapının arkasında kalan yan duvar ve yan camın üst kirişi
+zk, zs = A.bp - A.OF.z, zz + .06; arkY = lambda z: float(np.interp(z + A.OF.z, [-.502, -.162, .10], [.892, .848, .806])) - A.OF.y; ix = lambda z: float(np.interp(z + A.OF.z, [-.60, -.502, -.162, .10], [.655, .664, .734, .772]))
+for s in (1, -1):
+    R = [[(s * (ix(z) + .012), arkY(z) + .008, z), (s * ix(z), arkY(z) + .010, z), (s * (ix(z) - .010), arkY(z) - .004, z), (s * (ix(z) - .006), arkY(z) - .05, z), (s * (ix(z) + .004), .78, z), (s * (ix(z) + .012), .62, z), (s * (ix(z) + .03), f_, z)] for z in np.linspace(zk + .09, zs, 9)]; yuzey(K, lambda i, j: 'ust' if j < 4 else 'alt', R, (0, .8, -.2))
+    ky_ = cizgi([(.625, 1.030, .37), (.622, 1.030, .12), (.600, 1.036, -.173), (.590, 1.012, -.415), (.600, .99, -.52)], 14); yuzey(K, 'kumas', [[(s * (p.x + .012), p.y - A.OF.y - .004, p.z - A.OF.z), (s * (p.x - .012), p.y - A.OF.y - .010, p.z - A.OF.z), (s * (p.x - .05), p.y - A.OF.y + .030, p.z - A.OF.z), (s * (p.x - .10), p.y - A.OF.y + .055, p.z - A.OF.z)] for p in ky_], (0, .7, -.3))
 # ---- direksiyon: altı düz, yanları delikli gri deri, altıgen göbek, gümüş alt kol
 simit(.172, .0186, .026, None, 'simitg', birles=(48, 132, 222, 318)); m_ = 16; n_ = 96
 for i, q in enumerate(D.f[:n_ * m_]):

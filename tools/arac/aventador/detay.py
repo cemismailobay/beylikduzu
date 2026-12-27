@@ -39,23 +39,50 @@ def petek(p, m, q, n, en, boy, kal):  # çokgenin içini altıgen telle doldurur
             elif h > 0: t0 = max(t0, -g / h)
             else: t1 = min(t1, -g / h)
         return (a + d * t0, a + d * t1) if t1 - t0 > .05 else None
-    x0, y0 = D.min(0) - en; x1, y1 = D.max(0) + en; e = en * .3
-    for j in range(int((y1 - y0) / boy) + 2):
-        for i in range(int((x1 - x0) / en) + 2):
-            o = np.array([x0 + i * en + (j % 2) * en / 2, y0 + j * boy]); k = [o + [-e, 0], o + [e, 0], o + [en / 2, boy], o + [en / 2 + (en / 2 - e) , boy]]
-            for a, b in ((o + [-e, 0], o + [e, 0]), (o + [e, 0], o + [en / 2 - e, boy]), (o + [-e, 0], o + [-en / 2 + e, boy])):
+    x0, y0 = D.min(0) - en; x1, y1 = D.max(0) + en; e = en / 2  # yassı altıgen: en genişlik, boy yükseklik
+    for i in range(int((x1 - x0) / (1.5 * e)) + 2):
+        for j in range(int((y1 - y0) / boy) + 2):
+            o = np.array([x0 + i * 1.5 * e, y0 + (j + i % 2 / 2) * boy]); k = [o + [-e / 2, boy / 2], o + [e / 2, boy / 2], o + [e, 0], o + [e / 2, -boy / 2]]
+            for a, b in zip(k, k[1:]):
                 z = kirp(a, b)
                 if z is None: continue
                 a, b = z; w = np.array([-(b - a)[1], (b - a)[0]]); w = w / max(np.linalg.norm(w), 1e-9) * kal / 2; p.cok(m, [K(a - w), K(b - w), K(b + w), K(a + w)], n)
 def cukur(p, ad, it, ic, duvar, taban, petek_en=0, kenar=.93):
     q = np.array([V[i] for i in ad]); o = q.mean(0); r = o + (q - o) * kenar + it; yon = -birim(np.array(it, float))
     p.serit(duvar, q, r, lambda m: (o + np.array(it) / 2) - m + yon * .02); p.cok(taban, r, yon)
-    if petek_en: r2 = r - np.array(it) * .12; petek(p, ic, r2, yon, petek_en, petek_en * .34, .0055)
-def yapkoy(P):
+    if petek_en: r2 = r - np.array(it) * .3; petek(p, ic, r2, yon, petek_en, petek_en * .5, .0055)
+def cerceve(p, m, T, en, kalk=.0015, ic=0.):
+    """üçgen bölgesinin dış kenarı boyunca içe doğru şerit (cam çerçevesi); en: genişlik ya da orta nokta -> genişlik; ic: kenardan başlangıç payı"""
+    from collections import defaultdict
+    ad = lambda v: tuple(np.round(v, 4)); E = defaultdict(list)
+    for t in T:
+        for i in range(3): E[frozenset((ad(t[i]), ad(t[(i + 1) % 3])))].append((t[i], t[(i + 1) % 3], np.cross(t[1] - t[0], t[2] - t[0])))
+    B = [e[0] for e in E.values() if len(e) == 1]; IC = defaultdict(list); NN = defaultdict(list)
+    for t in T:
+        for v in t: NN[ad(v)].append(birim(np.cross(t[1] - t[0], t[2] - t[0])))
+    for a, b, n in B:
+        k = birim(np.cross(n, b - a))
+        for v in (a, b): IC[ad(v)].append(k)
+    def g(v, w):
+        k = IC[ad(v)]; o = birim(sum(k)); return v + o * w / max(o @ k[0], .5) + birim(sum(NN[ad(v)])) * kalk
+    for a, b, n in B: w = en(( a + b) / 2) if callable(en) else en; p.cok(m, [g(a, ic), g(b, ic), g(b, ic + w), g(a, ic + w)], n)
+def yapkoy(P, M):
     """P: kasanın üçgenleri (iki yan). Dönen: tek liste (iki yan)"""
     p = Parca(); o = Parca(); a = np.array
     # ızgaralar
-    cukur(p, IZGARA['on'], (0, .01, -.13), 'izgara', 'siyah', 'koyu', .05); cukur(p, IZGARA['arka'], (0, 0, .11), 'izgara', 'siyah', 'koyu', .052)
+    cukur(p, IZGARA['on'], (0, .01, -.13), 'izgara', 'siyah', 'koyu', .046); cukur(p, IZGARA['arka'], (0, 0, .11), 'izgara', 'siyah', 'koyu', .046)
+    for ad, k in (('on', .012), ('arka', .012)): q = a([V[i] for i in IZGARA[ad]]); u = a([0, .15, 1 if ad == 'on' else -1]) * .003; p.serit('cizgi', q + u, q + (q.mean(0) - q) * .05 + u, lambda m: u)
+    # cam çerçeveleri, ön üçgen cam çıtası, silecekler
+    MM = np.array([m.split(':')[0] for m in M]); on = P[MM == 'on_cam']; yan = [P[(MM == 'yan_cam') & (P.mean(1)[:, 0] * s > 0)] for s in (1, -1)]
+    cerceve(o, 'siyah', on, .034, ic=.004); cerceve(o, 'cizgi', on, .005, .002); [cerceve(o, 'siyah', y, .02, ic=.003) for y in yan]; [cerceve(o, 'cizgi', y, .004, .002) for y in yan]
+    for i in range(len(o.M)):  # yan cam altındaki fitil kapıyla kalkar
+        m = sum(o.P[i]) / 3
+        if abs(m[0]) > .7 and -.168 < m[2] < .8 and m[1] < .88: o.M[i] += ':1'
+    def cubuk(m, k, pl, w, h, tepe=.004):  # fotoğraftaki çizgiyi izleyen ince çubuk
+        q = [isinla(k, v, P) for v in pl]; X = [x + n * tepe for x, n in q]
+        for (x, y), n in zip(zip(X, X[1:]), [q_[1] for q_ in q]):
+            t = birim(np.cross(n, y - x)) * w / 2; u = n * h; o.cok(m, [x - t + u, y - t + u, y + t + u, x + t + u], n); o.cok(m, [x - t, y - t, y - t + u, x - t + u], -t); o.cok(m, [x + t, y + t, y + t + u, x + t + u], t)
+    cubuk('siyah', 'F', [(420, 575), (500, 592), (580, 615), (655, 636)], .024, .012); cubuk('siyah', 'F', [(648, 618), (740, 622), (850, 624), (940, 632)], .022, .012); cubuk('lastik', 'F', [(436, 573), (540, 594), (610, 616)], .009, .022); cubuk('lastik', 'F', [(655, 612), (760, 616), (900, 621)], .009, .022)
     # motor panjuru: kapak düzleminin altında karanlık çukur, üstünde beş kanat
     q = a([V[i] for i in 'rwi rwo rww rwl'.split()]); alt = [v * [.94, 1, 1] + [0, -.075, 0] for v in q]
     for i in range(3): p.cok('siyah', [q[i], q[i + 1], alt[i + 1], alt[i]], a([0, .3, 0]) - q[i] * [1, 0, 0])
@@ -71,8 +98,8 @@ def yapkoy(P):
     dis = lambda m: (m - og) * [1, 1, 0]; ic_ = lambda m: (og - m) * [1, 1, 0]; o.serit('siyah', H(1.02, -2.08), H(1.02, -2.268), dis); o.serit('metal', H(1.02, -2.268), H(.98, -2.278), lambda m: a([0, 0, -1])); o.serit('metal', H(.98, -2.278), H(.9, -2.27), lambda m: a([0, 0, -1])); o.serit('koyu', H(.9, -2.27), H(.88, -2.12), ic_); o.cok('koyu', H(.88, -2.12), (0, 0, -1))
     for x in (-.058, .058): o.cok('metalK', [a([x - .006, .292, -2.235]), a([x + .006, .292, -2.235]), a([x + .006, .374, -2.235]), a([x - .006, .374, -2.235])], (0, 0, -1))
     # difüzör dikmeleri
-    for x in (.30, .47, .64):
-        t = [a([x, .30, -2.16]), a([x, .155, -2.08]), a([x, .155, -1.80]), a([x, .27, -1.80])]
+    for x in (.36, .52, .68):
+        t = [a([x, .30, -2.16]), a([x, .205, -2.06]), a([x, .205, -1.86]), a([x, .27, -1.84])]
         for s in (.006, -.006): p.cok('siyah', [v + [s, 0, 0] for v in t], (s, 0, 0))
         p.cok('siyah', [t[0] + [.006, 0, 0], t[1] + [.006, 0, 0], t[1] - [.006, 0, 0], t[0] - [.006, 0, 0]], (0, 0, -1))
     # alt taban
@@ -93,8 +120,13 @@ def yapkoy(P):
     yama('turuncu', 'F', [(1189, 884), (1203, 878), (1234, 863), (1233, 877), (1196, 893)])
     yama('kirmizi', 'Q', [(960.8, 812), (964, 809), (999, 801.5), (999.6, 808), (966, 821)])
     yama('koyu', 'Q', [(838, 846), (812.5, 899), (836, 953), (832, 900)]); yama('siyah', 'Q', [(841.5, 845), (838, 846), (832, 900), (836, 953), (841, 955), (836, 900)])
-    yama('koyu', 'Q', [(574, 898), (606, 918), (640, 929), (600, 922)]); yama('koyu', 'Q', [(707, 772), (712, 767.5), (737, 766), (738, 773), (712, 777)]); 
+    yama('koyu', 'Q', [(574, 898), (606, 918), (640, 929), (600, 922)]); yama('koyu:1', 'Q', [(707, 772), (712, 767.5), (737, 766), (738, 773), (712, 777)]); 
     for x, y in ((1051, 934),): yama('koyu', 'F', [(x + 7 * np.cos(t), y + 9 * np.sin(t)) for t in np.arange(8) * np.pi / 4])
+    yama('karbon', 'F', [(359, 588), (402, 589), (445, 606), (410, 613)]); yama('koyu', 'A', [(879, 789.5), (946, 789.5), (944, 793), (882, 793.5)])
+    # ön üçgen camın çıtası: camın üstünde, kapı kesiminin hemen önünde
+    for s, y in zip((1, -1), yan):
+        z = [t for t in y if t[:, 2].min() < .835 < t[:, 2].max()]; K = [q0 + (q1 - q0) * (.835 - q0[2]) / (q1[2] - q0[2]) for t in z for q0, q1 in zip(t, np.roll(t, -1, 0)) if (q0[2] - .835) * (q1[2] - .835) < 0]; K = sorted(K, key=lambda v: v[1]); L = [K[0], K[len(K) // 2], K[-1]]; n = a([s, .35, 0])
+        for u, v in zip(L, L[1:]): o.cok('siyah', [u + n * .003 + [0, 0, -.012], v + n * .003 + [0, 0, -.012], v + n * .003 + [0, 0, .012], u + n * .003 + [0, 0, .012]], n)
     # arma: altın kalkan, siyah içi, boğa
     c_, n_ = isinla('F', (502.7, 880), P); n_ = birim(n_ * [0, 1, 1]); c_[0] = 0; yu = birim(np.cross(n_, [1, 0, 0])); yu = yu * np.sign(yu[1]); S = lambda x, y, h: c_ + a([x, 0, 0]) + yu * y + n_ * h
     kal = [(0, -.042), (.018, -.029), (.031, -.008), (.036, .020), (.034, .031), (.018, .036), (0, .038), (-.018, .036), (-.034, .031), (-.036, .020), (-.031, -.008), (-.018, -.029)]
