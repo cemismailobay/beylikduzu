@@ -1,0 +1,5 @@
+// GÖLGELENDİRİCİ SINAVI: gündüz ve gece sahnesindeki bütün programlar bağlanıyor mu (kırık program sessizce çizilmez). node tools/arac/olc/golgelendirici.js tel|pc orta|dusuk|yuksek   (~40 sn)
+const {oyun}=require('./ortak');const [,,m,k]=process.argv;
+(async()=>{const {p,kapat}=await oyun({tel:m==='tel',kalite:k,saat:13,once:()=>{const P=WebGL2RenderingContext.prototype,L=P.linkProgram;window.__hat=[];window.__prog=[];P.linkProgram=function(q){L.call(this,q);window.__prog.push([this,q]);};}});try{
+ await p.waitForTimeout(9000);await p.evaluate(()=>{window.__game.teleport(800,-900);window.__todH=23});await p.waitForTimeout(6000);
+ console.log(m,k,JSON.stringify(await p.evaluate(()=>{const H=new Set();let n=0;for(const [g,q] of window.__prog){if(!g.isProgram(q))continue;n++;if(!g.getProgramParameter(q,g.LINK_STATUS)){for(const s of g.getAttachedShaders(q)||[])H.add((g.getShaderInfoLog(s)||'').slice(0,250));H.add(g.getProgramInfoLog(q).slice(0,200));}}return {program:n,hata:[...H]};})));}finally{await kapat();}})().catch(e=>console.log('HATA',e.message.slice(0,300)));

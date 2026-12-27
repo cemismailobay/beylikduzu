@@ -398,7 +398,7 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 ## Dev 39: yeni sürüş bütün arabalarda (2026-12-23, dal `calisma/araba-fizik`)
 
 - Değerler `lib/araclar.js` `SURUS`: 14 araba (taksi = Egea) kendi motoru, vitesi, güç eğrisi, yayı, kamerası ve sesiyle. Motosikletler eski hesapta. Vites oranlarında 911, Golf, Clio ve Punto için kullanıcının Most Wanted kurulumundaki sayılar örnek alındı.
-- **Kural (kullanıcı):** hiçbir araba M3'ten hızlı olmaz. `node tools/surus/dene.mjs` bunu her araba için denetler (0-50, 0-100, son hız, nitro), ayrıca fren, dönüş, yatma, kayma ve drift.
+- **Kural (kullanıcı):** hiçbir araba M3'ten hızlı olmaz. Tek istisna Aventador (kullanıcı, 2026-12-27): 0-100 1,8 sn, 241 km/sa, nitroyla 285. `node tools/surus/dene.mjs` bunu her araba için denetler (0-50, 0-100, son hız, nitro), ayrıca fren, dönüş, yatma, kayma ve drift.
 - 0-100: M3 2,2 · 911 2,5 · Golf R 2,9 · CLA 3,4 · XC90 3,8 · 408 3,9 · Navigator 4,0 · Corolla 4,1 · Egea 4,4 · Clio 4,6 · Hilux 5,2 · Punto 5,4 · Proace 5,6 sn; dolmuş en çok 101 km/sa. 911'in son hızı 227 → 202, Golf R'ninki 198 → 191 km/sa.
 - Kamera: kullanıcının M3 ayarı hepsinde; jip, Hilux ve Proace'de daha yüksek, dolmuşta daha uzak ve yüksek (`kam.uzak`, `kam.yuk`).
 - Ses: altı motor türü (`MOTOR`: v8, b6, i4t, i4, v8t, diz). Tamponlar bir kez hesaplanıp saklanır (`TAMPON`, tür başına ~0,6 MB). Egzoz patlaması M3, 911, Golf R'de belirgin, aile arabalarında çok hafif, Hilux, Proace ve dolmuşta yok.
@@ -659,3 +659,53 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Kapüşon ve uzun saç:** `YK_ITME` saçı dışarı itiyor, saç kapüşonu delip göğüste kopuk tutam bırakıyordu. Hırkada uzun, dalgalı ve kâküllü saç kapüşonun içine girer (`uKap`: ağzın açıya göre yüksekliği ve yarıçapı `kiyafet.glb`'den ölçüldü, altı çizilmez). Palto, bomber ve takımda öndeki tutam yaka kıvrımında 24 mm öne alınır.
 - **Simge:** `assets/ui/simge.png` (`node tools/simge/simge.js`), iPhone için `apple-touch-icon`. iPhone simgeyi eklerken kaydeder: eskiden eklenmiş kısayol silinip yeniden eklenmeli.
 - **Test dersi:** aynı anda iki atölye penceresi ve tam oyun açılınca sayfa bellekten çöküyor. Atölye tek pencere olsun, tam oyun testleri sırayla.
+
+## Dev 63: Lamborghini Aventador LP 700-4 (2026-12-27, sürüm `20261227a`)
+
+- **Kasa GLB'siz, dört fotoğraftan yapıldı** (`tools/arac/aventador/`, tarif `OKU.md`): 80 kadar nokta dört fotoğrafta işaretlendi, `cam.py` dört kameranın yerini ve noktaların gerçek yerini birlikte çözdü, `kasa.py` kafesi bu noktalardan kurar, `yap.py` bölüp yumuşatır ve oyun dosyasını yazar (~6 sn). Foto modu çözülen kameraya konunca oyun görüntüsü fotoğrafla yan yana karşılaştırılabiliyor.
+- **Parça numarası dosyada (`kp`):** normalin boş 4. baytı kapı, kaput, tampon ve ayna numarasını taşır. `partify` kutuyla kesmek yerine bunu kullanır; parça derz çizgisinden ayrılır. Numara yazılmamış eski arabalar eskisi gibi çalışır.
+- **Makas kapı:** `CAR_SPECS.makas: [y, z]` menteşe. `boardAt` elin hedefini de yukarı taşır. **Fabrika boyası:** `bo: 2` arabayı mat doğurur, sanayide ücretsiz "fabrika" seçeneği olur.
+- **Hız:** 241 km/sa, isteyerek M3'ten hızlı. Tek istisna bu araba, `tools/surus/dene.mjs` bunu bilir.
+- **Ölçüm (yazılım çizimi, telefon profili, 20 araba):** M3 334,9 ms ve 713 bin üçgen, Aventador 341,0 ms ve 618 bin üçgen, bellek 101 / 103 MB. İki oyunculu oda sınavı geçti (`tools/arac/olc/online.js`; bulutta `CHROME=/yol/chrome`).
+- **Dersler:** (1) Malzeme sınırı kendiliğinden kırık çizgi olmasın, kırıklar elle verilsin (`KESKIN`), yoksa kenar dalgalanır. (2) Çamurluk ağzını gerçek çembere oturt, elle nokta koyma. (3) Derz dokusunun yönünü üçgenin parça adından al. (4) Kapı camının çerçevesi ve kolu da kapının parçasıdır; açınca havada kalır. (5) Lamba çizimi yüzün 4 mm içinde kalsın, taşarsa üst saca beyaz leke düşer. (6) Alçak kasada hazır kabin sacdan taşar: `icO`. (7) `lamba` alanı `doku`'dan önce yazılmalı, `lamba.mjs` öyle arıyor. (8) Boya içeriden görünmez (tek yüzlü): cam altı ile kapı döşemesi arasından çimen görünüyordu, `detay.py` cam çevresine içe bakan fitil ve koltuk arkasına duvar koyar. (9) Yazılım çiziminde oda sınavının beklemeleri kısa kalıyor, `CHROME` verilince uzar.
+- **Eksik:** gerçek telefonda ve gerçek ekran kartında denenmedi. **Geri dönüş:** `CAR_SPECS.aventador` ve `GAL_LIST` satırını kaldırmak arabayı oyundan çıkarır.
+
+## Dev 64: Mazda RX-7 FD (2026-12-27, sürüm `20261227c`)
+
+- **Kasa dört parçaya bölünerek yapıldı** (`tools/arac/rx7/`, sözleşme `OKU.md`): ana dal kameraları ve sınır noktalarını (`iskelet.py`) çözer, üst, kapı, ön ve arka ayrı dosyalarda aynı anda çizilir, `kasa.py` birleştirip çift, ters ve açık kenarı sınar, `kur.py oyun` oyun dosyasını yazar. Burun, ötekilerden farklı bir (gümüş) arabanın fotoğrafına göre.
+- **Ek yerleri (`dikis.py`):** yumuşak bölme ek yerini yüzey içinde kıvırıyor, kapı açılınca kenar testere çıkıyordu. Ek yeri kendi düzgün eğrisine kaydırılır. Yuvarlak kalacak kenarlar `DUZ` listesinde.
+- **Yeni alanlar:** `kapi.dip` (kapı sacının alt kenarı `[z, y]`, hazır döşeme yuvarlak köşeden taşmasın), dosyada ön plaka yeri `null` ise önde plaka çizilmez. RX-7 iki kişiliktir.
+- **Hız:** 0-100 2,68 sn, son hız 194 (M3 2,18 ve 205), `tools/surus/dene.mjs`.
+- **Dersler:** (1) `CAR_SPECS.kemer` yazılmazsa hazır davlumbaz (yarıçap 0,45) alçak çamurluktan dışarı taşar, siyah hilal görünür. (2) `siluet.py` pürüzsüz ağın siluetini fotoğrafa çizer; kafesi çizmekten daha doğru gösterir. (3) Lamba kutusu (`lamba.on`, `boy`) ile doku aynı anda değişmeli. (4) `paketle.js` bulutta yetişmiyordu: şehir her karede bir parça sıkışıyor, yazılım çizimi 2 FPS. Artık çizmeden bekler, bulutta 98 saniye.
+- **Eksik:** gerçek telefon ve gerçek ekran kartında denenmedi, FPS ölçülmedi. F fotoğrafına göre karşı ön çamurluk 8-12 cm içeride duruyor; kaput ve çamurluk kullanıcı isteğiyle bırakıldı. **Geri dönüş:** `CAR_SPECS.rx7` ve `GAL_LIST` satırını kaldırmak arabayı oyundan çıkarır.
+
+## Dev 65: gündüz ışığı, şekle göre gölge, duvar, ağaç ve hız (2026-12-27, sürüm `20261227f`)
+
+- **Parçalar ve bağlantı yerleri:** [GRAFIK-PARCALAR.md](GRAFIK-PARCALAR.md). Gündüz ve gölge `lib/gunduz.js`, duvar `lib/cephe.js` + `assets/cephe`, ağaç ve çit `lib/yesil.js` + `assets/yesil`, hız `lib/hiz.js`. Her parça adresten kapanır: `?kapat=cephe,yesil,hiz,gunduz` (tek tek: `deniz, zemin, duman, doku, gizle`).
+- **Gölge:** bina, ağaç, lamba, araba ve insan gölgesi her kalitede şekle göre düşer, Ayarlar > Gölgeler kapatır. Perlavista çatısının, oyun parkının, tabela ve bankların Yüksek dışında gölgesi yok.
+- **Mat boya:** gece duvarlarla aynı oranda kısılır (`lib/beykent.js`, `BOYA_TUR`), renksiz bir kısma; mavimsi kısma mat beyazı maviye çeviriyordu.
+- **İşin başına göre (bulut, yalnız çizim ve üçgen, araba ve yaya oynaması içinde):** telefon Orta 7 bakış çizim %-11 ile %+3, üçgen %-27 ile %-50. Bilgisayar Orta 5 bakış çizim %-1 ile %-15, üçgen %-27 ile %-56. Yüksek 3 bakış çizim %-13 ile %-17, üçgen %-32 ile %-58. Doku telefonda +3 MB, bilgisayarda +12 ile +35 MB. Zemin ve duvarlarda piksel başına ek doku okuması var, bedeli çizim sayısında görünmez.
+- **Dersler:** (1) Arazinin köşe rengi Düşük'te yok, zemin gölgelendiricisi orada bağlanmayıp zemini yok etti: her değişiklikte `tools/arac/olc/golgelendirici.js` üç kalitede. (2) Bulutta yakın bina ayrıntısı yavaş kurulur, önce ve sonra sayıları %15 oynar: `bakis.js` sahne oturana dek çizimi durdurur. (3) `tools/online/durum.js` bulutta 5 FPS'te savrulma, selede oturma, araba çalma ve fren lambası maddelerini BOZUK gösterir; çizim çağrıları boşa alınınca (14 FPS ve üstü) hepsi temiz. (4) `zShot` kendi kamerasıyla çizer, `?kapat=gizle` ile çalıştır.
+- **Eksik:** gerçek telefon, gerçek ekran kartında FPS, yaprakların telefonda üst üste çizim yükü ve ekran kartı kaybından dönüş denenmedi. İki cadde ağacının gövdesi yolun kenarına değiyor (3164,-1234 ve -1930,-3414). **Geri dönüş:** ilgili parçayı `?kapat=` ile sına, kalıcı olarak game.js'teki `acik(...)` çağrısını kapat.
+
+## Dev 66: yokuşta silahın namlusu (2026-12-27, dal `claude/project-thread-0tgebe`)
+
+- **Hata:** üçüncü şahısta nişandayken sağa sola dönünce namlu kalkıp iniyordu. %12,6 yokuşta 14,3° oynuyordu, düz yolda 0°.
+- **Neden:** fizik düz, araziyi gölgelendirici köşe köşe ekler. Uzun silahın ucu ile dipçiği farklı yükseklikte araziye denk gelir, silah yokuş kadar eğilir. Kısa parçalarda göze batmaz.
+- **Çözüm:** `namluTers` bakılan yöndeki eğimi ölçer, `aimPose` göğüs, baş ve silahı o kadar ters açar. Eller silaha IK ile bağlı olduğu için birlikte gider. Arkadaşın karakteri de aynı işlevden geçer, ağ mesajı değişmedi.
+- **Ölçüm:** nişanda üç silahta da 0° (bilgisayar, telefon profili, karşı ekran). Silah aşağıda tutulup yürürken %10 yokuşta 8,3° → 1,7°. Mermi artıya gider (en çok 0,5 piksel), birinci şahıs aynı. Sınav: `node tools/online/namlu.js` (oda açıkken).
+- **Ders:** yokuşta eğik duran uzun parçayı düz yolda arama; `terrH` eklenmiş yüksekliği ölç.
+- **Eksik:** gerçek telefonda denenmedi. Tabancada kol tam açık: %10 yokuş aşağıda sağ el en çok 0,6 cm daha geride kalır. **Geri dönüş:** `namluTers` 0 döndürsün.
+
+## Dev 67: takılma ve bellek (2026-12-27, dal `claude/project-thread-j6psdx`)
+
+- **Dokular (`lib/hiz.js`, `dokuAc`, `sirayaKoy`):** araba ve karakter resimleri tek karede karta gidip oyunu donduruyordu. Artık işçide açılır, 1 MB'lık şeritlerle, karede bir şerit yüklenir. Karttaki sonuç eskisiyle bire bir aynı.
+- **Küçük harita (`mmZemin`, `lib/harita.js` `arkada`):** arka kare ayrı iş parçacığında çizilir, oyun yalnız kopyalar. İşçi açılamazsa eski yol sürer.
+- **Tabelalar:** yazı ölçümü azaltıldı (`sigdir`), yakındaki tabelalar sırayla önceden hazırlanır (`stepTuval`), `updateSigns` karede en çok 2 ms çalışır.
+- **Bellek:** şehir kurulunca yol ağı (`RN`) bırakılır, `hGrid`, `colGrid`, `roadGrid` sıkıştırılır. Test betikleri `RN` okur: `?peerhost` ve `?debug` varken kalır, `?yol=0` bırakır, `?yol=1` her durumda tutar.
+- **Çöp toplama:** yüklemeden kalan ~90 MB oyunun ortasında toplanıyordu. `start()` içinde `warmUp` öncesi dokunulmayan büyük bir dizi istenir, Chrome toplamayı yükleme ekranında yapar (yalnız bilgisayarda).
+- **Otomatik çözünürlük (`dynQual`):** iki adım netlik düşürmek 2 FPS kazandırmadıysa ve kare hızı 50'nin üstündeyse netlik geri gelir, bir dakika denenmez.
+- **Zemin sırası (`ustten`):** zemin üstten alta çizilir, örtülen katman boyanmaz. Bulutta sokakta zeminin boyanan pikseli yaklaşık yarıya indi, GeForce 840M'de ölçülebilir kazanç çıkmadı; kullanıcı kalmasını istedi. `?kapat=sira` kapatır.
+- **Ölçüm (bulut, kart süresi yok, sürüş):** 16 ms'yi geçen kare bilgisayar Orta'da 14 → 2 (son 25 sn'lik sürüş), telefon Orta'da 7 → 0. JS belleği telefon görünümünde 194 → 141 MB.
+- **Ders:** `getImageData` ile çizimi zorlamak bulutta bedava görünüyordu, gerçek bilgisayarda parça başına 11-42 ms sürdü. Tuval ve doku yükleme bedelini bulutta ölçme.
+- **Eksik:** gerçek telefonda denenmedi. Chrome'un kendi çöp toplaması seyrek de olsa tek kareyi uzatabilir. **Geri dönüş:** `?kapat=hiz` ve `?kapat=sira`; kalanı için bu dalın commit'leri tek tek geri alınabilir.

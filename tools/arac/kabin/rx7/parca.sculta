@@ -1,0 +1,39 @@
+# RX-7 kabininin tornalanan ve tekrarlayan sert parçaları (metre). Yerel eksen: +x sürücünün solu, +y yukarı, -z sürücüye bakar.
+# Ad: <parça>__<malzeme>; malzeme tools/arac/kabin/ortak.py MT'deki ad. Üretim: node tools/arac/kabin/rx7/parca.mjs
+def _rr(w,h,r)=fillet2d([(-w/2,-h/2),(w/2,-h/2),(w/2,h/2),(-w/2,h/2)], r=r, segs=4)
+# vites topuzu: parlak metal, yukarı doğru genişler, tepesi basık kubbe (y yukarı)
+_t = revolve([(0,-.004),(.0088,-.004),(.0098,-.002),(.0098,.003),(.0088,.005),(.0092,.008),(.0118,.022),(.0142,.040),(.0154,.054),(.0156,.062),(.0146,.0685),(.0118,.0728),(.007,.0752),(0,.076)], segs=36)
+topuz__krom = _t | rot(-90,0,0)
+bilezik__plastik = revolve([(0,-.022),(.0115,-.022),(.0112,-.010),(.0095,-.004),(0,-.004)], segs=28) | rot(-90,0,0)
+# vites körüğünün kare kaidesi (y yukarı)
+_k = loft([(0,_rr(.172,.214,.014)),(.014,_rr(.170,.212,.014)),(.046,_rr(.132,.160,.018)),(.052,_rr(.126,.154,.018))]) | cut(extrude2d(_rr(.112,.140,.016),.030,.08)) | bevel(top_rim,.0015)
+kaide__plastik = _k | rot(-90,0,0)
+# sürücü yanı kare hava ağzı: kalın yuvarlak çerçeve, iki kanat
+_c = extrude2d(_rr(.118,.108,.020),-.009,.026) | cut(extrude2d(_rr(.092,.082,.013),-.03,.0220)) | bevel(bottom_rim,.0035,segs=2)
+kare__plastik = _c
+kare_dip__mat = extrude2d(_rr(.0915,.0815,.0125),.0205,.0216)
+kare_kanat__plastik = box(.0915,.0022,.020, at=[(0,-.014,-.003),(0,.014,-.003)], rot=(14,0,0))
+# orta üst hava ağızları ve yolcu ucu: çerçeve + yatay kanatlar
+_o = extrude2d(_rr(.116,.062,.006),-.004,.024) | cut(extrude2d(_rr(.102,.048,.003),-.02,.0205)) | bevel(bottom_rim,.0015)
+orta__plastik = _o
+orta_dip__mat = extrude2d(_rr(.1015,.0475,.003),.0190,.0202)
+orta_kanat__plastik = box(.1015,.0020,.014, at=[(0,(i-2)*.0088,-.002) for i in range(5)], rot=(16,0,0))
+orta_dik__mat = box(.0014,.0470,.006, at=[((i-1.5)*.025,0,.0110) for i in range(4)])
+orta_tut__plastik = box(.018,.0075,.005, at=(0,0,-.0062)) | bevel(all,.0012)
+# üçgen buğu ağzı
+_uc = fillet2d([(-.056,-.017),(.056,-.017),(.030,.020),(.010,.020)], r=.004, segs=3)
+_ui = fillet2d([(-.044,-.0125),(.049,-.0125),(.027,.0155),(.0125,.0155)], r=.002, segs=3)
+ucgen__plastik = extrude2d(_uc,-.0022,.010) | cut(extrude2d(_ui,-.02,.0072)) | bevel(bottom_rim,.001)
+ucgen_kanat__mat = box(.090,.0016,.007, at=(0,-.0085,.0008)) | add(box(.066,.0016,.007, at=(.006,-.0025,.0008))) | add(box(.044,.0016,.007, at=(.013,.0035,.0008))) | add(box(.024,.0016,.007, at=(.018,.0095,.0008)))
+# tırtıllı döner far/silecek düğmesi, eksen +x (dışa)
+_d = revolve([(0,0),(.0215,0),(.0228,.0015),(.0228,.0205),(.0215,.0225),(.013,.0225),(.0125,.0235),(.0125,.0370),(.0110,.0385),(0,.0385)], segs=52) | cut(cyl(.0011,.018, segs=6, at=(.0232,0,.0025)) | radial(26))
+salter__plastik = _d | rot(0,90,0)
+# küçük tırtıl teker (kısma): gövdeden yarısı görünür, eksen x
+teker__plastik = cyl(.0125,.017, segs=36, axis=x, at=(-.0085,0,0)) | cut(cyl(.0010,.03, segs=6, axis=x, at=(-.015,.0128,0)) | radial(18,axis=x))
+# teyp: gövde, kaset ağzı, iki düğme, tuş sırası
+teyp__plastik = extrude2d(_rr(.184,.054,.003),-.006,.02) | cut(box(.108,.010,.012, at=(0,.0135,-.006))) | cut(box(.150,.0010,.004, at=(0,-.0035,-.006))) | bevel(bottom_rim,.001)
+teyp_agiz__mat = box(.108,.010,.001, at=(0,.0135,.0002))
+teyp_dugme__plastik = revolve([(0,-.0185),(.0085,-.0185),(.0095,-.0175),(.0100,-.006),(0,-.006)], segs=30) | move(.0755,.0085,0) | add(revolve([(0,-.0185),(.0085,-.0185),(.0095,-.0175),(.0100,-.006),(0,-.006)], segs=30) | move(-.0755,.0085,0))
+teyp_halka__krom = pipe(.0117,.0100,.0015) | move(.0755,.0085,-.0066) | add(pipe(.0117,.0100,.0015) | move(-.0755,.0085,-.0066))
+# çakmak
+cakmak__krom = revolve([(0,-.010),(.0075,-.010),(.0088,-.0085),(.0090,-.002),(.0128,-.002),(.0135,-.0005),(.0135,.004),(0,.004)], segs=32)

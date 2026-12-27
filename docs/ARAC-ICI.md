@@ -40,6 +40,25 @@ M3 kendi betiğinde kaldı; öteki 13 araba tek parça takımıyla kuruldu. Bir 
 - Cam üçgenleri dışa bakmalı: içe bakan camı köşe gölgesi efekti dolu yüzey sanıp ön görüşü karartır. Efekt yavaş makinede kendiliğinden kapandığı için **sayfayı yeni açıp** bak (`tools/atolye/kabin_hepsi.js`, 15 araba tek resim, ~50 sn).
 - Yukarı bakan etiket `yatik` ile konur; elle verilen üç eksenli dönüş dikine duran parça çıkarır.
 
+## Alçak araba (Aventador)
+
+Göz 1,14 yerine ~0,93 m'de olunca çizim uzayı 21 cm aşağı kayar, ortak takımın tabanı ve pedalları arabanın altından çıkar. `tools/arac/kabin/aventador.py` bunun örneği:
+- `A.hazir = False`: hazır kabinden hiçbir şey alınmaz; tavan kasanın iç yüzünden ışınla ölçülür, arka duvar ve koltuklar dosyanın kendisinde.
+- `A.H['poz']`: sürücünün kalçası ve ayakları (yatık oturuş). `lib/kokpit.js` taşır, `game.js` `surucuPoz` okur; yoksa M3 duruşu geçerli.
+- `dijital` türü `avent`; logo `kalkan` ile kendi kenarından kesik, arkasında kare zemin görünmez.
+- Kasa ağı gelmeden, başka arabanın `.bin` dosyasının `lo/span` değerleri ölçeklenerek geçici kasa yapılabilir; kasa gelince yalnız yeniden pişirilir.
+- Kapı paneli sacın dışına taşabilir (kasanın yanı içe kıvrılıyor). `A.kapi_son(v, o)` kapı yerine oturduktan sonra çağrılır ve noktaları sacın 12 mm içine çeker. Sınırı `A.KP` üzerinde hesaplama: `yap.py` kapıyı sonradan kaydırıyor, kontrol boşa çıkar.
+- Taşan parçayı gözle arama: `setDrawRange` ile üçgenleri ikiye bölerek pikseli boyayan üçgeni bul.
+
+## Kasanın ağından ölçülen kabin (RX-7)
+
+`tools/arac/kabin/rx7.py` (şekiller), `rx7/govde.py` (kasaya oturan her şey), `rx7/parca.sculta` (tornalanan ve tekrarlayan sert parçalar, `parca.mjs` ile `parca.json` olur). Sculta yalnız araçtır, depoda durmaz.
+- **Hızlı bakış:** `CHROME=/opt/pw-browsers/chromium node tools/arac/kabin/bak.mjs rx7_ic rx7`, 3 sn. `yap.py ... hizli` ile birlikte bir deneme ~6 sn; atölyedeki `kabin_bak.js` ~50 sn, onu sonda çalıştır.
+- **Tavan camın üstünde biter:** önce düz bir çizgide bitiyordu, ön camın yanlara kıvrılan kenarını örtüp görüşün üçte birini kapattı. `camust` ve `yancam` her kesitte camın kendi kenarını bulur.
+- **Arka kabuk ışınla:** orta eksenden dışa ışın, sacın 18 mm içine nokta; cam sınırı ikiye bölerek bulunur, yoksa kenar testere dişi olur.
+- **Kapı üstü** yan camın alt kenarını izler (`camkes`), sayı elle yazılmaz: kasa değişince yalnız yeniden pişirilir.
+- `A.H['lcd']['km'] = 1`: küçük ekran canlı kilometre sayacı olur.
+
 ## Yerleşim ölçüleri (M3, metre; göz x .36, y 1.14, z −.19)
 - Direksiyon merkezi göze göre 27 cm aşağıda, 45 cm ileride, 0,40 rad yatık; simit yarıçapı 17,2 cm, kalınlığı 3,8 cm. Hazır kabindeki direksiyon (y .71) fazla alçaktı: kadran simidin içinden değil üstünden görünüyordu.
 - Kadran simidin üst iç kenarından görünmeli: göz → simit iç kenarı doğrusu kadranın üst sınırından yukarıda kalsın (hesapla, deneme yanılma değil).
