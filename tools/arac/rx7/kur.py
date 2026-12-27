@@ -8,7 +8,7 @@ def oyun(M, P, N, derz):
     mz = np.array([yap.MZ(m) for m in M]); no = np.array([int(m.split(':')[1]) if ':' in m else 0 for m in M]); no[no >= 20] = 0; x = P.mean(1)[:, 0]; no = np.where((no == 1) & (x < 0), 2, np.where((no == 12) & (x < 0), 13, no))
     boya = np.isin(mz, ['govde', 'far', 'stop', 'ayna']); cam = np.isin(mz, ['on_cam', 'yan_cam', 'arka_cam']); d = ~boya & ~cam; U = yap.uvw(P[boya]) / yap.R; U[mz[boya] == 'ayna'] = -1; assert 0 <= U[U >= 0].min() and U.max() <= 1
     par = [('paint', P[boya], N[boya], U, None, no[boya]), ('detail', P[d], N[d], None, np.array([yap.PK[m] for m in mz[d]]), no[d])] + [(g, P[k], N[k], None, None, None) for g, k in (('g0', mz == 'on_cam'), ('g1', mz == 'arka_cam'), ('g2', (mz == 'yan_cam') & (x > 0)), ('g3', (mz == 'yan_cam') & (x < 0)))]
-    k = boya & (mz != 'ayna'); yap.doku(P[k], M[k], derz); print(yap.bin_yaz(B0 + '/../../../assets/cars/rx7.bin', par, S_, dict(f=[.47, 2.06, 0], r=list(arka.PLAKA) if hasattr(arka, 'PLAKA') else [.44, -2.215, -.155])))
+    k = boya & (mz != 'ayna'); yap.doku(P[k], M[k], derz); print(yap.bin_yaz(B0 + '/../../../assets/cars/rx7.bin', par, S_, dict(f=None, r=list(arka.PLAKA) if hasattr(arka, 'PLAKA') else [.44, -2.215, -.155])))
 if __name__ == '__main__':
     M, P, N, derz = dikis.kasa(); print('kasa', len(M), 'derz', len(derz))
     from ek import yapkoy; M2, P2, N2 = yapkoy(P, M); M, P, N = np.concatenate([M, M2]), np.concatenate([P, P2]), np.concatenate([N, N2]); print('toplam', len(M))
