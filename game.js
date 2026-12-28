@@ -21,6 +21,7 @@ import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=3';
 import { cephe } from './lib/cephe.js?v=2';
 import { yesil, agacSinir } from './lib/yesil.js?v=2';
 import { yayaAkil } from './lib/yaya.js?v=1';
+import { insanaYol, yayaFren } from './lib/trafik.js?v=1';
 import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir } from './lib/hiz.js?v=3';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md); cekis: M3'ün arka tekerleri boşa dönmez */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
@@ -5353,21 +5354,24 @@ function stepPolice(dt){
   const msg='POLİS · '+(patrol.close>0?'Yakalanma '+Math.ceil(3-patrol.close)+' sn':patrol.lost?'İz kaybı '+Math.ceil(10-patrol.lost)+' sn':Math.round(d)+' m');
   alertHUD.hidden=false; if(alertHUD.textContent!==msg)alertHUD.textContent=msg;
 }
-const nearVehicles=[];
+const nearVehicles=[], yolInsan=[];
+/* trafiğin göreceği insanlar (biz, arkadaşlar, yayalar) ve hızları: yer farkından, yumuşatılmış */
+function yolInsanlari(dt) { yolInsan.length = 0; const ekle = (o, y) => { const k = Math.min(1, dt * 8), hx = (o.x - (o.hpx ?? o.x)) / dt, hz = (o.z - (o.hpz ?? o.z)) / dt, ok = dt > 0 && hx * hx + hz * hz < 200; /* ışınlanma sayılmaz */ o.hx = ok ? (o.hx || 0) + (hx - (o.hx || 0)) * k : 0; o.hz = ok ? (o.hz || 0) + (hz - (o.hz || 0)) * k : 0; o.hpx = o.x; o.hpz = o.z; o.hy = y; yolInsan.push(o); };
+  if (!me.car && !me.ride && !me.dead && !INT) ekle(me, me.y); for (const o of Object.values(net.others)) if (o.target.car == null && o.target.rd == null) ekle(o, o.y); if (YAY_FREN) for (const q of peds) if (q.st !== 'dead') ekle(q, q.ch.position.y); }
+const YAY_FREN = acik('yayafren'), asfaltta = (x, z) => onCarriage(x, z, 0);
 function stepTraffic(dt) {
   if (net.mode === 'client') { stepTrafficRemote(dt); return; }
   if (!TG) return; const px = me.x, pz = me.z;
   nearVehicles.length=0;
   for (const c of cars) if (c && (c.vis || c.driver)) nearVehicles.push(c);
-  const otherPlayers = Object.values(net.others);
+  yolInsanlari(dt);
   for (const c of traffic) { if (!c.vis || c.knocked || c.hold) continue; if (c.drvDead) { c.v = Math.max(0, c.v - 8 * dt); if (c.v > 0) { c.x += Math.sin(c.yaw) * c.v * dt; c.z += Math.cos(c.yaw) * c.v * dt; c.mesh.position.set(c.x, 0, c.z); spinWheels(c, c.v * dt); } continue; } const w = TG.ways[c.w]; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     // önündeki engel: araba, oyuncu, diğer oyuncular
-    let free = 40; const chk = (ox, oz, rw) => { const dx = ox - c.x, dz = oz - c.z, f = dx * fx + dz * fz; if (f < 0.5 || f > 40) return; const lat = Math.abs(dx * fz - dz * fx); if (lat < rw) free = Math.min(free, f); };
-    if (c.ghost <= 0) { for (const o of traffic) if (o !== c && o.vis) chk(o.x, o.z, 2.0); for (const o of nearVehicles) if (o && (o.vis || o.driver)) chk(o.x, o.z, 2.0); if (!me.car && !me.dead) chk(px, pz, 1.6);
-      for (const o of otherPlayers) chk(o.x, o.z, 1.6); } else c.ghost -= dt;
+    let free = 40, insan = 99; const chk = (ox, oz, rw) => { const dx = ox - c.x, dz = oz - c.z, f = dx * fx + dz * fz; if (f < 0.5 || f > 40) return; const lat = Math.abs(dx * fz - dz * fx); if (lat < rw) free = Math.min(free, f); };
+    if (c.ghost <= 0) { for (const o of traffic) if (o !== c && o.vis) chk(o.x, o.z, 2.0); for (const o of nearVehicles) if (o && (o.vis || o.driver)) chk(o.x, o.z, 2.0); if (YAY_FREN) { const bn = CAR_SPECS[c.ty].L / 2 + Math.max(0, (c.tx2 - c.x) * fx + (c.tz2 - c.z) * fz); /* gövde yoldaki noktasının v/6 m gerisinden gelir, dururken o kadar daha ilerler */ for (const o of yolInsan) if (Math.abs(o.hy - (c.gy || 0)) < 2.5) insan = Math.min(insan, insanaYol(c, fx, fz, o, bn, asfaltta)); } else for (const o of yolInsan) chk(o.x, o.z, 1.6); } else c.ghost -= dt;
     if (TL.list.length && c !== patrol.car) { const sd = tlStop(c); if (sd < 99) free = Math.min(free, sd + 7); }
     const gap = Math.max(0,free-6.5), chasing = patrol.car===c;
-    const vt = Math.min(chasing ? w.sp*1.45 : w.sp, CAR_SPECS[c.ty].vmax * (chasing ? .78 : .5), gap*1.05, Math.sqrt(14*gap));
+    const vt = Math.min(chasing ? w.sp*1.45 : w.sp, CAR_SPECS[c.ty].vmax * (chasing ? .78 : .5), gap*1.05, Math.sqrt(14*gap), yayaFren(c, insan, dt));
     c.v += Math.max(-9 * dt, Math.min((chasing ? 5 : 3) * dt, vt - c.v)); if (c.v < 0) c.v = 0;
     if (c.v < 0.3 && vt < 0.3) { c.stuck += dt; if (c.stuck > 7) { if ((px-c.x)**2+(pz-c.z)**2>60**2 && !chasing && !nearAnyP(c.x,c.z,60)) c.vis=false; c.stuck = 0; } } else c.stuck = 0; if(!c.vis) continue;
     c.s += c.v * dt; let guard = 0; while (c.vis && c.s >= c.L && guard++ < 4) { const over = c.s - c.L; tNext(c); if (!c.vis) break; c.s = over; tPos(c); } if (!c.vis) continue;
