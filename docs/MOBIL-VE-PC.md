@@ -753,3 +753,9 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ders:** `shadowMap.render` içinde `this` kullanıyor; sararken `apply(S, a)` gerekir, yoksa yalnız Yüksek ayarda her kare hata verir. Gölge değişikliğini iki ayarda da dene.
 - **Sınav:** `node tools/atolye/de.js -f tools/atolye/golge_sina.js` (atölye `--gizli` açıkken); eski kodda altı hata verir.
 - **Eksik:** gerçek telefon ve gerçek ekran kartı denenmedi. Orta ve Düşük'te gölgede silahın kendisi yok, yalnız kolların duruşu var (eskisi gibi). **Geri dönüş:** `me.nisP` yerine `me.pitch`, `golgeBen` false.
+
+## Dev 73: Görev kuralları (2026-12-28)
+
+- **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
+- **Görev iptali:** işte kullanılan araç patlar ya da batarsa, ya da oyuncu ölürse iş biter (`stepJob` her karede bakar, `jobEnd(false, sebep)`). Kasadaki yatmamış para yanar. Sağlam şirket aracı kaldırılır, enkaz yerinde kalır.
+- **Sınav:** `node tools/is_sina.js` (~45 sn), telefon taklidi `--tel`.
