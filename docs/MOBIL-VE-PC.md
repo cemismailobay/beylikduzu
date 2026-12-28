@@ -734,3 +734,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmez Chrome, 30 sn sürekli tam gaz kalkış ve viraj, birer tur):** çekiş kapalı 59,0 FPS, 25 ms'yi geçen kare 31; açık 59,3 FPS, 21; 50 ms'yi geçen yok.
 - **Ses:** gazla kıç açması sessiz (`c.kdG`); kullanıcı daha önce lastik sesini istemedi. El freniyle drift eskisi gibi.
 - **Geri dönüş:** `?kapat=cekis`. **Eksik:** gerçek telefon; arkadaşın ekranında duman görünür ama tekerin fazla dönüşü görünmez.
+
+## Dev 71: Yazısız, simgeli telefon düğmeleri ve kamera geçişi (2026-12-28)
+
+- **Kamera:** oyuna yakın kamerayla girilir. Araca (ya da yolcu koltuğuna) binince normal, inince yakın kamera (`kamArac`, `updateCamera` içinden). V / göz düğmesiyle seçilen kamera bir sonraki biniş ya da inişe kadar kalır. Bilgisayarda da aynı.
+- **Düğmeler:** `#touch .tus` (index.html), yer `--r` sağdan, `--b` alttan. Joystick kauçuk başlıklı, gaz ve fren metal pedal. Basınca yalnız içteki resim oynar, dokunma alanı değişmez. Resimler SVG ve CSS; yalnız silah resimleri dosya (`assets/ui/silah1..3.webp`, toplam 11 KB, oyundaki modellerden: `tools/silah/tus_resmi.js`).
+- **Simgeler:** `lib/tus.js` (`TUS`, `tusCiz`). Material Design Icons (Apache 2.0) ve Phosphor (MIT).
+- **Duruma göre:** `tusGuncel` ipucuyla birlikte 80 ms'de bir bakar, simge değişmediyse sayfaya dokunmaz. Sarı düğme (`tIs`) yalnız yapılacak iş varken çıkar: `PLACES` kaydındaki `ik`, işletmede `IS_IK`. Yeni yer eklerken `ik` yaz, yazılmazsa el simgesi çıkar.
+- Araba düğmesi (`tCar`) artık yalnız biner ve iner. Eskiden benzinlikte aynı düğme yakıt menüsünü açtığı için telefonda pompanın yanında inilemiyordu.
+- Dükkân ve ev içindeyken `nearestCar` boş döner (iç mekân yolun üstünde kurulu, alttaki arabaya binilebiliyordu).
+- **Sınav:** `node tools/tus_sina.js [klasör]`: 844x390, 667x331 ve dikey 390x750'de düğmeler üst üste binmiyor, yazı yok, parmakla basma çalışıyor. Chrome'da telefon taklidi; gerçek iPhone ve Android'de denenmedi, telefonda FPS ölçülmedi.
