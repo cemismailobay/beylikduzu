@@ -4109,7 +4109,7 @@ function loGeo(g) { let L = LO_G.get(g); if (L) return L; const P = g.attributes
 function rigLod(g, U) { g.updateWorldMatrix(true, false); /* iskelet donukken de konum güncel kalsın (yalnız kök, kemikler değil) */ const e = g.matrixWorld.elements, d2 = (e[12] - camera.position.x) ** 2 + (e[14] - camera.position.z) ** 2, lv = d2 > RIG_FAR || (!SHADOWS && d2 > 225 && rigOff(e)) ? 2 : d2 > (drivingLOD() ? 16*16 : RIG_EYE) ? 1 : 0; const kb = !!U.rig?.basG; if (U.lod === lv && U.lodKb === kb) return lv; U.lod = lv; U.lodKb = kb; /* kb: kendi kabininde, yalnız kol ve bacak */ U.lodFreeze = lv === 2; /* uzak karakterin kemik matrisleri hesaplanmaz */
   g.traverse(m => { if (!m.isMesh) return; m.layers.set(lv === 2 || (lv === 1 && /^Eye/.test(m.name)) ? LOD_HIDE : 0); if (m.isSkinnedMesh && lv < 2) { const g0 = m.userData.g0 || (m.userData.g0 = m.geometry); m.geometry = lv ? loGeo(g0) : kb ? govsuz(g0, m.name === 'yk_tisort') : g0; } }); return lv; }
 function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >= 0; i--) { const g = RIG.list[i], U = g.userData, R = U.rig;
-    if (!g.parent) { RIG.list.splice(i, 1); R.inL = false; continue; } if (!g.visible || rigLod(g, U) === 2) continue;
+    if (!g.parent) { RIG.list.splice(i, 1); R.inL = false; continue; } const gb = !g.visible && g === mesh && golgeBen(); if (!g.visible && !gb || rigLod(g, U) === 2) continue;
     // görünmeyen/uzaktaki karakterleri seyrek güncelle
     let vis = true; for (let p = g.parent; p; p = p.parent) if (!p.visible) { vis = false; break; } if (!vis) continue;
     const d2 = g.parent === scene ? (g.position.x - camera.position.x) ** 2 + (g.position.z - camera.position.z) ** 2 : 0; if (d2 > 90 * 90 && (fr + (i & 3)) % 4) continue; const ddt = d2 > 90 * 90 ? dt * 4 : dt;
@@ -4121,7 +4121,7 @@ function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >=
     if (full || pxOn && !R.tam?.tut) rigApply(g, full ? null : RIG_UPPER);
     if (R.dir) { surucuPoz(g, R.dir); R.dir = null; } else if (R.basG) basGizle(R, false);
     if (R.sc.userData.sacSal) stepSac(g, R, ddt);
-    if (R.bin) { binPoz(g, R.bin); R.bin = null; } if (R.sur) { motoPoz(g, R.sur, ddt); R.sur = null; }
+    if (R.bin) { binPoz(g, R.bin); R.bin = null; } if (R.sur) { motoPoz(g, R.sur, ddt); R.sur = null; } if (gb) g.updateMatrixWorld(true); /* çizilmeyenin matrisini sahne güncellemez */
   } }
 function bacakYon(R) { const B = R.bones, y = new THREE.Vector3(0, 1, 0); for (const [n, a] of [['pelvis', 0.55], ['thigh_l', 0.45], ['thigh_r', 0.45]]) { (R.geri ||= []).unshift([B[n].quaternion, B[n].quaternion.clone()]); kemikCevir(B[n], y, R.yon * a); } }
 /* koşu ve yumruk duruşu. Kliplerde gövde deparda 40° öne yatık, baş koşarken 26°, yumrukta 35° yere bakıyor: baş hep gidilen yere bakar, koşarken yumrukta gövde de dikleşir. Koşunun kendisi (anında kalkış, öne yatık gövde) kullanıcının isteğiyle eski hali */
@@ -5393,6 +5393,9 @@ function updateCarVis(px, pz) { const lim = (LOW ? 170 : 280) ** 2; for (const c
 // ---------- oyuncu ----------
 const me = { id: 'me', name: 'Oyuncu', x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: -0.15, car: null, run: false, phase: 0, moving: 0, color: '#ffb636' };
 let fps = false, kam = 1, mesh; /* kam: 0 normal, 1 yakın, 2 birinci şahıs (fps). Yaya yakın başlar, araçta normal: kamArac */
+/* birinci şahısta gövde çizilmez ama gölgesi yürür: iskeleti canlı kalır, gölge haritasında görünür */
+const golgeBen = () => (fps || gun.scoped) && !!GFX.sh && !INT && !me.car && !me.ride;
+if (SHADOWS) { const S = renderer.shadowMap, r0 = S.render; S.render = (...a) => { const v = mesh?.visible, ac = v === false && golgeBen(); if (ac) mesh.visible = true; r0.apply(S, a); if (ac) mesh.visible = false; }; }
 const keys = {};
 const input = { mx: 0, mz: 0, jump: false, gas: 0, brake: 0, hb: 0, nos: 0 };
 function lockLand() { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (e) {} }
@@ -6379,7 +6382,7 @@ function updateCamera(dt) { mesh.matrixAutoUpdate = true;
     if (inCar) { const Gc = CARG[veh.ty], st = me.ride ? me.seat : 0, s = Gc?.seats?.[st] || [0.36, 1.3, -0.4], E = st < 2 && Gc?.eye, lz = E ? E[2] : s[2] + 0.06, ex = E ? Math.sign(s[0] || 1) * E[0] : s[0];
       dashSpeed(veh, ex, E ? E[1] : s[1], lz, st === 0 && veh === me.car); gozYeri(veh, ex, (E ? E[1] : Math.max(s[1] + 0.03, Math.min(CAR_SPECS[veh.ty].belt + 0.27, (CAR_SPECS[veh.ty].hIn ?? 9) - 0.1))) /* göz torpidonun üstünde: yol görünsün */, lz, dt); }
     else camera.position.set(me.x, me.y + (me.otur ? 1.25 : 1.68), me.z);
-    if (!inCar) camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); { const R = mesh.userData.rig, sur = !!(KOK.c && KOK.c === me.car && R?.fist && RIG.ready && !me.dead); mesh.visible = sur; basGizle(R, sur); if (sur) R.dir = { c: KOK.c, k: KOK.k }; } return;
+    if (!inCar) camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); { const R = mesh.userData.rig, sur = !!(KOK.c && KOK.c === me.car && R?.fist && RIG.ready && !me.dead); mesh.visible = sur; basGizle(R, sur); if (sur) R.dir = { c: KOK.c, k: KOK.k }; } me.nisP = me.pitch; return;
   }
   mesh.visible = !inCar || skSur(me.car || me.ride); setNear(0.5); /* üçüncü şahısta kamera 4+ m geride: yakın düzlem 0.5 uzak derinlik hassasiyetini ~1.7 kat artırır (uzak titreme) */
   if (pilotShot && !inCar && camera.aspect>1 && camera.fov!==51) {camera.fov=51;camera.updateProjectionMatrix();}
@@ -6402,6 +6405,8 @@ function updateCamera(dt) { mesh.matrixAutoUpdate = true;
   const lift = inCar ? 0 : Math.min(1.6, Math.max(0, dist - d) * 0.45), fl = Math.min(0.4, (veh ? veh.gy || 0 : me.y) + 0.4);
   camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + (mw ? mw.kam.yuk : yakin ? 0.5 : inCar ? 1.5 : 0.3) + lift), camT.z + dz * d);
   camera.lookAt(camT.x, camT.y + (mw ? mw.kam.bak : yakin ? 0.15 : inCar ? 0.8 : 0.2), camT.z);
+  /* silahın bakacağı eğim: kamera omzun üstünden 6-10° aşağı bakar; namlu me.pitch'e baksa artının üstünü gösterir. Artının 25 m ilerisine nişan al */
+  if (!inCar) { const b = Math.hypot(camT.x - camera.position.x, camT.z - camera.position.z), e = (camT.y + 0.2 - camera.position.y) / Math.max(b, 0.05); me.nisP = Math.max(-1.3, Math.min(1.3, Math.atan((camera.position.y + e * (b + 25) - me.y - 1.45) / 25))); }
   if (mw) { camera.rotateZ(KAM.r); const t = KAM.t; camera.position.y += Math.sin(t * 41) * Math.sin(t * 23) * KAM.s; camera.position.x += Math.sin(t * 37) * KAM.s * 0.6; }
 }
 
@@ -6650,7 +6655,7 @@ const net = {
     else if (m.t === 'reqr') { if (this.pending) { const cb = this.pending; this.pending = null; cb(m.ok); } else if (m.ok && cars[m.car] && cars[m.car] !== me.car) geriVer(cars[m.car]); /* 3 sn'den geç geldi */ }
     else if (m.t === 'exit') { const c = cars[m.car]; if (c && c !== me.car) { c.driver = null; c.x = m.x; c.z = m.z; c.yaw = m.yaw; c.tx = undefined; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; } }
   },
-  myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (ACC?.a?.look ? packLook(ACC.a.look) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : me.moving <= NISAN_V ? 3 : me.moving > 3 ? 4 : 1) : 0, j: me.y > floorY() + 0.08 ? 1 : 0, ot: me.otur ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, ak: gun.w && (gun.aimK || 0) < 0.5 ? 0 : undefined, p: +me.pitch.toFixed(2), d: me.dead ? 1 : 0, lk: full && ACC?.a?.look ? (this.lastLk = packLook(ACC.a.look)) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z, me.y) + 0.05 ? 2 : 1) : 0, T: +(document.hidden ? performance.now() : last).toFixed(1) /* konumun ait olduğu karenin anı */, bn: STEAL && !me.dead ? [STEAL.c.traffic ? 1 : 0, STEAL.c.traffic ? STEAL.c.sl : STEAL.c.id, +(STEAL.t - (STEAL.walk || 0)).toFixed(2), (STEAL.live ? 1 : 0) | (STEAL.iniyor ? 2 : 0) | (STEAL.moto ? 4 : 0)] : undefined };
+  myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (ACC?.a?.look ? packLook(ACC.a.look) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : me.moving <= NISAN_V ? 3 : me.moving > 3 ? 4 : 1) : 0, j: me.y > floorY() + 0.08 ? 1 : 0, ot: me.otur ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, ak: gun.w && (gun.aimK || 0) < 0.5 ? 0 : undefined, p: +(me.nisP ?? me.pitch).toFixed(2), d: me.dead ? 1 : 0, lk: full && ACC?.a?.look ? (this.lastLk = packLook(ACC.a.look)) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z, me.y) + 0.05 ? 2 : 1) : 0, T: +(document.hidden ? performance.now() : last).toFixed(1) /* konumun ait olduğu karenin anı */, bn: STEAL && !me.dead ? [STEAL.c.traffic ? 1 : 0, STEAL.c.traffic ? STEAL.c.sl : STEAL.c.id, +(STEAL.t - (STEAL.walk || 0)).toFixed(2), (STEAL.live ? 1 : 0) | (STEAL.iniyor ? 2 : 0) | (STEAL.moto ? 4 : 0)] : undefined };
     if (me.car) { s.hl = me.car.hl | 0; s.fr = +(me.car.fr || 0).toFixed(2); s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); s.cv = this.hiz(me.car, s.T); s.cs = [Math.round(me.car.dev || 0), +Math.max(-1, me.car.thrIn || 0).toFixed(2), me.car.vt || 0, me.car.nos ? 1 : 0, +lastikKay(me.car).toFixed(2), +(me.car.slip || 0).toFixed(1)]; if (me.car.ah > 0.03) { s.ca = +me.car.ah.toFixed(2); s.cp = +(me.car.aP || 0).toFixed(2); } } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && !['r','car','rd','st','ak','cx','cz','cy'].includes(k)) delete s[k]; return s; },
   /* sürdüğüm arabanın hızı ve dönüşü: karşı taraf paketler arasını bununla doldurur */
   hiz(c, T) { const o = this.sonY, dt = o && o.c === c ? (T - o.T) / 1000 : 0, w = dt > 0.02 && dt < 0.5 ? Math.atan2(Math.sin(c.yaw - o.y), Math.cos(c.yaw - o.y)) / dt : 0; this.sonY = { c, T, y: c.yaw }; return [Math.sin(c.yaw) * c.v + (c.kx || 0), Math.cos(c.yaw) * c.v + (c.kz || 0), w].map(v => +v.toFixed(2)); },
@@ -7299,8 +7304,8 @@ const RELK = { 1: [[0.14, 0.02, -0.15, -0.37, 0, 0.5, 0.16], [0.26, 0.02, -0.36,
 for (const w in RELK) { const p = GUN_HOLD[w].L.p, s = [-p[0], p[1], -p[2], 0, 0, 0]; RELK[w].unshift([0, ...s]); RELK[w].push([1, ...s]); }
 const VM_MAT = new Map(), vmMat = m => { if (!VM_MAT.has(m)) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.defines = Object.assign({}, c.defines, { NOTERR: '' }); VM_MAT.set(m, c); } return VM_MAT.get(m); };
 for (const w of [1, 2, 3]) { const g = new THREE.Group(); const m = gunMesh(w); g.add(m); m.rotation.y = Math.PI; for (const c of m.children) { c.castShadow = false; c.material = vmMat(c.material); }
-  if (w === 3) { g.position.set(0.1, -0.15, -0.5); g.scale.setScalar(0.85); g.userData.gez = 0.0965; }
-  else { g.position.set(0.135, -0.125, -0.25); g.scale.setScalar(0.68); g.userData.gez = w === 1 ? 0.1225 : 0.156; } /* gez: nişan çizgisinin silah üstündeki yüksekliği */
+  if (w === 3) { g.position.set(0.1, -0.18, -0.5); g.scale.setScalar(0.85); g.userData.gez = 0.0965; }
+  else { g.position.set(0.135, -0.155, -0.25); g.scale.setScalar(0.68); g.userData.gez = w === 1 ? 0.1225 : 0.156; } /* gez: nişan çizgisinin silah üstündeki yüksekliği */
   const G = GRIP[w]; g.userData.arms = { R: mkArm(g, '#3a4a5e'), L: mkArm(g, '#3a4a5e'), SR: new THREE.Vector3(...G.SR), SL: new THREE.Vector3(...G.SL), HR: new THREE.Vector3(...G.R), HL: new THREE.Vector3(...G.L) }; g.userData.gun = m;
   g.visible = false; view.add(g); VM[w] = g; }
 /* FPS kolları: oyuncunun kendi gerçekçi modeli (aynı ten ve tişört), shader yalnız kolları ve elleri çizer; eller IK ile silaha oturur */
@@ -7635,11 +7640,11 @@ function updateWeapons(dt) {
     const swK = Math.min(1, dt * 9), sm = gun.ads ? 0.35 : 1; gun.swX = (gun.swX || 0) + (Math.max(-0.06, Math.min(0.06, dyw * 0.9)) * sm - (gun.swX || 0)) * swK; gun.swY = (gun.swY || 0) + (Math.max(-0.05, Math.min(0.05, dpt * 0.9)) * sm - (gun.swY || 0)) * swK;
     gun.runK = (gun.runK || 0) + (((me.spS || 0) > 5 && !gun.ads && gun.cd < -0.3 ? 1 : 0) - (gun.runK || 0)) * Math.min(1, dt * 8); const rk = gun.runK;
     view.position.set(Math.sin(gun.bob) * bob + ax - gun.swX * 0.4 - rk * 0.05 - rk0 * 0.05, -Math.abs(Math.cos(gun.bob)) * bob + ay + rk0 * 0.05 - gun.swY * 0.3 - rk * 0.06, kp * 0.25 + Yy.z + (gun.w === 3 ? -0.09 : 0.09) * gun.adsK + rk * 0.03 - rk0 * 0.07);
-    view.rotation.set(kp * 0.6 + Yy.r + rk0 * 0.06 + gun.swY * 0.8 - rk * 0.25, gun.swX * 0.9 + rk * 0.55 + Yy.y, gun.recY * 4 + gun.swX * 0.6 + rk * 0.2); }
+    view.rotation.set(-0.05 * (1 - gun.adsK) /* nişan almazken namlu artının altında durur */ + kp * 0.6 + Yy.r + rk0 * 0.06 + gun.swY * 0.8 - rk * 0.25, gun.swX * 0.9 + rk * 0.55 + Yy.y, gun.recY * 4 + gun.swX * 0.6 + rk * 0.2); }
   /* nişan: sağ tık, ateş veya son 1.6 sn içinde ateş edildiyse silah kalkar; yoksa alçak tutuş */
   gun.aimHold = Math.max(0, (gun.aimHold || 0) - dt); if (armed && want) gun.aimHold = 1.6;
   gun.aimK = (gun.aimK || 0) + ((armed && (gun.ads || gun.scoped || gun.aimHold > 0 || fps) ? 1 : 0) - (gun.aimK || 0)) * Math.min(1, dt * 11);
-  if (mesh) gunDraw(mesh, armed ? gun.w : 0, dt, me.pitch, gun.aimK); if (PUN.hit > 0) { PUN.hit -= dt; if (PUN.hit <= 0 && !gun.w && !me.dead) punchHit(); } PUN.son -= dt;
+  if (mesh) gunDraw(mesh, armed ? gun.w : 0, dt, me.nisP ?? me.pitch, gun.aimK); if (PUN.hit > 0) { PUN.hit -= dt; if (PUN.hit <= 0 && !gun.w && !me.dead) punchHit(); } PUN.son -= dt;
 }
 // dinamik nişangah: 4 çizgi, açıklığı gerçek yayılmayı gösterir. Üçüncü şahısta yalnız nişan alırken ya da ateş ederken görünür
 function updateCross(dt) { const el = $('cross'); if (!el) return; const gor = fps && !me.car && !me.ride || !!gun.w && !gun.scoped && (gun.ads || gun.aimHold > 0.6); el.classList.toggle('hidden', !gor); if (!gor) return; const sp = curSpread();

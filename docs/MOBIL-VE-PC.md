@@ -745,6 +745,15 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Dükkân ve ev içindeyken `nearestCar` boş döner (iç mekân yolun üstünde kurulu, alttaki arabaya binilebiliyordu).
 - **Sınav:** `node tools/tus_sina.js [klasör]`: 844x390, 667x331 ve dikey 390x750'de düğmeler üst üste binmiyor, yazı yok, parmakla basma çalışıyor. Chrome'da telefon taklidi; gerçek iPhone ve Android'de denenmedi, telefonda FPS ölçülmedi.
 
+## Dev 72: silah artıya bakar, birinci şahısta gölge yürür (2026-12-28, dal `claude/project-thread-i67sra`)
+
+- **Silah yukarı bakıyordu (üçüncü şahıs):** namlu `me.pitch` eğimindeydi, kamera ise omzun üstünden bakıp daha aşağıya dönüyor (`updateCamera`, `lookAt`). Fark normal kamerada 6,3°, yakın kamerada 9,4°, üç silahta da. `me.nisP`: kameranın baktığı çizgide 25 m ileri nokta; `gunDraw` ve ağdaki `p` bunu kullanır. Şimdi fark 1,2° ve altı.
+- **Birinci şahıs:** nişan alınca gez, göz ve artı zaten aynı çizgideydi (0°), değişmedi. Nişan almazken silah gözün 4 cm altındaydı ve namlu ucu ufka değiyordu; 3 cm indirildi, namlu 2,9° aşağı eğildi (`VM` yeri, `view.rotation`).
+- **Gölge donuktu:** birinci şahısta `mesh.visible` kapalı, `stepRigs` görünmeyeni atlıyordu: gölge hep son duruşta kalıyordu. `golgeBen()` iken iskelet canlı kalır. Yüksek ayarda gölge haritası da görünmeyeni çizmediği için gölge hiç yoktu: `shadowMap.render` sırasında gövde bir an açılır, ekrana çizilmez.
+- **Ders:** `shadowMap.render` içinde `this` kullanıyor; sararken `apply(S, a)` gerekir, yoksa yalnız Yüksek ayarda her kare hata verir. Gölge değişikliğini iki ayarda da dene.
+- **Sınav:** `node tools/atolye/de.js -f tools/atolye/golge_sina.js` (atölye `--gizli` açıkken); eski kodda altı hata verir.
+- **Eksik:** gerçek telefon ve gerçek ekran kartı denenmedi. Orta ve Düşük'te gölgede silahın kendisi yok, yalnız kolların duruşu var (eskisi gibi). **Geri dönüş:** `me.nisP` yerine `me.pitch`, `golgeBen` false.
+
 ## Dev 73: Görev kuralları (2026-12-28)
 
 - **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
