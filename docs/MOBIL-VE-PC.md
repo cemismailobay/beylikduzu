@@ -744,3 +744,9 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Araba düğmesi (`tCar`) artık yalnız biner ve iner. Eskiden benzinlikte aynı düğme yakıt menüsünü açtığı için telefonda pompanın yanında inilemiyordu.
 - Dükkân ve ev içindeyken `nearestCar` boş döner (iç mekân yolun üstünde kurulu, alttaki arabaya binilebiliyordu).
 - **Sınav:** `node tools/tus_sina.js [klasör]`: 844x390, 667x331 ve dikey 390x750'de düğmeler üst üste binmiyor, yazı yok, parmakla basma çalışıyor. Chrome'da telefon taklidi; gerçek iPhone ve Android'de denenmedi, telefonda FPS ölçülmedi.
+
+## Dev 73: Görev kuralları (2026-12-28)
+
+- **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
+- **Görev iptali:** işte kullanılan araç patlar ya da batarsa, ya da oyuncu ölürse iş biter (`stepJob` her karede bakar, `jobEnd(false, sebep)`). Kasadaki yatmamış para yanar. Sağlam şirket aracı kaldırılır, enkaz yerinde kalır.
+- **Sınav:** `node tools/is_sina.js` (~45 sn), telefon taklidi `--tel`.
