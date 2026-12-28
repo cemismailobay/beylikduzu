@@ -754,11 +754,15 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav:** `node tools/atolye/de.js -f tools/atolye/golge_sina.js` (atölye `--gizli` açıkken); eski kodda altı hata verir.
 - **Eksik:** gerçek telefon ve gerçek ekran kartı denenmedi. Orta ve Düşük'te gölgede silahın kendisi yok, yalnız kolların duruşu var (eskisi gibi). **Geri dönüş:** `me.nisP` yerine `me.pitch`, `golgeBen` false.
 
-## Dev 73: Görev kuralları (2026-12-28)
+## Dev 73: Görev kuralları ve taksi durağı (2026-12-28)
 
 - **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
 - **Görev iptali:** işte kullanılan araç patlar ya da batarsa, ya da oyuncu ölürse iş biter (`stepJob` her karede bakar, `jobEnd(false, sebep)`). Kasadaki yatmamış para yanar. Sağlam şirket aracı kaldırılır, enkaz yerinde kalır.
-- **Sınav:** `node tools/is_sina.js` (~45 sn), telefon taklidi `--tel`.
+- **İşi bırakma:** haritada "Görev noktası" seçilince düğme "İşi bırak" olur. Işınlanma kapanınca şubeye dönmeden bırakmanın başka yolu kalmıyordu.
+- **Taksi durağı:** Marmara Park meydanı, `LM.taksi`, iş türü `JOBK.taksi`. Yolcu kaldırımda bekler, araba 8 m içinde durunca arka kapıya yürüyüp biner (`taksiAdim`, `stepYolcu`), varınca iner. Kendi garaj arabanla ücretin tamamı, durağın Egea'sıyla %60'ı senin (`pay`). Çalıntı araba sayılmaz. Vardiya 2, 4 ya da 8 yolcu, para durağa dönünce %10 bonusla yatar.
+- **Durağın yeri:** sarı kulübe E-5 yan yolunun üstünde duruyordu, iki taksi Bauhaus tabelasının direğine giriyordu. Kulübe çime alındı, o iki taksi kalktı.
+- **Bilinen:** yolcu yalnız taksicinin ekranında görünür, ağ mesajı yok. Bekleyen yolcuya araba çarpmaz, içinden geçer. İki kişilik arabada yolcu öne oturur.
+- **Sınav:** `node tools/is_sina.js kural` ve `taksi` (~1 dk, yan yana çalışabilir), telefon taklidi `--tel`. Gerçek telefonda ve iki oyuncuyla denenmedi.
 
 ## Dev 75: Trafik insana kademeli frenle durur (2026-12-28)
 
