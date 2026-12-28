@@ -6449,7 +6449,7 @@ function haritaListe() { const q = ($('hAra').value || '').toLocaleLowerCase('tr
   L.forEach((m, i) => { const b = document.createElement('button'); b.className = 'hs'; b.style.setProperty('--r', HRENK[m.k]); b.style.setProperty('--i', Math.min(i, 12)); b.innerHTML = `<span class="rz">${ikonSvg(m.ik)}</span><span class="hy"><b></b><i></i></span>`; b.querySelector('b').textContent = m.n; b.querySelector('i').textContent = hUzak(m.x, m.z) + ' · ' + HKAD[m.k]; b.dataset.id = m.id; b.onclick = () => haritaSec(m, true); T.appendChild(b); });
   if (!L.length) { const p = document.createElement('p'); p.className = 'hbos'; p.textContent = 'Böyle bir yer bulamadım.'; T.appendChild(p); } }
 function haritaSec(m, uc) { HSEC = m; const K = $('hkart'); K.classList.toggle('yok', !m); for (const b of $('tplist').children) b.classList.toggle('sec', !!m && b.dataset.id === m.id); if (!m) return; $('tplist').querySelector('.sec')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  K.style.setProperty('--r', HRENK[m.k]); $('hkIk').innerHTML = ikonSvg(m.ik); $('hkAd').textContent = m.n; $('hkAlt').textContent = hUzak(m.x, m.z) + ' uzakta · ' + (m.alt || HKAD[m.k]); if (uc) HAR.uc(m.x, m.z, Math.max(1.05, Math.min(1.6, HAR.s))); }
+  K.style.setProperty('--r', HRENK[m.k]); $('hkIk').innerHTML = ikonSvg(m.ik); $('hkAd').textContent = m.n; $('hGit').disabled = !!JOB; $('hkAlt').textContent = JOB ? 'Görevdesin, ışınlanamazsın' : hUzak(m.x, m.z) + ' uzakta · ' + (m.alt || HKAD[m.k]); if (uc) HAR.uc(m.x, m.z, Math.max(1.05, Math.min(1.6, HAR.s))); }
 /* panelin örtmediği alanın ortası */
 function haritaKay() { const r = $('hpanel').getBoundingClientRect(); return innerWidth > innerHeight ? [(r.right > 40 ? r.width + 24 : 0) / 2, 0] : [0, -(innerHeight - r.top) / 2]; }
 function haritaAc() { document.exitPointerLock?.(); const bm = $('bigmap'); bm.classList.remove('hidden', 'ucus', 'bit', 'kapan'); $('hAra').value = ''; haritaListe(); haritaSec(null); HORT = true; HAR.kay = haritaKay(); HAR.ac(); HAR.cx = me.x; HAR.cz = me.z; HAR.s = 1.3; const s = Math.max(HAR.sMin * 2.4, .16); STYLE_AZ.matches ? HAR.s = s : HAR.uc(me.x, me.z, s, 1000); }
@@ -6474,7 +6474,7 @@ function haritaUst(g, n, s) { HNOK = []; const W = HAR.W, H = HAR.Hh, P = (x, z)
   { const [x, y] = P(me.x, me.z); g.fillStyle = HRENK.is; g.globalAlpha = .3 * (1 - nabiz); g.beginPath(); g.arc(x, y, 10 + nabiz * 26, 0, 7); g.fill(); g.globalAlpha = 1; g.save(); g.translate(x, y); g.rotate(me.car ? Math.PI - me.car.yaw : -me.yaw); g.beginPath(); g.moveTo(0, -12); g.lineTo(9, 9); g.lineTo(0, 4.5); g.lineTo(-9, 9); g.closePath(); g.fillStyle = HRENK.is; g.strokeStyle = '#14171a'; g.lineWidth = 2.5; g.stroke(); g.fill(); g.restore(); } }
 /* sinema: harita hedefe uçar → tam o ölçekte 3B'ye geçilir → kamera gökten iner, şehir merkezden dışa yükselir. Ekrana dokunmak hızlandırır */
 const DALH = PHONE ? 120 : 150, bekleKare = () => new Promise(r => requestAnimationFrame(r)), dalOlcek = () => innerHeight / (2 * DALH * Math.tan(camera.fov * Math.PI / 360));
-async function isinlan(m) { if (!HAR || HAR.kilit) return; const bm = $('bigmap'), kapali = bm.classList.contains('hidden'), a = [me.x, me.z]; HAR.kilit = true; haritaSec(null);
+async function isinlan(m) { if (!HAR || HAR.kilit) return; if (JOB) { toast('Görevdesin, ışınlanamazsın'); return; } /* harita, garaj, işletme: hepsi buradan geçer */ const bm = $('bigmap'), kapali = bm.classList.contains('hidden'), a = [me.x, me.z]; HAR.kilit = true; haritaSec(null);
   if (m.git() === false) { HAR.kilit = false; return; } /* önce ışınlan, sonra uç: şehir uçuş sürerken yüklenmeye başlar */
   document.exitPointerLock?.(); bm.classList.remove('hidden', 'kapan', 'bit'); bm.classList.add('ucus'); HORT = true; UCUS = { a, b: [me.x, me.z] }; $('hbas').textContent = m.k === 'nokta' ? areaName() || 'Beylikdüzü' : m.n;
   if (kapali) { HAR.kay = [0, 0]; HAR.ac(); [HAR.cx, HAR.cz] = a; HAR.s = dalOlcek(); } else { HAR.cx -= HAR.kay[0] / HAR.s; HAR.cz -= HAR.kay[1] / HAR.s; HAR.kay = [0, 0]; HAR.boyut(); }
@@ -8674,8 +8674,9 @@ function jobNext() { const P = JOB.list[JOB.i]; if (!P) return; P.t0 = JOB.t; P.
   if (!jobBeacon) { const g = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: 0xffd600, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 70, 20, 1, true), m); c.position.y = 35; g.add(c);
     const r = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.2, 32), new THREE.MeshBasicMaterial({ color: 0xffd600, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.y = 0.25; g.add(r); g.userData.r = r; scene.add(g); jobBeacon = g; }
   jobBeacon.visible = true; jobBeacon.position.set(P.x, groundH(P.x, P.z), P.z); jobHud(); }
-function jobEnd(done) { if (!JOB) return; const J = JOBK[JOB.kind];
-  if (done) { const b = Math.round(JOB.earned * 0.1); if (JOB.earned + b > 0) addMoney(JOB.earned + b, me.x, me.z); toast('🏁 ' + (JOB.rent ? 'Araç teslim edildi! ' : 'Tur bitti! ') + fmtTL(JOB.earned + b) + ' hesabına yattı (tur bonusu ' + fmtTL(b) + ')', 5000); }
+function jobEnd(done, iptal) { if (!JOB) return;
+  if (iptal) { const c = JOB.rent && jobCar(), k = JOB.earned; if (c && !c.wreck && !c.sunk) jobReturnCar(c); toast('Görev iptal: ' + iptal + (k ? ' · kasadaki ' + fmtTL(k) + ' yandı' : ''), 5000); } /* enkaz yerinde kalır, sonraki işte kalkar */
+  else if (done) { const b = Math.round(JOB.earned * 0.1); if (JOB.earned + b > 0) addMoney(JOB.earned + b, me.x, me.z); toast('🏁 ' + (JOB.rent ? 'Araç teslim edildi! ' : 'Tur bitti! ') + fmtTL(JOB.earned + b) + ' hesabına yattı (tur bonusu ' + fmtTL(b) + ')', 5000); }
   else { // işi yarıda bırakma: kasadaki para bonussuz verilir; kiralık araç şubede değilse çekici ücreti kesilir
     const c = JOB.rent ? jobCar() : null, S = JOB_SPOT[JOB.kind] || { x: me.x, z: me.z }, far = c && (c.x - S.x) ** 2 + (c.z - S.z) ** 2 > 60 * 60 && me.car !== c, fee = far ? 500 : 0, net_ = Math.max(0, JOB.earned - fee);
     if (c) jobReturnCar(c); if (net_ > 0) addMoney(net_, me.x, me.z); if (JOB.earned < fee) addMoney(JOB.earned - fee);
@@ -8701,7 +8702,8 @@ function jobHud() { let p = $('jobp'); if (!p) { p = document.createElement('div
   p.classList.remove('hidden'); $('jobarr').classList.remove('hidden');
   p.innerHTML = rzH(J.ik, J.rk) + (P.ret ? `<div><b>Şubeye dön</b><span>${esc(P.name)}</span><span><b>${uz}</b> kasada ${fmtTL(JOB.earned)} + %10</span></div>`
     : `<div><b>${esc(P.name)}</b><span>${J.ad} ${JOB.i + 1}/${JOB.list.length - 1}${JOB.streak > 1 ? ', seri x' + JOB.streak : ''}${P.dmg ? ', <u>paket hasarlı</u>' : P.fr ? ', <u>kırılacak paket</u>' : ''}</span>${P.items ? '<span>' + P.items.join(', ') + '</span>' : ''}<span><b${left < 15 ? ' class="az"' : ''}>${left < 0 ? '−' : ''}${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, '0')}</b> ${uz}, ${fmtTL(P.pay)}</span></div>`); }
-function stepJob(dt) { if (!JOB) return; JOB.t += dt; const P = JOB.list[JOB.i]; if (!P) return; const dx = P.x - me.x, dz = P.z - me.z, d = Math.hypot(dx, dz);
+function stepJob(dt) { if (!JOB) return; if (me.car && jobVehicleOk(JOB.kind)) JOB.c = me.car; { const c = JOB.rent && jobCar() || JOB.c; if (c?.wreck || c?.sunk) return jobEnd(false, c.wreck ? 'araç patladı' : 'araç battı'); if (me.dead) return jobEnd(false, 'öldün'); }
+  JOB.t += dt; const P = JOB.list[JOB.i]; if (!P) return; const dx = P.x - me.x, dz = P.z - me.z, d = Math.hypot(dx, dz);
   if (P.ret) { if (me.car ? d < 12 && Math.abs(me.car.v) < 5 : d < 6 && !INT) { jobArrive(); if (!JOB) return; } }
   else { const ok = me.car ? d < 9 && Math.abs(me.car.v) < 5 && jobVehicleOk(JOB.kind) : d < 4 && !INT; if (ok) { jobDeliver(); return; } }
   if (jobBeacon) { jobBeacon.userData.r.scale.setScalar(1 + Math.sin(JOB.t * 4) * 0.08); jobBeacon.visible = d > 3; }
