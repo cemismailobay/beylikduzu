@@ -1,0 +1,7 @@
+// lib/recast/isci.js + recast.wasm üretir: node tools/yaya/kur.mjs (önce cd tools && npm install)
+import { build } from 'esbuild'; import fs from 'fs'; import { fileURLToPath } from 'url';
+const K = fileURLToPath(new URL('../../', import.meta.url)), M = K + 'tools/node_modules/@recast-navigation/'; fs.mkdirSync(K + 'lib/recast', { recursive: true });
+await build({ entryPoints: [K + 'tools/yaya/isci.js'], outfile: K + 'lib/recast/isci.js', bundle: true, minify: !process.env.OKUNUR, format: 'esm', target: 'safari15', nodePaths: [K + 'tools/node_modules'], alias: { '@recast-navigation/wasm/wasm': M + 'wasm/dist/recast-navigation.wasm.js' }, external: ['module', 'fs', 'path', 'url', '@recast-navigation/wasm'],
+  banner: { js: '/* Recast Navigation (zlib, (c) Mikko Mononen) + recast-navigation-js (MIT, (c) Isaac Mason). Elle düzenleme: kaynak tools/yaya/isci.js, üretim tools/yaya/kur.mjs */' } });
+/* başlangıç belleği 64 MB yerine 6 MB (gerekirse kendi büyür): telefonda boşuna yer ayrılmasın. wasm'ın bellek bölümü: 01 01 [en az: 1024 sayfa] [en çok: 32768] */
+const w = fs.readFileSync(M + 'wasm/dist/recast-navigation.wasm.wasm'), y = w.indexOf(Buffer.from('050701018008808002', 'hex')); if (y < 0) throw Error('bellek bölümü bulunamadı'); w[y + 4] = 0xe0; w[y + 5] = 0x00; fs.writeFileSync(K + 'lib/recast/recast.wasm', w); for (const f of ['isci.js', 'recast.wasm']) console.log(f, fs.statSync(K + 'lib/recast/' + f).size);

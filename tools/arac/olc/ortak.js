@@ -1,7 +1,7 @@
 // test betiklerinin ortak parçaları
 const path = require('path'), fs = require('fs'), KOK = path.resolve(__dirname, '../../..'); const { chromium } = require(path.join(KOK, 'tools/node_modules/playwright')); const http = require('http');
 const IS = path.join(KOK, 'tools/arac/is'); fs.mkdirSync(IS, { recursive: true });
-const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.css': 'text/css' };
+const TUR = { '.wasm': 'application/wasm', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.css': 'text/css' };
 const TEL = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, PC = { viewport: { width: 1240, height: 760 } };
 /** tarayıcı; CHROME verilirse (Linux, bulut) o tarayıcı, yazılım çizimiyle */
 const baslat = (ek = []) => chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.env.CHROME ? ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11']), ...ek] });

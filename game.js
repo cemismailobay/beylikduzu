@@ -18,6 +18,7 @@ import { beykent } from './lib/beykent.js?v=7';
 import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=3';
 import { cephe } from './lib/cephe.js?v=2';
 import { yesil, agacSinir } from './lib/yesil.js?v=2';
+import { yayaAkil } from './lib/yaya.js?v=1';
 import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir } from './lib/hiz.js?v=3';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md) */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
@@ -161,13 +162,14 @@ function blocked(x, z) { const i = Math.floor((x - MK.x0) / MK.c), j = Math.floo
 
 // ---------- çarpışma ızgarası ----------
 const CG = 20; const colGrid = new Map(); let COLY = 0; // çarpışma sorgusundaki varlığın yüksekliği
-function addSeg(ax, az, bx, bz) {
+let YAY; /* yaya aklı (lib/yaya.js): undefined = daha kurulmadı, null = kapalı */
+function addSeg(ax, az, bx, bz) { YAY?.kirli(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz));
   const x0 = Math.floor(Math.min(ax, bx) / CG), x1 = Math.floor(Math.max(ax, bx) / CG), z0 = Math.floor(Math.min(az, bz) / CG), z1 = Math.floor(Math.max(az, bz) / CG);
   const s = [ax, az, bx, bz];
   for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const k = i * 100000 + j; let a = colGrid.get(k); if (!a) colGrid.set(k, a = []); a.push(s); }
   return s;
 }
-function delSeg(s) { const x0 = Math.floor(Math.min(s[0], s[2]) / CG), x1 = Math.floor(Math.max(s[0], s[2]) / CG), z0 = Math.floor(Math.min(s[1], s[3]) / CG), z1 = Math.floor(Math.max(s[1], s[3]) / CG);
+function delSeg(s) { YAY?.kirli(Math.min(s[0], s[2]), Math.min(s[1], s[3]), Math.max(s[0], s[2]), Math.max(s[1], s[3])); const x0 = Math.floor(Math.min(s[0], s[2]) / CG), x1 = Math.floor(Math.max(s[0], s[2]) / CG), z0 = Math.floor(Math.min(s[1], s[3]) / CG), z1 = Math.floor(Math.max(s[1], s[3]) / CG);
   for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const a = colGrid.get(i * 100000 + j); if (a) { const k = a.indexOf(s); if (k >= 0) a.splice(k, 1); } } }
 function nearSegs(x, z, r, out) {
   out.length = 0; const x0 = Math.floor((x - r) / CG), x1 = Math.floor((x + r) / CG), z0 = Math.floor((z - r) / CG), z1 = Math.floor((z + r) / CG);
@@ -325,8 +327,8 @@ const SKY = 0xc9dff0; scene.fog = new THREE.Fog(SKY, VIEW * 0.3, VIEW * 1.02);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, VIEW + 400);
 const SUN_DIR = new THREE.Vector3(0.555, 0.742, 0.377).normalize(); // HDRI'deki güneşin yönü
 /* OSM yaya geçidi (c) ve trafik ışığı (s) noktaları: zebra ve ışık yalnız gerçek yerlerinde */
-const XING = { c: new Map(), s: new Map(), st: [], el: [], on: false }, xingNear = (k, x, z, r) => { const i0 = Math.floor((x - r) / 25), i1 = Math.floor((x + r) / 25), j0 = Math.floor((z - r) / 25), j1 = Math.floor((z + r) / 25); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const p of XING[k].get(i * 100000 + j) || []) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < r * r) return true; return false; };
-const CHR_V = 2, ASSET = n => (window.__ASSETS && window.__ASSETS[n]) || ('assets/' + n + (n.startsWith('chars/') ? '?v=' + CHR_V : '')); /* karakter dosyası değişince CHR_V artar: yeni kodla önbellekteki eski gövde karışmasın */
+const XING = { z: [] /* çizilen zebralar: [x, z, yolun solu x, z, sol, sağ yarı en] */, c: new Map(), s: new Map(), st: [], el: [], on: false }, xingNear = (k, x, z, r) => { const i0 = Math.floor((x - r) / 25), i1 = Math.floor((x + r) / 25), j0 = Math.floor((z - r) / 25), j1 = Math.floor((z + r) / 25); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const p of XING[k].get(i * 100000 + j) || []) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < r * r) return true; return false; };
+const CHR_V = 3, ASSET = n => (window.__ASSETS && window.__ASSETS[n]) || ('assets/' + n + (n.startsWith('chars/') ? '?v=' + CHR_V : '')); /* karakter dosyası değişince CHR_V artar: yeni kodla önbellekteki eski gövde karışmasın */
 // gökyüzü kubbesi (gradyan + güneş parıltısı)
 function skyMat() { return new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
   uniforms: { sunDir: { value: SUN_DIR },dySky:{value:null},dyLight:{value:1},dyPower:morning.dyPower,dyTint:morning.dyTint },
@@ -996,7 +998,7 @@ const ROAD_Y = { foot: 0.09, path: 0.1, track: 0.116, pier: 0.108, /* her biri �
 const LM = {}; // landmark xz
 
 const RG = 30, roadGrid = new Map();
-function addRoadSeg(a, b, hw, raw = hw) { const s = [a[0], a[1], b[0], b[1], hw, raw]; const x0 = Math.floor((Math.min(a[0], b[0]) - hw) / RG), x1 = Math.floor((Math.max(a[0], b[0]) + hw) / RG), z0 = Math.floor((Math.min(a[1], b[1]) - hw) / RG), z1 = Math.floor((Math.max(a[1], b[1]) + hw) / RG);
+function addRoadSeg(a, b, hw, raw = hw, oto = 0) { const s = [a[0], a[1], b[0], b[1], hw, raw, oto]; const x0 = Math.floor((Math.min(a[0], b[0]) - hw) / RG), x1 = Math.floor((Math.max(a[0], b[0]) + hw) / RG), z0 = Math.floor((Math.min(a[1], b[1]) - hw) / RG), z1 = Math.floor((Math.max(a[1], b[1]) + hw) / RG);
   for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const k = i * 100000 + j; let l = roadGrid.get(k); if (!l) roadGrid.set(k, l = []); l.push(s); } }
 // en yakın yol: {d (kenara uzaklık), px,pz (yol üzerindeki nokta), hw, ang}
 function nearRoad(x, z, maxD = 150, minHw = 0) { let best = null; const r = Math.ceil(maxD / RG);
@@ -1717,6 +1719,7 @@ function rnMark(E, paint, yel, patchC, mhC, mhR) { const w = E.w, hw = w.hw, y =
   const hlM = E.HL ? Math.min(...E.HL) : hw, hrM = E.HR ? Math.min(...E.HR) : hw; const inHalf = end => w.ow ? [-hrM + 0.3, hlM - 0.3] : end ? [-hrM + 0.3, -0.12] : [0.12, hlM - 0.3];
   for (const end of [0, 1]) { const z = Z[end]; if (!z.nd) continue; const sg = end ? -1 : 1, base = end ? s1 : s0;
     if (z.zeb) { /* zebra asfaltın o noktadaki gerçek yarı genişliğinde (HL/HR kavşak yakınında daralır; hw ile çizilince toprağa taşıyordu) */ const S = rnFrame(E).S, sz = base + sg * 2.0; let i = 0; while (i < S.length - 2 && S[i + 1] < sz) i++; const t = Math.max(0, Math.min(1, (sz - S[i]) / (S[i + 1] - S[i] || 1))), at = H => { if (!H) return hw; const v = H[i] + (H[i + 1] - H[i]) * t; return v < hw - 0.05 ? v - 0.45 : hw; }, /* daralan kenar çapraz: 3 m boyundaki çizginin ucu taşmasın diye pay */ zl = at(E.HL), zr = at(E.HR);
+      { const p = rnAt(E, sz); if (Math.abs(p.e || 0) < 1) XING.z.push([p.x, p.z, p.lx, p.lz, zl, zr]); }
       for (let o = -zr + 0.45; o < zl - 0.3; o += 1.0) { const p = rnAt(E, sz); decQe(p.x + p.lx * (o + 0.25), p.z + p.lz * (o + 0.25), p.ux, p.uz, 1.5, 0.25, y, paint, p.e); } }
     if (z.stop) { const [o1, o2] = inHalf(end), p = rnAt(E, base + sg * z.dStop), oc = (o1 + o2) / 2;
       if (z.yieldR) for (let o = o1 + 0.3; o < o2; o += 0.9) { const x = p.x + p.lx * o, zz = p.z + p.lz * o; decPolyE([[x - p.lx * 0.3, zz - p.lz * 0.3], [x + p.lx * 0.3, zz + p.lz * 0.3], [x - p.ux * sg * 0.6, zz - p.uz * sg * 0.6]], y, paint, p.e); }
@@ -2037,7 +2040,7 @@ async function buildWorld() {
   const order = ['track', 'path', 'foot', 'pier', 'service', 'minor_construction', 'minor', 'busway', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
   // araç yolları: yol ağı v2 (birleşik grafik, tek parça kavşak, kaldırım, refüj, köprü, işaretler); yaya/patika yolları eski basit çizimle
   const RVEH = new Set(RN_VEH);
-  for (const cls of RN_VEH) for (const [f, e] of (MAP.r[cls] || [])) { const R = dec(e), [w, , side] = roadSpec(cls, f), hw = w / 2; for (let i = 0; i + 1 < R.length; i++) addRoadSeg(R[i], R[i + 1], hw + (side ? 1.8 : 0), hw); }
+  for (const cls of RN_VEH) for (const [f, e] of (MAP.r[cls] || [])) { const R = dec(e), [w, , side] = roadSpec(cls, f), hw = w / 2; for (let i = 0; i + 1 < R.length; i++) addRoadSeg(R[i], R[i + 1], hw + (side ? 1.8 : 0), hw, +(cls === 'trunk' || cls === 'busway')); }
   try { const j = await (await fetch(ASSET('crossings.json'))).json(); for (const [k, a] of [['c', j.c], ['s', j.s]]) for (let i = 0; i < a.length; i += 2) { const x = a[i] / 2, z = a[i + 1] / 2, g = Math.floor(x / 25) * 100000 + Math.floor(z / 25); let l = XING[k].get(g); if (!l) XING[k].set(g, l = []); l.push([x, z]); } for (const a of j.st || []) { const P = []; for (let i = 0; i < a.length; i += 2) P.push([a[i] / 2, a[i + 1] / 2]); XING.st.push(P); } for (let i = 0; i < (j.el || []).length; i += 2) XING.el.push([j.el[i] / 2, j.el[i + 1] / 2]); XING.on = true; } catch (e) { console.warn('geçit verisi yok', e); }
   rnBuild(); await sleep(0); await rnDraw(); holeBuild(); for (const g of groundTiles) { const [x, z, h] = g.userData.c; g.material = deliksiz(g.material, x - h, z - h, x + h, z + h); } /* delikler ancak yollar çizilince belli: daha önce sorulursa bütün zemin deliksiz kalıyor, tünellerin üstünü çimen kapatıyor */ gercekZemin(); kiyiDek(); kiyiKur(); kayaKiyi(); await sleep(0);
   const FB = []; for (const cls of order) if (!RVEH.has(cls)) for (const [br, e] of (MAP.r[cls] || [])) { if (cls === 'foot' && br & 1) FB.push(dec(e)); else { const R = dec(e); if (KAPLI.length && (cls === 'foot' || cls === 'path' || cls === 'pier') && R.some(v => kapli(v[0], v[1]))) { /* kordonun kendi kaplaması varsa OSM yürüyüş çizgisi üstüne ikinci kez çizilmez */ const [P] = resample(R, null, 6); let q = []; for (const v of P) { if (kapli(v[0], v[1])) { if (q.length > 1) road(cls, q, br); q = []; } else q.push(v); } if (q.length > 1) road(cls, q, br); } else road(cls, R, br); } }
@@ -5603,9 +5606,10 @@ function spawnWalker(q, px, pz) { const S = pedSegs(); const near = []; const ci
   for (let k = 0; k < 60; k++) { const [a, b, hw, L] = S[near[Math.floor(Math.random() * near.length)]]; const t = Math.random(), mx = a[0] + (b[0] - a[0]) * t, mz = a[1] + (b[1] - a[1]) * t, d2 = (mx - px) ** 2 + (mz - pz) ** 2; if (d2 > 85 * 85 || d2 < 25 * 25) continue;
     const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, sd = Math.random() < 0.5 ? 1 : -1, x = mx - uz * hw * sd, z = mz + ux * hw * sd; if (blocked(x, z) || insideBuilding(x, z) || onCarriage(x, z, 0.2)) continue;
     const dir = Math.random() < 0.5 ? 1 : -1; if (!q) q = newPed(x, z, PED_SHIRTS[Math.floor(Math.random() * PED_SHIRTS.length)], (x * 31 + z * 17) | 0); else { q.x = x; q.z = z; }
-    Object.assign(q, { st: 'walk', walker: true, hp: 100, t: 0, dx: ux * dir, dz: uz * dir, sp: 1.25 + Math.random() * 0.45, ux, uz, end: L * (dir > 0 ? 1 - t : t) }); q.ch.visible = true; resetPose(q.ch); return q; } return q; }
+    Object.assign(q, { yt: '', st: 'walk', walker: true, hp: 100, t: 0, dx: ux * dir, dz: uz * dir, sp: 1.25 + Math.random() * 0.45, ux, uz, end: L * (dir > 0 ? 1 - t : t) }); q.ch.visible = true; resetPose(q.ch); return q; } return q; }
 function resetPose(ch) { const U = ch.userData; U.body.rotation.set(0, 0, 0); U.body.position.set(0, 0.93, 0); }
-function updatePeds(px, pz) { if (!MAP) return; for (const q of peds) q.ch.visible = (q.x - px) ** 2 + (q.z - pz) ** 2 < 140 * 140;
+const yayaKur = () => acik('yaya') ? yayaAkil({ colGrid, CG, bGrid, BG, roadGrid, RG, blocked, inHole, delik: () => HOLE.n > 0, zebra: XING.z, bolge: () => [pedSegs(), PGRID], araclar: () => { const o = traffic.filter(c => c.vis); for (const c of cars) if (c && (c.vis || c.driver) && c.v) o.push(c); if (me.car) o.push(me.car); return o; } }) : null;
+function updatePeds(px, pz) { if (!MAP) return; if (YAY === undefined && net.mode !== 'client') YAY = yayaKur(); for (const q of peds) q.ch.visible = (q.x - px) ** 2 + (q.z - pz) ** 2 < 140 * 140;
   if (net.mode === 'client') return; const P = plrs(); let n = 0, yeni = 0; /* çağrı başına tek yaya: üçü aynı karede 20 ms sürüyordu */ for (const q of peds) if (q.walker && q.st !== 'dead') n++;
   const pick = () => { if (P.length === 1) return P[0]; let bp = P[0], bn = 1e9; for (const p of P) { let k = 0; for (const q of peds) if (q.walker && q.st !== 'dead' && (q.x - p[0]) ** 2 + (q.z - p[1]) ** 2 < 120 * 120) k++; if (k < bn) { bn = k; bp = p; } } return bp; };
   for (let i = peds.length - 1; i >= 0; i--) { const q = peds[i];
@@ -5635,7 +5639,7 @@ function punchHit() { const fx = Math.sin(fps ? me.yaw + Math.PI : mesh.rotation
 function hurtPed(q, dmg, dx, dz, hs, foe) { if (q.st === 'dead') return; q.hp -= dmg; q.flinch = 0.25; rigTek(q.ch, 'Hit_Chest', 0.8); if (q.hp <= 0) killPed(q, dx, dz, hs);
   else if (foe != null && (q.st === 'fight' || Math.random() < 0.75)) { if (q.st !== 'fight') q.pcd = 0.5; q.st = 'fight'; q.t = 0; q.foe = foe; } // yumruk yiyen çoğu karşılık verir
   else { q.st = 'flee'; q.t = 0; q.fx = q.x - dx * 10; q.fz = q.z - dz * 10; } }
-function stepPeds(dt) { COLY = 0; for (let i = peds.length - 1; i >= 0; i--) { const q = peds[i]; q.t += dt; const ch = q.ch, U = ch.userData;
+function stepPeds(dt) { COLY = 0; if (net.mode !== 'client') YAY?.adim(plrs()); for (let i = peds.length - 1; i >= 0; i--) { const q = peds[i]; q.t += dt; const ch = q.ch, U = ch.userData;
     if (q.st === 'dead' && q.fly) { const F = q.fly; F.vy -= GRAV * dt; F.y += F.vy * dt; const pp = { x: q.x + F.vx * dt, z: q.z + F.vz * dt }; collide(pp, 0.3); if (!blocked(pp.x, pp.z)) { if (Math.abs(pp.x - q.x - F.vx * dt) + Math.abs(pp.z - q.z - F.vz * dt) > 0.01) { F.vx *= -0.3; F.vz *= -0.3; } q.x = pp.x; q.z = pp.z; }
       F.rx += F.sp * dt; U.body.rotation.set(F.rx, 0, 0.4); U.body.position.y = 0.6; const L = U.limbs; L.aL.rotation.set(-2 + Math.sin(q.t * 9), 0, -1.2); L.aR.rotation.set(-1.5 - Math.sin(q.t * 8), 0, 1.1); L.kL.rotation.x = 1; L.kR.rotation.x = 0.4;
       if (F.y <= 0) { F.y = 0; if (F.vy < -5) { F.vy *= -0.28; F.vx *= 0.45; F.vz *= 0.45; F.sp *= 0.5; puff(q.x, 0.3, q.z, FX.dust || FX.blood, 4, 0.3, 1.5, 0.5); } else { q.fly = null; q.fall = 1; q.t = 0.45; } }
@@ -5659,10 +5663,11 @@ function stepPeds(dt) { COLY = 0; for (let i = peds.length - 1; i >= 0; i--) { c
       q.ph += dt * q.vs * (q.vs > 4 ? 1.25 : 2.3); ch.position.set(q.x, groundH(q.x, q.z), q.z); animChar(ch, q.ph, q.vs > 4 ? 0.95 : q.vs > 0.3 ? 0.5 : 0, dt);
       if (q.st === 'fight') { gard(ch); const n = Math.floor(q.t / 1.1); if (q.vs < 0.5 && n !== q.yk) { q.yk = n; yumrukAt(ch); } }
       if (q.flinch > 0) { q.flinch -= dt; U.chest.rotation.x -= q.flinch * 1.5; } continue; }
-    let sp = q.sp, amt = 0.5;
+    let sp = q.sp, amt = 0.5, yon = null; /* yon: bulunan yoldaki hız; null = yol yok, eski düz yürüyüş */
     if (q.st === 'fight') { const F = foePos(q.foe), ax = F ? F.x - q.x : 0, az = F ? F.z - q.z : 0, d = Math.hypot(ax, az) || 1;
-      if (!F || F.out || q.t > 20 || d > 30) { q.st = 'walk'; q.foe = null; } else { q.dx = ax / d; q.dz = az / d; if (d > 1.15) { sp = 4.2; amt = 0.85; } else { sp = 0; amt = 0; q.pcd -= dt; if (q.pcd <= 0) { q.pcd = 0.85 + Math.random() * 0.6; q.pu = yumrukAt(ch).hit; } /* darbe yumruk uzanınca iner */ } } }
-    else if (q.st === 'flee') { let ax = q.x - (q.fx ?? me.x), az = q.z - (q.fz ?? me.z); const al = Math.hypot(ax, az) || 1; ax /= al; az /= al; q.dx += (ax - q.dx) * dt * 2; q.dz += (az - q.dz) * dt * 2; sp = 6.2; amt = 0.95; if (q.t > 10) { q.st = 'walk'; if (!q.walker) q.t = 0; } }
+      if (!F || F.out || q.t > 20 || d > 30) { q.st = 'walk'; q.foe = null; } else { q.dx = ax / d; q.dz = az / d; if (d > 1.15) { sp = 4.2; amt = 0.85; if (d > 2.5 && rayDist(q.x, q.z, q.dx, q.dz, d) < d - 0.4) yon = YAY?.yon(q, dt, 'kov', F.x, F.z, sp, peds) ?? null; } else { sp = 0; amt = 0; q.pcd -= dt; if (q.pcd <= 0) { q.pcd = 0.85 + Math.random() * 0.6; q.pu = yumrukAt(ch).hit; } /* darbe yumruk uzanınca iner */ } } }
+    else if (q.st === 'flee') { q.fx ??= me.x; q.fz ??= me.z; yon = YAY?.yon(q, dt, 'kac', q.fx, q.fz, 6.2, peds) ?? null; if (yon === null) { let ax = q.x - q.fx, az = q.z - q.fz; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al; q.dx += (ax - q.dx) * dt * 2; q.dz += (az - q.dz) * dt * 2; } sp = 6.2; amt = 0.95; if (q.t > 10) { q.st = 'walk'; if (!q.walker) q.t = 0; } }
+    else if ((yon = YAY?.yon(q, dt, 'gez', 0, 0, q.sp, peds) ?? null) !== null) { sp = yon; amt = sp ? 0.5 : 0; }
     else if (q.walker) { q.end -= sp * dt; if (q.end < 0) { q.dx = -q.dx; q.dz = -q.dz; q.end = 20 + Math.random() * 40; } }
     if (q.walker && q.st === 'walk' && me.car && Math.abs(me.car.v)>5) {
       const c=me.car, dx=q.x-c.x, dz=q.z-c.z, fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
@@ -5671,7 +5676,7 @@ function stepPeds(dt) { COLY = 0; for (let i = peds.length - 1; i >= 0; i--) { c
         const sign=side>=0?1:-1; q.dx=fz*sign; q.dz=-fx*sign; q.end=2; sp=5.4; amt=.95;
       }
     }
-    const dl = Math.hypot(q.dx, q.dz) || 1; const p = { x: q.x + q.dx / dl * sp * dt, z: q.z + q.dz / dl * sp * dt }; if (collide(p, 0.35)) { const t = q.dx; q.dx = -q.dz; q.dz = t; } pushFromCars(p, 0.35); if (!blocked(p.x, p.z)) { q.x = p.x; q.z = p.z; }
+    const dl = Math.hypot(q.dx, q.dz) || 1; const p = { x: q.x + q.dx / dl * sp * dt, z: q.z + q.dz / dl * sp * dt }; if (collide(p, 0.35) && yon === null) { const t = q.dx; q.dx = -q.dz; q.dz = t; } pushFromCars(p, 0.35); if (!blocked(p.x, p.z)) { q.x = p.x; q.z = p.z; }
     // araba çarparsa
     const mc = me.car; if (mc && Math.abs(mc.v) > 5 && (mc.x - q.x) ** 2 + (mc.z - q.z) ** 2 < 5.5) { reportCrime(); killPed(q, Math.sin(mc.yaw) * Math.sign(mc.v), Math.cos(mc.yaw) * Math.sign(mc.v), false, Math.abs(mc.v)); if (!q.fly) { q.fdx *= 3; q.fdz *= 3; } mc.v *= 0.85; puff(q.x, 1, q.z, FX.blood, 8, 0.35, 2.5, 0.6); continue; }
     ch.rotation.y = Math.atan2(q.dx, q.dz); if (!ch.visible) continue; q.ph += dt * sp * (sp > 4 ? 1.25 : 2.3); ch.position.set(q.x, groundH(q.x, q.z), q.z); animChar(ch, q.ph, amt, dt);
