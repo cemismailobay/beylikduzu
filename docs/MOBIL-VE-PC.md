@@ -726,10 +726,11 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 
 - M3'ün motoru, vitesi, yayları ve lastikleri bir sürümlüğüne (`20261228b`, yalnız test sitesi, commit `4c47c48`) Jolt'a geçti. Kullanıcı bizim sürüşü daha iyi buldu, kod ve dosyalar silindi. FPS farkı yoktu (GeForce 840M: ~59,8 / ~59,8), telefona 0,88 MB ek indirme getiriyordu. Yeniden denenecekse o commit'teki `lib/jolt.js` ve tuzak notları oradan alınır.
 
-## Dev 70: M3'te arkadan çekiş (2026-12-28, sürüm `20261228c`, dal `claude/project-thread-xvutlc`)
+## Dev 70: M3'te arkadan çekiş (2026-12-28, sürüm `20261228c`; `20261228d`'de araç/yaya kamerası eklendi: `kamArac`)
 
 - **Ne değişti (`lib/surus.js`):** motorun itişi lastiğin tuttuğunu aşınca arka tekerler yoldan hızlı döner (`c.bos`, m/s, kesici sınırlar): devir fırlar, duman çıkar, tekerler gözle görülür döner. O sırada direksiyon kırıksa kıç açar (var olan drift hesabı, `c.sl` boşa dönmeyle beslenir), gaz ya da direksiyon bırakılınca toplar. Viraj da tutuş yer: aynı gaz virajda daha kolay döndürür.
 - **Hangi araba:** yalnız `SURUS.m3.arka`. Öteki arabaların hesabı aynı.
 - **Sayılar (`node tools/surus/dene.mjs`, 30 ve 60 FPS):** düz kalkışta en çok 7,5 m/s boşa dönme, 1,3 sn'de tutunur, 0-100 2,2 sn (değişmedi). Kalkıp tam gaz dönünce kıç 22° açar ve toplar; gazı bırakınca 0,4 sn. Yarım gazda dönmez. Stage 3 düz kalkışta 15,7 m/s; 50 km/sa'ten tam gaz virajda 22°.
+- **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmez Chrome, 30 sn sürekli tam gaz kalkış ve viraj, birer tur):** çekiş kapalı 59,0 FPS, 25 ms'yi geçen kare 31; açık 59,3 FPS, 21; 50 ms'yi geçen yok.
 - **Ses:** gazla kıç açması sessiz (`c.kdG`); kullanıcı daha önce lastik sesini istemedi. El freniyle drift eskisi gibi.
 - **Geri dönüş:** `?kapat=cekis`. **Eksik:** gerçek telefon; arkadaşın ekranında duman görünür ama tekerin fazla dönüşü görünmez.
