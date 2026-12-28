@@ -794,3 +794,8 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Çubuk (`setupTouch`):** yayayken `#lookzone` içinde solda %42, üstten %35'in altına değen ilk parmak `#stick`i oraya koyar; bırakınca kaybolur. Kalan her yer kamera. Arabada (`#touch.arac`) çubuk eski yerinde durur.
 - **Bulunan hatalar:** binerken çubuk basılıysa yürüme yönü direksiyona geçiyordu; şimdi binince ve inince `cubukBirak`. Parmak menü açıkken kalkarsa çubuk takılı kalmasın diye `lostpointercapture` da dinlenir.
 - **Sınav:** `node tools/tus_sina.js` (~75 sn) çubuğun yeri, yürüme, ikinci parmakla kamera, menü sonrası ve biniş için genişledi. Gerçek telefonda denenmedi.
+
+### Dev 72-76 birlikte, gerçek bilgisayarda (2026-12-28, sürüm `20261228i`, dal `claude/project-thread-xvutlc`)
+
+- **FPS (GeForce 840M, Orta, 1366x768, görünmez Chrome, `307d788` ile dönüşümlü ikişer tur, 14'er sn):** yürüyüş eski 55,9 ve 56,4, yeni 55,9 ve 55,9; M3 ile sürüş eski 57,0 ve 57,1, yeni 56,9 ve 57,2. 50 ms'yi geçen kare yok. Tek yerde ölçüldü.
+- **Oda devretme, gerçek PeerJS sunucusuyla (aynı bilgisayarda iki sayfa):** kuran donunca öteki 9,7 sn'de devraldı, dönen kuran 3,8 sn'de aynı odadaydı. İki ayrı cihaz ve gerçek telefon denenmedi.
