@@ -750,3 +750,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
 - **Görev iptali:** işte kullanılan araç patlar ya da batarsa, ya da oyuncu ölürse iş biter (`stepJob` her karede bakar, `jobEnd(false, sebep)`). Kasadaki yatmamış para yanar. Sağlam şirket aracı kaldırılır, enkaz yerinde kalır.
 - **Sınav:** `node tools/is_sina.js` (~45 sn), telefon taklidi `--tel`.
+
+## Dev 74: Harita görünüşlü telefon düğmeleri ve parmağın altında çıkan çubuk (2026-12-28)
+
+İstek: Dev 71 simgeleri beğenilmedi; harita ekranının kalitesinde olsun. Yürürken çubuk parmağın değdiği yerde çıksın, arabada sabit kalsın.
+
+- **Görünüş (`index.html`, `#touch .tus`):** kabartmalı kauçuk ve metal kalktı. Hep duran tuş koyu cam ve açık çizgi, işe yarayan tuş renkli daire ve koyu çizgi (`.renk`, renk `--r2`). `tIs` rengini `lib/tus.js` içindeki `RENK` verir, haritanın `HRENK` renkleriyle aynıdır. Basılan ya da açık tuş sarı olur. Pedallar aynı düz stilde.
+- **Simgeler (`lib/tus.js`):** 256'lık ızgara, iki katman: `.a` açık dolgu, üstünde çizgi. Kaynak Phosphor duotone (MIT). Kapı, inme, ters araba, drift, maske, NOS, farlar, korna, mermi, şarjörler, tabanca, buzdolabı ve zıplama elde çizildi (`.c` çizgi, kalınlık 16; küçültülen grupta `stroke-width` büyütülür ki çizgi incelmesin).
+- **Çubuk (`setupTouch`):** yayayken `#lookzone` içinde solda %42, üstten %35'in altına değen ilk parmak `#stick`i oraya koyar; bırakınca kaybolur. Kalan her yer kamera. Arabada (`#touch.arac`) çubuk eski yerinde durur.
+- **Bulunan hatalar:** binerken çubuk basılıysa yürüme yönü direksiyona geçiyordu; şimdi binince ve inince `cubukBirak`. Parmak menü açıkken kalkarsa çubuk takılı kalmasın diye `lostpointercapture` da dinlenir.
+- **Sınav:** `node tools/tus_sina.js` (~75 sn) çubuğun yeri, yürüme, ikinci parmakla kamera, menü sonrası ve biniş için genişledi. Gerçek telefonda denenmedi.

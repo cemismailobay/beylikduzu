@@ -14,7 +14,7 @@ import { LocalPeer } from './lib/local-room.js';
 import { payOf, isletmeKur, uIc, esya, eskiMi, servis, Yapi, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=4';
 import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
 import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=4';
-import { tusCiz } from './lib/tus.js?v=1';
+import { tusCiz } from './lib/tus.js?v=2';
 import { beykent } from './lib/beykent.js?v=7';
 import { dayAPI, dayBlock, morning, promenade } from './lib/gunduz.js?v=3';
 import { cephe } from './lib/cephe.js?v=2';
@@ -5510,13 +5510,13 @@ function setupTouch() {
   const hold = (id, k) => { const el = $(id); const on = e => { e.preventDefault(); input[k] = 1; el.classList.add('on'); }, off = e => { input[k] = 0; el.classList.remove('on'); }; el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
   hold('tGas', 'gas'); hold('tBrake', 'brake'); hold('tHb', 'hb'); hold('tNos', 'nos'); $('tLight').addEventListener('pointerdown', e => { e.preventDefault(); toggleLights(); }); { const hb = $('tHorn'); if (hb) { hb.addEventListener('pointerdown', e => { e.preventDefault(); setHorn(true); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) hb.addEventListener(ev, () => setHorn(false)); } }
   const st = $('stick'), knob = st.querySelector('i');
-  st.addEventListener('pointerdown', e => { stickId = e.pointerId; const r = st.getBoundingClientRect(); stickC = [r.left + r.width / 2, r.top + r.height / 2]; st.setPointerCapture(e.pointerId); st.classList.add('on'); moveStick(e); });
+  st.addEventListener('pointerdown', e => { if (stickId != null) return; stickId = e.pointerId; const r = st.getBoundingClientRect(); stickC = [r.left + r.width / 2, r.top + r.height / 2]; st.setPointerCapture(e.pointerId); st.classList.add('on'); moveStick(e); });
   const moveStick = e => { if (e.pointerId !== stickId) return; let dx = e.clientX - stickC[0], dy = e.clientY - stickC[1]; const d = Math.hypot(dx, dy), mx = 55; if (d > mx) { dx *= mx / d; dy *= mx / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; input.mx = dx / mx; input.mz = dy / mx; };
-  st.addEventListener('pointermove', moveStick);
-  const end = e => { if (e.pointerId !== stickId) return; stickId = null; input.mx = input.mz = 0; knob.style.transform = ''; st.classList.remove('on'); };
-  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  const end = e => { if (e.pointerId === stickId) cubukBirak(); };
   const lz = $('lookzone'), bak = (e, P) => { const ks = SET.sens * (gun.scoped ? 0.35 : gun.ads ? 0.7 : 1); me.yaw -= (e.clientX - P[0]) * 0.006 * ks; me.pitch = Math.max(-1.3, Math.min(1.2, me.pitch - (e.clientY - P[1]) * 0.005 * ks)); P[0] = e.clientX; P[1] = e.clientY; };
-  lz.addEventListener('pointerdown', e => { lookId = e.pointerId; lookP = [e.clientX, e.clientY]; lz.setPointerCapture(e.pointerId); });
+  for (const el of [st, lz]) { el.addEventListener('pointermove', moveStick); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end); }
+  /* yürürken: ekranın sol alt bölümüne değen ilk parmak çubuğu olduğu yerde açar, kalan her yer kamerayı döndürür */
+  lz.addEventListener('pointerdown', e => { lz.setPointerCapture(e.pointerId); if (!me.car && stickId == null && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.35) { stickId = e.pointerId; stickC = [e.clientX, e.clientY]; st.style.left = e.clientX - 70 + 'px'; st.style.top = e.clientY - 70 + 'px'; st.classList.add('on'); moveStick(e); return; } lookId = e.pointerId; lookP = [e.clientX, e.clientY]; });
   lz.addEventListener('pointermove', e => { if (e.pointerId === lookId) bak(e, lookP); });
   const lend = e => { if (e.pointerId === lookId) lookId = null; }; lz.addEventListener('pointerup', lend); lz.addEventListener('pointercancel', lend);
   const tap = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
@@ -5531,10 +5531,12 @@ function setupTouch() {
 
 /* simgeler duruma göre değişir (ipucuyla birlikte 80 ms'de bir): tIs yanındaki yer / iş (benzinlikte pompa), tCar araba. Aynı simge yeniden yazılmaz */
 const IS_IK = { buy: 'etiket', truck: 'kamyon', tamir: 'atolye', none: 'sure', make: 'cark', hiz: 'simsek', serve: 'zil', pick: 'zil', cook: 'ocak', take: 'siparis' };
+/* çubuğu bırakır; arabaya binince ve inince de çağrılır: yoksa yürüme yönü direksiyona geçer */
+let CUBA = false; function cubukBirak() { const st = $('stick'); stickId = null; input.mx = input.mz = 0; st.firstElementChild.style.transform = st.style.left = ''; st.style.top = ''; st.classList.remove('on'); }
 function silahTus() { const w = gun.w, s = w || nextGun(); tusCiz($('tWep'), s ? 'silah' + s : 'silah', w ? WEPS[w].name : 'Silah çek'); $('tWep').classList.toggle('on', !!w); for (const id of ['tScope', 'tReload', 'tHol']) $(id).classList.toggle('hidden', !w); tusCiz($('tReload'), w === 3 ? 'sarjorP' : 'sarjorT');
   const top = BB.h && BB.h === bbMyId(); tusCiz($('tFire'), top ? 'top' : w ? 'mermi' : 'yumruk', top ? 'Şut' : w ? 'Ateş' : 'Yumruk'); }
 function tusGuncel(bt, yolcu, nc) { const is = ZMN ? { ik: 'sure', t: 'Şimdi dokun' } : bbCal() ? { ik: 'top', t: 'Topu çal' } : bt, b = $('tIs'), c = $('tCar'), ic = me.car || me.ride, ters = nc && Math.abs(nc.fr || 0) > 0.6;
-  $('touch').classList.toggle('arac', !!me.car); b.classList.toggle('hidden', !is); if (is) tusCiz(b, is.ik || IS_IK[is.k] || 'el', is.t);
+  if ($('touch').classList.toggle('arac', !!me.car) !== CUBA) { CUBA = !CUBA; cubukBirak(); } b.classList.toggle('hidden', !is); if (is) tusCiz(b, is.ik || IS_IK[is.k] || 'el', is.t);
   tusCiz(c, ...(ic ? ['in', 'Arabadan in'] : yolcu ? ['yolcu', 'Yolcu olarak bin'] : ters ? ['cevir', 'Arabayı çevir'] : nc?.traffic ? ['cal', 'Arabayı al'] : nc && CAR_SPECS[nc.ty].moto ? ['moto', 'Motora bin'] : ['bin', 'Arabaya bin'])); c.classList.toggle('sonuk', !(ic || yolcu || nc)); c.classList.toggle('var', !ic && !!(yolcu || nc)); }
 
 // ---------- araba binme ----------
