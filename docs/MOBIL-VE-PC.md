@@ -775,12 +775,6 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ölçüm (yerel sinyal sunucusu, aynı bilgisayar):** habersiz kaybolmada oda ~8,5 sn'de, haberli çıkışta 1 sn'den kısa sürede devam etti. Gerçek internette ve iki gerçek cihazda ölçülmedi.
 - **Bilinen:** odayı eski sürümle açan katılan devredemez, eskisi gibi tek başına kalır. Kuranın telefonu yeni uyuduysa sinyal sunucusu ilk adresi bir süre daha onda sayar; yeni gelen o arada `KOD-1`'den girer.
 
-## Dev 73: Görev kuralları (2026-12-28)
-
-- **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
-- **Görev iptali:** işte kullanılan araç patlar ya da batarsa, ya da oyuncu ölürse iş biter (`stepJob` her karede bakar, `jobEnd(false, sebep)`). Kasadaki yatmamış para yanar. Sağlam şirket aracı kaldırılır, enkaz yerinde kalır.
-- **Sınav:** `node tools/is_sina.js` (~45 sn), telefon taklidi `--tel`.
-
 ## Dev 75: Trafik insana kademeli frenle durur (2026-12-28)
 
 - **Sorun:** trafik yayaları hiç görmüyordu, içlerinden geçiyordu. Oyuncu önüne çıkınca da hep 9 m/s² ile, bir anda duruyordu (25 m öndeyken bile, frene 1,1 sn geç başlayıp).
