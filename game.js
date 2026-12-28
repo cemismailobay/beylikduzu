@@ -5387,7 +5387,7 @@ function updateCarVis(px, pz) { const lim = (LOW ? 170 : 280) ** 2; for (const c
 
 // ---------- oyuncu ----------
 const me = { id: 'me', name: 'Oyuncu', x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: -0.15, car: null, run: false, phase: 0, moving: 0, color: '#ffb636' };
-let fps = false, kam = 0, mesh; /* kam: 0 normal, 1 yakın, 2 birinci şahıs (fps) */
+let fps = false, kam = 1, mesh; /* kam: 0 normal, 1 yakın, 2 birinci şahıs (fps). Yaya yakın başlar, araçta normal: kamArac */
 const keys = {};
 const input = { mx: 0, mz: 0, jump: false, gas: 0, brake: 0, hb: 0, nos: 0 };
 function lockLand() { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch (e) {} }
@@ -5498,6 +5498,8 @@ function photoShot() { if (!PHOTO.on) return; photoCam(0); if (composer) compose
 setupPhoto();
 setupPause();
 addEventListener('mousemove', e => { if (document.pointerLockElement === canvas) { if (paused) return; me.bakT = performance.now(); me.yaw -= e.movementX * 0.0025 * SET.sens * (gun.scoped ? 0.3 : gun.ads ? 0.7 : 1); me.pitch = Math.max(-1.3, Math.min(1.2, me.pitch - e.movementY * 0.0025 * SET.sens * (gun.scoped ? 0.3 : gun.ads ? 0.7 : 1))); } });
+/* araca binince normal, inince yakın kamera; arada V / göz düğmesiyle seçilen, bir sonraki biniş ya da inişe kadar kalır */
+let KAMV = false; function kamArac(v) { if (v === KAMV) return; KAMV = v; kam = v ? 0 : 1; fps = false; }
 function toggleCam() { kam = (kam + 1) % 3; fps = kam === 2; toast(['Normal kamera', 'Yakın kamera', 'FPS kamera'][kam], 900); }
 
 // dokunmatik
@@ -6337,7 +6339,7 @@ function crashSound(k) { const ac = audio(); if (!ac || !sGate('crash', 140)) re
   n.buffer = B[Math.random() * B.length | 0]; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + k * 1500; const g = ac.createGain(); g.gain.value = 0.25 + k * 0.5; n.connect(f); f.connect(g); g.connect(masterOut()); n.start(t); }
 let shakeA = 0; function camShake(a) { shakeA = Math.max(shakeA, a); }
 const camT = new THREE.Vector3();
-let CAMA = 0, KAMY = 0;
+let CAMA = 0, KAMY = 1;
 function setNear(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
 /* yarış kamerası: hızda ve gazda geriler, frende yaklaşır, görüş açısı açılır, virajda hafif yatar. Telefonda açı az açılır (geniş açı = daha çok çizim) */
 const KAM = { g: 0, f: 0, r: 0, t: 0 };
@@ -6355,7 +6357,7 @@ function gozYeri(c, x, y, z, dt) {
 function updateCamera(dt) { mesh.matrixAutoUpdate = true;
   if (BUILD) { mesh.visible = true; buildCam(); return; }
   if (STYLE) { styleCam(dt); return; }
-  const veh = me.car || me.ride, inCar = !!veh, mw = me.car && CAR_SPECS[veh.ty].mw; stepKam(veh, mw, dt); if (veh) { arabaPoz(veh); me.y = (veh.gy || 0) + (veh.ah || 0); }
+  const veh = me.car || me.ride, inCar = !!veh, mw = me.car && CAR_SPECS[veh.ty].mw; kamArac(inCar); stepKam(veh, mw, dt); if (veh) { arabaPoz(veh); me.y = (veh.gy || 0) + (veh.ah || 0); }
   if (DASH) DASH.m.visible = false; kokSec(inCar ? veh : null);
   if (fps || gun.scoped) {
     // araç içinde cam, kapı ve direk kafaya 0,3 m'den yakın: yakın kırpma mesafesi küçülmezse bunlar kesik kesik görünüyordu
