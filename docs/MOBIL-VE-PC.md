@@ -755,6 +755,7 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav:** `node tools/online/devir.js [senaryo,...]` (oyunsuz, 9 senaryo, ~1 dk), `node tools/online/devir_oyun.js` (tam oyun, üç oyuncu, bulutta ~3 dk). **Kural:** `lib/oda.js` ya da `net`e dokununca ikisi de çalışır.
 - **Ölçüm (yerel sinyal sunucusu, aynı bilgisayar):** habersiz kaybolmada oda ~8,5 sn'de, haberli çıkışta 1 sn'den kısa sürede devam etti. Gerçek internette ve iki gerçek cihazda ölçülmedi.
 - **Bilinen:** odayı eski sürümle açan katılan devredemez, eskisi gibi tek başına kalır. Kuranın telefonu yeni uyuduysa sinyal sunucusu ilk adresi bir süre daha onda sayar; yeni gelen o arada `KOD-1`'den girer.
+
 ## Dev 73: Görev kuralları (2026-12-28)
 
 - **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
