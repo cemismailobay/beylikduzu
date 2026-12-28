@@ -764,6 +764,23 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Bilinen:** yolcu yalnız taksicinin ekranında görünür, ağ mesajı yok. Bekleyen yolcuya araba çarpmaz, içinden geçer. İki kişilik arabada yolcu öne oturur.
 - **Sınav:** `node tools/is_sina.js kural` ve `taksi` (~1 dk, yan yana çalışabilir), telefon taklidi `--tel`. Gerçek telefonda ve iki oyuncuyla denenmedi.
 
+## Dev 74: Kuran düşünce oda sıradaki oyuncuya geçer (2026-12-28)
+
+- **Neden:** oda, kuranın cihazında çalışır. Kuran çıkınca herkes tek başına kalıyordu; kuran habersiz kaybolursa ya da başka sekmeye/uygulamaya geçerse ötekiler donmuş bir odada bekliyordu.
+- **Ne değişti (`lib/oda.js`, oyun tarafı `net` içinde `karsila`, `ayril`, `katildi`, `devraldi`, `tekKal`):** kurandan 5 sn ses gelmezse katılanlar önce 3 sn eski kuranı arar, bulamazsa sıradaki (odaya giriş sırası) odayı devralır, ötekiler ona bağlanır. O da yoksa 5 sn sonra bir sonraki dener. Kuran menüden çıkar ya da sayfayı kapatırsa `bye` gider ve beklenmez.
+- **Adres:** `KOD`, devirden sonra `KOD-1`, `KOD-2`. Bir adresi sinyal sunucusu tek kişiye verdiği için iki kişi birden devralamaz. Devralan ilk adresi (`KOD`) de almaya çalışır (`kapiAc`); yeni gelen dördünü birlikte arar, davet linki çalışmaya devam eder.
+- **İki oda kalmasın:** uyuyan ya da birini habersiz yitiren kuran sonraki adreslere bakar (`halef`), orada oda varsa yanındakileri de alıp (`tasi`) katılan olarak girer. Arka plandaki sayfa (oyun döngüsü durmuş, `uyur`) geri bağlananı `yok` diye çevirir ve oda devralmaz.
+- **Kalanlar:** oyuncu numarası değişmez (`metadata.pid`), araba, yolcu koltuğu, arsa ve can olduğu gibi kalır. Trafik devralanın cihazında yeniden doğar. Dönen eski kuranın arabası yeni odada yoksa arabadan iner.
+- **Sınav:** `node tools/online/devir.js [senaryo,...]` (oyunsuz, 9 senaryo, ~1 dk), `node tools/online/devir_oyun.js` (tam oyun, üç oyuncu, bulutta ~3 dk). **Kural:** `lib/oda.js` ya da `net`e dokununca ikisi de çalışır.
+- **Ölçüm (yerel sinyal sunucusu, aynı bilgisayar):** habersiz kaybolmada oda ~8,5 sn'de, haberli çıkışta 1 sn'den kısa sürede devam etti. Gerçek internette ve iki gerçek cihazda ölçülmedi.
+- **Bilinen:** odayı eski sürümle açan katılan devredemez, eskisi gibi tek başına kalır. Kuranın telefonu yeni uyuduysa sinyal sunucusu ilk adresi bir süre daha onda sayar; yeni gelen o arada `KOD-1`'den girer.
+
+## Dev 73: Görev kuralları (2026-12-28)
+
+- **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
+- **Görev iptali:** işte kullanılan araç patlar ya da batarsa, ya da oyuncu ölürse iş biter (`stepJob` her karede bakar, `jobEnd(false, sebep)`). Kasadaki yatmamış para yanar. Sağlam şirket aracı kaldırılır, enkaz yerinde kalır.
+- **Sınav:** `node tools/is_sina.js` (~45 sn), telefon taklidi `--tel`.
+
 ## Dev 75: Trafik insana kademeli frenle durur (2026-12-28)
 
 - **Sorun:** trafik yayaları hiç görmüyordu, içlerinden geçiyordu. Oyuncu önüne çıkınca da hep 9 m/s² ile, bir anda duruyordu (25 m öndeyken bile, frene 1,1 sn geç başlayıp).

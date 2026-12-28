@@ -11,6 +11,7 @@ import { kokpitAl, kokpitCiz } from './lib/kokpit.js?v=5';
 import { teker, kaliper, tekerMat, TEKER, TERS, TEKER_PARLAK } from './lib/jant.js?v=4';
 import { kosuKlipleri, KOSU } from './lib/kosu.js?v=2';
 import { LocalPeer } from './lib/local-room.js';
+import { odaAg } from './lib/oda.js?v=1';
 import { payOf, isletmeKur, uIc, esya, eskiMi, servis, Yapi, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=4';
 import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
 import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=4';
@@ -5431,8 +5432,8 @@ function setPause(on) { paused = on; $('pause').classList.toggle('hidden', !on);
     $('pCopy').classList.toggle('hidden', net.mode === 'solo'); }
   else if (!IS_TOUCH) canvas.requestPointerLock?.(); }
 function leaveGame() { const b = $('pLeave'); if (!b.dataset.sure) { b.dataset.sure = '1'; b.querySelector('b').textContent = 'Emin misin?'; b.querySelector('i').textContent = net.mode === 'solo' ? 'Çıkmak için bir daha dokun' : 'Bir daha dokun, odadan çıkarsın'; return; }
-  saveEco(); try { sessionStorage.removeItem('bdz_resume'); } catch (e) {} try { for (const c of net.conns) c.close(); net.host?.close(); net.peer?.destroy(); } catch (e) {}
-  const u = new URL(location.href); u.searchParams.delete('oda'); location.href = u.toString(); }
+  saveEco(); try { sessionStorage.removeItem('bdz_resume'); } catch (e) {} net.veda();
+  const u = new URL(location.href); u.searchParams.delete('oda'); setTimeout(() => { location.href = u.toString(); }, 250); /* veda ötekilere ulaşsın */ }
 function pSayfa(ayar) { $('pMain').classList.toggle('hidden', !!ayar); for (const id of ['pSet', 'pGeri']) $(id).classList.toggle('hidden', !ayar); $('pAd').textContent = ayar ? 'Ayarlar' : 'Duraklatıldı'; if (ayar) secYap(); }
 /* açılır liste yerine yan yana düğme: <select> gizli durur, değeri ve onchange'i yine o taşır */
 function secYap() { document.querySelectorAll('#pSet select').forEach(s => { let d = s.nextElementSibling; if (!d) { d = document.createElement('div'); d.className = 'sc'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', s.getAttribute('aria-label')); s.after(d); s.hidden = true; }
@@ -6567,35 +6568,29 @@ const net = {
     for (let s = 1; s < S.length; s++) { const q = c.pax[s]; if (q && q.pid !== pid && (now - q.t < 3000 || this.riding(q.pid, c.id, s))) continue;
       for (const k in c.pax) if (c.pax[k].pid === pid) delete c.pax[k]; c.pax[s] = { pid, t: now }; return s; } return -1; },
   riding(pid, cid, s) { if (pid === this.myId) return me.ride?.id === cid && me.seat === s; const t = this.others[pid]?.target; return !!t && t.rd === cid && t.st === s; },
-  startHost(code) {
-    return new Promise((res, rej) => {
-      this.peer = new RoomPeer(PREFIX + code, PEER_OPT); this.peer.on('open', id => { this.mode = 'host'; this.myId = 'h'; me.id = 'h'; res(); });
-      this.peer.on('error', e => rej(e));
-      this.peer.on('connection', conn => {
-        conn.on('open', () => {
-          if (this.conns.filter(c => c.open).length >= 3) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 300); return; }
-          conn.pid = 'p' + Math.random().toString(36).slice(2, 7); this.conns.push(conn);
-          conn.send({ t: 'welcome', id: conn.pid, cars: cars.filter(c => c.moved || c.driver).map(c => [c.id, c.x, c.z, c.yaw, c.driver]), nc: cars.filter(c => !c.ph).map(c => [c.id, c.ty, c.mesh.userData.hex, c.x, c.z, c.yaw, { rim: c.rim, pl: c.pl, md: c.mods, hp: c.hp, gb: c.gb, pm: c.pm, tb: c.tb, dn: c.dn }]) });
-        });
-        conn.on('data', m => this.handle(conn.pid, m, conn));
-        conn.on('close', () => { this.conns = this.conns.filter(c => c !== conn); const o = this.others[conn.pid]; if (o) { toast(o.name + ' çıktı'); removeOther(conn.pid); } netPlotLeave(conn.pid); for (const c of cars) { if (!c) continue; if (c.driver === conn.pid) c.driver = null; if (c.pax) for (const k in c.pax) if (c.pax[k].pid === conn.pid) delete c.pax[k]; } });
-      });
-    });
-  },
-  startClient(code) {
-    return new Promise((res, rej) => {
-      this.S = {}; this.sonT = 0; this.peer = new RoomPeer(PEER_OPT); this.peer.on('error', e => rej(e));
-      this.peer.on('open', () => {
-        const conn = this.peer.connect(PREFIX + code, { reliable: false }); this.host = conn; const to = setTimeout(() => rej(new Error('Oda bulunamadı')), 9000);
-        conn.on('data', m => {
-          if (m.t === 'full') { clearTimeout(to); rej(new Error('Oda dolu (4 kişi)')); }
-          else if (m.t === 'welcome') { clearTimeout(to); this.mode = 'client'; this.myId = m.id; me.id = m.id; /* park eden araba sayısı telefonda ve bilgisayarda farklı: arabalar numarayla eşleştiği için liste kuranınkinin aynısı olur (arkadaşın arabası görünmüyor ya da başka araba oluyordu) */ { const var_ = new Set((m.nc || []).map(q => q[0])); for (const c of cars) if (!var_.has(c.id) && m.nc?.[0]?.[6]) { c.ph = true; c.vis = false; c.x = 1e6; } } for (const [id, ty, hex, x, z, yaw, D] of m.nc || []) { const c = ensureCar(id, ty, hex, x, z, yaw); if (D) { for (const k of ['hp', 'gb', 'pm', 'tb']) if (Number.isFinite(D[k])) c[k] = D[k]; for (const k of ['rim', 'pl']) if (typeof D[k] === 'string') c[k] = D[k].slice(0, 16); if (Array.isArray(D.dn)) c.dn = D.dn.slice(0, 3).filter(Array.isArray).map(d => d.slice(0, 4).map(Number)); if (D.md) c.mods = cleanMods(D.md); } } for (const [id, x, z, yaw, d] of m.cars) { const c = cars[id]; if (c) { c.x = x; c.z = z; c.yaw = yaw; c.driver = d; c.moved = true; c.mesh.position.set(x, 0, z); c.mesh.rotation.y = yaw; } } res(); }
-          else this.onClient(m);
-        });
-        conn.on('close', () => { if (started) { toast('Oda kapandı, tek başına devam', 4000); this.mode = 'solo'; if (me.ride) leaveRide(); for (const id in this.others) removeOther(id); for (const t of traffic) t.vis = false; for (const q of peds) q.rem = false; } });
-      });
-    });
-  },
+  /* oda kurma, bağlanma ve kuran düşünce devretme: lib/oda.js; aşağıdakiler onun çağırdığı oyun tarafı */
+  async startHost(code) { this.kod = code; this.peer = await this.kur(0); this.mode = 'host'; this.myId = me.id = 'h'; },
+  async startClient(code) { this.kod = code; const son = Date.now() + 9000; await this.baglan(localRooms ? [0] : [0, 1, 2, 3], () => Date.now() > son, true); },
+  bildir: (t, ms) => toast(t, ms),
+  karsila(conn) { conn.send({ t: 'welcome', id: conn.pid, h: this.myId, g: this.nesil, cars: cars.filter(c => c.moved || c.driver).map(c => [c.id, c.x, c.z, c.yaw, c.driver]), nc: cars.filter(c => !c.ph).map(c => [c.id, c.ty, c.mesh.userData.hex, c.x, c.z, c.yaw, { rim: c.rim, pl: c.pl, md: c.mods, hp: c.hp, gb: c.gb, pm: c.pm, tb: c.tb, dn: c.dn }]) }); },
+  ayril(pid) { const o = this.others[pid]; if (o) { toast(o.name + ' çıktı'); removeOther(pid); } netPlotLeave(pid); for (const c of cars) { if (!c) continue; if (c.driver === pid) c.driver = null; if (c.pax) for (const k in c.pax) if (c.pax[k].pid === pid) delete c.pax[k]; } },
+  katildi(m, es) { /* es: önceki mod; 'solo' değilse oda devredilmiş ya da bağlantı yenilenmiştir */
+    if (me.car && es !== 'solo') { const q = (m.nc || []).find(q => q[0] === me.car.id), d = m.cars.find(q => q[0] === me.car.id)?.[4]; if (!q || q[1] !== me.car.ty || d && d !== m.id) toggleCar(); /* arabam bu odada yok ya da başkasında */ }
+    if (es === 'host') { clearInterval(LOBBY.timer); LOBBY.conn = null; }
+    if (es !== 'solo') for (const c of cars) if (c?.driver === this.myId) c.driver = m.id;
+    this.mode = 'client'; this.myId = m.id; me.id = m.id; this.stc = 0;
+    /* park eden araba sayısı telefonda ve bilgisayarda farklı: arabalar numarayla eşleştiği için liste kuranınkinin aynısı olur (arkadaşın arabası görünmüyor ya da başka araba oluyordu) */ { const var_ = new Set((m.nc || []).map(q => q[0])); for (const c of cars) if (!var_.has(c.id) && m.nc?.[0]?.[6]) { c.ph = true; c.vis = false; c.x = 1e6; } }
+    for (const [id, ty, hex, x, z, yaw, D] of m.nc || []) { if (cars[id] && cars[id] === me.car) continue; const c = ensureCar(id, ty, hex, x, z, yaw); if (D) { for (const k of ['hp', 'gb', 'pm', 'tb']) if (Number.isFinite(D[k])) c[k] = D[k]; for (const k of ['rim', 'pl']) if (typeof D[k] === 'string') c[k] = D[k].slice(0, 16); if (Array.isArray(D.dn)) c.dn = D.dn.slice(0, 3).filter(Array.isArray).map(d => d.slice(0, 4).map(Number)); if (D.md) c.mods = cleanMods(D.md); } }
+    for (const [id, x, z, yaw, d] of m.cars) { const c = cars[id]; if (c && c !== me.car) { c.x = x; c.z = z; c.yaw = yaw; c.driver = d; c.moved = true; c.mesh.position.set(x, 0, z); c.mesh.rotation.y = yaw; } }
+    if (es !== 'solo') { if (me.car) this.host.send({ t: 'req', car: me.car.id }); for (const c of cars) if (c?.driver === m.id && c !== me.car && c !== STEAL?.c) geriVer(c); /* bağlantı yokken indiğim araba */ for (const id in this.others) if (id === m.id) removeOther(id); toast(es === 'host' ? 'Sen yokken oda devredildi, yeniden odadasın' : 'Bağlantı tamam, oda devam ediyor', 3000); } },
+  /* yayalar ve trafik artık bu cihazda hesaplanır */
+  dunyaBende() { for (const t of traffic) t.vis = false; pedSeq = Math.max(pedSeq, ...peds.map(q => q.id + 1)); /* numaralar eski kuranınkilerle çakışmasın */ for (const q of peds) if (q.rem) { q.rem = false; if (q.st !== 'dead' && q.st !== 'eject') { const dx = Math.sin(q.nang || 0), dz = Math.cos(q.nang || 0); Object.assign(q, { walker: true, yt: '', dx, dz, ux: dx, uz: dz, end: 20 }); } } },
+  devraldi() { this.ayril(this.hid); this.dunyaBende();
+    for (const o of Object.values(this.others)) { o.S = undefined; o.sonT = 0; const c = cars[o.target.rd]; if (c && o.target.st) (c.pax ||= {})[o.target.st] = { pid: o.id, t: performance.now() }; }
+    if (me.ride && me.seat) (me.ride.pax ||= {})[me.seat] = { pid: this.myId, t: performance.now() };
+    for (const id in HP) if (HP[id] <= 0) dirilt(id); if (me.dead) dirilt(this.myId); /* dirilme haberini verecek olan düştü */
+    lobbyHostStart(); toast('Odayı kuran çıktı, oda sende devam ediyor', 4000); },
+  tekKal() { toast('Oda kapandı, tek başına devam', 4000); this.mode = 'solo'; if (me.ride) leaveRide(); if (me.dead) setTimeout(() => me.dead && respawn(), 4000); for (const id in this.others) removeOther(id); this.dunyaBende(); },
   handle(pid, m, conn) { // host tarafı
     if(m.t==='mark'){
       const t=pid===this.myId?me:this.others[pid]?.target;
@@ -6665,7 +6660,7 @@ const net = {
   hiz(c, T) { const o = this.sonY, dt = o && o.c === c ? (T - o.T) / 1000 : 0, w = dt > 0.02 && dt < 0.5 ? Math.atan2(Math.sin(c.yaw - o.y), Math.cos(c.yaw - o.y)) / dt : 0; this.sonY = { c, T, y: c.yaw }; return [Math.sin(c.yaw) * c.v + (c.kx || 0), Math.cos(c.yaw) * c.v + (c.kz || 0), w].map(v => +v.toFixed(2)); },
   /* yavaş bağlantıda durum paketleri kuyrukta birikip arkadaşı saniyelerce geriden göstermesin: kuyruk doluysa bu tur atlanır */
   dolu: cn => (cn.dataChannel?.bufferedAmount || 0) > 32768,
-  tick() {
+  tick() { this.bak();
     if (this.mode === 'client' && this.host?.open) { if (!this.dolu(this.host)) this.host.send(this.myState()); }
     else if (this.mode === 'host') {
       const ms = this.myState(), full = this.stc === 1 || ms.lk !== undefined, now = ms.T; ms.n = me.name; ms.c = me.color; if (!full) { delete ms.n; delete ms.c; }
@@ -6677,6 +6672,8 @@ const net = {
     }
   }
 };
+Object.assign(net, odaAg({ Peer: RoomPeer, on: PREFIX, opt: PEER_OPT, yerel: localRooms }));
+addEventListener('pagehide', () => net.veda());
 // ağ: sıfır/boş alanlar gönderilmez (trafik azalsın); gelmeyenler varsayılan değerine döner
 function stDefaults(m) { m.ak ??= 1; for (const k of ['m', 'j', 'ot', 'w', 'p', 'd', 'rg', 'hl', 'fr', 'ca', 'cp']) if (m[k] === undefined) m[k] = 0; for (const k of ['car', 'rd', 'st', 'bn', 'cs']) if (m[k] === undefined) m[k] = null; }
 // ---------- karakter görünümü (hesapta saklanır, online herkese gider) ----------
@@ -7610,14 +7607,15 @@ const HP = {}; // host: oyuncu canları
 function netEvent(m) {
   if (m.t === 'sh') { if (m.id === net.myId) return; const a = new THREE.Vector3(...m.a), b = new THREE.Vector3(...m.b); tracer(a, b); const d = a.distanceTo(camera.position); gunSound(m.w, Math.min(1, 25 / (d + 5)) * (m.w === 2 ? 1.2 : 1), d); impact({ kind: m.k, p: b, nx: m.n?.[0], nz: m.n?.[1] }); const o = net.others[m.id]; if (o) { atisFx(m.w, a, o.mesh); o.mesh.userData.kick = 1; o.mesh.userData.shT = 0; } }
   else if (m.t === 'pn') { const o = m.id !== net.myId && net.others[m.id]; if (o) yumrukAt(o.mesh); }
-  else if (m.t === 'hp') { if (m.id === net.myId) { const was = me.hp; me.hp = m.hp; updateHp(); if (m.hp < was) { if (m.hp > 0) rigTek(mesh, 'Hit_Chest', 0.9); $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); } if (m.hp > 0 && me.dead) respawn(); } }
+  else if (m.t === 'hp') { HP[m.id] = m.hp; /* kuran düşerse canları devralan bilir */ if (m.id === net.myId) { const was = me.hp; me.hp = m.hp; updateHp(); if (m.hp < was) { if (m.hp > 0) rigTek(mesh, 'Hit_Chest', 0.9); $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); } if (m.hp > 0 && me.dead) respawn(); } }
   else if (m.t === 'kill') { killFeed(`<b>${m.k}</b> ${['', '🔫 AK', '🎯 AWP', '🔫 DEAGLE', '', '', '', '', '', '🚗 EZDİ', '💥', '🚑', '🌊', 'yumruk'][m.w] || ''}${m.hs ? ' 💀' : ''} <b>${m.v}</b>`); { const o = net.others[m.id]; if (o) o.mesh.userData.savrul = m.w >= 9 && m.w <= 11; } if (m.id === net.myId) { die(m.kid === m.id ? '' : m.k, m.w); } if (m.kid === net.myId && m.id !== m.kid) { toast('Vurdun: ' + m.v + ' (+1 leş)', 2000); me.kills = (me.kills || 0) + 1; } }
 }
 function hostHit(from, m) { // sadece host
   const to = m.to; if (HP[to] === undefined) HP[to] = 100; if (HP[to] <= 0) return;
   HP[to] = Math.min(100, Math.max(0, HP[to] - Math.min(200, m.dmg | 0))); const hpm = { t: 'hp', id: to, hp: HP[to] }; net.broadcast(hpm); netEvent(hpm);
   if (HP[to] <= 0) { const nm = id => id === net.myId ? me.name : (net.others[id]?.name || '?'); const km = { t: 'kill', id: to, kid: from, k: nm(from), v: nm(to), w: m.w, hs: m.hs }; net.broadcast(km); netEvent(km);
-    setTimeout(() => { HP[to] = 100; const r = { t: 'hp', id: to, hp: 100 }; net.broadcast(r); netEvent(r); }, 4000); } }
+    dirilt(to); } }
+function dirilt(to) { setTimeout(() => { HP[to] = 100; const r = { t: 'hp', id: to, hp: 100 }; net.broadcast(r); netEvent(r); }, 4000); }
 function updateWeapons(dt) {
   gun.cd -= dt; stepFx(dt); stepRecoil(dt); updateCross(dt);
   if (!gun.scoped) gun.fovT = baseFov() * (gun.ads && gun.w && !me.car && !me.ride ? 0.72 : 1) + KAM.f;
@@ -8879,7 +8877,7 @@ function lobbyServe() { // bu oyuncu lobi kayıt defteri olmayı dener
     else if (m.t === 'unreg') LOBBY.rooms.delete(m.code);
     else if (m.t === 'list') c.send({ t: 'rooms', r: [...LOBBY.rooms.values()].map(r => [r.code, r.n, r.c]) }); })); }
 function lobbyRegister() { // oda kurucusu: her 8 sn'de kendini lobiye bildir
-  if (net.mode !== 'host' || NO_RTC) return; const msg = () => ({ t: 'reg', code: net.code, n: me.name || 'Misafir', c: 1 + net.conns.filter(c => c.open).length });
+  if (net.mode !== 'host' || NO_RTC || net.uyur()) return; const msg = () => ({ t: 'reg', code: net.code, n: me.name || 'Misafir', c: 1 + net.conns.filter(c => c.open).length });
   if (LOBBY.reg?.open) { const r = msg(); LOBBY.rooms.set(r.code, { code: r.code, n: r.n, c: r.c, t: Date.now() }); return; } // lobi biziz
   if (LOBBY.conn?.open) { LOBBY.conn.send(msg()); return; }
   if (LOBBY.conn) return; const c = net.peer.connect(LOBBY.id, { reliable: true }); LOBBY.conn = c;
