@@ -720,7 +720,7 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Karakter ağları (`tools/karakter/sirala.mjs`, meshoptimizer):** üçgenler kartın önbelleğine göre sıralandı; üçgen başına köşe işi yaya gövdesinde 1,49 → 0,71 (16'lık önbellek modeliyle hesap, kart süresi değil). Üçgenler ve köşeler birebir aynı, betik bunu sınar. Yeni karakter dosyası üretilince en son bu çalışır.
 - **Tuzaklar:** recast-navigation 0.44'te `buildPolyMeshDetail` düz dünyada bellek dışına taşıyor: kullanılmıyor. Paketin wasm'ı 64 MB ile açılıyor, `kur.mjs` 6 MB'a indirir. Yol yalnız "pahalı" olunca yaya onu 45 m çapraz kesiyordu: dik geçiş şeritleri bunun için.
 - **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmez Chrome, iki tur, eski → yeni FPS):** cadde 60/59,8 → 59/60, Perla 59,6/59,4 → 58,3/59,7, Marmara Park 60/60 → 58,6/58,8. Marmara'da 12 sn'de 34 ms'yi geçen kare 0/0 → 7/3, sebebi bulunmadı: karo hazırlama 0,2 ms, kurulan yaya sayısı aynı. Hedefi oyuncunun 100 m yakınına sınırlamak denendi, yayalar beklemeye ve yola taşmaya başladı, geri alındı.
-- **Bilinen:** yaya karşıya geçerken trafik onun için yavaşlamaz (trafik Faz 2 işi). Park etmiş araba ağda yok, yanından dolanılır. Gerçek telefonda denenmedi.
+- **Bilinen:** trafik yayaya Dev 75'ten beri yavaşlar. Park etmiş araba ağda yok, yanından dolanılır. Gerçek telefonda denenmedi.
 
 ## Dev 69: Jolt Physics denendi, geri alındı (2026-12-28)
 
@@ -750,3 +750,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
 - **Görev iptali:** işte kullanılan araç patlar ya da batarsa, ya da oyuncu ölürse iş biter (`stepJob` her karede bakar, `jobEnd(false, sebep)`). Kasadaki yatmamış para yanar. Sağlam şirket aracı kaldırılır, enkaz yerinde kalır.
 - **Sınav:** `node tools/is_sina.js` (~45 sn), telefon taklidi `--tel`.
+
+## Dev 75: Trafik insana kademeli frenle durur (2026-12-28)
+
+- **Sorun:** trafik yayaları hiç görmüyordu, içlerinden geçiyordu. Oyuncu önüne çıkınca da hep 9 m/s² ile, bir anda duruyordu (25 m öndeyken bile, frene 1,1 sn geç başlayıp).
+- **Ne değişti (`lib/trafik.js`, `stepTraffic`, `yolInsanlari`):** araba 45 m öndeki oyuncuyu, arkadaşı ve yayayı görür; asfaltta kendi şeridine doğru yürüyene de o girmeden yavaşlar. Fren, 2 m boşluk bırakıp durduracak kadardır: yer varsa 2,2 m/s², sıkışıkta 5,5, yalnız başka türlü çarpacaksa 9. Köprünün üstündeki insan alttaki arabayı durdurmaz.
+- **Ölçüm (`node tools/trafik/olc.js 307d788` ve `-`, gerçek oyun kodu, 36 km/sa, eski → yeni):** 25 m önde beliren oyuncu: en sert fren 9 → 2,4 m/s². 12 m: 9 → 5,5. 7 m: 9 → 9 (yer yok, iki halde de ucu ucuna). Karşıya geçen yaya 20 m önde: eskiden 36 km/sa ile içinden geçiyordu, şimdi 3,1 sn'de durup 2 m kala bekliyor; 30 m önde: 10 km/sa'e kadar yavaşlayıp o geçince hızlanıyor.
+- **Kalabalık (`node tools/trafik/akis.js cadde 90`, eski hali `EKSORGU='&kapat=yayafren'`):** ortalama hız 9,90 → 9,86 m/s, hesap kare başına 0,036 → 0,051 ms (bulut bilgisayarı).
+- **Sınav:** `node tools/trafik/dene.mjs` (~1 sn, oyunsuz, 20 ve 60 FPS).
+- **Tuzak:** arabanın gövdesi yoldaki noktasının v/6 m gerisinden gelir (`tPos`, `c.tx2`): mesafe o noktadan ölçülmezse araba durduktan sonra 1,7 m daha kayıyor.
+- **Eksik:** araba arabaya hâlâ eskisi gibi sert fren yapar (takip mesafesi trafik Faz 2 işi). Zebrada kaldırımda bekleyene yol vermez, yalnız yola inene. Dönüşten hemen sonraki yayayı ancak dönünce görür. **Geri dönüş:** `?kapat=yayafren`. Yalnız odayı kuran hesaplar, ağ mesajları değişmedi.
