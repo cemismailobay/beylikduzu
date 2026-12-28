@@ -722,13 +722,14 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmez Chrome, iki tur, eski → yeni FPS):** cadde 60/59,8 → 59/60, Perla 59,6/59,4 → 58,3/59,7, Marmara Park 60/60 → 58,6/58,8. Marmara'da 12 sn'de 34 ms'yi geçen kare 0/0 → 7/3, sebebi bulunmadı: karo hazırlama 0,2 ms, kurulan yaya sayısı aynı. Hedefi oyuncunun 100 m yakınına sınırlamak denendi, yayalar beklemeye ve yola taşmaya başladı, geri alındı.
 - **Bilinen:** yaya karşıya geçerken trafik onun için yavaşlamaz (trafik Faz 2 işi). Park etmiş araba ağda yok, yanından dolanılır. Gerçek telefonda denenmedi.
 
-## Dev 69: M3'ün sürüşü Jolt Physics'te (2026-12-28, sürüm `20261228b`, dal `claude/project-thread-xvutlc`)
+## Dev 69: Jolt Physics denendi, geri alındı (2026-12-28)
 
-- **Ne değişti (`lib/jolt.js`):** M3'ün motoru, vites kutusu, diferansiyeli, dört yayı, viraj demirleri ve lastikleri Jolt'un araç modelinde. `joltSur`, `lib/surus.js`'teki `sur` ile aynı girdiyi alır, aynı alanları yazar; `stepCar` yalnız hangisini çağıracağını seçer (`SURUS.m3.jolt`). Öteki arabalar eski hesapta.
-- **Oyunda kalan:** duvar ve araba çarpışması, hasar, zıplama, konum, online. Oyun hızı değiştirince (çarpma) `esitle` bunu Jolt'a geçirir. Havadayken `sur` çalışır.
-- **Jolt dünyası:** bir araba, bir düz zemin. Yokuş yerçekimini eğer; kaldırım ve kasis tekerin bağlantı yerini kaydırır. Gövde hep ortada tutulur. Drift açısını tutan bir dönme yardımı var (`c.kd`), yolu lastikler çizer.
-- **Yük:** M3'e ilk binişte iner, ~0,88 MB sıkıştırılmış (`jolt.wasm` 747 KB + `jolt.js` 136 KB). Paketin sabit 128 MB belleğini `tools/jolt/kur.mjs` 16 MB'a indirir. Hesap kare başına 0,035 ms (eski 0,0013), bulut işlemcisinde Node ile.
-- **Sınav:** `node tools/surus/dene.mjs jolt` (eski sürüşün sınavları, 30 ve 60 FPS). 0-100 2,6 sn, son hız 205 km/sa. `node tools/jolt/yol.js pc|tel jolt|eski` tam oyunda aynı yolu sürer: 35 sn'de 764-778 m, eski 791 m.
-- **Tuzaklar:** çarpışma tablosu `ObjectVsBroadPhaseLayerFilterTable` kurulmadan önce doldurulmalı, yoksa teker zemini görmez. İleri tutuş eğrisi 0 kaymada 0 olursa teker bir adım boşa döner, bir adım tutar (0-100 3,7 sn). Viraj demiri sertliği yay sertliğinden çok daha etkili: 1/60 ölçek. Lastik kuvveti gövdeye alçaktan girmezse (`KOL`) araba 1,9 g virajda devrilir. Ağırlık merkezi virajda kaymadan da yana gider: iz ve duman `c.kayT` (arka teker) ile ölçülür.
-- **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmez Chrome, 60 karede sınırlı, 32 sn şehir içi sürüş, en çok ~60 km/sa, sırayla ikişer tur):** eski 59,8 / 59,8 FPS, Jolt 59,9 / 59,7. 25 ms'yi geçen kare eski 6 / 5, Jolt 3 / 9; 50 ms'yi geçen eski 1 / 0, Jolt 0 / 0. Fark turdan tura oynamanın içinde. Yüksek hız ve oyuncunun kendi penceresi ölçülmedi.
-- **Eksik:** gerçek telefonda denenmedi. İki oyunculu odada devir, vites ve kayma karşıya geçti, ama buluttaki yazılım çiziminde sınavın ses ve duman bölümü ölçülemedi. **Geri dönüş:** `?kapat=jolt`; Jolt inmezse oyun kendiliğinden eski sürüşte kalır.
+- M3'ün motoru, vitesi, yayları ve lastikleri bir sürümlüğüne (`20261228b`, yalnız test sitesi, commit `4c47c48`) Jolt'a geçti. Kullanıcı bizim sürüşü daha iyi buldu, kod ve dosyalar silindi. FPS farkı yoktu (GeForce 840M: ~59,8 / ~59,8), telefona 0,88 MB ek indirme getiriyordu. Yeniden denenecekse o commit'teki `lib/jolt.js` ve tuzak notları oradan alınır.
+
+## Dev 70: M3'te arkadan çekiş (2026-12-28, sürüm `20261228c`, dal `claude/project-thread-xvutlc`)
+
+- **Ne değişti (`lib/surus.js`):** motorun itişi lastiğin tuttuğunu aşınca arka tekerler yoldan hızlı döner (`c.bos`, m/s, kesici sınırlar): devir fırlar, duman çıkar, tekerler gözle görülür döner. O sırada direksiyon kırıksa kıç açar (var olan drift hesabı, `c.sl` boşa dönmeyle beslenir), gaz ya da direksiyon bırakılınca toplar. Viraj da tutuş yer: aynı gaz virajda daha kolay döndürür.
+- **Hangi araba:** yalnız `SURUS.m3.arka`. Öteki arabaların hesabı aynı.
+- **Sayılar (`node tools/surus/dene.mjs`, 30 ve 60 FPS):** düz kalkışta en çok 7,5 m/s boşa dönme, 1,3 sn'de tutunur, 0-100 2,2 sn (değişmedi). Kalkıp tam gaz dönünce kıç 22° açar ve toplar; gazı bırakınca 0,4 sn. Yarım gazda dönmez. Stage 3 düz kalkışta 15,7 m/s; 50 km/sa'ten tam gaz virajda 22°.
+- **Ses:** gazla kıç açması sessiz (`c.kdG`); kullanıcı daha önce lastik sesini istemedi. El freniyle drift eskisi gibi.
+- **Geri dönüş:** `?kapat=cekis`. **Eksik:** gerçek telefon; arkadaşın ekranında duman görünür ama tekerin fazla dönüşü görünmez.

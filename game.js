@@ -3,10 +3,9 @@ import * as THREE from './lib/three.module.min.js';
 import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBELoader, GLTFLoader, SkeletonUtils } from './lib/addons.js';
 import { impact as crashDamage, pursuitStep } from './lib/simulation.js';
 import { saat, ornek, tahmin } from './lib/ag.js?v=1';
-import { sur } from './lib/surus.js?v=7';
-import { joltSur, joltYukle } from './lib/jolt.js?v=1';
+import { sur } from './lib/surus.js?v=8';
 import { ArabaSes } from './lib/motorses.js?v=8';
-import { SURUS } from './lib/araclar.js?v=5';
+import { SURUS } from './lib/araclar.js?v=6';
 import { SK, skuterDoku, skuterMat, skuterKur, onTeker, gidonda } from './lib/skuter.js?v=2';
 import { kokpitAl, kokpitCiz } from './lib/kokpit.js?v=5';
 import { teker, kaliper, tekerMat, TEKER, TERS, TEKER_PARLAK } from './lib/jant.js?v=4';
@@ -21,7 +20,7 @@ import { cephe } from './lib/cephe.js?v=2';
 import { yesil, agacSinir } from './lib/yesil.js?v=2';
 import { yayaAkil } from './lib/yaya.js?v=1';
 import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir } from './lib/hiz.js?v=3';
-/* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md); jolt: M3 eski sürüş hesabına döner */
+/* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md); cekis: M3'ün arka tekerleri boşa dönmez */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
 const dayTest=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('gunduz')==='1';
 let dayView=dayTest?([0,1,2][Number(new URLSearchParams(location.search).get('aci'))]??0):1;
@@ -5931,7 +5930,7 @@ function stepCar(dt) {
   NOS.v = nos ? Math.max(0, NOS.v - dt / 4.5) : Math.min(1, NOS.v + dt / 25);
   const vmax = SP.vmax * EF[2] * (nos ? 1.18 : 1) * hpk * (FLc ? 1 - 0.16 * FLc.n : 1), P = SP.mw, v0 = c.v; let nfx, nfz, ks, ax, ay;
   if (P) { let egim = 0; if (TERR.H && !INT && !inAir) { const [gx, gz] = terrGrad(c.x, c.z); egim = -9.8 * 0.85 * (gx * Math.sin(c.yaw) + gz * Math.cos(c.yaw)); }
-    const jolt = P.jolt && acik('jolt'); if (jolt) joltYukle(); /* ilk binişte iner; inene kadar joltSur eski hesabı çalıştırır */ const o = (jolt ? joltSur : sur)(c, { gaz: thr, dir: st, hb, nos, hava: inAir, egim, vmax, vk: EF[2], ...tekerYer(c, SP, dt), guc: EF[3] * hpk, wb: (SP.wf - SP.wr) * 0.92, cek: FLc ? (FLc.L - FLc.R) * 0.035 : 0,
+    const o = sur(c, { gaz: thr, dir: st, hb, nos, hava: inAir, arka: P.arka && acik('cekis'), egim, vmax, vk: EF[2], ...tekerYer(c, SP, dt), guc: EF[3] * hpk, wb: (SP.wf - SP.wr) * 0.92, cek: FLc ? (FLc.L - FLc.R) * 0.035 : 0,
       tut: (FLc ? 1 - 0.13 * FLc.n : 1) * (c.mods?.lo ? 1.05 : 1) * (c.mods?.sp ? 1 + 0.06 * Math.min(1, Math.abs(c.v) / 30) : 1) }, P, dt);
     nfx = Math.sin(c.yaw); nfz = Math.cos(c.yaw); ks = Math.hypot(c.kx, c.kz); ({ ax, ay } = o); c.ax = ax; c.ay = ay; c.vses = o.vites || c.vses; egzoz(c, SP, thr, nos, o.vites, dt); }
   else {
@@ -5970,9 +5969,9 @@ function stepCar(dt) {
   if (net.mode !== 'solo') hitPlayers(c);
   if (P && Math.abs(c.v - vc) > 3) { c.yr *= 0.3; c.kd = 0; } // sert çarpma: dönüş ve drift kesilir
   // lastik dumanı + cızlama sesi, nitro alevi
-  const sp = Math.abs(c.v), slip = (c.kayT ?? ks) + (hb && sp > 4 ? sp * 0.25 : 0) + (P && thr > 0.8 && sp < 6 && (hb || c.vt === 1) ? 6 : 0) /* kalkışta patinaj */;
+  const sp = Math.abs(c.v), slip = ks + (c.bos || 0) + (hb && sp > 4 ? sp * 0.25 : 0) + (P && thr > 0.8 && sp < 6 && (hb || c.vt === 1) ? 6 : 0) /* kalkışta patinaj */;
   c.nos = nos; c.slip = slip; arabaIz(c, SP, slip, nos, dt);
-  c.moved = true; spinWheels(c, c.v * dt); if (P && hb) { const W = c.mesh.userData.wheels, e = (thr > 0 && sp < 5 ? 22 * dt : -c.v * dt) / 0.34; if (W) W[2].rotation.x += e, W[3].rotation.x += e; } /* el freni arka tekeri kilitler; gazla birlikte yerinde döndürür */ c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw;
+  c.moved = true; spinWheels(c, c.v * dt); if (c.bos > 0) { const W = c.mesh.userData.wheels; if (W) W[2].rotation.x += c.bos * dt / 0.34, W[3].rotation.x += c.bos * dt / 0.34; } /* arkadan çekiş: arka tekerler boşa döner */ if (P && hb) { const W = c.mesh.userData.wheels, e = (thr > 0 && sp < 5 ? 22 * dt : -c.v * dt) / 0.34; if (W) W[2].rotation.x += e, W[3].rotation.x += e; } /* el freni arka tekeri kilitler; gazla birlikte yerinde döndürür */ c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw;
   carAir(c, dt); me.x = c.x; me.z = c.z; me.y = (c.gy || 0) + (c.ah || 0);
   // kamera yavaşça arkaya dönsün
   if (P) { if (!lookId && performance.now() - (me.bakT || 0) > 900 && Math.abs(c.v) > 2) { const hz = P.kam.don * (1 + 0.33 * Math.min(1, Math.abs(c.v) / P.hiz)); let d = c.yaw - (c.kd ? 0.95 * c.kda : 0) + c.yr * (1 / hz + (c.kd ? 0 : 0.11)) + Math.PI - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * (1 - Math.exp(-dt * hz)); } } /* gidilen yöne ve virajın içine bakar; fareye dokununca 0,9 sn bekler */
@@ -7405,7 +7404,7 @@ function aracSes(c, M, kay, arka, ic) { if (!M.hazir && !M.hazirla()) return fal
   M.ayar({ dev: c.dev || P.ros, yuk: ben && !(c.fuel > 0) ? 0 : Math.max(0, c.thrIn || 0), kes: c.vs > 0 && (c.vy > 0 ? P.kesme : 0.2), arka, ic, kayma: kay, hiz: S, geri: c.vt < 0 && S > 0.2, nos: c.nos && !paused, k: P.ses });
   if (c.vses) M.tek('vites', (c.vses === -2 ? 0.5 : 0.28) * P.ses.vites); c.vses = 0; if (c.pat) M.tek('pat', c.pat * (ic ? 0.45 : 0.8) * P.ses.patlama); c.pat = 0; return true; }
 /* lastik yalnız gerçekten kayınca öter: drift, kilitli arka teker, yerinde patinaj, savrulma. Düz giderken ve normal virajda ses yok */
-function lastikKay(c) { if (c.air || !CAR_SPECS[c.ty].mw) return 0; const S = Math.hypot(c.v, c.kx || 0, c.kz || 0), a = Math.abs(c.kda || 0), hb = keys.Space || input.hb, kis = x => Math.max(0, Math.min(1, x));
+function lastikKay(c) { if (c.air || c.kd && c.kdG /* gazla kıç açması sessiz: kullanıcı virajda lastik sesi istemedi */ || !CAR_SPECS[c.ty].mw) return 0; const S = Math.hypot(c.v, c.kx || 0, c.kz || 0), a = Math.abs(c.kda || 0), hb = keys.Space || input.hb, kis = x => Math.max(0, Math.min(1, x));
   return Math.max(kis((a - 0.13) / 0.35) * kis(S / 10), hb && S > 5 ? 0.55 : 0, hb && c.thrIn > 0.5 && S < 5 ? 0.6 : 0, c.vt === 1 && c.thrIn > 0.8 && S > 0.5 && S < 5 ? 0.3 : 0); }
 function stepAracSes(c) { const P = c && CAR_SPECS[c.ty].mw; if (!P) { SND.mw?.sus(); return false; } if (SND.mw?.tur !== P.motor) { SND.mw?.sus(); SND.mw = new ArabaSes(AC, ambOut(), P.motor); } return aracSes(c, SND.mw, lastikKay(c), 0.5 - 0.5 * Math.cos(me.yaw - c.yaw), fps); }
 /* arkadaşın arabasının sesi: uzaklaştıkça kısılır, geldiği yönden duyulur; ben de sürüyorsam kendi motorumu bastırmaz */
