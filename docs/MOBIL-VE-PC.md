@@ -744,3 +744,14 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - Araba düğmesi (`tCar`) artık yalnız biner ve iner. Eskiden benzinlikte aynı düğme yakıt menüsünü açtığı için telefonda pompanın yanında inilemiyordu.
 - Dükkân ve ev içindeyken `nearestCar` boş döner (iç mekân yolun üstünde kurulu, alttaki arabaya binilebiliyordu).
 - **Sınav:** `node tools/tus_sina.js [klasör]`: 844x390, 667x331 ve dikey 390x750'de düğmeler üst üste binmiyor, yazı yok, parmakla basma çalışıyor. Chrome'da telefon taklidi; gerçek iPhone ve Android'de denenmedi, telefonda FPS ölçülmedi.
+
+## Dev 74: Kuran düşünce oda sıradaki oyuncuya geçer (2026-12-28)
+
+- **Neden:** oda, kuranın cihazında çalışır. Kuran çıkınca herkes tek başına kalıyordu; kuran habersiz kaybolursa ya da başka sekmeye/uygulamaya geçerse ötekiler donmuş bir odada bekliyordu.
+- **Ne değişti (`lib/oda.js`, oyun tarafı `net` içinde `karsila`, `ayril`, `katildi`, `devraldi`, `tekKal`):** kurandan 5 sn ses gelmezse katılanlar önce 3 sn eski kuranı arar, bulamazsa sıradaki (odaya giriş sırası) odayı devralır, ötekiler ona bağlanır. O da yoksa 5 sn sonra bir sonraki dener. Kuran menüden çıkar ya da sayfayı kapatırsa `bye` gider ve beklenmez.
+- **Adres:** `KOD`, devirden sonra `KOD-1`, `KOD-2`. Bir adresi sinyal sunucusu tek kişiye verdiği için iki kişi birden devralamaz. Devralan ilk adresi (`KOD`) de almaya çalışır (`kapiAc`); yeni gelen dördünü birlikte arar, davet linki çalışmaya devam eder.
+- **İki oda kalmasın:** uyuyan ya da birini habersiz yitiren kuran sonraki adreslere bakar (`halef`), orada oda varsa yanındakileri de alıp (`tasi`) katılan olarak girer. Arka plandaki sayfa (oyun döngüsü durmuş, `uyur`) geri bağlananı `yok` diye çevirir ve oda devralmaz.
+- **Kalanlar:** oyuncu numarası değişmez (`metadata.pid`), araba, yolcu koltuğu, arsa ve can olduğu gibi kalır. Trafik devralanın cihazında yeniden doğar. Dönen eski kuranın arabası yeni odada yoksa arabadan iner.
+- **Sınav:** `node tools/online/devir.js [senaryo,...]` (oyunsuz, 9 senaryo, ~1 dk), `node tools/online/devir_oyun.js` (tam oyun, üç oyuncu, bulutta ~3 dk). **Kural:** `lib/oda.js` ya da `net`e dokununca ikisi de çalışır.
+- **Ölçüm (yerel sinyal sunucusu, aynı bilgisayar):** habersiz kaybolmada oda ~8,5 sn'de, haberli çıkışta 1 sn'den kısa sürede devam etti. Gerçek internette ve iki gerçek cihazda ölçülmedi.
+- **Bilinen:** odayı eski sürümle açan katılan devredemez, eskisi gibi tek başına kalır. Kuranın telefonu yeni uyuduysa sinyal sunucusu ilk adresi bir süre daha onda sayar; yeni gelen o arada `KOD-1`'den girer.
