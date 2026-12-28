@@ -799,3 +799,12 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 
 - **FPS (GeForce 840M, Orta, 1366x768, görünmez Chrome, `307d788` ile dönüşümlü ikişer tur, 14'er sn):** yürüyüş eski 55,9 ve 56,4, yeni 55,9 ve 55,9; M3 ile sürüş eski 57,0 ve 57,1, yeni 56,9 ve 57,2. 50 ms'yi geçen kare yok. Tek yerde ölçüldü.
 - **Oda devretme, gerçek PeerJS sunucusuyla (aynı bilgisayarda iki sayfa):** kuran donunca öteki 9,7 sn'de devraldı, dönen kuran 3,8 sn'de aynı odadaydı. İki ayrı cihaz ve gerçek telefon denenmedi.
+
+## Dev 77: üçüncü şahısta şarjör değişimi, birinci şahısta ateş nişan açmaz (2026-12-28, dal `claude/project-thread-i67sra`)
+
+- **Birinci şahısta ateş:** telefonun ateş düğmesi nişanı da açıyordu (`gun.dok`). Artık açmaz, nişan yalnız kendi düğmesinde. Üçüncü şahıs aynı: ateş nişan açar (AWP hariç).
+- **Şarjör değişimi:** üçüncü şahısta hiç yoktu. `relAnim` birinci şahıstaki kareleri (`RELK`, ortak okuma `relKare`) karakterin silahına uygular: silah göğse kalkar ve yatar, sol el şarjörü çıkarır, belden yenisini alıp takar, sürgü kapanır. Süre silahın kendi değişim süresi.
+- **Online:** durum paketinde `rl: 1` (yalnız değişim sürerken); karşı taraf süreyi kendisi sayar. Eski sürümdeki arkadaş görmez, oyunu bozulmaz.
+- **Ders:** `o.target` paketlerin üst üste yazılmış hali. Pakete isteğe bağlı alan ekleyince `stDefaults`'a da yaz, yoksa ilk gelen değer sonsuza kadar kalır (`rl` öyle takılmıştı, `sarjor.js` yakaladı).
+- **Sınav:** `tools/atolye/sarjor_sina.js` (atölye), `node tools/online/sarjor.js` (oda açıkken, iki yön ve telefonun birinci şahıs ateşi).
+- **Eksik:** gerçek telefon ve iki ayrı cihaz denenmedi; arkadaşın şarjör sesi yok. **Geri dönüş:** `gunDraw`'a `rel` verme; ateş için koşulu `(gun.dok || !fps)` yap.
