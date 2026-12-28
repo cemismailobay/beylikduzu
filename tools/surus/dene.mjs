@@ -1,6 +1,9 @@
-// Araba fiziği denetimi (oyun açılmaz, ~1 sn): node tools/surus/dene.mjs
-import { sur } from '../../lib/surus.js'
+// Araba fiziği denetimi (oyun açılmaz, ~1 sn): node tools/surus/dene.mjs · aynı sınavlar Jolt ile, yalnız M3: node tools/surus/dene.mjs jolt
+import fs from 'fs'
+import { sur as eski } from '../../lib/surus.js'
+import { joltSur, joltYukle } from '../../lib/jolt.js'
 import { SURUS } from '../../lib/araclar.js'
+const JOLT = process.argv[2] === 'jolt', sur = JOLT ? joltSur : eski; if (JOLT) await joltYukle(undefined, { wasmBinary: fs.readFileSync(new URL('../../lib/jolt/jolt.wasm', import.meta.url)) })
 let P = SURUS.m3
 const TK = [[0.8, 1.51], [-0.8, 1.51], [0.8, -1.55], [-0.8, -1.55]], DUZ = [0, 0, 0, 0], D = 180 / Math.PI, yeni = () => ({ v: 0, kx: 0, kz: 0, yaw: 0, steer: 0, x: 0, z: 0 }), hiz = c => Math.hypot(c.v, c.kx, c.kz)
 const git = (c, sn, g, fps = 60, her) => { const dt = 1 / fps; let t = 0; for (; t < sn - 1e-9; t += dt) { const o = sur(c, { gaz: 0, dir: 0, hb: false, nos: false, hava: false, vk: 1, guc: 1, tut: 1, egim: 0, wb: 2.8, tk: TK, yer: DUZ, vmax: P.hiz * (g.nos ? 1.18 : 1), ...g }, P, dt); c.x += (Math.sin(c.yaw) * c.v + c.kx) * dt; c.z += (Math.cos(c.yaw) * c.v + c.kz) * dt; if (her && her(c, t + dt, o)) return t + dt } return t }
@@ -30,7 +33,7 @@ for (const fps of [30, 60]) { console.log('---', fps, 'FPS')
 { const c = yeni(); let n = 0; for (let i = 0; i < 20000; i++) { sur(c, { gaz: Math.random() * 2 - 1, dir: Math.random() * 2 - 1, hb: Math.random() < 0.2, nos: Math.random() < 0.2, hava: Math.random() < 0.05, vk: 1, guc: 1.5, tut: 1, egim: Math.random() * 4 - 2, wb: 2.8, tk: TK, yer: DUZ, vmax: P.hiz, cek: 0 }, P, Math.random() * 0.05); if (Math.random() < 0.01) { c.v *= -0.3; c.kx += Math.random() * 20 - 10 } if (!Number.isFinite(c.v + c.yaw + c.kx + c.dev + c.steer) || hiz(c) > 90) n++ } ol('rastgele kullanım: bozuk sayı', n, 0, 0) }
 /* ---- bütün arabalar ---- */
 const M3 = { h: 0, son: SURUS.m3.hiz }; console.log('araba      0-50   0-100  son hız  fren100  R50   köşe50  yatma  dalma  drift')
-for (const [k, p] of Object.entries(SURUS)) { if (k === 'taxi') continue; P = p; const iyi = [], b = (x, a, c, ad) => { if (!(x >= a && x <= c)) iyi.push(ad + ' ' + x.toFixed(2)) }
+for (const [k, p] of Object.entries(SURUS)) { if (k === 'taxi' || JOLT && k !== 'm3') continue; P = p; const iyi = [], b = (x, a, c, ad) => { if (!(x >= a && x <= c)) iyi.push(ad + ' ' + x.toFixed(2)) }
   let c = yeni(); const t50 = git(c, 30, { gaz: 1 }, 60, c => c.v >= 13.9), t100 = p.hiz > 28.5 ? t50 + git(c, 30, { gaz: 1 }, 60, c => c.v >= 27.8) : 99; git(c, 30, { gaz: 1 }); const son = c.v; if (k === 'm3') M3.h = [t50, t100]; else if (k === 'aventador') { /* kullanıcının tek istisnası: M3'ü her yerde geçer */ b(t50, 0.6, M3.h[0] - 0.1, "M3'ü geçmeyen 0-50"); b(t100, 1.4, M3.h[1] - 0.2, "M3'ü geçmeyen 0-100"); b(son, M3.son * 1.1, p.hiz + 0.1, "M3'ü geçmeyen son hız"); b(p.hiz * 1.25 * 1.18, 0, 99, 'Stage 3 + nitro ağ sınırını (lib/ag.js) aşar') } else { b(t50, M3.h[0], 3, "M3'ten çabuk 0-50"); b(t100, M3.h[1] + 0.2, 99, "M3'ten çabuk 0-100"); b(son, p.hiz * 0.97, M3.son - 0.5, 'son hız') }
   git(c, 6, { gaz: 1, nos: true }); if (k !== 'm3') b(c.v, son, (k === 'aventador' ? p.hiz : M3.son) * 1.18, 'nitro hızı'); const v0 = Math.min(27.8, p.hiz * 0.95); c = yeni(); c.v = v0; c.vt = 2; let dal = 0; git(c, 9, { gaz: -1 }, 60, c => { dal = Math.max(dal, c.pitch * D); return c.v < 0.5 }); const fr = c.z; b(fr, 12, 34, 'fren'); b(dal, 0.3, 3, 'dalma')
   c = yeni(); c.v = 13.9; c.vt = 2; let R = 0, yat = 0; git(c, 0.8, { gaz: 0.15, dir: 1 }, 60, (c, t) => { yat = Math.max(yat, Math.abs(c.roll) * D); if (t > 0.7) R = hiz(c) / Math.abs(c.yr) }); b(R, 4, 11, 'dönüş'); b(yat, 0.5, 4, 'yatma'); b(Math.abs(c.kda) * D, 0, 5, 'kayma'); c = yeni(); c.v = 13.9; c.vt = 2; const kose = git(c, 4, { gaz: 0.2, dir: 1 }, 60, c => c.yaw > Math.PI / 2); b(kose, 0.6, 1.8, 'köşe süresi')
