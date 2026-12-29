@@ -854,12 +854,33 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav tuzağı:** arka plandaki sekme saniyede 1-2 kare çizer; ölçülen sayfa önde olmalı. Öyle ölçülünce katılan oyuncu kuranı görmüyor sandım, eski sürümde de aynıydı, sekme öne gelince düzeldi.
 - **Denenmedi:** gerçek telefon, iki ayrı cihaz, bilgisayarda Yüksek ayar.
 
+## Dev 83: Telefon tuşlarına boyut ayarı (2026-12-29, dal `claude/project-thread-wmszrf`)
+
+İstek: simgeler biraz küçülebilsin; şimdiki hali Büyük olsun, yanına Normal ve Küçük gelsin.
+
+- **Ayar:** duraklatma > Ayarlar > Kontroller > Tuş boyutu (yalnız dokunmatikte görünür). Hemen uygulanır, `bdz_tus` ile kaydedilir. Açılışta Normal.
+- **Nasıl (`TUS_BOY` game.js, `--k` index.html):** Büyük 1 (Dev 76 boyu), Normal 0,86, Küçük 0,74. Tuşların boyu ve köşeye uzaklığı aynı çarpanla küçülür. Üst sıra 30 pikselin altına inmez; `::after` dokunma alanını tuşların arasına yayar. Çubuk küçülmez, direksiyon hassasiyeti değişmesin.
+- **Sınav:** `node tools/tus_sina.js klasör kucuk|normal|buyuk`, üç boyda da geçti (telefon taklidi). Gerçek telefonda denenmedi.
+
+## Dev 84: Üç yeni erkek, üç yeni kadın yüzü (2026-12-29, dal `claude/project-thread-wfc2e8`)
+
+İstek: kadın ve erkeğe 3'er farklı yüz tipi, yakışıklı ve güzel olsun. Eski yüz "Klasik" adıyla duruyor, kayıtlı karakterler değişmedi.
+
+- **Yüzler (`lib/yuz.js`, `YUZLER`):** erkek Keskin, Yumuşak, Karizmatik; kadın Zarif, Tatlı, Çekici. Karakter oluştururken ve gardıropta (U) "Yüz" bölümünden seçilir, ücretsiz. Kayıtta ve online paketinde `yz`.
+- **Nasıl:** yeni model ve doku inmez. Aynı kafa ağı yumuşak fırçalarla yoğrulur (`yuzAg`: çene, elmacık, burun, göz, dudak, kaş; en çok 7 mm). Kayma ayrı köşe verisi (`yzD`), `position` yerinde kalır: göz kırpma, sakal ve boya bölgeleri kaymaz, sakal kabuğu aynı fırçadan geçer. Göz rengi, dudak, kaş, makyaj, çil ve kirli sakal izini silme gölgelendiricide (`YUZ_GLSL`).
+- **Kafa boyu, saçlı deri ve ense oynamaz** (sınavda 0,00 mm): saç, şapka ve araba tavanı hesabı etkilenmez.
+- **Yeni yüz eklemek:** `YUZLER`'e bir satır. Bakmak: atölyede `karakter_bak.js`, `yon` içinde kamera `'yuz'`, uzaklık ~2,7 (dar açılı portre).
+- **Dersler:** (1) Burnu yalnız kanattan daraltınca kıvrım izi kalıyor; bütün burnu ortaya doğru ölçekle. (2) Ten boyası dokunun kendi yanak renginden ölçülsün, gözle seçilen renk çenede kırmızı leke yaptı. (3) Kaşın iç ucunu ayrıca kaldırma, üzgün duruyor. (4) Atölyede dar açı `camera.fov` ile olmaz, oyun her karede `SET.fov`'a çeker.
+- **Sınavlar:** `node tools/karakter/yuz_sina.mjs` (~1 sn), `menu_bak.js [tel]`, `tools/online/gorunum.js`: hepsi temiz.
+- **Ölçüm (bulut, yazılım çizimi, telefon taklidi, yüz yakından):** Klasik 232 ve 238 ms, Çekici 259 ve 244 ms; aynı yüzün iki ölçümü arasında da 6 ile 15 ms oynuyor. Çizim sayısı, üçgen ve doku artmaz; yüz başına ~95 KB köşe verisi.
+- **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS; bilgisayar kare süresi bulutta 80 saniyeye sığmadı, ölçülmedi. **Geri dönüş:** `YUZLER`'de ilk satır dışındakileri silmek herkesi Klasik'e döndürür.
+
 ## Dev 85: Arabaya binerken tavandan çıkan baş (2026-12-29, dal `claude/project-thread-9zzc23`)
 
 - **Sorun (ölçüldü, `tools/atolye/kafa_sina.js`):** `binPoz` tavanı `CAR_SPECS.H` diye olmayan bir alandan okuyordu, her arabayı 1,45 m sanıyordu. Baş, orta boyda Aventador'da 41, M3'te 39, Egea'da 33 cm dışarı çıkıyordu; oturduktan sonra bile Aventador'da 16 cm. Tam boyda (1,08) 56 cm.
 - **Tavan haritası (`tavanKur`, `tavanY`):** kasa ve cam üçgenlerinden bir kez, 4 cm ızgara; şoför kapısı ve aynası sayılmaz. Yeni arabada elle ayar gerekmez. Ağlar indeksli olabilir (`g.index`): indeksi okumayan ilk deneme delik deşik harita verdi, yarım saat yanlış sayıya bakıldı.
 - **Duruş (`binGovde`, `binEgim`):** kalça önce alçalır, baş öne kıvrılıp kapıdan girer, en son geriye yaslanır. Ne kadar eğileceğini (`s`, 0..1) her araba ve boy için hesap bulur, eğri yumuşatılır. İnişte geriye oynar, online'da aynı. Kemikler her karede değil, binişin başında bir kez hesaplanır (bulut işlemcisi: harita 0,5-4 ms, eğri 0,3-5 ms).
 - **Sayılar nasıl bulundu:** zamanlamalar elle değil, 17 araba x 3 boyda taşma + başın hızı + yatma miktarını azaltan rastgele aramayla (45 sn'de ~400 deneme). Yalnız taşmaya bakan arama başı bir anda savuran bir duruş buldu; hız da ölçüye girince düzeldi. Yalnız sayıya değil film şeridine de bak.
-- **Sınav (`node tools/atolye/de.js -f tools/atolye/kafa_sina.js`, ~15 sn):** 17 araba, üç boy, kadın ve erkek; 3 cm saç payıyla. Önce 102 denemenin 89'u hatalıydı, en çok 64 cm. Şimdi SONUC. Oturan basit sürücü ve yolcular zaten içerideydi.
+- **Sınav (`node tools/atolye/de.js -f tools/atolye/kafa_sina.js`, ~15 sn):** 17 araba, üç boy, kadın ve erkek; 3 cm saç payıyla. Önce 102 denemenin 89'u hatalıydı, en çok 64 cm. Şimdi 86'sı sıfır, 13'ü 1-4 cm (çoğu en uzun boy), Hilux'ta tek an 8, dolmuşta 7-8 cm (tavan değil, camın yanındaki ince çıta). Başın bekleme hareketi yüzünden iki koşu arasında 1-2 cm oynar. Telefon profilinde aynı. Oturan basit sürücü ve yolcular zaten içerideydi.
 - **Tuzak:** `sed -i` dosyayı yenisiyle değiştirir, atölye izlemeyi kaybeder ve eski kod çalışır. Dosyayı yerinde yaz ya da atölyeyi yeniden aç.
 - **Eksik:** sınav yalnız tavana bakar; uzun boyda baş, arka kapı direğinin (B direği) içinden ~0,1 sn geçebilir. Gerçek telefon ve iki cihazla online denenmedi. **Geri dönüş:** `binPoz`, `boardAt` 20261229e haline döndürülür.

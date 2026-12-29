@@ -1,5 +1,5 @@
-// Telefon düğmeleri ve kamera geçişi sınavı, telefon taklidinde tam oyun (~1 dk): sh tools/srv.sh; node tools/tus_sina.js [resim klasörü]
-const { chromium } = require('playwright'), D = process.argv[2];
+// Telefon düğmeleri ve kamera geçişi sınavı, telefon taklidinde tam oyun (~80 sn): sh tools/srv.sh; node tools/tus_sina.js [resim klasörü] [kucuk|normal|buyuk: araba ve silah bölümünün tuş boyutu]
+const { chromium } = require('playwright'), D = process.argv[2], BOY = process.argv[3] || 'normal';
 (async () => { const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' })).newPage();
   let hata = 0; const dogru = (ok, ad, ek = '') => { if (!ok) hata++; console.log(ok ? 'tamam ' : 'HATA  ', ad, ek); };
@@ -21,6 +21,9 @@ const { chromium } = require('playwright'), D = process.argv[2];
   await p.goto('http://localhost:8080/?peerhost=1'); await p.click('#bSolo'); await p.waitForSelector('#hud:not(.hidden)', { timeout: 200000 });
   await p.waitForSelector('#crt:not(.hidden)', { timeout: 60000 }); while (await p.locator('#crt:not(.hidden)').count()) { await de(() => [...document.querySelectorAll('#crt .cf .btn')].pop().click()); await bek(300); }
   await bek(1500); const y0 = await uzak(); dogru(y0 < 3, 'girişte yakın kamera', y0.toFixed(1) + ' m'); await duzen('yaya', 1);
+  /* tuş boyutu: açılışta Normal; ayarlardan seçilince tuşlar hemen küçülür, kayıt kalır */
+  { const en = () => de(() => ['tFire', 'tMap'].map(i => Math.round(document.getElementById(i).getBoundingClientRect().width))), sec = async (ad, w, k) => { await dokun('tPause'); await bek(200); await de(() => { document.getElementById('pSetB').click(); document.querySelector('[data-as=tus]').click(); }); await bek(150); await foto('ayar_' + k); await p.locator('#sTusW .sc button', { hasText: ad }).tap(); await de(() => document.getElementById('pX').click()); await bek(250); const e = await en(); dogru(e[0] === w && e[1] >= 30 && await de(() => localStorage.getItem('bdz_tus')) === k, 'tuş boyutu ' + ad, e.join(' ')); await duzen('yaya_' + k); };
+    const e = await en(); dogru(e[0] === 76, 'açılışta Normal', e.join(' ')); await sec('Büyük', 88, 'buyuk'); await sec('Küçük', 65, 'kucuk'); if (BOY !== 'kucuk') await sec(...(BOY === 'buyuk' ? ['Büyük', 88, 'buyuk'] : ['Normal', 76, 'normal'])); }
   /* yürürken çubuk: boşta görünmez, parmağın değdiği yerde çıkar, bırakınca kaybolur; menü açıkken kalkan parmak onu takılı bırakmaz */
   const cubuk = () => de(() => { const s = document.getElementById('stick'), r = s.getBoundingClientRect(), m = window.__game.me; return { o: +getComputedStyle(s).opacity, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), mx: m.x, mz: m.z, yaw: m.yaw }; });
   { let c = await cubuk(); dogru(c.o === 0, 'boşta çubuk görünmüyor', c.o);
