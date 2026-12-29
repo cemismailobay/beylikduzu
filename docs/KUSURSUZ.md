@@ -203,3 +203,6 @@ Sonuçları okurken:
 - **"Cam boş" cam olmayabilir:** parçaları tek tek gizleyip bak (`layers.mask = 0`). CLA'da camın arkasındaki tavan döşemesiydi.
 - **Ölçüm aracını da ölç:** yolun yerini bir kare geriden alan araç 60 karede olmayan 5 cm'lik sıçrama gösterdi.
 - **Hızlandırma da görüntü sınavı ister:** `deliksiz` bütün tünelleri kapattı, FPS sınavları geçti, kimse tünele bakmadı. Zemine ya da çizim koşuluna dokununca `tools/gercek/tunel_ust.js` çalıştır.
+- **Yolda duvar, boşluk ya da iç içe şerit görürsen önce veriye bak:** gerçek orta çizgiler oyundaki genişlikten yakın olabilir. Çizimi yamamak yerine çizgileri `tools/overture/e5.py` gibi ayır, sonra `yoltara.js` ile say.
+- **Kısa duvarın da boyu olmalı:** çarpışma çizgisine yükseklik (`th`) vermezsen mermi boşlukta durur, oyuncu "görünmez duvar" der.
+- **Sayı temiz çıkınca bir de yukarıdan bak:** duvar sınavı 10 bin noktada tek boşluk buldu, o noktanın resmi ise sınavın hiç aramadığı kaldırım parçalarını gösterdi. Yeni kusuru elle yamamadan önce onu bütün yolda arayan sınavı yaz (`tools/atolye/e5_yuzey.js`).

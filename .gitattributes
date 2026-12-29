@@ -1,2 +1,2 @@
 # küçük paket dosyaları metin sanılıp satır sonu değişmesin
-assets/sehir/*.bin binary
+assets/sehir/**/*.bin binary

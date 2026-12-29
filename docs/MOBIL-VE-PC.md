@@ -709,3 +709,147 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ölçüm (bulut, kart süresi yok, sürüş):** 16 ms'yi geçen kare bilgisayar Orta'da 14 → 2 (son 25 sn'lik sürüş), telefon Orta'da 7 → 0. JS belleği telefon görünümünde 194 → 141 MB.
 - **Ders:** `getImageData` ile çizimi zorlamak bulutta bedava görünüyordu, gerçek bilgisayarda parça başına 11-42 ms sürdü. Tuval ve doku yükleme bedelini bulutta ölçme.
 - **Eksik:** gerçek telefonda denenmedi. Chrome'un kendi çöp toplaması seyrek de olsa tek kareyi uzatabilir. **Geri dönüş:** `?kapat=hiz` ve `?kapat=sira`; kalanı için bu dalın commit'leri tek tek geri alınabilir.
+
+## Dev 68: yaya aklı, Recast yol bulma (2026-12-28, sürüm `20261228a`, dal `claude/project-thread-qkk32e`)
+
+- **Ne değişti (`lib/yaya.js`, `stepPeds`):** yaya artık 35-110 m ötede bir kaldırım noktası seçer ve oraya gerçek yol bularak yürür: kaldırımdan gider, binanın çevresinden dolanır, yolu zebradan ya da dik keser, araba geliyorsa kenarda bekler, önündeki yayanın ve oyuncunun yanından geçer. Kaçarken duvara sürtmez, açık yöne koşar. Kavgada araya duvar girince çevresinden dolanır.
+- **Nasıl:** Recast/Detour ayrı işçide (`lib/recast/isci.js`, kaynağı `tools/yaya/isci.js`, üretimi `node tools/yaya/kur.mjs`). Oyun yalnız gereken 48 m'lik karonun duvarlarını, binalarını ve yollarını yollar (karede en çok bir karo). `addSeg` / `delSeg` ilgili karoyu eskitir. Harita dosyası üretilmez, elle güncellenecek bir şey yok.
+- **Alan maliyeti:** kaldırım 1, zebra 1,1, boş zemin 1,6, ara geçiş şeridi 4 (zebrasız yolda ~20 m'de bir, yalnız hesapta), araç yolu 30, E-5 90. Kaçarken yol serbest.
+- **Online:** yalnız odayı kuran hesaplar, mesajlar değişmedi. **Geri dönüş:** `?kapat=yaya` eski düz yürüyüş; işçi açılamazsa kendiliğinden ona düşer.
+- **Ölçüm (`node tools/yaya/olc.js - perla,cadde 60`, eski kod için `-` yerine git ref; bulut, 60 sn, ~12-15 yaya):** ani dönüş/dk Perla 4 → 0,5, cadde 1,6 → 0,4, Sezen 2,7 → 1,0; duvara değen kare %4,6 → 0,9, %2,5 → 0,3, %1,8 → 0,2; yolda boylamasına/çapraz yürüme %1,4 → 0,5, %0,2 → 0, %13,4 → 0,5; panikte takılı %21,5 → 1,9, %1,3 → 0, %5,9 → 0. Telefon taklidinde yaya işi kare başına 0,030 → 0,046 ms, karo hazırlama en çok 0,9 ms, işçi belleği 6 MB, indirme ~180 KB (sıkıştırılmış).
+- **Karakter ağları (`tools/karakter/sirala.mjs`, meshoptimizer):** üçgenler kartın önbelleğine göre sıralandı; üçgen başına köşe işi yaya gövdesinde 1,49 → 0,71 (16'lık önbellek modeliyle hesap, kart süresi değil). Üçgenler ve köşeler birebir aynı, betik bunu sınar. Yeni karakter dosyası üretilince en son bu çalışır.
+- **Tuzaklar:** recast-navigation 0.44'te `buildPolyMeshDetail` düz dünyada bellek dışına taşıyor: kullanılmıyor. Paketin wasm'ı 64 MB ile açılıyor, `kur.mjs` 6 MB'a indirir. Yol yalnız "pahalı" olunca yaya onu 45 m çapraz kesiyordu: dik geçiş şeritleri bunun için.
+- **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmez Chrome, iki tur, eski → yeni FPS):** cadde 60/59,8 → 59/60, Perla 59,6/59,4 → 58,3/59,7, Marmara Park 60/60 → 58,6/58,8. Marmara'da 12 sn'de 34 ms'yi geçen kare 0/0 → 7/3, sebebi bulunmadı: karo hazırlama 0,2 ms, kurulan yaya sayısı aynı. Hedefi oyuncunun 100 m yakınına sınırlamak denendi, yayalar beklemeye ve yola taşmaya başladı, geri alındı.
+- **Bilinen:** trafik yayaya Dev 75'ten beri yavaşlar. Park etmiş araba ağda yok, yanından dolanılır. Gerçek telefonda denenmedi.
+
+## Dev 69: Jolt Physics denendi, geri alındı (2026-12-28)
+
+- M3'ün motoru, vitesi, yayları ve lastikleri bir sürümlüğüne (`20261228b`, yalnız test sitesi, commit `4c47c48`) Jolt'a geçti. Kullanıcı bizim sürüşü daha iyi buldu, kod ve dosyalar silindi. FPS farkı yoktu (GeForce 840M: ~59,8 / ~59,8), telefona 0,88 MB ek indirme getiriyordu. Yeniden denenecekse o commit'teki `lib/jolt.js` ve tuzak notları oradan alınır.
+
+## Dev 70: M3'te arkadan çekiş (2026-12-28, sürüm `20261228c`; `20261228d`'de araç/yaya kamerası eklendi: `kamArac`)
+
+- **Ne değişti (`lib/surus.js`):** motorun itişi lastiğin tuttuğunu aşınca arka tekerler yoldan hızlı döner (`c.bos`, m/s, kesici sınırlar): devir fırlar, duman çıkar, tekerler gözle görülür döner. O sırada direksiyon kırıksa kıç açar (var olan drift hesabı, `c.sl` boşa dönmeyle beslenir), gaz ya da direksiyon bırakılınca toplar. Viraj da tutuş yer: aynı gaz virajda daha kolay döndürür.
+- **Hangi araba:** yalnız `SURUS.m3.arka`. Öteki arabaların hesabı aynı.
+- **Sayılar (`node tools/surus/dene.mjs`, 30 ve 60 FPS):** düz kalkışta en çok 7,5 m/s boşa dönme, 1,3 sn'de tutunur, 0-100 2,2 sn (değişmedi). Kalkıp tam gaz dönünce kıç 22° açar ve toplar; gazı bırakınca 0,4 sn. Yarım gazda dönmez. Stage 3 düz kalkışta 15,7 m/s; 50 km/sa'ten tam gaz virajda 22°.
+- **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmez Chrome, 30 sn sürekli tam gaz kalkış ve viraj, birer tur):** çekiş kapalı 59,0 FPS, 25 ms'yi geçen kare 31; açık 59,3 FPS, 21; 50 ms'yi geçen yok.
+- **Ses:** gazla kıç açması sessiz (`c.kdG`); kullanıcı daha önce lastik sesini istemedi. El freniyle drift eskisi gibi.
+- **Geri dönüş:** `?kapat=cekis`. **Eksik:** gerçek telefon; arkadaşın ekranında duman görünür ama tekerin fazla dönüşü görünmez.
+
+## Dev 71: Yazısız, simgeli telefon düğmeleri ve kamera geçişi (2026-12-28)
+
+- **Kamera:** oyuna yakın kamerayla girilir. Araca (ya da yolcu koltuğuna) binince normal, inince yakın kamera (`kamArac`, `updateCamera` içinden). V / göz düğmesiyle seçilen kamera bir sonraki biniş ya da inişe kadar kalır. Bilgisayarda da aynı.
+- **Düğmeler:** `#touch .tus` (index.html), yer `--r` sağdan, `--b` alttan. Joystick kauçuk başlıklı, gaz ve fren metal pedal. Basınca yalnız içteki resim oynar, dokunma alanı değişmez. Resimler SVG ve CSS; yalnız silah resimleri dosya (`assets/ui/silah1..3.webp`, toplam 11 KB, oyundaki modellerden: `tools/silah/tus_resmi.js`).
+- **Simgeler:** `lib/tus.js` (`TUS`, `tusCiz`). Material Design Icons (Apache 2.0) ve Phosphor (MIT).
+- **Duruma göre:** `tusGuncel` ipucuyla birlikte 80 ms'de bir bakar, simge değişmediyse sayfaya dokunmaz. Sarı düğme (`tIs`) yalnız yapılacak iş varken çıkar: `PLACES` kaydındaki `ik`, işletmede `IS_IK`. Yeni yer eklerken `ik` yaz, yazılmazsa el simgesi çıkar.
+- Araba düğmesi (`tCar`) artık yalnız biner ve iner. Eskiden benzinlikte aynı düğme yakıt menüsünü açtığı için telefonda pompanın yanında inilemiyordu.
+- Dükkân ve ev içindeyken `nearestCar` boş döner (iç mekân yolun üstünde kurulu, alttaki arabaya binilebiliyordu).
+- **Sınav:** `node tools/tus_sina.js [klasör]`: 844x390, 667x331 ve dikey 390x750'de düğmeler üst üste binmiyor, yazı yok, parmakla basma çalışıyor. Chrome'da telefon taklidi; gerçek iPhone ve Android'de denenmedi, telefonda FPS ölçülmedi.
+
+## Dev 72: silah artıya bakar, birinci şahısta gölge yürür (2026-12-28, dal `claude/project-thread-i67sra`)
+
+- **Silah yukarı bakıyordu (üçüncü şahıs):** namlu `me.pitch` eğimindeydi, kamera ise omzun üstünden bakıp daha aşağıya dönüyor (`updateCamera`, `lookAt`). Fark normal kamerada 6,3°, yakın kamerada 9,4°, üç silahta da. `me.nisP`: kameranın baktığı çizgide 25 m ileri nokta; `gunDraw` ve ağdaki `p` bunu kullanır. Şimdi fark 1,2° ve altı.
+- **Birinci şahıs:** nişan alınca gez, göz ve artı zaten aynı çizgideydi (0°), değişmedi. Nişan almazken silah gözün 4 cm altındaydı ve namlu ucu ufka değiyordu; 3 cm indirildi, namlu 2,9° aşağı eğildi (`VM` yeri, `view.rotation`).
+- **Gölge donuktu:** birinci şahısta `mesh.visible` kapalı, `stepRigs` görünmeyeni atlıyordu: gölge hep son duruşta kalıyordu. `golgeBen()` iken iskelet canlı kalır. Yüksek ayarda gölge haritası da görünmeyeni çizmediği için gölge hiç yoktu: `shadowMap.render` sırasında gövde bir an açılır, ekrana çizilmez.
+- **Ders:** `shadowMap.render` içinde `this` kullanıyor; sararken `apply(S, a)` gerekir, yoksa yalnız Yüksek ayarda her kare hata verir. Gölge değişikliğini iki ayarda da dene.
+- **Sınav:** `node tools/atolye/de.js -f tools/atolye/golge_sina.js` (atölye `--gizli` açıkken); eski kodda altı hata verir.
+- **Eksik:** gerçek telefon ve gerçek ekran kartı denenmedi. Orta ve Düşük'te gölgede silahın kendisi yok, yalnız kolların duruşu var (eskisi gibi). **Geri dönüş:** `me.nisP` yerine `me.pitch`, `golgeBen` false.
+
+## Dev 73: Görev kuralları ve taksi durağı (2026-12-28)
+
+- **Görevde ışınlanma yok:** harita, garaj ve işletme ışınlanmalarının hepsi `isinlan` işlevinden geçer, `JOB` varken orada durur ("Görevdesin, ışınlanamazsın"). Haritadaki Işınlan düğmesi o sırada kapalı. Eskiden "Görev noktası"na ışınlanınca paket anında bonuslu teslim oluyordu.
+- **Görev iptali:** işte kullanılan araç patlar ya da batarsa, ya da oyuncu ölürse iş biter (`stepJob` her karede bakar, `jobEnd(false, sebep)`). Kasadaki yatmamış para yanar. Sağlam şirket aracı kaldırılır, enkaz yerinde kalır.
+- **İşi bırakma:** haritada "Görev noktası" seçilince düğme "İşi bırak" olur. Işınlanma kapanınca şubeye dönmeden bırakmanın başka yolu kalmıyordu.
+- **Taksi durağı:** Marmara Park meydanı, `LM.taksi`, iş türü `JOBK.taksi`. Yolcu kaldırımda bekler, araba 8 m içinde durunca arka kapıya yürüyüp biner (`taksiAdim`, `stepYolcu`), varınca iner. Kendi garaj arabanla ücretin tamamı, durağın Egea'sıyla %60'ı senin (`pay`). Çalıntı araba sayılmaz. Vardiya 2, 4 ya da 8 yolcu, para durağa dönünce %10 bonusla yatar.
+- **Durağın yeri:** sarı kulübe E-5 yan yolunun üstünde duruyordu, iki taksi Bauhaus tabelasının direğine giriyordu. Kulübe çime alındı, o iki taksi kalktı.
+- **Bilinen:** yolcu yalnız taksicinin ekranında görünür, ağ mesajı yok. Bekleyen yolcuya araba çarpmaz, içinden geçer. İki kişilik arabada yolcu öne oturur.
+- **Sınav:** `node tools/is_sina.js kural` ve `taksi` (~1 dk, yan yana çalışabilir), telefon taklidi `--tel`. Gerçek telefonda ve iki oyuncuyla denenmedi.
+
+## Dev 74: Kuran düşünce oda sıradaki oyuncuya geçer (2026-12-28)
+
+- **Neden:** oda, kuranın cihazında çalışır. Kuran çıkınca herkes tek başına kalıyordu; kuran habersiz kaybolursa ya da başka sekmeye/uygulamaya geçerse ötekiler donmuş bir odada bekliyordu.
+- **Ne değişti (`lib/oda.js`, oyun tarafı `net` içinde `karsila`, `ayril`, `katildi`, `devraldi`, `tekKal`):** kurandan 5 sn ses gelmezse katılanlar önce 3 sn eski kuranı arar, bulamazsa sıradaki (odaya giriş sırası) odayı devralır, ötekiler ona bağlanır. O da yoksa 5 sn sonra bir sonraki dener. Kuran menüden çıkar ya da sayfayı kapatırsa `bye` gider ve beklenmez.
+- **Adres:** `KOD`, devirden sonra `KOD-1`, `KOD-2`. Bir adresi sinyal sunucusu tek kişiye verdiği için iki kişi birden devralamaz. Devralan ilk adresi (`KOD`) de almaya çalışır (`kapiAc`); yeni gelen dördünü birlikte arar, davet linki çalışmaya devam eder.
+- **İki oda kalmasın:** uyuyan ya da birini habersiz yitiren kuran sonraki adreslere bakar (`halef`), orada oda varsa yanındakileri de alıp (`tasi`) katılan olarak girer. Arka plandaki sayfa (oyun döngüsü durmuş, `uyur`) geri bağlananı `yok` diye çevirir ve oda devralmaz.
+- **Kalanlar:** oyuncu numarası değişmez (`metadata.pid`), araba, yolcu koltuğu, arsa ve can olduğu gibi kalır. Trafik devralanın cihazında yeniden doğar. Dönen eski kuranın arabası yeni odada yoksa arabadan iner.
+- **Sınav:** `node tools/online/devir.js [senaryo,...]` (oyunsuz, 9 senaryo, ~1 dk), `node tools/online/devir_oyun.js` (tam oyun, üç oyuncu, bulutta ~3 dk). **Kural:** `lib/oda.js` ya da `net`e dokununca ikisi de çalışır.
+- **Ölçüm (yerel sinyal sunucusu, aynı bilgisayar):** habersiz kaybolmada oda ~8,5 sn'de, haberli çıkışta 1 sn'den kısa sürede devam etti. Gerçek internette ve iki gerçek cihazda ölçülmedi.
+- **Bilinen:** odayı eski sürümle açan katılan devredemez, eskisi gibi tek başına kalır. Kuranın telefonu yeni uyuduysa sinyal sunucusu ilk adresi bir süre daha onda sayar; yeni gelen o arada `KOD-1`'den girer.
+
+## Dev 75: Trafik insana kademeli frenle durur (2026-12-28)
+
+- **Sorun:** trafik yayaları hiç görmüyordu, içlerinden geçiyordu. Oyuncu önüne çıkınca da hep 9 m/s² ile, bir anda duruyordu (25 m öndeyken bile, frene 1,1 sn geç başlayıp).
+- **Ne değişti (`lib/trafik.js`, `stepTraffic`, `yolInsanlari`):** araba 45 m öndeki oyuncuyu, arkadaşı ve yayayı görür; asfaltta kendi şeridine doğru yürüyene de o girmeden yavaşlar. Fren, 2 m boşluk bırakıp durduracak kadardır: yer varsa 2,2 m/s², sıkışıkta 5,5, yalnız başka türlü çarpacaksa 9. Köprünün üstündeki insan alttaki arabayı durdurmaz.
+- **Ölçüm (`node tools/trafik/olc.js 307d788` ve `-`, gerçek oyun kodu, 36 km/sa, eski → yeni):** 25 m önde beliren oyuncu: en sert fren 9 → 2,4 m/s². 12 m: 9 → 5,5. 7 m: 9 → 9 (yer yok, iki halde de ucu ucuna). Karşıya geçen yaya 20 m önde: eskiden 36 km/sa ile içinden geçiyordu, şimdi 3,1 sn'de durup 2 m kala bekliyor; 30 m önde: 10 km/sa'e kadar yavaşlayıp o geçince hızlanıyor.
+- **Kalabalık (`node tools/trafik/akis.js cadde 90`, eski hali `EKSORGU='&kapat=yayafren'`):** ortalama hız 9,90 → 9,86 m/s, hesap kare başına 0,036 → 0,051 ms (bulut bilgisayarı).
+- **Sınav:** `node tools/trafik/dene.mjs` (~1 sn, oyunsuz, 20 ve 60 FPS).
+- **Tuzak:** arabanın gövdesi yoldaki noktasının v/6 m gerisinden gelir (`tPos`, `c.tx2`): mesafe o noktadan ölçülmezse araba durduktan sonra 1,7 m daha kayıyor.
+- **Eksik:** araba arabaya hâlâ eskisi gibi sert fren yapar (takip mesafesi trafik Faz 2 işi). Zebrada kaldırımda bekleyene yol vermez, yalnız yola inene. Dönüşten hemen sonraki yayayı ancak dönünce görür. **Geri dönüş:** `?kapat=yayafren`. Yalnız odayı kuran hesaplar, ağ mesajları değişmedi.
+
+## Dev 76: Harita görünüşlü telefon düğmeleri ve parmağın altında çıkan çubuk (2026-12-28)
+
+İstek: Dev 71 simgeleri beğenilmedi; harita ekranının kalitesinde olsun. Yürürken çubuk parmağın değdiği yerde çıksın, arabada sabit kalsın.
+
+- **Görünüş (`index.html`, `#touch .tus`):** kabartmalı kauçuk ve metal kalktı. Hep duran tuş koyu cam ve açık çizgi, işe yarayan tuş renkli daire ve koyu çizgi (`.renk`, renk `--r2`). `tIs` rengini `lib/tus.js` içindeki `RENK` verir, haritanın `HRENK` renkleriyle aynıdır. Basılan ya da açık tuş sarı olur. Pedallar aynı düz stilde.
+- **Simgeler (`lib/tus.js`):** 256'lık ızgara, iki katman: `.a` açık dolgu, üstünde çizgi. Kaynak Phosphor duotone (MIT). Kapı, inme, ters araba, drift, maske, NOS, farlar, korna, mermi, şarjörler, tabanca, buzdolabı ve zıplama elde çizildi (`.c` çizgi, kalınlık 16; küçültülen grupta `stroke-width` büyütülür ki çizgi incelmesin).
+- **Çubuk (`setupTouch`):** yayayken `#lookzone` içinde solda %42, üstten %35'in altına değen ilk parmak `#stick`i oraya koyar; bırakınca kaybolur. Kalan her yer kamera. Arabada (`#touch.arac`) çubuk eski yerinde durur.
+- **Bulunan hatalar:** binerken çubuk basılıysa yürüme yönü direksiyona geçiyordu; şimdi binince ve inince `cubukBirak`. Parmak menü açıkken kalkarsa çubuk takılı kalmasın diye `lostpointercapture` da dinlenir.
+- **Sınav:** `node tools/tus_sina.js` (~75 sn) çubuğun yeri, yürüme, ikinci parmakla kamera, menü sonrası ve biniş için genişledi. Gerçek telefonda denenmedi.
+
+### Dev 72-76 birlikte, gerçek bilgisayarda (2026-12-28, sürüm `20261228i`, dal `claude/project-thread-xvutlc`)
+
+- **FPS (GeForce 840M, Orta, 1366x768, görünmez Chrome, `307d788` ile dönüşümlü ikişer tur, 14'er sn):** yürüyüş eski 55,9 ve 56,4, yeni 55,9 ve 55,9; M3 ile sürüş eski 57,0 ve 57,1, yeni 56,9 ve 57,2. 50 ms'yi geçen kare yok. Tek yerde ölçüldü.
+- **Oda devretme, gerçek PeerJS sunucusuyla (aynı bilgisayarda iki sayfa):** kuran donunca öteki 9,7 sn'de devraldı, dönen kuran 3,8 sn'de aynı odadaydı. İki ayrı cihaz ve gerçek telefon denenmedi.
+
+## Dev 77: üçüncü şahısta şarjör değişimi, birinci şahısta ateş nişan açmaz (2026-12-28, dal `claude/project-thread-i67sra`)
+
+- **Birinci şahısta ateş:** telefonun ateş düğmesi nişanı da açıyordu (`gun.dok`). Artık açmaz, nişan yalnız kendi düğmesinde. Üçüncü şahıs aynı: ateş nişan açar (AWP hariç).
+- **Şarjör değişimi:** üçüncü şahısta hiç yoktu. `relAnim` birinci şahıstaki kareleri (`RELK`, ortak okuma `relKare`) karakterin silahına uygular: silah göğse kalkar ve yatar, sol el şarjörü çıkarır, belden yenisini alıp takar, sürgü kapanır. Süre silahın kendi değişim süresi.
+- **Online:** durum paketinde `rl: 1` (yalnız değişim sürerken); karşı taraf süreyi kendisi sayar. Eski sürümdeki arkadaş görmez, oyunu bozulmaz.
+- **Ders:** `o.target` paketlerin üst üste yazılmış hali. Pakete isteğe bağlı alan ekleyince `stDefaults`'a da yaz, yoksa ilk gelen değer sonsuza kadar kalır (`rl` öyle takılmıştı, `sarjor.js` yakaladı).
+- **Sınav:** `tools/atolye/sarjor_sina.js` (atölye), `node tools/online/sarjor.js` (oda açıkken, iki yön ve telefonun birinci şahıs ateşi).
+- **Eksik:** gerçek telefon ve iki ayrı cihaz denenmedi; arkadaşın şarjör sesi yok. **Geri dönüş:** `gunDraw`'a `rel` verme; ateş için koşulu `(gun.dok || !fps)` yap.
+
+## Dev 78: bilgisayar da şehri bölge bölge açar (2026-12-29, dal `claude/project-thread-usaelg`)
+
+- **Önce:** bilgisayar 1120 karenin (250 m) hepsini açılışta kurup bellekte tutuyordu. Kameranın dışını çizmeme (`gizle`) zaten vardı, değişmedi.
+- **Şimdi:** telefondaki hazır şehir (Dev 31, `PKT`) bilgisayarda da açık. Kareler görüşün 450 m ötesinde önden açılır, 800 m ötesinde silinir (telefonda 220 ve 480). Telefondan farkı: şehrin kalanı oyun sırasında arkadan inmez (`pktIndir` yalnız telefonda), inen kareler yine depoda kalır.
+- **Paket:** sade şehir (`RN_LITE`: telefon, bilgisayarda Düşük ve 4 ya da daha az çekirdekli Orta) `assets/sehir`; bayt bayt aynı olduğu ölçüldü. Ayrıntılı şehir (Yüksek, çok çekirdekli Orta) `assets/sehir/tam`, 33,7 MB. `paketle.js` ikisini birlikte yazar (~95 sn).
+- **Tuzak:** paket sürüme bağlı. Yerel sunucuda (atölye, sınavlar) bilgisayar paketi kullanmaz, kod değişince şehir hemen değişir; `?bolge=1` açar. `?kapat=bolge` her yerde eski yola döner.
+- **Sınav:** `node tools/sehir/bolge_sina.js orta|yuksek yeni|eski [Mbit]`, sonra `karsilastir`. Bulutta 10 Mbit'lik yavaş internette, 324 km/s düz gidişte görüş içinde eksik kare çıkmadı. Resim farkı beş yerde piksellerin %0,05'inin altında (köşe konumu 1 mm'ye yuvarlanıyor).
+- **Bellek (bulut, 9 sn sonra):** Orta'da sayfa 765 → 406 MB, Yüksek'te 791 → 407 MB; şehir kareleri 358 → 11 ve 393 → 16 MB. Açılış aynı makinede 33,0 → 29,4 ve 41,9 → 39,2 sn (yazılım çizimi, gerçek süre değil).
+- **Gerçek bilgisayar (GeForce 840M, 4 iş parçacığı, Orta, görünmeyen Chrome, sırayla iki kez eski ve yeni):** sayfa belleği girişte 719 ve 718 → 369 ve 371 MB; boş önbellekle açılış 32,1 ve 29,2 → 23,3 ve 23,0 sn. FPS aynı (59,3-59,7; ekran 60'ta sınırlı, kart kare başına zaten ~15 ms dolu), 25 ms'yi geçen kare de aynı düzeyde (yeni yol 13-14 → 11-15).
+- **Ders:** ilk denemede kalan şehir oyun sırasında arkadan iniyordu; Perlavista yolunda 25 ms'yi geçen kare 14-76 yerine 85-140 çıktı. Kapatılınca eski düzeye indi (ilk ölçümde bilgisayar genel olarak da daha yavaştı).
+- **Denenmedi:** gerçek bilgisayarda Yüksek ayar, 4'ten çok çekirdek, gerçek yavaş internet, uzun oyun. İnternet oyun ortasında kesilirse daha önce gidilmemiş yerde şehir eksik görünür (telefondaki gibi, uyarı çıkar).
+- **Paketleyici:** `?kapat=gizle` ile kurar; gösterilen karelerin üçgen sırası değiştiği için aynı şehir iki pakette farklı dosya veriyordu. Arka arkaya iki paket artık aynı.
+
+## Dev 79: E-5, metrobüs yolu ve Köfteci Yusuf dörtyolu (2026-12-29, dal `claude/project-thread-7any4a`)
+
+- **Köfteci Yusuf'a dönülemiyordu:** harita sınırı (`MAP.mask`) Haramidere yoncasının ortasından geçiyordu, araba "Harita sınırı"nda duruyordu. Yol zaten gerçekti; sınır doğuya x = 3920'ye kadar genişledi, eksik 105 yol ve 270 bina Overture'dan geldi. Yeni kavşak uydurulmadı. Üretimi `tools/overture/e5.py <ov klasörü> [map.json]`.
+- **Şeritler:** OSM orta çizgileri oyundaki yol genişliklerinden yakındı (1-5 m iç içe). `e5.py` E-5, metrobüs ve yan yolu yan yana dizip 300 yolu kaydırır, uçlar ortak kalır (7702 ortak uç, kopan yok). Çift yönlü metrobüs yolu iki tek yön oldu; durak adaları ve Belediye tüneli kendi aralığını korur.
+- **Duvar (`rnBuild` adım 6, `rnDraw`, `e5Yan`):** her E-5 noktası yanındaki aynı kottaki yolu bilir (`E.YL/E.YR`). Metrobüsün ortasında duvar yok, dışında tek ve kesintisiz duvar var, E-5 ile yan yol arasında tek duvar. Aradaki boşluk asfaltla dolar.
+- **Görünmez duvar:** mermi her çarpışma çizgisini 40 m yüksek sayıyordu. Artık alçak duvarın boyu (`sg.th`) var, `rayHit` üstünden geçen mermiyi durdurmaz.
+- **Siyah araba:** trafik şeridi ham çizgi ± tam genişlikti. `tPay` duvara kalan payı bir kez ışınla ölçüp saklar, `tPos` şeridi ona sığdırır.
+- **Sınavlar:** `e5_sina.js` (atölye `--yer=1500,-2000,2700`): 10.838 duvar noktasında boşluk yok; ortada yalnız Belediye tünelinin ada ucu (4 nokta); 85.820 trafik adımının 32'si duvara değiyor, hepsi x ~ 3700'deki kuzey-güney yolunda, E-5'te yok. `dortyol_sina.js` oyunun arabasını sürer: 7 yolun 7'si vardı. `yoltara.js`: yolun içindeki nokta 9399'dan 4609'a indi. `titreme.js` 282 → 269 m².
+- **İkinci tur (`e5_yuzey.js`):** ilk turda duvar sayılmıştı ama asfaltın üstüne bakılmamıştı. Yeni sınav 261 bin noktada asfaltın üstünde duran yüzeyi ve deliği arar. Bulunup düzeltilenler: rampada komşu yolun beton tabanı metrobüs asfaltının üstüne kaldırım gibi çıkıyordu (taban artık düz durur), alt geçit duvarının başlığı üstten geçen yolu kesiyordu (`rnTrench`, `ust`), köprü ayrımında iki korkuluk çapraz kesişiyordu (`open`), güverteler arasından aşağısı görünüyordu (uçlarda ortak dik `E.uc`, altta ikinci kat). Trafik ışığı direği asfalttan en az 0,7 m uzakta durur. Kalan 778 nokta (binde 3) çoğunlukla aynı kuzey-güney yolunun köprülerinde.
+- **Yük (telefon profili, E-5 bacağı, bulut):** çizim 128 / 127, üçgen 209 bin / 203 bin, işlemci 12,3 / 11,2 ms (önce / sonra).
+- **Eksik:** gerçek telefon, gerçek ekran kartında FPS ve iki cihazla online denenmedi. E-5 ana yolundan doğuya giderken x = 2860'tan sonra yan yola çıkış yok; gerçek çıkışlar haritanın dışında. **Geri dönüş:** `map.json`, `game.js` ve `assets/beykent` 20261229a haline döndürülür (birlikte).
+
+## Dev 80: Arabayla yayaya çarpma ve savrulma (2026-12-29, dal `claude/project-thread-b0mt8x`)
+
+- **Sorun (ölçüldü, `node tools/carpma/olc.js f3c612d`):** çarpma kodu vardı ama çalışmıyordu. `pushFromCars` yayayı her karede arabanın önüne itiyor, çarpma sınırı (merkezden 2,35 m) burnun gerisinde kalıyordu: tam ortadan 90 km/sa ile bile yaya 26 m itiliyordu. Gezen yayalar da 1,1 sn önceden kaçtığı için 72 denemede bir kez bile değmedi.
+- **Çarpma (`yayayaCarp`):** arabanın kendi kutusuna bakılır (`degdi`, bir karede alınan yol dahil), itmeden önce. 8 km/sa altında eskisi gibi iter. Zarar hızla artar (`carpmaZarar`): 50 km/sa ve üstü öldürür, altında yaya yerden kalkıp kaçar. Hız kaybı araba %5, motor %20. Ses, sarsıntı ve 6 m/s üstünde küçük göçük eklendi.
+- **Kaçma (`KACIS`):** yayaların yarısı arabayı görmez, dörtte biri 0,45 sn, dörtte biri 0,8 sn kala kenara atlar. Aynı 72 deneme: 30 km/sa 15/24, 60 ve 100 km/sa 12/24.
+- **Savrulma (`lib/savrul.js`):** 15 noktalı bez bebek (konum tabanlı dinamik, 120 Hz). Çarpma anındaki duruştan başlar; araba `CAR_SPECS` profiliyle (kaput, cam, tavan) hesaba girer, o yüzden sedan, dolmuş ve motor farklı savurur. Diz, dirsek, kalça ve boyun sınırlı; duvar `rayDist`, zemin `groundH`. Yatan gövdeye araba yaklaşınca hesap yeniden uyanır.
+- **Kalkış:** yerdeki duruş 0,5 sn'de `LayToIdle` klibine karışır (`savKalkis`).
+- **Online:** çarpan taraf kendi ekranında hemen hesaplar, kurana `pk` gönderir; kuran sonucu yaya paketinde yayar (yeni durum `savrul`, sona eklenen çarpma hızı). Sınav `node tools/carpma/online.js` (oda açıkken): dört durumda da iki ekranda sonuç aynı. Ölen gövdenin yeri iki ekranda ayrı hesaplanır; en çok 7,4 m fark görüldü (telefon 70 km/sa ile çarpınca).
+- **Maliyet (bulut işlemcisi, 10 yaya birden savrulurken, kare başına):** bilgisayar profili 0,57 ms (aynı yayalar yürürken 0,49), telefon profili 0,25 ms (yürürken 0,53). Yatan gövde 0,01 ms.
+- **Dersler:** hız sınavını yalnız sayıyla değil film şeridiyle de yap (`bak.js`): ayağın yüze değmesi ve bacakların 180° açılması yalnız resimde görüldü. Çok kısa karede (dt ~ 0) hız = yol / süre patlar, `adim` 2 ms'den kısa kareleri biriktirir. Karıştırıcı değişmeyen kemiği yeniden yazmaz: savrulma bitince kemiklerin eski hali geri konur (`savBirak`).
+- **Eksik:** gerçek telefon, iki ayrı cihaz ve kullanıcının bilgisayarında FPS denenmedi. Trafikteki arabalar yayaya çarpmaz (frenler), yerinde duran dekor insanlara (`DURAN`) çarpılmaz. **Geri dönüş:** `?kapat=savrul` (çarpma kalır, eski dönme animasyonu).
+
+## Dev 78, 79 ve 80 birlikte (sürüm `20261229c`, 2026-12-29)
+
+- **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmeyen Chrome, canlıdaki `20261227h` ile sırayla ikişer kez; FPS):** yürüyüş 55,6 / 55,6 → 53,8 / 55,5; E-5 batı 55,7 / 55,6 → 55,6 / 56,4; E-5 doğu 49,8 / 54,1 → 56,4 / 51,7; Köfteci Yusuf 55,6 / 55,6 → 55,6 / 57,4. İki sürümde de arada bir 230-470 ms'lik tek takılma var. Açılış 28,8 / 30,2 → 24,8 / 24,8 sn, bellek 843 / 859 → 524 / 725 MB.
+- **Gerçek sunucuda oda (aynı bilgisayarda iki sayfa, `20261229b`):** kuran donunca oda 9,0 sn'de devredildi, eski kuran 8,1 sn'de geri döndü.
+- **Telefon görünüşü (bulut, canlı → yeni):** bellek 331 → 342 MB, çizim E-5 batıda 104 → 120, öteki dört yerde en çok 5 fark.
+- **Sınav tuzağı:** arka plandaki sekme saniyede 1-2 kare çizer; ölçülen sayfa önde olmalı. Öyle ölçülünce katılan oyuncu kuranı görmüyor sandım, eski sürümde de aynıydı, sekme öne gelince düzeldi.
+- **Denenmedi:** gerçek telefon, iki ayrı cihaz, bilgisayarda Yüksek ayar.

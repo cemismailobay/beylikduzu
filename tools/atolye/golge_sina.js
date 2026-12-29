@@ -1,0 +1,10 @@
+/* node tools/atolye/de.js -f tools/atolye/golge_sina.js  (atölye --gizli açıkken, ~40 sn): birinci şahısta kendi gölgen yürüyor mu (iskelet), üçüncü şahısta namlu artıya bakıyor mu */
+const HATA = [], K = {}, V = () => new THREE.Vector3(), once = { x: me.x, z: me.z, yaw: me.yaw, pitch: me.pitch }, B = () => mesh.userData.rig.bones;
+const oyna = async n => { const L = []; for (let i = 0; i < n; i++) { await at.kare(1); const p = B().foot_l.getWorldPosition(V()).sub(mesh.position), a = -mesh.rotation.y; L.push([p.y, p.x * Math.sin(-a) + p.z * Math.cos(a)]); } return Math.round(100 * Math.max(...[0, 1].map(k => Math.max(...L.map(q => q[k])) - Math.min(...L.map(q => q[k]))))); };
+if (me.car) { me.car.driver = null; me.car = null; } at.hareket('dur'); while (!fps) toggleCam(); me.pitch = -.05; await at.kare(3);
+for (const w of [0, 1]) { at.silah(w, 0); at.hareket('dur'); await at.kare(12); const h = B().hand_r.getWorldPosition(V()).y - mesh.position.y; at.hareket('yuru'); await at.kare(8); const a = await oyna(18); K['ayak_cm_w' + w] = a; K['el_cm_w' + w] = Math.round(h * 100); if (a < 15) HATA.push(`silah ${w}: yürürken gölge ayağı ${a} cm oynadı`); }
+if (K.el_cm_w1 - K.el_cm_w0 < 20) HATA.push('silah alınca gölgenin eli kalkmıyor');
+if (mesh.visible) HATA.push('birinci şahısta gövde çiziliyor');
+at.hareket('dur'); while (fps) toggleCam(); /* namlu ile kameranın eğim farkı */
+for (const [w, p] of [[1, -.05], [2, -.3], [3, .15]]) { at.silah(w, 1); me.pitch = p; await at.kare(24); const m = mesh.userData.guns[w]; m.updateWorldMatrix(true, false); const a = V().set(0, .07, 0).applyMatrix4(m.matrixWorld), b = V().set(0, .07, .9).applyMatrix4(m.matrixWorld); a.y += terrH(a.x, a.z); b.y += terrH(b.x, b.z); const f = Math.asin(b.sub(a).normalize().y) * 57.3 - Math.asin(camera.getWorldDirection(V()).y) * 57.3; K['namlu_derece_w' + w] = +f.toFixed(1); if (Math.abs(f) > 2) HATA.push(`silah ${w}: namlu artıdan ${f.toFixed(1)}° ayrı`); }
+at.silah(0, 0); Object.assign(me, once); return { sonuc: HATA.length ? HATA : 'TEMİZ', ...K };
