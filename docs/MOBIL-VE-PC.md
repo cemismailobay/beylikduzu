@@ -861,3 +861,16 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ayar:** duraklatma > Ayarlar > Kontroller > Tuş boyutu (yalnız dokunmatikte görünür). Hemen uygulanır, `bdz_tus` ile kaydedilir. Açılışta Normal.
 - **Nasıl (`TUS_BOY` game.js, `--k` index.html):** Büyük 1 (Dev 76 boyu), Normal 0,86, Küçük 0,74. Tuşların boyu ve köşeye uzaklığı aynı çarpanla küçülür. Üst sıra 30 pikselin altına inmez; `::after` dokunma alanını tuşların arasına yayar. Çubuk küçülmez, direksiyon hassasiyeti değişmesin.
 - **Sınav:** `node tools/tus_sina.js klasör kucuk|normal|buyuk`, üç boyda da geçti (telefon taklidi). Gerçek telefonda denenmedi.
+
+## Dev 84: Üç yeni erkek, üç yeni kadın yüzü (2026-12-29, dal `claude/project-thread-wfc2e8`)
+
+İstek: kadın ve erkeğe 3'er farklı yüz tipi, yakışıklı ve güzel olsun. Eski yüz "Klasik" adıyla duruyor, kayıtlı karakterler değişmedi.
+
+- **Yüzler (`lib/yuz.js`, `YUZLER`):** erkek Keskin, Yumuşak, Karizmatik; kadın Zarif, Tatlı, Çekici. Karakter oluştururken ve gardıropta (U) "Yüz" bölümünden seçilir, ücretsiz. Kayıtta ve online paketinde `yz`.
+- **Nasıl:** yeni model ve doku inmez. Aynı kafa ağı yumuşak fırçalarla yoğrulur (`yuzAg`: çene, elmacık, burun, göz, dudak, kaş; en çok 7 mm). Kayma ayrı köşe verisi (`yzD`), `position` yerinde kalır: göz kırpma, sakal ve boya bölgeleri kaymaz, sakal kabuğu aynı fırçadan geçer. Göz rengi, dudak, kaş, makyaj, çil ve kirli sakal izini silme gölgelendiricide (`YUZ_GLSL`).
+- **Kafa boyu, saçlı deri ve ense oynamaz** (sınavda 0,00 mm): saç, şapka ve araba tavanı hesabı etkilenmez.
+- **Yeni yüz eklemek:** `YUZLER`'e bir satır. Bakmak: atölyede `karakter_bak.js`, `yon` içinde kamera `'yuz'`, uzaklık ~2,7 (dar açılı portre).
+- **Dersler:** (1) Burnu yalnız kanattan daraltınca kıvrım izi kalıyor; bütün burnu ortaya doğru ölçekle. (2) Ten boyası dokunun kendi yanak renginden ölçülsün, gözle seçilen renk çenede kırmızı leke yaptı. (3) Kaşın iç ucunu ayrıca kaldırma, üzgün duruyor. (4) Atölyede dar açı `camera.fov` ile olmaz, oyun her karede `SET.fov`'a çeker.
+- **Sınavlar:** `node tools/karakter/yuz_sina.mjs` (~1 sn), `menu_bak.js [tel]`, `tools/online/gorunum.js`: hepsi temiz.
+- **Ölçüm (bulut, yazılım çizimi, telefon taklidi, yüz yakından):** Klasik 232 ve 238 ms, Çekici 259 ve 244 ms; aynı yüzün iki ölçümü arasında da 6 ile 15 ms oynuyor. Çizim sayısı, üçgen ve doku artmaz; yüz başına ~95 KB köşe verisi.
+- **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS; bilgisayar kare süresi bulutta 80 saniyeye sığmadı, ölçülmedi. **Geri dönüş:** `YUZLER`'de ilk satır dışındakileri silmek herkesi Klasik'e döndürür.
