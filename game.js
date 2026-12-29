@@ -5485,6 +5485,7 @@ function pSayfa(ayar) { $('pMain').classList.toggle('hidden', !!ayar); for (cons
 function secYap() { document.querySelectorAll('#pSet select').forEach(s => { let d = s.nextElementSibling; if (!d) { d = document.createElement('div'); d.className = 'sc'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', s.getAttribute('aria-label')); s.after(d); s.hidden = true; }
   d.innerHTML = [...s.options].map(o => `<button aria-pressed="${o.selected}"${o.disabled ? ' disabled' : ''}>${o.text}</button>`).join('');
   [...d.children].forEach((b, i) => b.onclick = e => { e.stopPropagation(); s.selectedIndex = i; [...d.children].forEach((q, j) => q.setAttribute('aria-pressed', j === i)); s.onchange({ target: s }); }); }); }
+const TUS_BOY = { kucuk: .74, normal: .86, buyuk: 1 }; /* telefon tuşlarının boyu, büyük = ilk hali */
 function setupPause() {
   const on = (id, f) => { const e = $(id); e.addEventListener('click', ev => { ev.stopPropagation(); f(); }); };
   on('pResume', () => setPause(false)); on('pLeave', leaveGame); on('tPause', () => setPause(true));
@@ -5494,6 +5495,7 @@ function setupPause() {
   const sl = (id, key, fmt, apply) => { const e = $(id), v = $(id + 'V'); e.value = SET[key]; v.textContent = fmt(SET[key]); e.oninput = () => { SET[key] = +e.value; v.textContent = fmt(SET[key]); store.set('bdz_' + key, e.value); apply && apply(); }; };
   sl('sSens', 'sens', x => x.toFixed(2) + 'x'); sl('sVol', 'vol', x => x + '%', () => { if (MG) masterOut(); click(1200, 0.04, 0.2); }); sl('sAmb', 'amb', x => x + '%'); sl('sFov', 'fov', x => x + '°', () => { if (!gun.scoped) { camera.fov = baseFov(); camera.updateProjectionMatrix(); } });
   $('sTod').value = SET.tod || store.get('bdz_tod') || 'dongu'; $('sTod').onchange = e => { SET.tod = e.target.value; store.set('bdz_tod', SET.tod); TOD.ek = -1; };
+  { const s = $('sTus'), boy = () => $('touch').style.setProperty('--k', TUS_BOY[s.value]), k = store.get('bdz_tus'); s.value = TUS_BOY[k] ? k : 'normal'; boy(); s.onchange = () => { store.set('bdz_tus', s.value); boy(); }; $('sTusW').hidden = !IS_TOUCH; }
   setupGfx();
   $('sQual').value = QUAL; $('sQual').onchange = e => { store.set('bdz_q', e.target.value); $('sQualN').textContent = net.mode === 'solo' ? 'Kaydedildi, ana menüye dönünce uygulanır' : 'Kaydedildi, odadan çıkıp girince uygulanır'; };
 }

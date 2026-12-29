@@ -853,3 +853,11 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Telefon görünüşü (bulut, canlı → yeni):** bellek 331 → 342 MB, çizim E-5 batıda 104 → 120, öteki dört yerde en çok 5 fark.
 - **Sınav tuzağı:** arka plandaki sekme saniyede 1-2 kare çizer; ölçülen sayfa önde olmalı. Öyle ölçülünce katılan oyuncu kuranı görmüyor sandım, eski sürümde de aynıydı, sekme öne gelince düzeldi.
 - **Denenmedi:** gerçek telefon, iki ayrı cihaz, bilgisayarda Yüksek ayar.
+
+## Dev 83: Telefon tuşlarına boyut ayarı (2026-12-29, dal `claude/project-thread-wmszrf`)
+
+İstek: simgeler biraz küçülebilsin; şimdiki hali Büyük olsun, yanına Normal ve Küçük gelsin.
+
+- **Ayar:** duraklatma > Ayarlar > Kontroller > Tuş boyutu (yalnız dokunmatikte görünür). Hemen uygulanır, `bdz_tus` ile kaydedilir. Açılışta Normal.
+- **Nasıl (`TUS_BOY` game.js, `--k` index.html):** Büyük 1 (Dev 76 boyu), Normal 0,86, Küçük 0,74. Tuşların boyu ve köşeye uzaklığı aynı çarpanla küçülür. Üst sıra 30 pikselin altına inmez; `::after` dokunma alanını tuşların arasına yayar. Çubuk küçülmez, direksiyon hassasiyeti değişmesin.
+- **Sınav:** `node tools/tus_sina.js klasör kucuk|normal|buyuk`, üç boyda da geçti (telefon taklidi). Gerçek telefonda denenmedi.
