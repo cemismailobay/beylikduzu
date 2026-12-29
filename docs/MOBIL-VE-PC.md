@@ -812,8 +812,20 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 ## Dev 78: bilgisayar da şehri bölge bölge açar (2026-12-29, dal `claude/project-thread-usaelg`)
 
 - **Önce:** bilgisayar 1120 karenin (250 m) hepsini açılışta kurup bellekte tutuyordu. Kameranın dışını çizmeme (`gizle`) zaten vardı, değişmedi.
-- **Şimdi:** telefondaki hazır şehir (Dev 31, `PKT`) bilgisayarda da açık. Kareler görüşün 450 m ötesinde önden açılır, 800 m ötesinde silinir (telefonda 220 ve 480).
+- **Şimdi:** telefondaki hazır şehir (Dev 31, `PKT`) bilgisayarda da açık. Kareler görüşün 450 m ötesinde önden açılır, 800 m ötesinde silinir (telefonda 220 ve 480). Telefondan farkı: şehrin kalanı oyun sırasında arkadan inmez (`pktIndir` yalnız telefonda), inen kareler yine depoda kalır.
 - **Paket:** sade şehir (`RN_LITE`: telefon, bilgisayarda Düşük ve 4 ya da daha az çekirdekli Orta) `assets/sehir`; bayt bayt aynı olduğu ölçüldü. Ayrıntılı şehir (Yüksek, çok çekirdekli Orta) `assets/sehir/tam`, 33,7 MB. `paketle.js` ikisini birlikte yazar (~95 sn).
 - **Tuzak:** paket sürüme bağlı. Yerel sunucuda (atölye, sınavlar) bilgisayar paketi kullanmaz, kod değişince şehir hemen değişir; `?bolge=1` açar. `?kapat=bolge` her yerde eski yola döner.
 - **Sınav:** `node tools/sehir/bolge_sina.js orta|yuksek yeni|eski [Mbit]`, sonra `karsilastir`. Bulutta 10 Mbit'lik yavaş internette, 324 km/s düz gidişte görüş içinde eksik kare çıkmadı. Resim farkı beş yerde piksellerin %0,05'inin altında (köşe konumu 1 mm'ye yuvarlanıyor).
 - **Bellek (bulut, 9 sn sonra):** Orta'da sayfa 765 → 406 MB, Yüksek'te 791 → 407 MB; şehir kareleri 358 → 11 ve 393 → 16 MB. Açılış aynı makinede 33,0 → 29,4 ve 41,9 → 39,2 sn (yazılım çizimi, gerçek süre değil).
+
+## Dev 80: Arabayla yayaya çarpma ve savrulma (2026-12-29, dal `claude/project-thread-b0mt8x`)
+
+- **Sorun (ölçüldü, `node tools/carpma/olc.js f3c612d`):** çarpma kodu vardı ama çalışmıyordu. `pushFromCars` yayayı her karede arabanın önüne itiyor, çarpma sınırı (merkezden 2,35 m) burnun gerisinde kalıyordu: tam ortadan 90 km/sa ile bile yaya 26 m itiliyordu. Gezen yayalar da 1,1 sn önceden kaçtığı için 72 denemede bir kez bile değmedi.
+- **Çarpma (`yayayaCarp`):** arabanın kendi kutusuna bakılır (`degdi`, bir karede alınan yol dahil), itmeden önce. 8 km/sa altında eskisi gibi iter. Zarar hızla artar (`carpmaZarar`): 50 km/sa ve üstü öldürür, altında yaya yerden kalkıp kaçar. Hız kaybı araba %5, motor %20. Ses, sarsıntı ve 6 m/s üstünde küçük göçük eklendi.
+- **Kaçma (`KACIS`):** yayaların yarısı arabayı görmez, dörtte biri 0,45 sn, dörtte biri 0,8 sn kala kenara atlar. Aynı 72 deneme: 30 km/sa 15/24, 60 ve 100 km/sa 12/24.
+- **Savrulma (`lib/savrul.js`):** 15 noktalı bez bebek (konum tabanlı dinamik, 120 Hz). Çarpma anındaki duruştan başlar; araba `CAR_SPECS` profiliyle (kaput, cam, tavan) hesaba girer, o yüzden sedan, dolmuş ve motor farklı savurur. Diz, dirsek, kalça ve boyun sınırlı; duvar `rayDist`, zemin `groundH`. Yatan gövdeye araba yaklaşınca hesap yeniden uyanır.
+- **Kalkış:** yerdeki duruş 0,5 sn'de `LayToIdle` klibine karışır (`savKalkis`).
+- **Online:** çarpan taraf kendi ekranında hemen hesaplar, kurana `pk` gönderir; kuran sonucu yaya paketinde yayar (yeni durum `savrul`, sona eklenen çarpma hızı). Sınav `node tools/carpma/online.js` (oda açıkken): dört durumda da iki ekranda sonuç aynı. Ölen gövdenin yeri iki ekranda ayrı hesaplanır; en çok 7,4 m fark görüldü (telefon 70 km/sa ile çarpınca).
+- **Maliyet (bulut işlemcisi, 10 yaya birden savrulurken, kare başına):** bilgisayar profili 0,57 ms (aynı yayalar yürürken 0,49), telefon profili 0,25 ms (yürürken 0,53). Yatan gövde 0,01 ms.
+- **Dersler:** hız sınavını yalnız sayıyla değil film şeridiyle de yap (`bak.js`): ayağın yüze değmesi ve bacakların 180° açılması yalnız resimde görüldü. Çok kısa karede (dt ~ 0) hız = yol / süre patlar, `adim` 2 ms'den kısa kareleri biriktirir. Karıştırıcı değişmeyen kemiği yeniden yazmaz: savrulma bitince kemiklerin eski hali geri konur (`savBirak`).
+- **Eksik:** gerçek telefon, iki ayrı cihaz ve kullanıcının bilgisayarında FPS denenmedi. Trafikteki arabalar yayaya çarpmaz (frenler), yerinde duran dekor insanlara (`DURAN`) çarpılmaz. **Geri dönüş:** `?kapat=savrul` (çarpma kalır, eski dönme animasyonu).
