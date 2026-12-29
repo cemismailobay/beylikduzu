@@ -229,5 +229,8 @@ for c, L in R.items():
             o.append(Y[i])
         o.append(Y[-1]); w[1] = tek([v[0] for v in o])
 print('kaydırılan yol', n)
+SAY = Counter(key(v) for L in R.values() for w in L for v in w[1])
+for c in ('trunk', 'busway'):   # uca yapışık köşe (OSM'de 25-35 cm) uçtaki korkuluğu yana büküyordu
+    for w in R[c]: w[1] = [v for i, v in enumerate(w[1]) if i in (0, len(w[1]) - 1) or SAY[key(v)] > 1 or min(math.dist(v, w[1][0]), math.dist(v, w[1][-1])) >= 1]
 M['r'] = {c: [[w[0], enc(w[1]), *w[2:]] for w in L if len(w[1]) > 1] for c, L in R.items()}; M['e5'] = 1
 s = json.dumps(M, separators=(',', ':'), ensure_ascii=False); open(F, 'w').write(s); print('bayt', len(s.encode()))
