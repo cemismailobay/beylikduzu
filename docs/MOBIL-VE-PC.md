@@ -885,3 +885,15 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav (`node tools/atolye/de.js -f tools/atolye/kafa_sina.js`, ~15 sn):** 17 araba, üç boy, kadın ve erkek; 3 cm saç payıyla. İlk hâlde 102 denemenin 89'u taşıyordu, en çok 64 cm. Şimdi 95'i sıfır, 7'si 1-2 cm (hepsi en uzun boy). Boyun en çok 19° (eski binişte ölçülen dört arabada 13-26°, 20261229f'de 31-32°); 22°'yi geçerse sınav uyarır. Başın bekleme hareketi yüzünden iki koşu arasında 1-2 cm oynar.
 - **Tuzak:** `sed -i` dosyayı yenisiyle değiştirir, atölye izlemeyi kaybeder ve eski kod çalışır. Dosyayı yerinde yaz ya da atölyeyi yeniden aç.
 - **Eksik:** sınav tavana ve boyna bakar; kalça alçak arabada eşiğin, gövde arka kapı kenarının içinden çok kısa geçebilir. Gerçek telefon ve iki cihazla online denenmedi. **Geri dönüş:** `binPoz`, `boardAt` 20261229e haline döndürülür.
+
+## Dev 86: Dört hikâye karakteri ve menüleri (2026-12-29, dal `claude/project-thread-mxdtlt`)
+
+İstek: dört arkadaş (Maruf 180, Mert 184, Emre 186, Erdem 177 cm) fotoğraflarına olabildiğince benzesin, her birinin kendi menüsü olsun. Yarış, takım savaşı ve görevler daha yok; menüde "Hazırlanıyor" yazar.
+
+- **Menü:** C tuşu, telefonda duraklatma > Karakterler. İçerik `lib/hikaye.js` (`HIKAYE`), ekran `hkMenu`, sahne ve kapanış gardıropla ortak (`STYLE`, mod `hikaye`). 1-4 ve ok tuşları karakter değiştirir. "Maruf ol" o karakterle gezdirir (`HK_SEC`, `benLook`): hesaptaki görünüm değişmez, sayfa yenilenince kendi karakterin gelir.
+- **Yüz:** `YUZLER` 4-7, `gizli: 1` (yüz seçme menüsünde çıkmaz). Fotoğraftaki yüz noktaları modelin aynı noktalarına en küçük kareyle oturtuldu, kalan ortalama hata 2,0-3,3 mm; son elle ayardan sonra yeniden ölçülmedi. Sakal kişiye özel: `HK_GLSL`.
+- **Saç:** `tools/karakter/erkek_sac.py` → `assets/chars/erkek_sac_*.glb` (4 dosya, 546-837 KB), **üst:** `tools/karakter/hikaye_kiyafet.py` → `hikaye_kiyafet.glb` (233 KB). Hepsi yalnız o karakter görününce iner. Dövme, göğüs yazısı `hkKat` (yalnız bu karakterin gölgelendiricisine eklenir), saat `hkSaat`.
+- **Yük (çizim, üçgen):** normal erkek 7 / 54.725, uzun sakallı 8 / 77.757; Maruf 11 / 54.981, Mert 8 / 76.323, Emre 7 / 55.929, Erdem 8 / 77.757.
+- **Sınavlar:** `yuz_sina.mjs`, `hikaye_bak.js [tel]` (menü, geçiş, geri dönüş), `tools/online/gorunum.js` (karşı oyuncu hikâye karakterini görüyor), `tus_sina.js`: temiz. `kosu_sina.mjs` "SORUN 4" der, bu işten önce de aynıydı.
+- **Dersler:** (1) Atölyede gölgelendirici metni değişince eski derlenmiş hâli kalır (anahtar aynı), pencereyi yeniden aç. (2) Kapüşon gibi başka kıyafetten kesilen parçanın kesik kenarını gövdenin içine göm, yoksa dişli görünür. (3) Etek lastiğini ikinci kat olarak koyma, titreşir; aynı kumaşı kesip ayrı renge ver. (4) Açık fermuarda boyun ağı göğüs kumaşını deler: tenin alt sınırını yalnız ortada indir.
+- **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS, iki gerçek cihaz. **Fotoğraflar depoya konmaz.** **Geri dönüş:** `karakterler()` çağrılarını (C tuşu, `pKarB`) kaldırmak menüyü kapatır, gerisi hiç inmez.
