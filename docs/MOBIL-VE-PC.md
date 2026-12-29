@@ -808,3 +808,12 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ders:** `o.target` paketlerin üst üste yazılmış hali. Pakete isteğe bağlı alan ekleyince `stDefaults`'a da yaz, yoksa ilk gelen değer sonsuza kadar kalır (`rl` öyle takılmıştı, `sarjor.js` yakaladı).
 - **Sınav:** `tools/atolye/sarjor_sina.js` (atölye), `node tools/online/sarjor.js` (oda açıkken, iki yön ve telefonun birinci şahıs ateşi).
 - **Eksik:** gerçek telefon ve iki ayrı cihaz denenmedi; arkadaşın şarjör sesi yok. **Geri dönüş:** `gunDraw`'a `rel` verme; ateş için koşulu `(gun.dok || !fps)` yap.
+
+## Dev 78: bilgisayar da şehri bölge bölge açar (2026-12-29, dal `claude/project-thread-usaelg`)
+
+- **Önce:** bilgisayar 1120 karenin (250 m) hepsini açılışta kurup bellekte tutuyordu. Kameranın dışını çizmeme (`gizle`) zaten vardı, değişmedi.
+- **Şimdi:** telefondaki hazır şehir (Dev 31, `PKT`) bilgisayarda da açık. Kareler görüşün 450 m ötesinde önden açılır, 800 m ötesinde silinir (telefonda 220 ve 480).
+- **Paket:** sade şehir (`RN_LITE`: telefon, bilgisayarda Düşük ve 4 ya da daha az çekirdekli Orta) `assets/sehir`; bayt bayt aynı olduğu ölçüldü. Ayrıntılı şehir (Yüksek, çok çekirdekli Orta) `assets/sehir/tam`, 33,7 MB. `paketle.js` ikisini birlikte yazar (~95 sn).
+- **Tuzak:** paket sürüme bağlı. Yerel sunucuda (atölye, sınavlar) bilgisayar paketi kullanmaz, kod değişince şehir hemen değişir; `?bolge=1` açar. `?kapat=bolge` her yerde eski yola döner.
+- **Sınav:** `node tools/sehir/bolge_sina.js orta|yuksek yeni|eski [Mbit]`, sonra `karsilastir`. Bulutta 10 Mbit'lik yavaş internette, 324 km/s düz gidişte görüş içinde eksik kare çıkmadı. Resim farkı beş yerde piksellerin %0,05'inin altında (köşe konumu 1 mm'ye yuvarlanıyor).
+- **Bellek (bulut, 9 sn sonra):** Orta'da sayfa 765 → 406 MB, Yüksek'te 791 → 407 MB; şehir kareleri 358 → 11 ve 393 → 16 MB. Açılış aynı makinede 33,0 → 29,4 ve 41,9 → 39,2 sn (yazılım çizimi, gerçek süre değil).
