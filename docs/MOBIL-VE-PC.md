@@ -845,3 +845,11 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Maliyet (bulut işlemcisi, 10 yaya birden savrulurken, kare başına):** bilgisayar profili 0,57 ms (aynı yayalar yürürken 0,49), telefon profili 0,25 ms (yürürken 0,53). Yatan gövde 0,01 ms.
 - **Dersler:** hız sınavını yalnız sayıyla değil film şeridiyle de yap (`bak.js`): ayağın yüze değmesi ve bacakların 180° açılması yalnız resimde görüldü. Çok kısa karede (dt ~ 0) hız = yol / süre patlar, `adim` 2 ms'den kısa kareleri biriktirir. Karıştırıcı değişmeyen kemiği yeniden yazmaz: savrulma bitince kemiklerin eski hali geri konur (`savBirak`).
 - **Eksik:** gerçek telefon, iki ayrı cihaz ve kullanıcının bilgisayarında FPS denenmedi. Trafikteki arabalar yayaya çarpmaz (frenler), yerinde duran dekor insanlara (`DURAN`) çarpılmaz. **Geri dönüş:** `?kapat=savrul` (çarpma kalır, eski dönme animasyonu).
+
+## Dev 78, 79 ve 80 birlikte (sürüm `20261229c`, 2026-12-29)
+
+- **Gerçek bilgisayar (GeForce 840M, Orta, 1366x768, görünmeyen Chrome, canlıdaki `20261227h` ile sırayla ikişer kez; FPS):** yürüyüş 55,6 / 55,6 → 53,8 / 55,5; E-5 batı 55,7 / 55,6 → 55,6 / 56,4; E-5 doğu 49,8 / 54,1 → 56,4 / 51,7; Köfteci Yusuf 55,6 / 55,6 → 55,6 / 57,4. İki sürümde de arada bir 230-470 ms'lik tek takılma var. Açılış 28,8 / 30,2 → 24,8 / 24,8 sn, bellek 843 / 859 → 524 / 725 MB.
+- **Gerçek sunucuda oda (aynı bilgisayarda iki sayfa, `20261229b`):** kuran donunca oda 9,0 sn'de devredildi, eski kuran 8,1 sn'de geri döndü.
+- **Telefon görünüşü (bulut, canlı → yeni):** bellek 331 → 342 MB, çizim E-5 batıda 104 → 120, öteki dört yerde en çok 5 fark.
+- **Sınav tuzağı:** arka plandaki sekme saniyede 1-2 kare çizer; ölçülen sayfa önde olmalı. Öyle ölçülünce katılan oyuncu kuranı görmüyor sandım, eski sürümde de aynıydı, sekme öne gelince düzeldi.
+- **Denenmedi:** gerçek telefon, iki ayrı cihaz, bilgisayarda Yüksek ayar.
