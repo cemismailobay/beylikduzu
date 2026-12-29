@@ -853,3 +853,13 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Telefon görünüşü (bulut, canlı → yeni):** bellek 331 → 342 MB, çizim E-5 batıda 104 → 120, öteki dört yerde en çok 5 fark.
 - **Sınav tuzağı:** arka plandaki sekme saniyede 1-2 kare çizer; ölçülen sayfa önde olmalı. Öyle ölçülünce katılan oyuncu kuranı görmüyor sandım, eski sürümde de aynıydı, sekme öne gelince düzeldi.
 - **Denenmedi:** gerçek telefon, iki ayrı cihaz, bilgisayarda Yüksek ayar.
+
+## Dev 85: Arabaya binerken tavandan çıkan baş (2026-12-29, dal `claude/project-thread-9zzc23`)
+
+- **Sorun (ölçüldü, `tools/atolye/kafa_sina.js`):** `binPoz` tavanı `CAR_SPECS.H` diye olmayan bir alandan okuyordu, her arabayı 1,45 m sanıyordu. Baş, orta boyda Aventador'da 41, M3'te 39, Egea'da 33 cm dışarı çıkıyordu; oturduktan sonra bile Aventador'da 16 cm. Tam boyda (1,08) 56 cm.
+- **Tavan haritası (`tavanKur`, `tavanY`):** kasa ve cam üçgenlerinden bir kez, 4 cm ızgara; şoför kapısı ve aynası sayılmaz. Yeni arabada elle ayar gerekmez. Ağlar indeksli olabilir (`g.index`): indeksi okumayan ilk deneme delik deşik harita verdi, yarım saat yanlış sayıya bakıldı.
+- **Duruş (`binGovde`, `binEgim`):** kalça önce alçalır, baş öne kıvrılıp kapıdan girer, en son geriye yaslanır. Ne kadar eğileceğini (`s`, 0..1) her araba ve boy için hesap bulur, eğri yumuşatılır. İnişte geriye oynar, online'da aynı. Kemikler her karede değil, binişin başında bir kez hesaplanır (bulut işlemcisi: harita 0,5-4 ms, eğri 0,3-5 ms).
+- **Sayılar nasıl bulundu:** zamanlamalar elle değil, 17 araba x 3 boyda taşma + başın hızı + yatma miktarını azaltan rastgele aramayla (45 sn'de ~400 deneme). Yalnız taşmaya bakan arama başı bir anda savuran bir duruş buldu; hız da ölçüye girince düzeldi. Yalnız sayıya değil film şeridine de bak.
+- **Sınav (`node tools/atolye/de.js -f tools/atolye/kafa_sina.js`, ~15 sn):** 17 araba, üç boy, kadın ve erkek; 3 cm saç payıyla. Önce 102 denemenin 89'u hatalıydı, en çok 64 cm. Şimdi SONUC. Oturan basit sürücü ve yolcular zaten içerideydi.
+- **Tuzak:** `sed -i` dosyayı yenisiyle değiştirir, atölye izlemeyi kaybeder ve eski kod çalışır. Dosyayı yerinde yaz ya da atölyeyi yeniden aç.
+- **Eksik:** sınav yalnız tavana bakar; uzun boyda baş, arka kapı direğinin (B direği) içinden ~0,1 sn geçebilir. Gerçek telefon ve iki cihazla online denenmedi. **Geri dönüş:** `binPoz`, `boardAt` 20261229e haline döndürülür.
