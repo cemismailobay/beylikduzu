@@ -809,6 +809,19 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav:** `tools/atolye/sarjor_sina.js` (atölye), `node tools/online/sarjor.js` (oda açıkken, iki yön ve telefonun birinci şahıs ateşi).
 - **Eksik:** gerçek telefon ve iki ayrı cihaz denenmedi; arkadaşın şarjör sesi yok. **Geri dönüş:** `gunDraw`'a `rel` verme; ateş için koşulu `(gun.dok || !fps)` yap.
 
+## Dev 78: bilgisayar da şehri bölge bölge açar (2026-12-29, dal `claude/project-thread-usaelg`)
+
+- **Önce:** bilgisayar 1120 karenin (250 m) hepsini açılışta kurup bellekte tutuyordu. Kameranın dışını çizmeme (`gizle`) zaten vardı, değişmedi.
+- **Şimdi:** telefondaki hazır şehir (Dev 31, `PKT`) bilgisayarda da açık. Kareler görüşün 450 m ötesinde önden açılır, 800 m ötesinde silinir (telefonda 220 ve 480). Telefondan farkı: şehrin kalanı oyun sırasında arkadan inmez (`pktIndir` yalnız telefonda), inen kareler yine depoda kalır.
+- **Paket:** sade şehir (`RN_LITE`: telefon, bilgisayarda Düşük ve 4 ya da daha az çekirdekli Orta) `assets/sehir`; bayt bayt aynı olduğu ölçüldü. Ayrıntılı şehir (Yüksek, çok çekirdekli Orta) `assets/sehir/tam`, 33,7 MB. `paketle.js` ikisini birlikte yazar (~95 sn).
+- **Tuzak:** paket sürüme bağlı. Yerel sunucuda (atölye, sınavlar) bilgisayar paketi kullanmaz, kod değişince şehir hemen değişir; `?bolge=1` açar. `?kapat=bolge` her yerde eski yola döner.
+- **Sınav:** `node tools/sehir/bolge_sina.js orta|yuksek yeni|eski [Mbit]`, sonra `karsilastir`. Bulutta 10 Mbit'lik yavaş internette, 324 km/s düz gidişte görüş içinde eksik kare çıkmadı. Resim farkı beş yerde piksellerin %0,05'inin altında (köşe konumu 1 mm'ye yuvarlanıyor).
+- **Bellek (bulut, 9 sn sonra):** Orta'da sayfa 765 → 406 MB, Yüksek'te 791 → 407 MB; şehir kareleri 358 → 11 ve 393 → 16 MB. Açılış aynı makinede 33,0 → 29,4 ve 41,9 → 39,2 sn (yazılım çizimi, gerçek süre değil).
+- **Gerçek bilgisayar (GeForce 840M, 4 iş parçacığı, Orta, görünmeyen Chrome, sırayla iki kez eski ve yeni):** sayfa belleği girişte 719 ve 718 → 369 ve 371 MB; boş önbellekle açılış 32,1 ve 29,2 → 23,3 ve 23,0 sn. FPS aynı (59,3-59,7; ekran 60'ta sınırlı, kart kare başına zaten ~15 ms dolu), 25 ms'yi geçen kare de aynı düzeyde (yeni yol 13-14 → 11-15).
+- **Ders:** ilk denemede kalan şehir oyun sırasında arkadan iniyordu; Perlavista yolunda 25 ms'yi geçen kare 14-76 yerine 85-140 çıktı. Kapatılınca eski düzeye indi (ilk ölçümde bilgisayar genel olarak da daha yavaştı).
+- **Denenmedi:** gerçek bilgisayarda Yüksek ayar, 4'ten çok çekirdek, gerçek yavaş internet, uzun oyun. İnternet oyun ortasında kesilirse daha önce gidilmemiş yerde şehir eksik görünür (telefondaki gibi, uyarı çıkar).
+- **Paketleyici:** `?kapat=gizle` ile kurar; gösterilen karelerin üçgen sırası değiştiği için aynı şehir iki pakette farklı dosya veriyordu. Arka arkaya iki paket artık aynı.
+
 ## Dev 79: E-5, metrobüs yolu ve Köfteci Yusuf dörtyolu (2026-12-29, dal `claude/project-thread-7any4a`)
 
 - **Köfteci Yusuf'a dönülemiyordu:** harita sınırı (`MAP.mask`) Haramidere yoncasının ortasından geçiyordu, araba "Harita sınırı"nda duruyordu. Yol zaten gerçekti; sınır doğuya x = 3920'ye kadar genişledi, eksik 105 yol ve 270 bina Overture'dan geldi. Yeni kavşak uydurulmadı. Üretimi `tools/overture/e5.py <ov klasörü> [map.json]`.
