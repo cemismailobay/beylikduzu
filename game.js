@@ -4501,7 +4501,7 @@ const CAR_MDL_P = Promise.all([...new Set(CAR_TYPES.map(k => CAR_SPECS[k].mdl).f
 // girişte ~10 sn sürüyordu: menü açıkken arka planda, her araç tipinden sonra nefes alarak kurulur; oyun başlarken kalanı beklenir
 let CAR_PREP = null; const carModelsReady = () => CAR_PREP ||= carModelsBuild();
 CAR_MDL_P.then(() => setTimeout(carModelsReady, 1500));
-const mapFetch = () => fetch('map.json?v=20261223b').then(r => r.json()), MAP_P = mapFetch(); MAP_P.catch(() => {}); // harita da menüdeyken iner
+const mapFetch = () => fetch('map.json?v=20261229a').then(r => r.json()), MAP_P = mapFetch(); MAP_P.catch(() => {}); // harita da menüdeyken iner
 /* Blender'da yapılmış iç mekân (tools/arac/*_ic.py): ic_sabit koltuk/torpido/tavan, ic_kapi kapı döşemeleri (kapıyla açılır), ic_direksiyon simit; malzeme rengi köşe rengine */
 const icGlb = (ad, f) => new Promise(ok => new GLTFLoader().load('assets/cars/' + ad + '.glb?v=' + CAR_MDL_V, gl => { try { f(gl); } catch (e) { console.warn(ad, e); } ok(); }, undefined, e => { console.warn(ad, e); ok(); }));
 /* glb parçalarını adına göre tek renkli-köşe geometriye çevirir (paketli dosyada konum ölçeği op) */

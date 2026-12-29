@@ -809,6 +809,17 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav:** `tools/atolye/sarjor_sina.js` (atölye), `node tools/online/sarjor.js` (oda açıkken, iki yön ve telefonun birinci şahıs ateşi).
 - **Eksik:** gerçek telefon ve iki ayrı cihaz denenmedi; arkadaşın şarjör sesi yok. **Geri dönüş:** `gunDraw`'a `rel` verme; ateş için koşulu `(gun.dok || !fps)` yap.
 
+## Dev 79: E-5, metrobüs yolu ve Köfteci Yusuf dörtyolu (2026-12-29, dal `claude/project-thread-7any4a`)
+
+- **Köfteci Yusuf'a dönülemiyordu:** harita sınırı (`MAP.mask`) Haramidere yoncasının ortasından geçiyordu, araba "Harita sınırı"nda duruyordu. Yol zaten gerçekti; sınır doğuya x = 3920'ye kadar genişledi, eksik 105 yol ve 270 bina Overture'dan geldi. Yeni kavşak uydurulmadı. Üretimi `tools/overture/e5.py <ov klasörü> [map.json]`.
+- **Şeritler:** OSM orta çizgileri oyundaki yol genişliklerinden yakındı (1-5 m iç içe). `e5.py` E-5, metrobüs ve yan yolu yan yana dizip 300 yolu kaydırır, uçlar ortak kalır (7702 ortak uç, kopan yok). Çift yönlü metrobüs yolu iki tek yön oldu; durak adaları ve Belediye tüneli kendi aralığını korur.
+- **Duvar (`rnBuild` adım 6, `rnDraw`, `e5Yan`):** her E-5 noktası yanındaki aynı kottaki yolu bilir (`E.YL/E.YR`). Metrobüsün ortasında duvar yok, dışında tek ve kesintisiz duvar var, E-5 ile yan yol arasında tek duvar. Aradaki boşluk asfaltla dolar.
+- **Görünmez duvar:** mermi her çarpışma çizgisini 40 m yüksek sayıyordu. Artık alçak duvarın boyu (`sg.th`) var, `rayHit` üstünden geçen mermiyi durdurmaz.
+- **Siyah araba:** trafik şeridi ham çizgi ± tam genişlikti. `tPay` duvara kalan payı bir kez ışınla ölçüp saklar, `tPos` şeridi ona sığdırır.
+- **Sınavlar:** `e5_sina.js` (atölye `--yer=1500,-2000,2700`): 10.838 duvar noktasında 1 boşluk (tünel ağzı değil, -443,-2792), ortada yalnız tünel ada ucu; 85.868 trafik adımında 39'u duvara değiyor, çoğu E-5 dışındaki köprülerde. `dortyol_sina.js` oyunun arabasını sürer: 7 yoldan 6'sı vardı; E-5'ten doğuya gelen 2780,-1731'de trafik ışığı direğine takıldı (sınavın sürücüsü köşeyi içten alıyor). `yoltara.js`: yolun içindeki nokta 9399'dan 4612'ye indi. `titreme.js`, `rampa.js`, `tasma.js`: öncekiyle aynı.
+- **Yük (telefon profili, E-5 bacağı, bulut):** çizim 128 / 127, üçgen 209 bin / 203 bin, işlemci 12,3 / 11,2 ms (önce / sonra).
+- **Eksik:** gerçek telefon, gerçek ekran kartında FPS ve iki cihazla online denenmedi. E-5 ana yolundan doğuya giderken x = 2860'tan sonra yan yola çıkış yok; gerçek çıkışlar haritanın dışında. **Geri dönüş:** `map.json`, `game.js` ve `assets/beykent` 20261229a haline döndürülür (birlikte).
+
 ## Dev 80: Arabayla yayaya çarpma ve savrulma (2026-12-29, dal `claude/project-thread-b0mt8x`)
 
 - **Sorun (ölçüldü, `node tools/carpma/olc.js f3c612d`):** çarpma kodu vardı ama çalışmıyordu. `pushFromCars` yayayı her karede arabanın önüne itiyor, çarpma sınırı (merkezden 2,35 m) burnun gerisinde kalıyordu: tam ortadan 90 km/sa ile bile yaya 26 m itiliyordu. Gezen yayalar da 1,1 sn önceden kaçtığı için 72 denemede bir kez bile değmedi.
