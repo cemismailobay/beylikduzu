@@ -808,3 +808,15 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Ders:** `o.target` paketlerin üst üste yazılmış hali. Pakete isteğe bağlı alan ekleyince `stDefaults`'a da yaz, yoksa ilk gelen değer sonsuza kadar kalır (`rl` öyle takılmıştı, `sarjor.js` yakaladı).
 - **Sınav:** `tools/atolye/sarjor_sina.js` (atölye), `node tools/online/sarjor.js` (oda açıkken, iki yön ve telefonun birinci şahıs ateşi).
 - **Eksik:** gerçek telefon ve iki ayrı cihaz denenmedi; arkadaşın şarjör sesi yok. **Geri dönüş:** `gunDraw`'a `rel` verme; ateş için koşulu `(gun.dok || !fps)` yap.
+
+## Dev 80: Arabayla yayaya çarpma ve savrulma (2026-12-29, dal `claude/project-thread-b0mt8x`)
+
+- **Sorun (ölçüldü, `node tools/carpma/olc.js f3c612d`):** çarpma kodu vardı ama çalışmıyordu. `pushFromCars` yayayı her karede arabanın önüne itiyor, çarpma sınırı (merkezden 2,35 m) burnun gerisinde kalıyordu: tam ortadan 90 km/sa ile bile yaya 26 m itiliyordu. Gezen yayalar da 1,1 sn önceden kaçtığı için 72 denemede bir kez bile değmedi.
+- **Çarpma (`yayayaCarp`):** arabanın kendi kutusuna bakılır (`degdi`, bir karede alınan yol dahil), itmeden önce. 8 km/sa altında eskisi gibi iter. Zarar hızla artar (`carpmaZarar`): 50 km/sa ve üstü öldürür, altında yaya yerden kalkıp kaçar. Hız kaybı araba %5, motor %20. Ses, sarsıntı ve 6 m/s üstünde küçük göçük eklendi.
+- **Kaçma (`KACIS`):** yayaların yarısı arabayı görmez, dörtte biri 0,45 sn, dörtte biri 0,8 sn kala kenara atlar. Aynı 72 deneme: 30 km/sa 15/24, 60 ve 100 km/sa 12/24.
+- **Savrulma (`lib/savrul.js`):** 15 noktalı bez bebek (konum tabanlı dinamik, 120 Hz). Çarpma anındaki duruştan başlar; araba `CAR_SPECS` profiliyle (kaput, cam, tavan) hesaba girer, o yüzden sedan, dolmuş ve motor farklı savurur. Diz, dirsek, kalça ve boyun sınırlı; duvar `rayDist`, zemin `groundH`. Yatan gövdeye araba yaklaşınca hesap yeniden uyanır.
+- **Kalkış:** yerdeki duruş 0,5 sn'de `LayToIdle` klibine karışır (`savKalkis`).
+- **Online:** çarpan taraf kendi ekranında hemen hesaplar, kurana `pk` gönderir; kuran sonucu yaya paketinde yayar (yeni durum `savrul`, sona eklenen çarpma hızı). Sınav `node tools/carpma/online.js` (oda açıkken): dört durumda da iki ekranda sonuç aynı. Ölen gövdenin yeri iki ekranda ayrı hesaplanır; en çok 7,4 m fark görüldü (telefon 70 km/sa ile çarpınca).
+- **Maliyet (bulut işlemcisi, 10 yaya birden savrulurken, kare başına):** bilgisayar profili 0,57 ms (aynı yayalar yürürken 0,49), telefon profili 0,25 ms (yürürken 0,53). Yatan gövde 0,01 ms.
+- **Dersler:** hız sınavını yalnız sayıyla değil film şeridiyle de yap (`bak.js`): ayağın yüze değmesi ve bacakların 180° açılması yalnız resimde görüldü. Çok kısa karede (dt ~ 0) hız = yol / süre patlar, `adim` 2 ms'den kısa kareleri biriktirir. Karıştırıcı değişmeyen kemiği yeniden yazmaz: savrulma bitince kemiklerin eski hali geri konur (`savBirak`).
+- **Eksik:** gerçek telefon, iki ayrı cihaz ve kullanıcının bilgisayarında FPS denenmedi. Trafikteki arabalar yayaya çarpmaz (frenler), yerinde duran dekor insanlara (`DURAN`) çarpılmaz. **Geri dönüş:** `?kapat=savrul` (çarpma kalır, eski dönme animasyonu).

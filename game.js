@@ -22,6 +22,7 @@ import { cephe } from './lib/cephe.js?v=2';
 import { yesil, agacSinir } from './lib/yesil.js?v=2';
 import { yayaAkil } from './lib/yaya.js?v=1';
 import { insanaYol, yayaFren } from './lib/trafik.js?v=1';
+import { savrul, degdi, carpmaZarar, NOKTA } from './lib/savrul.js?v=1';
 import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir } from './lib/hiz.js?v=3';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md); cekis: M3'ün arka tekerleri boşa dönmez */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
@@ -4115,13 +4116,14 @@ function stepRigs(dt) { const fr = RIG.f; for (let i = RIG.list.length - 1; i >=
     if (!g.parent) { RIG.list.splice(i, 1); R.inL = false; continue; } const gb = !g.visible && g === mesh && golgeBen(); if (!g.visible && !gb || rigLod(g, U) === 2) continue;
     // görünmeyen/uzaktaki karakterleri seyrek güncelle
     let vis = true; for (let p = g.parent; p; p = p.parent) if (!p.visible) { vis = false; break; } if (!vis) continue;
-    const d2 = g.parent === scene ? (g.position.x - camera.position.x) ** 2 + (g.position.z - camera.position.z) ** 2 : 0; if (d2 > 90 * 90 && (fr + (i & 3)) % 4) continue; const ddt = d2 > 90 * 90 ? dt * 4 : dt;
+    const d2 = g.parent === scene ? (g.position.x - camera.position.x) ** 2 + (g.position.z - camera.position.z) ** 2 : 0; if (d2 > 90 * 90 && (fr + (i & 3)) % 4) continue; const ddt = d2 > 90 * 90 ? dt * 4 : dt; if (R.sav) { savPoz(g, R); if (R.sc.userData.sacSal) stepSac(g, R, ddt); continue; }
     const pxOn = R.px >= fr - 1, B = U.body, full = pxOn && !R.pxU || Math.abs(B.rotation.x) + Math.abs(B.rotation.z) > 0.2 || B.position.y < 0.8;
     if (!full && R.af < fr - 1) continue;
     if (U.o?.yk) stepAgirlik(g, R, ddt, !full && !U.swim && !(U.w && U.nisan > 0.3)); if (!full) { const k = Math.min(1, ddt * (U.o?.yk ? 12 : 8)); for (const n in R.act) { const tw = (R.tw || {})[n] || 0; R.w[n] += (tw - R.w[n]) * k; R.act[n].setEffectiveWeight(R.w[n]); } if (R.geri) { for (const [a, b] of R.geri) a.copy(b); R.geri = null; } /* karıştırıcı değişmeyen kemiği yeniden yazmaz */ R.mix.update(ddt); if (!pxOn && !U.swim) { rigArms(g, R); stepBakis(R, ddt, R.w.idle || 0); stepKol(g, R, ddt); stepTek(R, ddt, R.w.idle || 0); if (d2 < 1600 && !R.tam) stepDurus(g, R); if (R.yat || R.atil) agirlikBas(g, R); } if (R.tam) { stepTam(R, ddt); } }
     if (!full && pxOn && U.w && Math.abs(R.yon || 0) > 0.01) bacakYon(R);
     if (!full && pxOn && U.w && U.nisK > 0.02) klipPoz(R, 'Idle_Loop', 0, U.nisK * 0.94, 0); /* nişanda omuz, köprücük ve sırt sabit; bacaklar yürür */
     if (full || pxOn && !R.tam?.tut) rigApply(g, full ? null : RIG_UPPER);
+    if (R.kalk) savKalkis(R, ddt);
     if (R.dir) { surucuPoz(g, R.dir); R.dir = null; } else if (R.basG) basGizle(R, false);
     if (R.sc.userData.sacSal) stepSac(g, R, ddt);
     if (R.bin) { binPoz(g, R.bin); R.bin = null; } if (R.sur) { motoPoz(g, R.sur, ddt); R.sur = null; } if (gb) g.updateMatrixWorld(true); /* çizilmeyenin matrisini sahne güncellemez */
@@ -4158,6 +4160,17 @@ const TAM_IN = new Map();
 function stepTam(R, dt) { const T = R.tam; if (!T) return; const c = RIG.clips[T.ad]; T.t = Math.min(T.son, T.t + dt * T.hiz); if (!T.tut && T.t >= T.son || T.ad === 'Jump_Land' && R.sp > 2 || T.ad === 'YK_Dur' && !R.tw?.idle) T.bit = true; T.w = Math.max(0, Math.min(1, T.w + (T.bit ? -dt / T.cik : dt / T.gir))); if (T.bit && !T.w) { R.tam = null; return; }
   let L = TAM_IN.get(T.ad); if (!L) TAM_IN.set(T.ad, L = c.tracks.filter(q => q.name.endsWith('.quaternion') || q.name === 'pelvis.position').map(q => [q.name.split('.')[0], q.name.endsWith('position'), q.createInterpolant(new Float32Array(4))])); const w = T.w * T.w * (3 - 2 * T.w) * T.g, G = R.geri = [];
   for (const [n, kon, I] of L) { const b = R.bones[n]; if (!b) continue; const v = I.evaluate(T.t); if (kon) { G.push([b.position, b.position.clone()]); b.position.lerp(_rax.fromArray(v), w); } else { G.push([b.quaternion, b.quaternion.clone()]); b.quaternion.slerp(_raq.fromArray(v), w); } } }
+/* savrulan gövde (lib/savrul.js): 15 noktadan kemik yönleri. Her kemik çarpma anındaki yönünden, kendi takımının dönüşü kadar döner; parmak, ayak ve köprücük üst kemiğiyle gider */
+const SAV_KEMIK = [['pelvis', 0, -1], ['spine_01', 1, 0], ['spine_02', 2, 1], ['spine_03', 3, 2], ['neck_01', 4, 3], ['Head', 5, 4], ['upperarm_l', 6, 3], ['lowerarm_l', 7, 6], ['upperarm_r', 8, 3], ['lowerarm_r', 9, 8], ['thigh_l', 10, 0], ['calf_l', 11, 10], ['thigh_r', 12, 0], ['calf_r', 13, 12]], SAV_UZUV = [[5, 3, 1, 2], [6, 3, 3, 5], [7, 6, 5, 7], [8, 3, 4, 6], [9, 8, 6, 8], [10, 0, 9, 11], [11, 10, 11, 13], [12, 0, 10, 12], [13, 12, 12, 14]]; /* [takım, üst takım, uç noktalar] */
+const _svm = new THREE.Matrix4(), _svv = [0, 1, 2].map(() => new THREE.Vector3()), _svq = new THREE.Quaternion(), _svq2 = new THREE.Quaternion();
+function savTakim(K, gogus, q) { const [x, z] = K.eksen(gogus), [X, Y, Z] = _svv; X.fromArray(x); Z.fromArray(z); return q.setFromRotationMatrix(_svm.makeBasis(X, Y.crossVectors(Z, X), Z)); }
+function savKur(g, o) { const R = g.userData.rig, B = R?.bones; if (!B || !acik('savrul') || NOKTA.some(n => !B[n])) return null; savBirak(R); g.updateMatrixWorld(true); const P = NOKTA.map(n => B[n].getWorldPosition(new THREE.Vector3()).toArray()); for (let j = 0; j < 3; j++) P[2][j] += (P[2][j] - P[1][j]) * 0.9; /* başın ortası */
+  const K = savrul(P, SAV_ORT, o); R.sav = { K, p0: [0, 1].map(i => savTakim(K, i, new THREE.Quaternion()).invert()), D: Array.from({ length: 14 }, () => new THREE.Quaternion()), yon: SAV_UZUV.map(([, , a, b]) => new THREE.Vector3().fromArray(P[b]).sub(_rv.fromArray(P[a])).normalize()), q0: SAV_KEMIK.map(([n]) => [B[n].parent.getWorldQuaternion(new THREE.Quaternion()), B[n].quaternion.clone()]), asil: Object.values(B).map(b => [b, b.quaternion.clone(), b.position.clone()]) }; R.tam = R.tek = R.geri = null; return K; }
+function savPoz(g, R) { const S = R.sav, { K, D } = S; if (K.bitti && S.yazildi) return; S.yazildi = K.bitti; savTakim(K, 0, D[0]).multiply(S.p0[0]); savTakim(K, 1, D[3]).multiply(S.p0[1]); D[1].slerpQuaternions(D[0], D[3], 0.35); D[2].slerpQuaternions(D[0], D[3], 0.7);
+  SAV_UZUV.forEach(([d, u, a, b], i) => { _rv.copy(S.yon[i]).applyQuaternion(D[u]); _rv2.fromArray(K.p[b]).sub(_rax.fromArray(K.p[a])).normalize(); D[d].setFromUnitVectors(_rv, _rv2).multiply(D[u]); }); D[4].slerpQuaternions(D[3], D[5], 0.5);
+  SAV_KEMIK.forEach(([n, d, u], i) => { const b = R.bones[n], [ust, yerel] = S.q0[i]; if (u < 0) { b.parent.updateWorldMatrix(true, false); b.position.copy(b.parent.worldToLocal(_rv.fromArray(K.p[0]))); _svq.copy(b.parent.getWorldQuaternion(_svq2)).invert(); } else _svq.copy(ust).invert().multiply(_svq2.copy(D[u]).invert()); b.quaternion.copy(_svq.multiply(D[d]).multiply(ust).multiply(yerel)); }); }
+function savBirak(R) { if (R?.sav) { for (const [b, q, p] of R.sav.asil) { b.quaternion.copy(q); b.position.copy(p); } R.sav = null; R.lp = null; } if (R) R.kalk = null; } /* karıştırıcı değişmeyen kemiği yeniden yazmaz: eski hali geri konur */
+/* yerdeki duruştan kalkma klibine geçiş */ function savKalkis(R, dt) { const A = R.kalk; A.t += dt / 0.5; if (A.t >= 1) { R.kalk = null; return; } const e = A.t * A.t * (3 - 2 * A.t); for (const [b, q, p] of A.l) { b.quaternion.copy(_raq.copy(q).slerp(b.quaternion, e)); if (p) b.position.lerpVectors(p, _rv.copy(b.position), e); } }
 /* uzun süre boş duran karakter kollarını bağlar, kıpırdayınca bırakır */
 function stepKol(g, R, dt) { const U = g.userData, bos = R.w.idle > 0.97 && !R.tek && !R.tam && !(R.gard > 0) && !U.w && !STYLE && (U.o?.body | 0) < 3; R.bosT = bos ? (R.bosT || 0) + dt : 0; R.bosH ??= 9 + Math.random() * 12; const ac = R.bosT > R.bosH; if (R.bosT > R.bosH + 9) { R.bosT = 0; R.bosH = 9 + Math.random() * 12; } R.kol = Math.max(0, Math.min(1, (R.kol || 0) + (ac ? dt / 0.7 : -dt / (bos ? 0.6 : 0.2)))); if (R.kol > 0) klipPoz(R, 'Idle_FoldArms_Loop', (RIG.t + R.ph) % 2.45, R.kol * R.kol * (3 - 2 * R.kol), 0); }
 /* tek seferlik hareket: hiz klibin oynatma hızı */
@@ -5186,7 +5199,7 @@ function temasCiz() {
     const {dx,dz}=dayAPI;
     ek(x,y,z,0,.74,.63,uz*.6);
     ek(x+dx*.8,y,z+dz*.8,Math.atan2(dx,dz),.75,1.9*Math.hypot(dx,dz)+.45,uz*.6);
-  }; if (!me.car && !me.ride) kisi(me.x, floorY(), me.z, mesh); if (!INT) for (const q of DURAN) kisi(...q); for (const q of peds) if (q.ch.visible && !q.fly) kisi(q.x, q.ch.position.y, q.z, q.ch); for (const o of Object.values(net.others)) if (o.mesh.visible) kisi(o.x, o.y, o.z, o.mesh);
+  }; if (!me.car && !me.ride) kisi(me.x, floorY(), me.z, mesh); if (!INT) for (const q of DURAN) kisi(...q); for (const q of peds) if (q.ch.visible && !q.fly && !(q.sav?.hava > 0.15)) kisi(q.x, q.ch.position.y, q.z, q.ch); for (const o of Object.values(net.others)) if (o.mesh.visible) kisi(o.x, o.y, o.z, o.mesh);
   if (sekil) dayAPI.golgeCiz(GOLL, { scene, camera, renderer, CARG, CAR_SPECS, PHONE, LOW, INT }); /* boş listeyle de çağrılır: kendi ağını gizlesin */
   im.count = n; im.visible = n > 0; imUp(im.instanceMatrix, n); }
 function imUp(a, n) { const k = n * a.itemSize; if (!k) return; a.clearUpdateRanges(); a.addUpdateRange(0, k); a.needsUpdate = true; }
@@ -5608,15 +5621,15 @@ function releaseAvatar(root){
   });
 }
 function dropPed(i) { const q = peds[i]; if (q.pool) scene.remove(q.pool); releaseAvatar(q.ch); peds.splice(i, 1); pedById.delete(q.id); }
-const PST = ['walk', 'flee', 'eject', 'dead', 'fight'];
+const PST = ['walk', 'flee', 'eject', 'dead', 'fight', 'savrul' /* araba çarptı: yerde, birazdan kalkar */];
 function packPeds(px, pz) { const o = []; for (const q of peds) { if ((q.x - px) ** 2 + (q.z - pz) ** 2 > 170 * 170) continue; const st = Math.max(0, PST.indexOf(q.st)); let ex = 0;
-    if (st === 3) { const fa = Math.round(Math.atan2(q.fdx || 0, q.fdz || 1) * 100); ex = fa * 2 + (q.hs ? 1 : 0); }
-    o.push([q.id, Math.round(q.x * 10), Math.round(q.z * 10), Math.round(q.ch.rotation.y * 100), st, q.si, q.sv, ex]); } return o; }
+    if (st === 3 || st === 5) { const fa = Math.round(Math.atan2(q.fdx || 0, q.fdz || 1) * 100); ex = fa * 2 + (q.hs ? 1 : 0); }
+    o.push([q.id, Math.round(q.x * 10), Math.round(q.z * 10), Math.round(q.ch.rotation.y * 100), st, q.si, q.sv, ex, ...(q.cs && (st === 3 || st === 5) ? [Math.round(q.cs * 10)] : [])]); } return o; }
 function applyPeds(a) { const seen = new Set();
-  for (const [id, x10, z10, an, st, si, sv, ex] of a) { seen.add(id); const x = x10 / 10, z = z10 / 10, ang = an / 100, S = PST[st]; let q = pedById.get(id);
+  for (const [id, x10, z10, an, st, si, sv, ex, cs] of a) { seen.add(id); const x = x10 / 10, z = z10 / 10, ang = an / 100, S = PST[st]; let q = pedById.get(id);
     if (!q) { q = newPed(x, z, PED_SHIRTS[si] || '#555', sv, id); q.rem = true; q.ch.rotation.y = ang; q.vs = 0; if (S === 'dead') { q.fall = 1; q.t = 5; } }
     q.nx = x; q.nz = z; q.nang = ang;
-    if (S !== q.st) { if (S === 'dead') { const hs = ex & 1, fa = (ex - hs) / 200; q.st = 'dead'; q.hp = 0; q.fdx = Math.sin(fa); q.fdz = Math.cos(fa); q.hs = !!hs; if (!q.fall) q.t = 0; q.pool = null; }
+    if (S !== 'savrul') q.sonCs = 0; if (q.sav && (S === 'dead' || S === 'savrul')) { q.st = S; q.sonCs = cs; } /* çarpmayı biz önce hesapladık, sonucu kuran söyler */ else if (S !== q.st && !q.sav && !(q.kalk > 0)) { if (S === 'savrul') { if (q.sonCs === cs) continue; /* biz önce kalktık */ q.sonCs = cs; const fa = ex / 200; q.st = S; q.t = 0; q.cs = cs / 10; if (!savBasla(q, { hiz: { x: Math.sin(fa), z: Math.cos(fa), v: q.cs } })) q.st = 'eject'; } else if (S === 'dead') { const hs = ex & 1, fa = (ex - hs) / 200; q.st = 'dead'; q.hp = 0; q.fdx = Math.sin(fa); q.fdz = Math.cos(fa); q.hs = !!hs; if (!q.fall) q.t = 0; q.pool = null; if (cs && !q.fall) savBasla(q, { hiz: { x: q.fdx, z: q.fdz, v: q.cs = cs / 10 } }); }
       else if (S === 'eject') { q.st = 'eject'; q.t = 0; q.x = x; q.z = z; q.dx = Math.sin(ang); q.dz = Math.cos(ang); }
       else { if (q.st === 'dead' || q.st === 'eject') resetPose(q.ch); q.st = S; q.t = 0; } }
     if ((q.x - x) ** 2 + (q.z - z) ** 2 > 400) { q.x = x; q.z = z; } }
@@ -5629,8 +5642,8 @@ function spawnWalker(q, px, pz) { const S = pedSegs(); const near = []; const ci
   for (let k = 0; k < 60; k++) { const [a, b, hw, L] = S[near[Math.floor(Math.random() * near.length)]]; const t = Math.random(), mx = a[0] + (b[0] - a[0]) * t, mz = a[1] + (b[1] - a[1]) * t, d2 = (mx - px) ** 2 + (mz - pz) ** 2; if (d2 > 85 * 85 || d2 < 25 * 25) continue;
     const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, sd = Math.random() < 0.5 ? 1 : -1, x = mx - uz * hw * sd, z = mz + ux * hw * sd; if (blocked(x, z) || insideBuilding(x, z) || onCarriage(x, z, 0.2)) continue;
     const dir = Math.random() < 0.5 ? 1 : -1; if (!q) q = newPed(x, z, PED_SHIRTS[Math.floor(Math.random() * PED_SHIRTS.length)], (x * 31 + z * 17) | 0); else { q.x = x; q.z = z; }
-    Object.assign(q, { yt: '', st: 'walk', walker: true, hp: 100, t: 0, dx: ux * dir, dz: uz * dir, sp: 1.25 + Math.random() * 0.45, ux, uz, end: L * (dir > 0 ? 1 - t : t) }); q.ch.visible = true; resetPose(q.ch); return q; } return q; }
-function resetPose(ch) { const U = ch.userData; U.body.rotation.set(0, 0, 0); U.body.position.set(0, 0.93, 0); }
+    Object.assign(q, { yt: '', sav: null, kalk: 0, st: 'walk', walker: true, hp: 100, t: 0, dx: ux * dir, dz: uz * dir, sp: 1.25 + Math.random() * 0.45, ux, uz, end: L * (dir > 0 ? 1 - t : t) }); q.ch.visible = true; resetPose(q.ch); return q; } return q; }
+function resetPose(ch) { const U = ch.userData; savBirak(U.rig); U.body.rotation.set(0, 0, 0); U.body.position.set(0, 0.93, 0); }
 const yayaKur = () => acik('yaya') ? yayaAkil({ colGrid, CG, bGrid, BG, roadGrid, RG, blocked, inHole, delik: () => HOLE.n > 0, zebra: XING.z, bolge: () => [pedSegs(), PGRID], araclar: () => { const o = traffic.filter(c => c.vis); for (const c of cars) if (c && (c.vis || c.driver) && c.v) o.push(c); if (me.car) o.push(me.car); return o; } }) : null;
 function updatePeds(px, pz) { if (!MAP) return; if (YAY === undefined && net.mode !== 'client') YAY = yayaKur(); for (const q of peds) q.ch.visible = (q.x - px) ** 2 + (q.z - pz) ** 2 < 140 * 140;
   if (net.mode === 'client') return; const P = plrs(); let n = 0, yeni = 0; /* çağrı başına tek yaya: üçü aynı karede 20 ms sürüyordu */ for (const q of peds) if (q.walker && q.st !== 'dead') n++;
@@ -5643,6 +5656,23 @@ function panicPeds(x, z, r = 45) { if (net.mode === 'client') return; for (const
 // ölüm: vurulduğu yönün tersine düşer, dizler çözülür, kan göleti yayılır
 function killPed(q, dx, dz, hs, sp = 0) { if (q.st === 'dead') return; q.st = 'dead'; q.hp = 0; q.t = 0; q.fdx = dx; q.fdz = dz; q.hs = hs; q.pool = null; panicPeds(q.x, q.z, 35);
   if (sp > 6) { const L = Math.hypot(dx, dz) || 1; q.fdx = dx / L * 3; q.fdz = dz / L * 3; q.fly = { vx: dx / L * sp * 0.75 + (Math.random() - 0.5) * 2, vz: dz / L * sp * 0.75 + (Math.random() - 0.5) * 2, vy: Math.min(9, 2.5 + sp * 0.28), y: 0.3, rx: 0, sp: (5 + sp * 0.4) * (Math.random() < 0.5 ? -1 : 1) }; } }
+/* ---- arabayla yayaya çarpma: hızla artan zarar, gövde lib/savrul.js ile savrulur; ölmeyen yerden kalkıp kaçar ---- */
+const CARP_V = 2.2; /* m/s: bunun altında araba yalnız iter */
+const SAV_ORT = { zemin: (x, z, y) => groundH(x, z, Math.max(0.6, y + 0.2)), duvar: (p, r, y) => { COLY = y; return collide(p, r); }, isin: (x, z, dx, dz, m) => blocked(x + dx * m, z + dz * m) ? 0 : rayDist(x, z, dx, dz, m) };
+function savBasla(q, o) { const K = savKur(q.ch, o); if (!K) return false; q.sav = K; q.savC = o.araba?.c; q.kalk = q.yatT = 0; q.goz = false; return true; }
+const savAraba = c => ({ c, x: c.x, z: c.z, yaw: c.yaw, v: c.v, y: (c.gy || 0) + (c.ah || 0), S: CAR_SPECS[c.ty] });
+/* c: çarpan araba (bu cihazda sürülüyorsa); yoksa ağdan gelen yön ve hız */
+function carpPed(q, dx, dz, v, c, dt) { q.cs = v; q.fdx = dx; q.fdz = dz; q.kalk = 0; q.hp -= carpmaZarar(v); const oldu = q.hp <= 0, rag = savBasla(q, c ? { araba: savAraba(c), dt } : { hiz: { x: dx, z: dz, v } });
+  if (oldu) { q.hp = 1; killPed(q, dx, dz, false, rag ? 0 : v); } else { q.st = rag ? 'savrul' : 'eject'; q.t = 0; q.dx = dx; q.dz = dz; panicPeds(q.x, q.z, 35); } }
+function yayayaCarp(q, dt) { const c = me.car; if (!c || !(Math.abs(c.v) > CARP_V) || q.sav || q.st === 'dead' || q.st === 'eject' || Math.abs((c.gy || 0) + (c.ah || 0) - q.ch.position.y) > 1.2 || !degdi(c, CAR_SPECS[c.ty], q.x, q.z, dt)) return false;
+  const v = Math.abs(c.v), s = Math.sign(c.v), dx = Math.sin(c.yaw) * s, dz = Math.cos(c.yaw) * s; if (net.mode === 'client') net.send({ t: 'pk', id: q.id, dx: +dx.toFixed(2), dz: +dz.toFixed(2), sp: +v.toFixed(1) }); else reportCrime();
+  carpPed(q, dx, dz, v, c, dt); c.v *= CAR_SPECS[c.ty].moto ? 0.8 : 0.95; sesCal('darbe', Math.min(1, 0.5 + v / 25)); if (v > 6) { crashSound(Math.min(0.5, v / 50)); puff(q.x, 1, q.z, FX.blood, 8, 0.35, 2.5, 0.6); dentCar(c, q.x, q.z, Math.min(0.06, v * 0.002)); } camShake(Math.min(0.5, v / 45)); return true; }
+function stepSavrulan(q, dt) { const K = q.sav, ch = q.ch, c = me.car || q.savC; if (c && K.bitti && Math.abs(c.v) > 0.5 && (c.x - q.x) ** 2 + (c.z - q.z) ** 2 < 20) K.uyan();
+  if (!K.bitti) { K.adim(dt, c && savAraba(c)); COLY = 0; q.x = K.x; q.z = K.z; ch.position.set(q.x, groundH(q.x, q.z), q.z); }
+  if (q.st === 'dead') { if (!q.goz) { q.goz = true; fallPose(ch, true); } if (K.bitti && !q.pool) q.pool = bloodPool(K.p[2][0], K.p[2][2], 0.9); return; }
+  if (!K.bitti || (q.yatT += dt) < 0.8) return;
+  /* kalk: kök, yatan gövdenin yönüne oturur (LayToIdle: sırtüstü, baş -z'de, kalça 24 cm geride) */ const R = ch.userData.rig, [p, b] = K.p, y = Math.atan2(p[0] - b[0], p[2] - b[2]), N = { x: p[0] + Math.sin(y) * 0.24, z: p[2] + Math.cos(y) * 0.24 }; collide(N, 0.35); q.x = N.x; q.z = N.z; ch.rotation.y = y; ch.position.set(q.x, groundH(q.x, q.z), q.z);
+  R.sav.yazildi = false; savPoz(ch, R); const l = Object.values(R.bones).map(k => [k, k.quaternion.clone(), k.name === 'pelvis' && k.position.clone()]); savBirak(R); R.kalk = { t: 0, l }; q.sav = q.savC = null; q.kalk = 1.2; fallPose(ch, false); tamOyna(ch, 'LayToIdle', { gir: 0.01, hiz: 1.2, son: 0.96 }); if (R.tam) R.tam.w = 1; }
 /* yumruk: gerçek boks klipleri (Punch_Jab / Punch_Cross). gard: yumruklar yüz hizasında bekler; hit: darbenin indiği an (sn, klip hızıyla) */
 const YUM = [{ ad: 'Punch_Jab', hiz: 1.45, hit: 0.14 }, { ad: 'Punch_Cross', hiz: 1.5, hit: 0.3 }];
 function gard(ch, sn = 0.25) { const R = ch.userData.rig; if (R) R.gardT = Math.max(R.gardT || 0, sn); }
@@ -5660,9 +5690,13 @@ function punchHit() { const fx = Math.sin(fps ? me.yaw + Math.PI : mesh.rotation
   if (!best) return; const dmg = 25; sesCal('darbe', 0.9); camShake(0.14); hitMarker(false);
   if (net.mode === 'client') { net.send({ t: 'ph', id: best.id, d: dmg, dx: +fx.toFixed(2), dz: +fz.toFixed(2), hs: 0, by: net.myId }); best.flinch = 0.25; } else hurtPed(best, dmg, fx, fz, false, net.mode === 'solo' ? 0 : net.myId); }
 function hurtPed(q, dmg, dx, dz, hs, foe) { if (q.st === 'dead') return; q.hp -= dmg; q.flinch = 0.25; rigTek(q.ch, 'Hit_Chest', 0.8); if (q.hp <= 0) killPed(q, dx, dz, hs);
+  else if (q.st === 'savrul') return; /* yerde: kalkınca kaçar */
   else if (foe != null && (q.st === 'fight' || Math.random() < 0.75)) { if (q.st !== 'fight') q.pcd = 0.5; q.st = 'fight'; q.t = 0; q.foe = foe; } // yumruk yiyen çoğu karşılık verir
   else { q.st = 'flee'; q.t = 0; q.fx = q.x - dx * 10; q.fz = q.z - dz * 10; } }
+const KACIS = [0, 0, 0.45, 0.8]; /* sn: yaya üstüne gelen arabayı ne kadar kala görüp kenara atlar; yarısı hiç görmez (eskiden hepsi 1,1 sn önce kaçıyordu, hiçbirine çarpılamıyordu) */
 function stepPeds(dt) { COLY = 0; if (net.mode !== 'client') YAY?.adim(plrs()); for (let i = peds.length - 1; i >= 0; i--) { const q = peds[i]; q.t += dt; const ch = q.ch, U = ch.userData;
+    if (q.sav || yayayaCarp(q, dt)) { if (q.sav) stepSavrulan(q, dt); continue; }
+    if (q.kalk > 0 && q.st !== 'dead') { q.kalk -= dt; animChar(ch, 0, 0, dt); if (q.kalk > 0) continue; Object.assign(q, { st: 'flee', t: 0, dx: Math.sin(ch.rotation.y), dz: Math.cos(ch.rotation.y) /* baktığı yönden dönerek kaçar */, yt: '', yol: null, vs: 0, fx: q.x - (q.fdx || 0) * 8, fz: q.z - (q.fdz || 0) * 8 }); if ((q.x - me.x) ** 2 + (q.z - me.z) ** 2 < 900) toast('🗣️ ' + SHOUTS[Math.floor(Math.random() * SHOUTS.length)], 1800); }
     if (q.st === 'dead' && q.fly) { const F = q.fly; F.vy -= GRAV * dt; F.y += F.vy * dt; const pp = { x: q.x + F.vx * dt, z: q.z + F.vz * dt }; collide(pp, 0.3); if (!blocked(pp.x, pp.z)) { if (Math.abs(pp.x - q.x - F.vx * dt) + Math.abs(pp.z - q.z - F.vz * dt) > 0.01) { F.vx *= -0.3; F.vz *= -0.3; } q.x = pp.x; q.z = pp.z; }
       F.rx += F.sp * dt; U.body.rotation.set(F.rx, 0, 0.4); U.body.position.y = 0.6; const L = U.limbs; L.aL.rotation.set(-2 + Math.sin(q.t * 9), 0, -1.2); L.aR.rotation.set(-1.5 - Math.sin(q.t * 8), 0, 1.1); L.kL.rotation.x = 1; L.kR.rotation.x = 0.4;
       if (F.y <= 0) { F.y = 0; if (F.vy < -5) { F.vy *= -0.28; F.vx *= 0.45; F.vz *= 0.45; F.sp *= 0.5; puff(q.x, 0.3, q.z, FX.dust || FX.blood, 4, 0.3, 1.5, 0.5); } else { q.fly = null; q.fall = 1; q.t = 0.45; } }
@@ -5681,7 +5715,6 @@ function stepPeds(dt) { COLY = 0; if (net.mode !== 'client') YAY?.adim(plrs()); 
       ch.position.set(q.x, groundH(q.x, q.z), q.z); continue; }
     if (q.rem) { // istemci: hostun gönderdiği konuma yumuşakça geç, hızına göre yürü/koş
       const ox = q.x, oz = q.z, k = Math.min(1, dt * 8); q.x += (q.nx - q.x) * k; q.z += (q.nz - q.z) * k; const v = Math.hypot(q.x - ox, q.z - oz) / Math.max(dt, 1e-3); q.vs += (v - q.vs) * Math.min(1, dt * 5);
-      const mc = me.car; if (mc && Math.abs(mc.v) > 5 && !q.pk && (mc.x - q.x) ** 2 + (mc.z - q.z) ** 2 < 5.5) { q.pk = 1; net.send({ t: 'pk', id: q.id, dx: +(Math.sin(mc.yaw) * Math.sign(mc.v)).toFixed(2), dz: +(Math.cos(mc.yaw) * Math.sign(mc.v)).toFixed(2), sp: +Math.abs(mc.v).toFixed(1) }); mc.v *= 0.8; puff(q.x, 1, q.z, FX.blood, 8, 0.35, 2.5, 0.6); }
       if (!ch.visible) continue; let d = q.nang - ch.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); ch.rotation.y += d * Math.min(1, dt * 10);
       q.ph += dt * q.vs * (q.vs > 4 ? 1.25 : 2.3); ch.position.set(q.x, groundH(q.x, q.z), q.z); animChar(ch, q.ph, q.vs > 4 ? 0.95 : q.vs > 0.3 ? 0.5 : 0, dt);
       if (q.st === 'fight') { gard(ch); const n = Math.floor(q.t / 1.1); if (q.vs < 0.5 && n !== q.yk) { q.yk = n; yumrukAt(ch); } }
@@ -5695,13 +5728,11 @@ function stepPeds(dt) { COLY = 0; if (net.mode !== 'client') YAY?.adim(plrs()); 
     if (q.walker && q.st === 'walk' && me.car && Math.abs(me.car.v)>5) {
       const c=me.car, dx=q.x-c.x, dz=q.z-c.z, fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
       const eta=(dx*fx+dz*fz)/c.v, side=dx*fz-dz*fx;
-      if (eta>0 && eta<1.1 && Math.abs(side)<2.4 && Math.abs(ch.position.y-(c.gy||0))<2) {
+      if (eta>0 && eta<KACIS[Math.abs(q.sv)%4] && Math.abs(side)<2.4 && Math.abs(ch.position.y-(c.gy||0))<2) {
         const sign=side>=0?1:-1; q.dx=fz*sign; q.dz=-fx*sign; q.end=2; sp=5.4; amt=.95;
       }
     }
-    const dl = Math.hypot(q.dx, q.dz) || 1; const p = { x: q.x + q.dx / dl * sp * dt, z: q.z + q.dz / dl * sp * dt }; if (collide(p, 0.35) && yon === null) { const t = q.dx; q.dx = -q.dz; q.dz = t; } pushFromCars(p, 0.35); if (!blocked(p.x, p.z)) { q.x = p.x; q.z = p.z; }
-    // araba çarparsa
-    const mc = me.car; if (mc && Math.abs(mc.v) > 5 && (mc.x - q.x) ** 2 + (mc.z - q.z) ** 2 < 5.5) { reportCrime(); killPed(q, Math.sin(mc.yaw) * Math.sign(mc.v), Math.cos(mc.yaw) * Math.sign(mc.v), false, Math.abs(mc.v)); if (!q.fly) { q.fdx *= 3; q.fdz *= 3; } mc.v *= 0.85; puff(q.x, 1, q.z, FX.blood, 8, 0.35, 2.5, 0.6); continue; }
+    const dl = Math.hypot(q.dx, q.dz) || 1; const p = { x: q.x + q.dx / dl * sp * dt, z: q.z + q.dz / dl * sp * dt }; if (collide(p, 0.35) && yon === null) { const t = q.dx; q.dx = -q.dz; q.dz = t; } pushFromCars(p, 0.35, me.car && Math.abs(me.car.v) > CARP_V ? me.car : null); /* hızlı giden kendi arabamız itmez, çarpar: itince hiç değmiyordu */ if (!blocked(p.x, p.z)) { q.x = p.x; q.z = p.z; }
     ch.rotation.y = Math.atan2(q.dx, q.dz); if (!ch.visible) continue; q.ph += dt * sp * (sp > 4 ? 1.25 : 2.3); ch.position.set(q.x, groundH(q.x, q.z), q.z); animChar(ch, q.ph, amt, dt);
     if (q.st === 'fight') { gard(ch); if (q.pu > 0) { q.pu -= dt; if (q.pu <= 0) { const F = foePos(q.foe); if (F && !F.out && Math.hypot(F.x - q.x, F.z - q.z) < 1.6) hitFoe(q.foe, 4 + Math.random() * 4); } } }
     if (q.flinch > 0) { q.flinch -= dt; U.chest.rotation.x -= q.flinch * 1.5; }
@@ -5897,8 +5928,8 @@ function ensureCar(id, ty, hex, x, z, yaw) { while (cars.length < id) { const ph
 
 // ---------- fizik ----------
 const GRAV = 22;
-function pushFromCars(p, r) { // araba gövdesi: uzunluk boyunca 3 daire
-  for (const arr of vehicleLists) for (const c of arr) { if (!c || !c.vis) continue; const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > 16) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+function pushFromCars(p, r, atla) { // araba gövdesi: uzunluk boyunca 3 daire
+  for (const arr of vehicleLists) for (const c of arr) { if (!c || !c.vis || c === atla) continue; const dx = p.x - c.x, dz = p.z - c.z; if (dx * dx + dz * dz > 16) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     const mo = CAR_SPECS[c.ty].moto, hl = CAR_SPECS[c.ty].L / 2 - (mo ? 0.36 : 0.85); for (const o of [-hl, 0, hl]) { const cx = c.x + fx * o, cz = c.z + fz * o, ex = p.x - cx, ez = p.z - cz, d = Math.hypot(ex, ez), R = (mo ? 0.36 : 0.95) /* motor araba kadar geniş değil */ + r; if (d < R) { const q = d || 0.01; p.x = cx + ex / q * R; p.z = cz + ez / q * R; } } } }
 /* Shift'siz normal yürüyüş hızı (m/sn): Walk_Loop ayak kaymadan bu hızda oynar; Shift / koş tuşu 9 m/sn depar */
 const WALK_V = 1.75, NISAN_V = 0.8, NISAN_KOS = 4.5; /* tabanca ve keleşte nişan alırken: yürüme, koşma tuşuyla orta hız */
@@ -6603,7 +6634,7 @@ const net = {
     else if (m.t === 'pn') { m.id = pid; this.broadcast(m); netEvent(m); }
     else if (m.t === 'sh') { this.broadcast(m); netEvent(m); if (m.a) panicPeds(m.a[0], m.a[2], 40); }
     else if (m.t === 'ph') { const q = pedById.get(m.id); if (q) hurtPed(q, Math.min(400, +m.d || 0), +m.dx || 0, +m.dz || 0, !!m.hs, m.by != null ? m.by : undefined); }
-    else if (m.t === 'pk') { const q = pedById.get(m.id); if (q && q.st !== 'dead') { killPed(q, +m.dx || 0, +m.dz || 0, false, +m.sp || 0); puff(q.x, 1, q.z, FX.blood, 8, 0.35, 2.5, 0.6); } }
+    else if (m.t === 'pk') { const q = pedById.get(m.id); if (q && q.st !== 'dead' && !q.sav) { carpPed(q, +m.dx || 0, +m.dz || 0, Math.min(80, Math.abs(+m.sp) || 0)); puff(q.x, 1, q.z, FX.blood, 8, 0.35, 2.5, 0.6); } }
     else if (m.t === 'gl' || m.t === 'dk') { applyCarEv(m); this.broadcast(m); }
     else if (m.t === 'ce' || m.t === 'lk') { applyCE(m); this.broadcast(m); }
     else if (m.t === 'plc' || m.t === 'plu' || m.t === 'buy') netPlotHost(pid, m, conn);
