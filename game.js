@@ -3,9 +3,9 @@ import * as THREE from './lib/three.module.min.js';
 import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBELoader, GLTFLoader, SkeletonUtils } from './lib/addons.js';
 import { impact as crashDamage, pursuitStep } from './lib/simulation.js';
 import { saat, ornek, tahmin } from './lib/ag.js?v=1';
-import { sur } from './lib/surus.js?v=8';
+import { sur } from './lib/surus.js?v=9';
 import { ArabaSes } from './lib/motorses.js?v=8';
-import { SURUS } from './lib/araclar.js?v=6';
+import { SURUS } from './lib/araclar.js?v=7';
 import { SK, skuterDoku, skuterMat, skuterKur, onTeker, gidonda } from './lib/skuter.js?v=2';
 import { kokpitAl, kokpitCiz } from './lib/kokpit.js?v=5';
 import { teker, kaliper, tekerMat, TEKER, TERS, TEKER_PARLAK } from './lib/jant.js?v=4';
@@ -26,7 +26,7 @@ import { HIKAYE, hkVar, hkKat, hkSaat } from './lib/hikaye.js?v=1';
 import { yuzAg, yuzU, yuzSec, YUZLER, YUZ_GLSL, HK_GLSL } from './lib/yuz.js?v=2';
 import { savrul, degdi, carpmaZarar, NOKTA } from './lib/savrul.js?v=1';
 import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir } from './lib/hiz.js?v=3';
-/* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md); cekis: M3'ün arka tekerleri boşa dönmez */
+/* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md); cekis: arabaların arka tekerleri boşa dönmez */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
 const dayTest=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('gunduz')==='1';
 let dayView=dayTest?([0,1,2][Number(new URLSearchParams(location.search).get('aci'))]??0):1;
@@ -6044,7 +6044,7 @@ function stepCar(dt) {
   NOS.v = nos ? Math.max(0, NOS.v - dt / 4.5) : Math.min(1, NOS.v + dt / 25);
   const vmax = SP.vmax * EF[2] * (nos ? 1.18 : 1) * hpk * (FLc ? 1 - 0.16 * FLc.n : 1), P = SP.mw, v0 = c.v; let nfx, nfz, ks, ax, ay;
   if (P) { let egim = 0; if (TERR.H && !INT && !inAir) { const [gx, gz] = terrGrad(c.x, c.z); egim = -9.8 * 0.85 * (gx * Math.sin(c.yaw) + gz * Math.cos(c.yaw)); }
-    const o = sur(c, { gaz: thr, dir: st, hb, nos, hava: inAir, arka: P.arka && acik('cekis'), egim, vmax, vk: EF[2], ...tekerYer(c, SP, dt), guc: EF[3] * hpk, wb: (SP.wf - SP.wr) * 0.92, cek: FLc ? (FLc.L - FLc.R) * 0.035 : 0,
+    const o = sur(c, { gaz: thr, dir: st, hb, nos, hava: inAir, arka: acik('cekis') && P.arka, egim, vmax, vk: EF[2], ...tekerYer(c, SP, dt), guc: EF[3] * hpk, wb: (SP.wf - SP.wr) * 0.92, cek: FLc ? (FLc.L - FLc.R) * 0.035 : 0,
       tut: (FLc ? 1 - 0.13 * FLc.n : 1) * (c.mods?.lo ? 1.05 : 1) * (c.mods?.sp ? 1 + 0.06 * Math.min(1, Math.abs(c.v) / 30) : 1) }, P, dt);
     nfx = Math.sin(c.yaw); nfz = Math.cos(c.yaw); ks = Math.hypot(c.kx, c.kz); ({ ax, ay } = o); c.ax = ax; c.ay = ay; c.vses = o.vites || c.vses; egzoz(c, SP, thr, nos, o.vites, dt); }
   else {
