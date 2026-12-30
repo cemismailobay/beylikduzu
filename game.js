@@ -13,7 +13,7 @@ import { kosuKlipleri, KOSU } from './lib/kosu.js?v=2';
 import { LocalPeer } from './lib/local-room.js';
 import { odaAg } from './lib/oda.js?v=1';
 import { payOf, isletmeKur, uIc, esya, eskiMi, servis, Yapi, kabuk, lambalar, kamyon, forklift, stokKoli, kitMat, duvarYuz, duvarYeri, dekorTemiz, zeminMat, zeminResim, desenResim, DEKOR0, DESEN, ZEMIN, SUS, RENK, RESIMLER, NEONC } from './lib/isletme.js?v=4';
-import { sehirIs, sehirOlur } from './lib/sehir.js?v=1';
+import { sehirIs, sehirOlur } from './lib/sehir.js?v=2';
 import { Harita, ikonYol, ikonSvg, yumusak } from './lib/harita.js?v=4';
 import { tusCiz } from './lib/tus.js?v=2';
 import { beykent } from './lib/beykent.js?v=7';
@@ -26,7 +26,7 @@ import { HIKAYE, hkVar, hkKat, hkSaat } from './lib/hikaye.js?v=1';
 import { yuzAg, yuzU, yuzSec, YUZLER, YUZ_GLSL, HK_GLSL } from './lib/yuz.js?v=2';
 import { Govde, olcu, kutuDeg, coz, kaldir } from './lib/carpis.js?v=1';
 import { savrul, degdi, carpmaZarar, NOKTA } from './lib/savrul.js?v=2';
-import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir } from './lib/hiz.js?v=4';
+import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir, SIRASIZ } from './lib/hiz.js?v=4';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md); cekis: arabaların arka tekerleri boşa dönmez */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
 const dayTest=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).get('gunduz')==='1';
@@ -862,7 +862,7 @@ function* indexIt(geo) { const A = Object.values(geo.attributes), n = A[0].count
   for (const k in yeni) geo.setAttribute(k, yeni[k]); /* hepsi birden: yarıda kalırsa ağ bozuk çizilmesin */
   geo.setIndex(new THREE.BufferAttribute(n >= 65536 && m < 65536 ? new Uint16Array(remap) : remap, 1)); } /* GPU'ya yüklenince CPU kopyası silinir (telefon belleği) */
 /* şehir karesinin bir ağı: w0-w2 duvar, f zemin, d yol çizgisi, su. Hem yerinde kurulan hem paketten gelen kare buradan geçer */
-function kareAg(k, geo) { geo.computeBoundingSphere(); if (k !== 'su') geo.computeBoundingBox(); const s = geo.boundingBox, m = { w0: matWall, w1: matWall1, w2: matWall2, f: matFlat, d: matDecal, su: matWater }[k], ms = new THREE.Mesh(geo, k === 'su' ? m : deliksiz(m, s.min.x, s.min.z, s.max.x, s.max.z)); ms.userData.kat = k; if (k === 'su') return ms; ms.receiveShadow = SHADOWS;
+function kareAg(k, geo) { if (!geo.boundingSphere) { geo.computeBoundingSphere(); if (k !== 'su') geo.computeBoundingBox(); } const s = geo.boundingBox, m = { w0: matWall, w1: matWall1, w2: matWall2, f: matFlat, d: matDecal, su: matWater }[k], ms = new THREE.Mesh(geo, k === 'su' ? m : deliksiz(m, s.min.x, s.min.z, s.max.x, s.max.z)); ms.userData.kat = k; if (k === 'su') return ms; ms.receiveShadow = SHADOWS;
   if (k === 'd') { ms.position.y = 0.003; ms.userData.lift = 1; /* 3 mm yukarı: yakında float hatası polygonOffset'i yenip çizgileri yırtıyordu */ ms.renderOrder = 1; } else { ms.castShadow = SHADOWS; if (TERR.H) ms.customDepthMaterial = BLD_DEPTH; } return ms; }
 /* ---------- HAZIR ŞEHİR: kareler assets/sehir paketinden gelir, yalnız çevredekiler bellekte durur ----------
    Paket game.js sürümüne bağlıdır (tools/sehir/paketle.js). Sürüm tutmazsa, paket inmezse ya da tarayıcı eskiyse PKT null kalır ve şehir cihazda kurulur. Sade şehir (telefon, PC'de Düşük ve az çekirdekli Orta) assets/sehir, ayrıntılısı assets/sehir/tam.
@@ -871,7 +871,7 @@ let PKT = null; const SURUM = new URL(import.meta.url).searchParams.get('v'), PK
 async function paketAc() { if (DBG || window.__paketsiz || !sehirOlur() || !acik('bolge') || (!PHONE && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]bolge=1/.test(location.search))) return; const yer = 'assets/sehir/' + (RN_LITE ? '' : 'tam/'); try { const r = await fetch(yer + 'liste.json?v=' + SURUM, { signal: AbortSignal.timeout?.(8000) }), j = r.ok && await r.json(); if (j?.v !== SURUM) throw Error('paket sürümü ' + j?.v); PKT = { ...j, yer, n: 0, x: 0, z: 0 }; iz('Hazır şehir'); pktYaz(); if (!PHONE) sehirIs({ kalsin: Object.keys(PKT.k).map(pktUrl) }).catch(() => {}); /* bilgisayar kalanı arkadan indirmez (zayıf işlemcide oynarken takılma), yalnız eski sürümün karelerini siler */ } catch (e) { iz('Hazır şehir yok: ' + e.message); PIND.yok = 'Paket açılamadı, şehir telefonda kuruldu'; pktYaz(); } }
 const pktUrl = k => new URL(PKT.yer + k.replace(',', '_') + '.' + PKT.k[k] + '.bin', location.href).href;
 function pktSil(c) { scene.remove(c.group); for (const m of c.group.children) m.geometry.dispose(); c.group = null; c.seen = false; }
-function pktIste(k, c) { c.yol = true; PKT.n++; sehirIs({ url: pktUrl(k), dusuk: !PBR }).then(L => { const g = new THREE.Group(); g.visible = false; g.userData.chunk = 1; for (const { kat, A, I } of L) { const geo = new THREE.BufferGeometry(); for (const [ad, a, it, nor] of A) geo.setAttribute(ad, new THREE.BufferAttribute(a, it, nor)); if (I) geo.setIndex(new THREE.BufferAttribute(I, 1)); const m = kareAg(kat, geo); idxDrop(m); g.add(m); } c.group = g; c.hata = 0; scene.add(g); }, e => { c.hata = (c.hata || 0) + 1; c.bek = performance.now() + Math.min(8000, 500 * 2 ** c.hata); if (c.hata === 3) { console.warn('kare inmedi', k, e.message); toast('Şehrin bir parçası inmedi, internetini kontrol et', 3500); } })
+function pktIste(k, c) { c.yol = true; PKT.n++; sehirIs({ url: pktUrl(k), dusuk: !PBR, goz: acik('gizle', 'hiz') && [c.cx - CHUNK / 2, c.cz - CHUNK / 2, CHUNK, !SIRASIZ] }).then(L => { const g = new THREE.Group(); g.visible = false; g.userData.chunk = 1; for (const { kat, A, I, K, G } of L) { const geo = new THREE.BufferGeometry(); geo.boundingBox = new THREE.Box3(new THREE.Vector3(K[0], K[1], K[2]), new THREE.Vector3(K[3], K[4], K[5])); geo.boundingSphere = new THREE.Sphere(geo.boundingBox.getCenter(new THREE.Vector3()), K[6]); for (const [ad, a, it, nor] of A) geo.setAttribute(ad, new THREE.BufferAttribute(a, it, nor)); if (I) geo.setIndex(new THREE.BufferAttribute(I, 1)); const m = kareAg(kat, geo); m.userData.gz = G; idxDrop(m); g.add(m); } c.group = g; c.hata = 0; scene.add(g); }, e => { c.hata = (c.hata || 0) + 1; c.bek = performance.now() + Math.min(8000, 500 * 2 ** c.hata); if (c.hata === 3) { console.warn('kare inmedi', k, e.message); toast('Şehrin bir parçası inmedi, internetini kontrol et', 3500); } })
   .finally(() => { c.yol = false; PKT.n--; updateChunks(PKT.x, PKT.z); }); }
 function pktAkis(px, pz) { PKT.x = px; PKT.z = pz; const R = VIEW * viewScale() + CHUNK * 0.75, on = (R + PKT_ON) ** 2, sil = (R + PKT_SIL) ** 2, t = performance.now(), L = [];
   for (const [k, c] of chunks) { const d = (c.cx - px) ** 2 + (c.cz - pz) ** 2; if (c.group) { if (d > sil) pktSil(c); } else if (d < on && !c.yol && !(c.bek > t)) L.push([d, k, c]); }
