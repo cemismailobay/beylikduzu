@@ -898,6 +898,37 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Dersler:** (1) Atölyede gölgelendirici metni değişince eski derlenmiş hâli kalır (anahtar aynı), pencereyi yeniden aç. (2) Kapüşon gibi başka kıyafetten kesilen parçanın kesik kenarını gövdenin içine göm, yoksa dişli görünür. (3) Etek lastiğini ikinci kat olarak koyma, titreşir; aynı kumaşı kesip ayrı renge ver. (4) Açık fermuarda boyun ağı göğüs kumaşını deler: tenin alt sınırını yalnız ortada indir.
 - **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS, iki gerçek cihaz. **Fotoğraflar depoya konmaz.** **Geri dönüş:** `karakterler()` çağrılarını (C tuşu, `pKarB`) kaldırmak menüyü kapatır, gerisi hiç inmez.
 
+## Dev 88: M3'ün çekişi bütün arabalarda (2026-12-30, dal `claude/project-thread-6gxnet`)
+
+- **Ne değişti:** 16 arabanın hepsinde tam gazda arka tekerler boşa döner; direksiyon kırıksa kıç açar, sonra kendiliğinden toplar (Dev 70 yalnız M3'teydi). Gerçekte önden çekişli olanlar da (Golf, Punto, Corolla...) arkadan çeker: kullanıcı bütün arabaları M3 gibi istedi. Scooter ayrı hesapta, değişmedi.
+- **`arka` artık sayı (`lib/araclar.js`):** arka lastiğin tutuş payı. 1 = M3, küçüldükçe daha kolay boşa döner. Yalnız `arka: 1` yazınca zayıf arabada kıç 4-11° açıyordu, gözle görülmüyordu; 0,6-0,85 ile 10-19° oldu. Yarım gazda pay etkisiz kalır (gazın karesiyle), motor güçlendikçe azalır (Stage 3 zaten döndürüyor).
+- **Gazla açılan kıçın açısı (`gk`, `lib/surus.js`)** `kay` değerine bakmaz ve kısa 1. vitesli arabada daha erken açılır. El freniyle drift ve M3 aynı.
+- **Uçurum:** pay 0,05-0,1 daha küçülürse araba tam gazda hiç toplamaz, daire çizer (ör. Corolla 0,75 toplar, 0,70 yokuşta toplamaz). Değer değişirse `dene.mjs` çalıştır: düz yol, yokuş, Stage 3, 30 ve 60 FPS'e bakar.
+- **Sayılar (oyunun içinde, `tools/atolye/cekis_sina.js`; kalkışta boşa dönme m/s, kıç açısı fabrika / Stage 3):** M3 7,5, 22°/25° · Aventador 10,0, 20°/23° · RX-7 9,5, 19°/25° · CLA 7,0, 19°/24° · 911 10,6, 18°/25° · Golf 10,6, 17°/25° · SUV 7,0, 16°/24° · XC90 7,7, 16°/25° · Navigator 6,3, 16°/23° · Corolla 6,9, 15°/23° · hatchback 5,9, 14°/22° · pikap 4,3, 14°/21° · sedan ve taksi 6,5, 13°/21° · Proace 6,0, 11°/18° · Punto 5,7, 10°/22° · minibüs 3,5, 10°/14°. 0-100 en çok 0,1 sn uzadı, son hızlar aynı.
+- **Yakalanan hata:** `stepCar` `P.arka && acik('cekis')` geçiriyordu, yani sayı yerine `true`; `dene.mjs` temizken oyunda paylar işlemiyordu. Ders: hesap sınavı yetmez, değerin oyuna ulaştığını oyunun içinde ölç (`cekis_sina.js` bunun için).
+- **Geri dönüş:** `?kapat=cekis` (hepsi) ya da arabanın satırından `arka`'yı sil. **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS. Arkadaşın ekranında duman görünür ama tekerin fazla dönüşü görünmez (Dev 70'teki gibi).
+
+## Dev 90: Kıyafet rengi karakterde akmıyordu (2026-12-30, dal `claude/project-thread-10f8sv`)
+
+İstek: gardıropta ve mağazada bazı kıyafetlerin (örneğin tişört) rengi seçilince renk geçişi çalışmıyordu.
+
+- **Bulgu:** 9 renkli kıyafet ve ayakkabı, erkek ve kadında denendi. Tişört, kot ve ayakkabıda karttaki resim boyanıyor ama karakterdeki kumaş hiç değişmiyordu; yeni renk ancak karakter yeniden kurulunca (kaydetme, başka bölüm) görünüyordu. Hırka, palto, takım, kazak, gömlek, eşofman ve kumaş pantolon sağlamdı.
+- **Neden:** menü rengi `kiyM` listesinden akıtır. Dev 61'de gelen yeni gövdenin kendi tişörtü, kotu ve ayakkabısı (`ykKumas`, `ykAyak`) bu listeye yazılmıyordu.
+- **Çözüm (game.js):** `rigKiyafet` listeyi başta açar, `ykKumas` ve `ykAyak` kendi malzemesini ekler. Ayakkabının tabanı da renge göre koyu/açık olduğundan birlikte akar (`tabanR`). Karakter modeli daha inmediyse `stSet` karakteri yeni renkle baştan kurar.
+- **Kural:** rengi oyuncunun seçtiği yeni bir kumaş kendi malzemesiyle gelirse `sc.userData.kiyM`'e yazılmalı.
+- **Sınav:** `node tools/atolye/de.js -f tools/atolye/renk_sina.js` (~1 sn): 32 deneme, renk bir karede arada, sonunda baştan kurulan karakterle aynı olmalı. Düzeltmeden önce tişört, kot ve ayakkabıda hata, sonra bilgisayar ve telefon profilinde temiz.
+- **Denenmedi:** gerçek telefon. **Geri dönüş:** 20261229h (a8f3ef5).
+
+## Dev 91: Duvar boyasına önizleme (2026-12-30, dal `claude/project-thread-l0b6b7`)
+
+İstek: restoranda duvar boyası seçilince önizleme tuşu gelsin.
+
+- **Nasıl:** Boya sekmesinde seçilen renk ya da desen bakılan duvardakinden farklıysa "Önizle" tuşu (`#bbOn`) çıkar. Açıkken duvar o boyayla parasız görünür; başka renk, desen ya da duvar seçilince önizleme de değişir. Tekrar basınca, sekme değişince ya da Bitti deyince eski duvar geri gelir. Boyamak eskisi gibi duvara dokunarak ya da "Üç duvarı boya" ile. Lokanta, kahveci ve fabrikada aynı.
+- **Kod (`boyaFark`, `boyaOnizle`, game.js):** asıl duvar ağı gizlenir, yerine geçici ağ konur (üst üste binme yok, titreme olmaz). `b.dk` değişmez: kayda ve arkadaşların ekranına gitmez. `dekorKur` duvarı yeniden kurarsa önizleme de yeniden kurulur.
+- **Sınav:** `node tools/boya_sina.js [--tel] [--resim=klasör]`; bilgisayar ve yatay telefon görünüşünde.
+- **Sınav tuzağı:** bulutta görünmeyen Chrome'un bilgisayar resminde yapım çubuğu açıkken üstte siyah bant çıkıyor. Önceki sürümde de var; oyunun tuvali okununca orası dolu, yani resim almanın kusuru görünüyor. Gerçek bilgisayarda bakılmadı.
+- **Denenmedi:** gerçek telefon, gerçek ekran kartı, iki gerçek cihazla online. **Geri dönüş:** `#bbOn` tuşunu `index.html`'den ve `renderBuildBar`'daki satırını kaldır.
+
 ## Dev 89: Çarpışınca arabalar savruluyor (2026-12-30, dal `claude/project-thread-cvtxor`)
 
 İstek: yayalar nasıl savruluyorsa çarpılan arabalar da öyle güzel savrulsun.
