@@ -908,6 +908,22 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Yakalanan hata:** `stepCar` `P.arka && acik('cekis')` geçiriyordu, yani sayı yerine `true`; `dene.mjs` temizken oyunda paylar işlemiyordu. Ders: hesap sınavı yetmez, değerin oyuna ulaştığını oyunun içinde ölç (`cekis_sina.js` bunun için).
 - **Geri dönüş:** `?kapat=cekis` (hepsi) ya da arabanın satırından `arka`'yı sil. **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS. Arkadaşın ekranında duman görünür ama tekerin fazla dönüşü görünmez (Dev 70'teki gibi).
 
+## Dev 89: Çarpışınca arabalar savruluyor (2026-12-30, dal `claude/project-thread-cvtxor`)
+
+İstek: yayalar nasıl savruluyorsa çarpılan arabalar da öyle güzel savrulsun.
+
+- **Eskisi:** çarpılan araba düz itiliyor, 7 m/s² ile duruyordu; dönmesi elle seçilmiş bir çarpandı, burnu kalkmıyor, havalanmıyordu. Takla yalnız kendi ekseninde bir sarkaçtı. Yoldaki trafik çarpılınca kendi hızını da kaybediyordu.
+- **Şimdi (`lib/carpis.js`):** iki arabanın gerçek kutusu nerede değdi (`kutuDeg`), hızlar momentum ve dönme eylemsizliğiyle nasıl değişti (`coz`), çarpılan araba üç boyutlu gövde olarak nasıl uçtu (`Govde`: dört yaylı teker, on iki sac köşesi, 120 Hz). Köşeden vurunca döner, yandan sert vurunca devrilir, tekerinin, yanının ya da tavanının üstünde durur. Jolt değil, kendi hesabımız; sürüş hesabı (`lib/surus.js`) değişmedi.
+- **Bağı (game.js):** `carBump`, `pushCar`, `stepPushed`, `gvd*`. `c.gvd` varken arabanın yeri ve eğimi gövdeden gelir (`gvdYaz`), çizim `gvdPoz` ile arazi eğimine yatar. Dik durunca `c.gvd` silinir, devrik kalan onunla yatar. Çarpılan araba başkasına çarpınca o da savrulur.
+- **Kendi arabam:** hafif çarpışmada direksiyon hep bende. Sert darbede (yana 6,5 m/s ya da toplam 11 m/s üstü hız farkı) araba gövdeye geçer, dört tekerin üstüne oturunca kaldığı hızla sürüş geri gelir (`benSavrul`; sınavda 0,5-0,6 sn). Araç içi göz gövdeyle döner.
+- **Ölçüm (`node tools/carpma/araba.js`, M3 duran Egea'ya, 60 FPS, eski → yeni):** arkadan 50 km/sa yol 6,4 → 10,5 m; arkadan 100, yarım kapaktan dönüş 69° → 147°; kafa kafaya 100, 40 cm kaçık dönüş 41° → 102°; yandan 80 yol 16 → 18,4 m, takla iki halde de var, ama eskisi düz kayarken yerinde dönüyordu.
+- **Online:** çarpan taraf gövdenin tam halini gönderir (`cp` içinde `b`), herkes aynı yerden hesaplar; durunca kuranın son duruşu geçerlidir (`ce` `gv`). Sınav `araba_online.js` (oda açıkken): dört durumda iki ekran arası 0 m.
+- **Maliyet (bulut işlemcisi):** 10 araba birden savrulurken kare başına 0,14-0,22 ms.
+- **Yan düzeltme:** patlayan arabanın fırlaması bir `//` yorumunun arkasında kalmış, hiç çalışmıyordu; şimdi çalışıyor.
+- **Dersler:** (1) Değme noktası derine girince kol kısalıyor: 20 FPS'de aynı çarpışma takla attırmıyordu. Nokta çarpılan yüzeye taşındı. (2) `node --check game.js` çift tanımı yakalamadı; `.mjs` kopyasında yakalar. (3) `olcu` araba ölçülerini saklar, model inince silinir (`_lp` ile aynı yerde).
+- **Sınavlar:** `node tools/carpma/araba.mjs` (~1 sn, 768 çarpışma), `araba.js [git ref]`, `araba_hal.js` (trafik, zincir, devrilip çevirme, patlama; `TEL=1`), film şeridi `araba_bak.js` (atölyede).
+- **Denenmedi:** gerçek telefon, kullanıcının bilgisayarında FPS, iki ayrı cihaz. Motosikletler eski usulde itilir. Savrulan araba yayalara çarpmaz, iter. **Geri dönüş:** `?kapat=takla` (yeni itme kalır, üç boyutlu savrulma ve takla kapanır).
+
 ## Dev 90: Kıyafet rengi karakterde akmıyordu (2026-12-30, dal `claude/project-thread-10f8sv`)
 
 İstek: gardıropta ve mağazada bazı kıyafetlerin (örneğin tişört) rengi seçilince renk geçişi çalışmıyordu.

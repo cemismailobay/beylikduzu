@@ -46,6 +46,7 @@ Proje sahibinin hedefi oyunun **kusursuz** olması. Ayrıntılı rehber, kaynakl
 - Sürüş hesabı `lib/surus.js` (`sur`), değerleri `lib/araclar.js`, sınavı `node tools/surus/dene.mjs` (~1 sn). Bütün arabalarda arkadan çekiş: tam gazda arka teker boşa döner (`c.bos`, pay `arka`; Dev 70, 88), oyundaki sınavı `tools/atolye/cekis_sina.js`.
 - Trafiğin insana freni `lib/trafik.js` (`insanaYol`, `yayaFren`), sınavı `node tools/trafik/dene.mjs`, oyunda ölçüm `tools/trafik/olc.js` ve `akis.js` (Dev 75).
 - Arabayla yayaya çarpma: `yayayaCarp`, `carpPed`, `stepSavrulan` (game.js), savrulan gövdenin hesabı `lib/savrul.js`, iskelete bağı `savPoz`. Sınavı `node tools/carpma/sina.mjs` (~1 sn), oyunda `olc.js`, iki oyunculu `online.js`, film şeridi `bak.js` (Dev 80). Online'da oyuncuya çarpma aynı gövdeyi kullanır: `hitPlayers`, `banaCarpar`, `me.sv` / `o.sv`; sınavı `oyuncu.js` ve `uclu.js` (Dev 92).
+- Araba çarpışması ve savrulma: `carBump`, `pushCar`, `stepPushed`, `gvd*` (game.js), hesabı `lib/carpis.js`. Dokununca `node tools/carpma/araba.mjs` (~1 sn), oyunda `araba.js` ve `araba_hal.js`, iki oyunculu `araba_online.js`, film şeridi `araba_bak.js` (Dev 89).
 - Biniş ve inişte baş tavanın altında kalır: `tavanKur`, `binGovde`, `binEgim`; yeni arabada ayar gerekmez. Dokununca `tools/atolye/kafa_sina.js` (Dev 85).
 - Scooter: `lib/skuter.js`, sürücü duruşu `motoPoz`, trafikteki kurye `stepKurye`, üretimi `tools/arac/skuter.py` (docs/MOBIL-VE-PC.md Dev 53).
 - Ekonomi/kayıt: `ECO`, `saveEco`; dükkanlar `SHOPS`; işler `JOB`; seviye `addXP`, `ACH`.
