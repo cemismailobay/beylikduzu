@@ -897,3 +897,18 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınavlar:** `yuz_sina.mjs`, `hikaye_bak.js [tel]` (menü, geçiş, geri dönüş), `tools/online/gorunum.js` (karşı oyuncu hikâye karakterini görüyor), `tus_sina.js`: temiz. `kosu_sina.mjs` "SORUN 4" der, bu işten önce de aynıydı.
 - **Dersler:** (1) Atölyede gölgelendirici metni değişince eski derlenmiş hâli kalır (anahtar aynı), pencereyi yeniden aç. (2) Kapüşon gibi başka kıyafetten kesilen parçanın kesik kenarını gövdenin içine göm, yoksa dişli görünür. (3) Etek lastiğini ikinci kat olarak koyma, titreşir; aynı kumaşı kesip ayrı renge ver. (4) Açık fermuarda boyun ağı göğüs kumaşını deler: tenin alt sınırını yalnız ortada indir.
 - **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS, iki gerçek cihaz. **Fotoğraflar depoya konmaz.** **Geri dönüş:** `karakterler()` çağrılarını (C tuşu, `pKarB`) kaldırmak menüyü kapatır, gerisi hiç inmez.
+
+## Dev 92: Online'da çarpılan oyuncu yayalar gibi savrulur (2026-12-30, dal `claude/project-thread-fy0zxq`)
+
+İstek: yayaya çarpma mekaniği online'da oyuncuların karakterlerinde de olsun. Araba oyuncuya çarpınca diye okundu.
+
+- **Eski hâl (ölçüldü, gecikmeli ağ, 40-70 ms):** eski bir savurma vardı ama 30 km/sa'te iki denemenin birinde hiç çalışmadı. Neden Dev 80'deki ile aynı: çarpılanın kendi ekranında `pushFromCars` onu her karede arabanın önüne itiyordu. Çalıştığında gövde tek klipte 1-3 m gidiyordu.
+- **Şimdi:** gövde `lib/savrul.js` ile hesaplanır, kendi oyuncum `me.sv`, arkadaş `o.sv`; ikisi de yayanın `stepSavrulan` / `savKalk` işlevlerini kullanır. Hız kaybı, ses, göçük yayanınkiyle ortak (`carpEtki`).
+- **Gecikme:** haber gelene kadar araba gövdenin içinden 3 m geçiyordu. Artık çarpan (`hitPlayers`) da çarpılan (`banaCarpar`) da kendi ekranında değdiği anda başlatır, `fl` yollar. Kuran ilk gelen haberi işler, 1,2 sn içindeki ikinciyi atar (`FLH`): zarar bir kez.
+- **Yer:** çarpılanın kendi hesabı esastır (durum paketinde `rg: 3`). Ötekilerde gövde oraya yumuşakça çekilir (`stepSavUzak`), o kalkınca kalkar.
+- **Değişmeyen:** oyuncunun aldığı zarar (`(hız - 5) * 4,5`, tam can ~98 km/sa'te biter; yaya 50'de ölür) ve 11 km/sa altında yalnız itilme.
+- **Birinci şahıs:** savrulurken kamera dışarı çıkar, kalkınca geri döner. Yerdeyken ateş, yumruk ve arabaya binme kapalı.
+- **Ölçüm (bulut, çizim kapalı, 60 kare):** 30, 60 ve 110 km/sa, iki yönde: iki ekranda da savruluyor, kalkınca yer farkı 0,0 m. Üç oyuncuda da herkes görüyor, başlama farkı en çok 84 ms, zarar bir kez. Sınavlar: `node tools/carpma/oyuncu.js`, `node tools/carpma/uclu.js` (önce `tools/online/oda.js`). Yayaya çarpma sınavı `online.js` dört durumda temiz.
+- **Sınav tuzağı:** bulutta çizim açıkken 6-13 kare çıkar, oyun ağır çekime düşer ve arkadaşın arabası ekranda 4-6 m önde görünür. Zamanlama ölçerken çizimi kapat (`g.renderer.render = () => {}`).
+- **Denenmedi:** gerçek telefon, iki ayrı cihaz, scooterla oyuncuya çarpma, scooter süren oyuncuya çarpılması (o hâlâ araç çarpışmasıdır).
+- **Kapatma:** `?kapat=savrul` eski savurmaya döner.

@@ -24,7 +24,7 @@ import { yayaAkil } from './lib/yaya.js?v=1';
 import { insanaYol, yayaFren } from './lib/trafik.js?v=1';
 import { HIKAYE, hkVar, hkKat, hkSaat } from './lib/hikaye.js?v=1';
 import { yuzAg, yuzU, yuzSec, YUZLER, YUZ_GLSL, HK_GLSL } from './lib/yuz.js?v=2';
-import { savrul, degdi, carpmaZarar, NOKTA } from './lib/savrul.js?v=1';
+import { savrul, degdi, carpmaZarar, NOKTA } from './lib/savrul.js?v=2';
 import { denizAg, denizGor, zeminKur, zeminGor, duman, dokuAc, sirayaKoy, gizle, kareHazir } from './lib/hiz.js?v=3';
 /* grafik parçalarını tek tek kapatır (kıyas ve arıza için): ?kapat=cephe,yesil,hiz,gunduz ya da deniz, zemin, duman, doku, gizle (docs/GRAFIK-PARCALAR.md); cekis: M3'ün arka tekerleri boşa dönmez */
 const KAPAT = new Set((new URLSearchParams(location.search).get('kapat') || '').split(',')), acik = (k, ust) => !KAPAT.has(k) && !KAPAT.has(ust);
@@ -5609,7 +5609,7 @@ function tusGuncel(bt, yolcu, nc) { const is = ZMN ? { ik: 'sure', t: 'Şimdi do
 const vehicleLists = [cars, traffic, PARK.near];
 function nearestCar(r = 5) { if (INT) return null; /* dükkân ve ev yolun 400 m üstünde: altındaki arabaya binilmesin */ let best = null, bd = r * r; for (const list of vehicleLists) for (const c of list) { if (!c || !c.vis || c.wreck || c.sunk || c.sinking || (c.driver && c.driver !== me.id)) continue; const d = (c.x - me.x) ** 2 + (c.z - me.z) ** 2; if (d < bd) { bd = d; best = c; } } return best; }
 function toggleCar(elle = false) { /* elle: oyuncu kendi iniyor, hareketli */
-  if (STEAL || net.bekliyor()) return;
+  if (STEAL || net.bekliyor() || me.sv) return;
   if (me.ride) { leaveRide(); return; }
   if (me.car) { const c = me.car, vx = Math.sin(c.yaw) * c.v + (c.kx || 0), vz = Math.cos(c.yaw) * c.v + (c.kz || 0); c.v = 0; c.kx = c.kz = 0; c.driver = null; net.send({ t: 'exit', car: c.id, x: c.x, z: c.z, yaw: c.yaw });
     if (vx * vx + vz * vz > 1) { c.coast = 1; pushCar(c, vx, vz, (c.kw || 0)); sendPush(c, vx, vz, c.kw || 0); } c.kw = 0;
@@ -5703,18 +5703,22 @@ function killPed(q, dx, dz, hs, sp = 0) { if (q.st === 'dead') return; q.st = 'd
 const CARP_V = 2.2; /* m/s: bunun altında araba yalnız iter */
 const SAV_ORT = { zemin: (x, z, y) => groundH(x, z, Math.max(0.6, y + 0.2)), duvar: (p, r, y) => { COLY = y; return collide(p, r); }, isin: (x, z, dx, dz, m) => blocked(x + dx * m, z + dz * m) ? 0 : rayDist(x, z, dx, dz, m) };
 function savBasla(q, o) { const K = savKur(q.ch, o); if (!K) return false; q.sav = K; q.savC = o.araba?.c; q.kalk = q.yatT = 0; q.goz = false; return true; }
-const savAraba = c => ({ c, x: c.x, z: c.z, yaw: c.yaw, v: c.v, y: (c.gy || 0) + (c.ah || 0), S: CAR_SPECS[c.ty] });
+/* arabanın ileri hızı; arkadaşın arabasında v tutulmaz */ const arabaV = c => c.tx === undefined ? c.v : (c.rvx || 0) * Math.sin(c.yaw) + (c.rvz || 0) * Math.cos(c.yaw);
+const savAraba = c => ({ c, x: c.x, z: c.z, yaw: c.yaw, v: arabaV(c), y: (c.gy || 0) + (c.ah || 0), S: CAR_SPECS[c.ty] });
 /* c: çarpan araba (bu cihazda sürülüyorsa); yoksa ağdan gelen yön ve hız */
 function carpPed(q, dx, dz, v, c, dt) { q.cs = v; q.fdx = dx; q.fdz = dz; q.kalk = 0; q.hp -= carpmaZarar(v); const oldu = q.hp <= 0, rag = savBasla(q, c ? { araba: savAraba(c), dt } : { hiz: { x: dx, z: dz, v } });
   if (oldu) { q.hp = 1; killPed(q, dx, dz, false, rag ? 0 : v); } else { q.st = rag ? 'savrul' : 'eject'; q.t = 0; q.dx = dx; q.dz = dz; panicPeds(q.x, q.z, 35); } }
 function yayayaCarp(q, dt) { const c = me.car; if (!c || !(Math.abs(c.v) > CARP_V) || q.sav || q.st === 'dead' || q.st === 'eject' || Math.abs((c.gy || 0) + (c.ah || 0) - q.ch.position.y) > 1.2 || !degdi(c, CAR_SPECS[c.ty], q.x, q.z, dt)) return false;
   const v = Math.abs(c.v), s = Math.sign(c.v), dx = Math.sin(c.yaw) * s, dz = Math.cos(c.yaw) * s; if (net.mode === 'client') net.send({ t: 'pk', id: q.id, dx: +dx.toFixed(2), dz: +dz.toFixed(2), sp: +v.toFixed(1) }); else reportCrime();
-  carpPed(q, dx, dz, v, c, dt); c.v *= CAR_SPECS[c.ty].moto ? 0.8 : 0.95; sesCal('darbe', Math.min(1, 0.5 + v / 25)); if (v > 6) { crashSound(Math.min(0.5, v / 50)); puff(q.x, 1, q.z, FX.blood, 8, 0.35, 2.5, 0.6); dentCar(c, q.x, q.z, Math.min(0.06, v * 0.002)); } camShake(Math.min(0.5, v / 45)); return true; }
-function stepSavrulan(q, dt) { const K = q.sav, ch = q.ch, c = me.car || q.savC; if (c && K.bitti && Math.abs(c.v) > 0.5 && (c.x - q.x) ** 2 + (c.z - q.z) ** 2 < 20) K.uyan();
-  if (!K.bitti) { K.adim(dt, c && savAraba(c)); COLY = 0; q.x = K.x; q.z = K.z; ch.position.set(q.x, groundH(q.x, q.z), q.z); }
+  carpPed(q, dx, dz, v, c, dt); carpEtki(c, q.x, q.z); return true; }
+function carpEtki(c, x, z) { const v = Math.abs(c.v); c.v *= CAR_SPECS[c.ty].moto ? 0.8 : 0.95; sesCal('darbe', Math.min(1, 0.5 + v / 25)); if (v > 6) { crashSound(Math.min(0.5, v / 50)); puff(x, 1, z, FX.blood, 8, 0.35, 2.5, 0.6); dentCar(c, x, z, Math.min(0.06, v * 0.002)); } camShake(Math.min(0.5, v / 45)); }
+/* q: yaya ya da oyuncu (me.sv, o.sv) */
+function stepSavrulan(q, dt) { const K = q.sav, ch = q.ch, c = me.car || q.savC; if (c && K.bitti && Math.abs(arabaV(c)) > 0.5 && (c.x - q.x) ** 2 + (c.z - q.z) ** 2 < 20) K.uyan();
+  if (!K.bitti) { K.adim(dt, c && savAraba(c)); COLY = 0; q.x = K.x; q.z = K.z; ch.position.set(q.x, groundH(q.x, q.z, q.y), q.z); }
   if (q.st === 'dead') { if (!q.goz) { q.goz = true; fallPose(ch, true); } if (K.bitti && !q.pool) q.pool = bloodPool(K.p[2][0], K.p[2][2], 0.9); return; }
-  if (!K.bitti || (q.yatT += dt) < 0.8) return;
-  /* kalk: kök, yatan gövdenin yönüne oturur (LayToIdle: sırtüstü, baş -z'de, kalça 24 cm geride) */ const R = ch.userData.rig, [p, b] = K.p, y = Math.atan2(p[0] - b[0], p[2] - b[2]), N = { x: p[0] + Math.sin(y) * 0.24, z: p[2] + Math.cos(y) * 0.24 }; collide(N, 0.35); q.x = N.x; q.z = N.z; ch.rotation.y = y; ch.position.set(q.x, groundH(q.x, q.z), q.z);
+  if (!K.bitti || (q.yatT += dt) < 0.8 || q.bekle) return; savKalk(q); }
+/* kalk: kök, yatan gövdenin yönüne oturur (LayToIdle: sırtüstü, baş -z'de, kalça 24 cm geride) */
+function savKalk(q) { const K = q.sav, ch = q.ch, R = ch.userData.rig, [p, b] = K.p, y = Math.atan2(p[0] - b[0], p[2] - b[2]), N = { x: p[0] + Math.sin(y) * 0.24, z: p[2] + Math.cos(y) * 0.24 }; collide(N, 0.35); q.x = N.x; q.z = N.z; ch.rotation.y = y; ch.position.set(q.x, groundH(q.x, q.z, q.y), q.z);
   R.sav.yazildi = false; savPoz(ch, R); const l = Object.values(R.bones).map(k => [k, k.quaternion.clone(), k.name === 'pelvis' && k.position.clone()]); savBirak(R); R.kalk = { t: 0, l }; q.sav = q.savC = null; q.kalk = 1.2; fallPose(ch, false); tamOyna(ch, 'LayToIdle', { gir: 0.01, hiz: 1.2, son: 0.96 }); if (R.tam) R.tam.w = 1; }
 /* yumruk: gerçek boks klipleri (Punch_Jab / Punch_Cross). gard: yumruklar yüz hizasında bekler; hit: darbenin indiği an (sn, klip hızıyla) */
 const YUM = [{ ad: 'Punch_Jab', hiz: 1.45, hit: 0.14 }, { ad: 'Punch_Cross', hiz: 1.5, hit: 0.3 }];
@@ -5996,7 +6000,7 @@ const WALK_V = 1.75, NISAN_V = 0.8, NISAN_KOS = 4.5; /* tabanca ve keleşte niş
 function walkAmt(v) { return v < 0.15 ? 0 : v <= 4.5 ? 0.6 * v / 4.5 : Math.min(0.95, 0.6 + (v - 4.5) / 4.5 * 0.35); }
 function floorY() { return INT ? INT.y : groundH(me.x, me.z, me.y); }
 function stepWalk(dt) { COLY = me.y;
-  if (me.rag && !INT) { stepRag(dt); return; }
+  if (me.sv && !INT) return; if (me.rag && !INT) { stepRag(dt); return; }
   if (me.kalk > performance.now()) { me.moving = me.spS = 0; return; } /* yerden kalkıyor */
   let fx = 0, fz = 0;
   if (keys.KeyW || keys.ArrowUp) fz -= 1; if (keys.KeyS || keys.ArrowDown) fz += 1; if (keys.KeyA || keys.ArrowLeft) fx -= 1; if (keys.KeyD || keys.ArrowRight) fx += 1;
@@ -6005,7 +6009,7 @@ function stepWalk(dt) { COLY = me.y;
   const run = (keys.ShiftLeft || keys.ShiftRight || me.run); me.swim = !INT && suda(me.x, me.z); if (me.swim && gun.w) setWeapon(0); const sp = (me.swim ? (run ? 3.6 : 2.2) : gun.w && gun.ads ? (run ? NISAN_KOS : NISAN_V) : run ? 9 : WALK_V) * Math.min(1, len);
   const s = Math.sin(me.yaw), c = Math.cos(me.yaw);
   const vx = (fx * c + fz * s) * sp, vz = (-fx * s + fz * c) * sp;
-  const p = { x: me.x + vx * dt, z: me.z + vz * dt }; if (INT) { intWalk(p); me.x = p.x; me.z = p.z; } else { collide(p, 0.4); pushFromCars(p, 0.4);
+  const p = { x: me.x + vx * dt, z: me.z + vz * dt }; if (INT) { intWalk(p); me.x = p.x; me.z = p.z; } else { collide(p, 0.4); pushFromCars(p, 0.4, ustumeGelen());
   const bl = blocked(p.x, p.z); if (!bl || bl === 2) { me.x = p.x; me.z = p.z; } else if (me.swim && bl === 3 && !(me.seaT > performance.now())) { me.seaT = performance.now() + 4000; toast('🛟 Dubaları geçemezsin, daha açığa yüzmek yasak', 2200); } else if (blocked(me.x, me.z) & 1) { /* sıkıştıysa kaçmasına izin ver */ me.x = p.x; me.z = p.z; } }
   const gy = INT ? INT.y : groundH(me.x, me.z, me.y); if (input.jump && me.y <= gy + 0.001 && !me.swim) me.vy = 7.5; input.jump = false;
   if (me.swim) { me.vy = 0; me.y += (-1.15 - me.y) * Math.min(1, dt * 3); } // yüzme: başı su üstünde
@@ -6080,7 +6084,7 @@ function stepCar(dt) {
   else { c.x = p.x; c.z = p.z; if (!c.sinking) { c.lx = c.x; c.lz = c.z; } }
   if (hit) wallHit(c, hit);
   for (const list of vehicleLists) for (const o of list) { if (!o || o === c || o.vis === false) continue; const dx = o.x - c.x, dz = o.z - c.z; if (dx * dx + dz * dz < 49) carBump(c, o); }
-  if (net.mode !== 'solo') hitPlayers(c);
+  if (net.mode !== 'solo') hitPlayers(c, dt);
   if (P && Math.abs(c.v - vc) > 3) { c.yr *= 0.3; c.kd = 0; } // sert çarpma: dönüş ve drift kesilir
   // lastik dumanı + cızlama sesi, nitro alevi
   const sp = Math.abs(c.v), slip = ks + (c.bos || 0) + (hb && sp > 4 ? sp * 0.25 : 0) + (P && thr > 0.8 && sp < 6 && (hb || c.vt === 1) ? 6 : 0) /* kalkışta patinaj */;
@@ -6426,18 +6430,37 @@ const partsOff = c => { let b = (c.pm || 0) >> 1, n = 0; while (b) { n += b & 1;
 function fixCost(c) { return Math.max(500, Math.round(((CAR_HP - carHp(c)) * 45 + flats(c).n * 650 + (c.dn || []).reduce((a, d) => a + d[3] * 2500, 0) + ((c.gb || 0) ? 400 : 0) + partsOff(c) * 900) / 50) * 50); }
 function fixCar() { const c = me.car; if (!carDamaged(c)) { toast('Araban sağlam 👍'); return; } if (c.burn > 0 || c.wreck) { toast('Yanan arabayı tamir edemeyiz!'); return; } const cost = fixCost(c); if (!spend(cost)) return;
   c.hp = CAR_HP; c.dn = null; c.tb = 0; c.gb = 0; c.pm = 0; c.pd = null; sendCE(c, 'fix', {}); click(1200, 0.05, 0.2); click(1600, 0.05, 0.2, 0.12); toast('🔧 Araba tamir edildi · ' + fmtTL(cost), 2000); }
-// oyuncuya çarpma: hızla orantılı fırlatma + hasar (host dağıtır)
-const FLCD = {};
-function hitPlayers(c) { const v = Math.abs(c.v); if (v < 3) return; const S = CAR_SPECS[c.ty], fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), now = performance.now();
-  for (const [id, o] of Object.entries(net.others)) { if (o.target.car != null || o.target.rd != null || o.target.d || (FLCD[id] || 0) > now) continue; const dx = o.x - c.x, dz = o.z - c.z, lz = dx * fx + dz * fz, lx = dx * fz - dz * fx;
-    if (Math.abs(lx) > S.W / 2 + 0.45 || Math.abs(lz) > S.L / 2 + 0.45 || o.y > (c.gy || 0) + 1.4) continue; FLCD[id] = now + 1200;
-    const sg = Math.sign(c.v), side = Math.sign(lx) || 1, vx = fx * c.v * 0.9 + fz * side * v * 0.25 * sg, vz = fz * c.v * 0.9 - fx * side * v * 0.25 * sg;
-    const m = { t: 'fl', to: id, vx: +vx.toFixed(2), vz: +vz.toFixed(2), vy: +Math.min(10, 2.5 + v * 0.3).toFixed(2), dmg: v < 6 ? 0 : Math.round((v - 5) * 4.5) };
-    net.send(m); c.v *= 0.85; crashSound(Math.min(1, v / 25)); puff(o.x, 1, o.z, FX.blood, v > 10 ? 10 : 4, 0.35, 2.5, 0.6); } }
-function netFling(from, m) { // host: hedefe ilet + hasarı işle
-  if (m.to === net.myId) applyFling(m); else net.conns.find(cn => cn.pid === m.to && cn.open)?.send(m);
-  if (m.dmg > 0) hostHit(from, { to: m.to, dmg: m.dmg, w: 9 }); }
-function applyFling(m) { if (me.dead || INT) return; if (me.car || me.ride) return; me.rag = { t: 0.9 + Math.hypot(m.vx, m.vz) / 18, vx: m.vx, vz: m.vz, rx: 0, sp: 6 + Math.hypot(m.vx, m.vz) * 0.5 }; me.vy = m.vy; me.y += 0.05; setScope(false); gun.fire = false; camShake(0.5); }
+// oyuncuya çarpma: çarpan da çarpılan da kendi ekranında değdiği anda savurur ve 'fl' yollar (ağ gecikmesinde araba gövdenin içinden geçiyordu); ilk geleni kuran işler. Gövde yayalarınkiyle aynı (lib/savrul.js)
+const FLCD = {}, FLH = {}; /* FLH: kuranda, son çarpmanın anı */
+const carpar = (c, p, dt, pay) => Math.abs((c.gy || 0) + (c.ah || 0) - p.y) < 1.4 && degdi({ x: c.x, z: c.z, yaw: c.yaw, v: arabaV(c) }, CAR_SPECS[c.ty], p.x, p.z, dt, pay);
+function flYolla(to, c) { const V = arabaV(c), v = Math.abs(V), s = Math.sign(V); net.send({ t: 'fl', to, car: c.id, dx: +(Math.sin(c.yaw) * s).toFixed(2), dz: +(Math.cos(c.yaw) * s).toFixed(2), sp: +v.toFixed(1), dmg: v < 6 ? 0 : Math.round((v - 5) * 4.5) }); }
+function hitPlayers(c, dt) { if (Math.abs(c.v) < 3) return; const now = performance.now();
+  for (const [id, o] of Object.entries(net.others)) { if (o.sv || o.target.car != null || o.target.rd != null || o.target.d || (FLCD[id] || 0) > now || !carpar(c, o, dt, 0.45)) continue; FLCD[id] = now + 1200;
+    flYolla(id, c); o.sv = oyuncuSav(o.mesh, o, { araba: savAraba(c), dt }); carpEtki(c, o.x, o.z); } }
+/* arkadaşın üstüme hızlı gelen arabası: itmez, çarpar (itince hep burnunun önünde kalıyorduk) */
+function ustumeGelen() { return net.mode === 'solo' ? null : cars.find(c => c?.driver && c.tx !== undefined && !c.ph && (c.x - me.x) ** 2 + (c.z - me.z) ** 2 < 36 && Math.abs(arabaV(c)) > 3); }
+function banaCarpar(dt) { if (me.sv || me.dead || INT || me.car || me.ride || (FLCD.ben || 0) > performance.now()) return; const c = ustumeGelen(); if (!c || !carpar(c, me, dt, 0.2)) return; FLCD.ben = performance.now() + 1200; flYolla(net.myId, c); savrulBen({ araba: savAraba(c), dt }, c, Math.abs(arabaV(c))); }
+function netFling(from, m) { // host: ilk haberi gönderen dışında herkese ilet + hasarı işle
+  const now = performance.now(); if (FLH[m.to] > now) return; FLH[m.to] = now + 1200;
+  for (const cn of net.conns) if (cn.open && cn.pid !== from) cn.send(m); if (from !== net.myId) applyFling(m);
+  if (m.dmg > 0) hostHit(cars[m.car]?.driver || from, { to: m.to, dmg: m.dmg, w: 9 }); }
+/* oyuncunun savrulan gövdesi: me.sv (benim) ya da o.sv (arkadaşın). İskelet hazır değilse ya da ?kapat=savrul ise null: eski savrulma */
+function oyuncuSav(ch, p, o) { const S = { ch, x: p.x, y: p.y, z: p.z, st: 'savrul', t: 0 }; return savBasla(S, o) ? S : null; }
+function applyFling(m) { const hiz = { x: +m.dx || 0, z: +m.dz || 0, v: Math.min(80, Math.abs(+m.sp) || 0) }, o = net.others[m.to], c = cars[m.car];
+  if (m.to !== net.myId) { if (!o || o.sv || INT || (FLCD[m.to] || 0) > performance.now()) return; FLCD[m.to] = performance.now() + 1200; if (o.sv = oyuncuSav(o.mesh, o, { hiz })) o.sv.savC = c; if (c && c === me.car) carpEtki(c, o.x, o.z); return; }
+  if (me.sv || INT || me.car || me.ride || (FLCD.ben || 0) > performance.now() || me.dead && !mesh.userData.savrul /* ölüm haberi önce geldiyse yine savrulur */) return; FLCD.ben = performance.now() + 1200; savrulBen({ hiz }, c, hiz.v, hiz.x, hiz.z); }
+function savrulBen(o, c, v, dx = Math.sin(c.yaw) * Math.sign(arabaV(c)), dz = Math.cos(c.yaw) * Math.sign(arabaV(c))) { birak(); if (me.otur) kalk(); setScope(false); gun.fire = false; camShake(0.5); sesCal('darbe', Math.min(1, 0.5 + v / 25)); me.rag = null;
+  if (me.sv = oyuncuSav(mesh, me, o)) { me.sv.savC = c; return; }
+  if (me.dead) return; me.rag = { t: 0.9 + v / 20, vx: dx * v * 0.9, vz: dz * v * 0.9, rx: 0, sp: 6 + v * 0.45 }; me.vy = Math.min(10, 2.5 + v * 0.3); me.y += 0.05; }
+/* benim gövdem: yerim gövdeyle gider, herkes bunu esas alır */
+function stepSavBen(dt) { const S = me.sv, U = mesh.userData; if (S.ch !== mesh || INT || me.car || me.ride || Math.hypot(me.x - S.x, me.z - S.z) > 0.5 /* ışınlandı, dirildi */ || S.st === 'dead' && !me.dead) { savBirak(S.ch.userData.rig); me.sv = null; return; }
+  S.st = me.dead ? 'dead' : 'savrul'; S.y = me.y; stepSavrulan(S, dt); me.x = S.x; me.z = S.z; me.vy = me.moving = me.spS = 0; const gy = groundH(me.x, me.z, me.y);
+  if (S.sav) { me.y += (gy + S.sav.hava - me.y) * Math.min(1, dt * 12); U.rig.sav.yazildi = false; } else { me.sv = null; me.y = gy; me.kalk = performance.now() + 1200; } }
+/* arkadaşın gövdesi: burada ayrıca hesaplanır, onun bildirdiği yere yumuşakça çekilir, o kalkınca kalkar */
+function stepSavUzak(o, t, dt) { const S = o.sv, R = o.mesh.userData.rig; if (S.ch !== o.mesh || t.car != null || t.rd != null || t.y > 300 || S.st === 'dead' && !t.d) { savBirak(S.ch.userData.rig); o.sv = null; return; }
+  S.t += dt; S.y = o.y; S.st = t.d ? 'dead' : 'savrul'; S.bekle = true; if (t.rg === 3) S.gor = true;
+  if (!t.d && (S.gor ? !t.rg : S.t > 1.5)) { savKalk(S); o.sv = null; o.kalk = 1.2; return; }
+  if (S.gor) { const e = 1 - Math.exp(-dt * (S.sav.yerT > 0.1 ? 3 : 0.8) /* kaputtayken arabadan çekip almasın */); S.sav.kaydir((o.x - S.sav.x) * e, (o.z - S.sav.z) * e); } stepSavrulan(S, dt); S.x = S.sav.x; S.z = S.sav.z; o.mesh.position.set(S.x, o.y, S.z); R.sav.yazildi = false; }
 // yerde savrulma (kendi oyuncum)
 function stepRag(dt) { const R = me.rag; const gy = groundH(me.x, me.z, me.y), air = me.y > gy + 0.02;
   const p = { x: me.x + R.vx * dt, z: me.z + R.vz * dt }; if (collide(p, 0.4)) { R.vx *= -0.3; R.vz *= -0.3; } if (!blocked(p.x, p.z)) { me.x = p.x; me.z = p.z; }
@@ -6471,7 +6494,7 @@ function updateCamera(dt) { mesh.matrixAutoUpdate = true;
   if (STYLE) { styleCam(dt); return; }
   const veh = me.car || me.ride, inCar = !!veh, mw = me.car && CAR_SPECS[veh.ty].mw; kamArac(inCar); stepKam(veh, mw, dt); if (veh) { arabaPoz(veh); me.y = (veh.gy || 0) + (veh.ah || 0); }
   if (DASH) DASH.m.visible = false; kokSec(inCar ? veh : null);
-  if (fps || gun.scoped) {
+  if (fps && !me.sv /* savrulurken gövdemiz dışarıdan görünür */ || gun.scoped) {
     // araç içinde cam, kapı ve direk kafaya 0,3 m'den yakın: yakın kırpma mesafesi küçülmezse bunlar kesik kesik görünüyordu
     setNear(inCar ? 0.04 : 0.3);
     // araç içi FPS: oturulan koltukta kafa hizası (şoför direksiyonu görür)
@@ -6745,7 +6768,7 @@ const net = {
     else if (m.t === 'reqr') { if (this.pending) { const cb = this.pending; this.pending = null; cb(m.ok); } else if (m.ok && cars[m.car] && cars[m.car] !== me.car) geriVer(cars[m.car]); /* 3 sn'den geç geldi */ }
     else if (m.t === 'exit') { const c = cars[m.car]; if (c && c !== me.car) { c.driver = null; c.x = m.x; c.z = m.z; c.yaw = m.yaw; c.tx = undefined; c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; } }
   },
-  myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (benLook() ? packLook(benLook()) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : me.moving <= NISAN_V ? 3 : me.moving > 3 ? 4 : 1) : 0, j: me.y > floorY() + 0.08 ? 1 : 0, ot: me.otur ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, ak: gun.w && (gun.aimK || 0) < 0.5 ? 0 : undefined, rl: gun.rel > 0 && gun.relW === gun.w ? 1 : undefined, p: +(me.nisP ?? me.pitch).toFixed(2), d: me.dead ? 1 : 0, lk: full && benLook() ? (this.lastLk = packLook(benLook())) : undefined, rg: me.rag ? (me.y > groundH(me.x, me.z, me.y) + 0.05 ? 2 : 1) : 0, T: +(document.hidden ? performance.now() : last).toFixed(1) /* konumun ait olduğu karenin anı */, bn: STEAL && !me.dead ? [STEAL.c.traffic ? 1 : 0, STEAL.c.traffic ? STEAL.c.sl : STEAL.c.id, +(STEAL.t - (STEAL.walk || 0)).toFixed(2), (STEAL.live ? 1 : 0) | (STEAL.iniyor ? 2 : 0) | (STEAL.moto ? 4 : 0)] : undefined };
+  myState() { this.stc = ((this.stc || 0) + 1) % 25; const full = this.stc === 1 || this.lastLk !== (benLook() ? packLook(benLook()) : ''); const s = { t: 's', id: this.myId, n: full ? me.name : undefined, c: full ? me.color : undefined, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), r: +(mesh.rotation.y).toFixed(2), m: me.moving ? (me.moving > 5 ? 2 : me.moving <= NISAN_V ? 3 : me.moving > 3 ? 4 : 1) : 0, j: me.y > floorY() + 0.08 ? 1 : 0, ot: me.otur ? 1 : 0, car: me.car ? me.car.id : null, rd: me.ride ? me.ride.id : null, st: me.ride ? me.seat : null, w: me.car || me.ride ? 0 : gun.w, ak: gun.w && (gun.aimK || 0) < 0.5 ? 0 : undefined, rl: gun.rel > 0 && gun.relW === gun.w ? 1 : undefined, p: +(me.nisP ?? me.pitch).toFixed(2), d: me.dead ? 1 : 0, lk: full && benLook() ? (this.lastLk = packLook(benLook())) : undefined, rg: me.sv ? 3 : me.rag ? (me.y > groundH(me.x, me.z, me.y) + 0.05 ? 2 : 1) : 0, T: +(document.hidden ? performance.now() : last).toFixed(1) /* konumun ait olduğu karenin anı */, bn: STEAL && !me.dead ? [STEAL.c.traffic ? 1 : 0, STEAL.c.traffic ? STEAL.c.sl : STEAL.c.id, +(STEAL.t - (STEAL.walk || 0)).toFixed(2), (STEAL.live ? 1 : 0) | (STEAL.iniyor ? 2 : 0) | (STEAL.moto ? 4 : 0)] : undefined };
     if (me.car) { s.hl = me.car.hl | 0; s.fr = +(me.car.fr || 0).toFixed(2); s.cx = +me.car.x.toFixed(2); s.cz = +me.car.z.toFixed(2); s.cy = +me.car.yaw.toFixed(3); s.cv = this.hiz(me.car, s.T); s.cs = [Math.round(me.car.dev || 0), +Math.max(-1, me.car.thrIn || 0).toFixed(2), me.car.vt || 0, me.car.nos ? 1 : 0, +lastikKay(me.car).toFixed(2), +(me.car.slip || 0).toFixed(1)]; if (me.car.ah > 0.03) { s.ca = +me.car.ah.toFixed(2); s.cp = +(me.car.aP || 0).toFixed(2); } } for (const k in s) if (s[k] === undefined || s[k] === null || s[k] === 0 && k !== 'x' && k !== 'y' && k !== 'z' && !['r','car','rd','st','ak','cx','cz','cy'].includes(k)) delete s[k]; return s; },
   /* sürdüğüm arabanın hızı ve dönüşü: karşı taraf paketler arasını bununla doldurur */
   hiz(c, T) { const o = this.sonY, dt = o && o.c === c ? (T - o.T) / 1000 : 0, w = dt > 0.02 && dt < 0.5 ? Math.atan2(Math.sin(c.yaw - o.y), Math.cos(c.yaw - o.y)) / dt : 0; this.sonY = { c, T, y: c.yaw }; return [Math.sin(c.yaw) * c.v + (c.kx || 0), Math.cos(c.yaw) * c.v + (c.kz || 0), w].map(v => +v.toFixed(2)); },
@@ -7271,7 +7294,7 @@ function otherLook(o) { const L = unpackLook(o.target.lk); const g = lookChar(L)
 function removeOther(id) { const o = net.others[id]; if (!o) return; releaseAvatar(o.mesh); if (o.ctag) releaseAvatar(o.ctag); delete net.others[id]; teamMarks.delete(id); for (const c of cars) if (c?.driver === id) { c.driver = null; c.tx=undefined; c.ag=null; } }
 function remoteAvatar(o,p,t){
   if(![p.x,p.y,p.z].every(Number.isFinite))return;
-  if(ornek(o,p.d||!p.m&&!p.j&&!p.rg?{x:p.x,z:p.z,t,vx:0,vz:0}:{x:p.x,z:p.z,t},performance.now())==='yeni' || Math.abs(o.y-p.y)>12 || o.target.car!==p.car) {o.first=true;o.ly=p.y;}
+  if(ornek(o,!p.rg&&(p.d||!p.m&&!p.j)?{x:p.x,z:p.z,t,vx:0,vz:0}:{x:p.x,z:p.z,t},performance.now())==='yeni' || Math.abs(o.y-p.y)>12 || o.target.car!==p.car) {o.first=true;o.ly=p.y;}
   Object.assign(o.target,p);
   const c=p.car!=null&&cars[p.car]; if(c&&c!==me.car){c.tah=p.ca;c.tap=p.cp;c.tahT=performance.now();/* zıplayan araba katılanda yerden kalkmıyordu */ c.uz=Array.isArray(p.cs)&&p.cs.length===6&&p.cs.every(Number.isFinite)?p.cs:null;}
 }
@@ -7286,10 +7309,10 @@ function updateOthers(dt) {
   const k = 1-Math.exp(-dt*16), now=last;
   for (const o of Object.values(net.others)) { const t = o.target; if (t.lk && t.lk !== o.lk) otherLook(o); if (o.first && o.ag) { o.ag.ex = o.ag.ez = 0; o.y = t.y; o.first = false; }
     if (o.ag) { const q = tahmin(o.ag, now, 12); o.x = q.x; o.z = q.z; } o.y += (t.y - o.y) * k; const bin = arkadasBin(o, t, dt, now); o.mesh.position.set(o.x, o.y, o.z);
-    let d = (t.r || 0) - o.mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!bin) o.mesh.rotation.y += d * k;
+    let d = (t.r || 0) - o.mesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); if (o.kalk > 0) o.kalk -= dt; if (!bin && !o.sv) o.mesh.rotation.y += d * (o.kalk > 0 ? Math.min(1, dt * 2) : k); if (o.sv) stepSavUzak(o, t, dt);
     { const mc = skSur(cars[t.car ?? t.rd]) && o.mesh.userData.rig && !t.d ? cars[t.car ?? t.rd] : null; o.mot = mc; if (mc) o.mesh.userData.rig.sur = { c: mc, st: t.car != null ? 0 : 1 }; else if (o.mesh.rotation.x || o.mesh.rotation.z) o.mesh.rotation.set(0, o.mesh.rotation.y, 0); }
     /* arkadaşının ayrıntılı kabinli arabasında yolcuysan şoför de gerçek karakter */ const kd = !!KOK.c && me.ride === KOK.c && t.car != null && cars[t.car] === KOK.c && !t.d && !!o.mesh.userData.rig?.fist; if (kd) o.mesh.userData.rig.dir = { c: KOK.c, k: KOK.k };
-    o.mesh.visible = (t.car == null && t.rd == null || !!o.mot || kd) && ((t.y > 300) === !!INT); { const c = t.car != null ? cars[t.car] : null; if (c && !o.ctag) { o.ctag = nameTag(o.name || '?'); scene.add(o.ctag); } if (o.ctag) { o.ctag.visible = !!c && c.vis !== false; if (c) o.ctag.position.set(c.x, (c.gy || 0) + (c.ah || 0) + 2.2, c.z); } } o.mesh.userData.swim = t.y < -0.6 && t.car == null; if (t.car != null && cars[t.car] && cars[t.car] !== me.car) { cars[t.car].fr = t.fr || 0; cars[t.car].frNet = true; } o.spS = (o.spS || 0) + ((t.m === 2 ? 9 : t.m === 3 ? NISAN_V : t.m === 4 ? NISAN_KOS : t.m ? WALK_V : 0) /* yürüyen arkadaşın adımı 4,5 m/sn'ye göre atılıyordu, ayağı kayıyordu */ - (o.spS || 0)) * Math.min(1, dt * 8); o.phase += dt * 2 * Math.PI * (0.72 + 0.125 * o.spS) * Math.min(1, o.spS / 0.6); { const U = o.mesh.userData, yy = o.mesh.position.y; U.vy = dt > 0 ? (U.vy || 0) * 0.7 + ((yy - (o.ly ?? yy)) / dt) * 0.3 : 0; o.ly = yy; } animChar(o.mesh, o.phase, walkAmt(o.spS), dt, !!t.j); o.akS = (o.akS ?? 1) + ((t.ak ?? 1) - (o.akS ?? 1)) * Math.min(1, dt * 10); gunDraw(o.mesh, t.w || 0, dt, t.p || 0, o.akS, t.rl); if (t.d) { fallPose(o.mesh, true); o.yat = 1; } else if (o.yat) { /* dirildi: yatma animasyonu bırakılmazsa yerde yatarak geziyordu */ o.yat = 0; o.mesh.userData.savrul = false; fallPose(o.mesh, false); resetPose(o.mesh); } else if (bin) { if (bin.sk) o.mesh.userData.rig.sur = { c: bin.c, st: 0, q: bin.q }; else if (bin.fl & 4) workPose(o.mesh, bin.t, 1.6); else boardPose(o.mesh, bin); } else if (t.rg) { const B = o.mesh.userData.body; if (t.rg === 2) { B.rotation.x += dt * 9; B.position.y = 0.6; } else { B.rotation.x = -1.45; B.position.y = 0.25; } } else if (t.ot) sitPose(o.mesh, now / 1000, false); else { o.mesh.userData.body.rotation.x = 0; o.mesh.userData.body.position.y = 0.93; } }
+    o.mesh.visible = (t.car == null && t.rd == null || !!o.mot || kd) && ((t.y > 300) === !!INT); { const c = t.car != null ? cars[t.car] : null; if (c && !o.ctag) { o.ctag = nameTag(o.name || '?'); scene.add(o.ctag); } if (o.ctag) { o.ctag.visible = !!c && c.vis !== false; if (c) o.ctag.position.set(c.x, (c.gy || 0) + (c.ah || 0) + 2.2, c.z); } } o.mesh.userData.swim = t.y < -0.6 && t.car == null; if (t.car != null && cars[t.car] && cars[t.car] !== me.car) { cars[t.car].fr = t.fr || 0; cars[t.car].frNet = true; } o.spS = (o.spS || 0) + ((t.m === 2 ? 9 : t.m === 3 ? NISAN_V : t.m === 4 ? NISAN_KOS : t.m ? WALK_V : 0) /* yürüyen arkadaşın adımı 4,5 m/sn'ye göre atılıyordu, ayağı kayıyordu */ - (o.spS || 0)) * Math.min(1, dt * 8); o.phase += dt * 2 * Math.PI * (0.72 + 0.125 * o.spS) * Math.min(1, o.spS / 0.6); { const U = o.mesh.userData, yy = o.mesh.position.y; U.vy = dt > 0 ? (U.vy || 0) * 0.7 + ((yy - (o.ly ?? yy)) / dt) * 0.3 : 0; o.ly = yy; } animChar(o.mesh, o.phase, walkAmt(o.spS), dt, !!t.j); o.akS = (o.akS ?? 1) + ((t.ak ?? 1) - (o.akS ?? 1)) * Math.min(1, dt * 10); gunDraw(o.mesh, t.w || 0, dt, t.p || 0, o.akS, t.rl); if (o.sv) { if (t.d) o.yat = 1; } else if (t.d) { fallPose(o.mesh, true); o.yat = 1; } else if (o.yat) { /* dirildi: yatma animasyonu bırakılmazsa yerde yatarak geziyordu */ o.yat = 0; o.mesh.userData.savrul = false; fallPose(o.mesh, false); resetPose(o.mesh); } else if (bin) { if (bin.sk) o.mesh.userData.rig.sur = { c: bin.c, st: 0, q: bin.q }; else if (bin.fl & 4) workPose(o.mesh, bin.t, 1.6); else boardPose(o.mesh, bin); } else if (t.rg) { const B = o.mesh.userData.body; if (t.rg === 2) { B.rotation.x += dt * 9; B.position.y = 0.6; } else { B.rotation.x = -1.45; B.position.y = 0.25; } } else if (t.ot) sitPose(o.mesh, now / 1000, false); else { o.mesh.userData.body.rotation.x = 0; o.mesh.userData.body.position.y = 0.93; } }
   for (const c of cars) { if (!c || c === me.car || c.tx === undefined) continue; const ox = c.x, oz = c.z, oy = c.yaw, q = c.driver && c.ag ? tahmin(c.ag, now) : null;
     if (q) { c.x = q.x; c.z = q.z; c.yaw = q.yaw; c.rvx = c.ag.vx; c.rvz = c.ag.vz; } else { c.x += (c.tx-c.x)*k; c.z += (c.tz-c.z)*k; }
     if (dt > 0 && !q) { const a = Math.min(1, dt * 6); c.rvx = (c.rvx || 0) + ((c.x - ox) / dt - (c.rvx || 0)) * a; c.rvz = (c.rvz || 0) + ((c.z - oz) / dt - (c.rvz || 0)) * a; } let d = c.tyaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (q) d = Math.atan2(Math.sin(c.yaw - oy), Math.cos(c.yaw - oy)) / k; else c.yaw += d * k; if (dt > 0) { const sp = Math.hypot(c.rvx || 0, c.rvz || 0), fw = (c.rvx || 0) * Math.sin(c.yaw) + (c.rvz || 0) * Math.cos(c.yaw), want = sp > 1 ? Math.max(-0.55, Math.min(0.55, Math.atan(d * k / dt * 2.7 / (fw || sp)))) : c.steer || 0; c.steer = (c.steer || 0) + (want - (c.steer || 0)) * Math.min(1, dt * 5); if (!CAR_SPECS[c.ty]?.moto) { const tr = Math.max(-0.085, Math.min(0.085, d * k / dt * fw * 0.0042)); c.roll = (c.roll || 0) + (tr - (c.roll || 0)) * Math.min(1, dt * 6); } } spinWheels(c, Math.hypot(c.x - c.mesh.position.x, c.z - c.mesh.position.z)); c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw; if (c.uz && c.driver && !c.wreck) uzakIz(c, dt); }
@@ -7718,7 +7741,7 @@ const HP = {}; // host: oyuncu canları
 function netEvent(m) {
   if (m.t === 'sh') { if (m.id === net.myId) return; const a = new THREE.Vector3(...m.a), b = new THREE.Vector3(...m.b); tracer(a, b); const d = a.distanceTo(camera.position); gunSound(m.w, Math.min(1, 25 / (d + 5)) * (m.w === 2 ? 1.2 : 1), d); impact({ kind: m.k, p: b, nx: m.n?.[0], nz: m.n?.[1] }); const o = net.others[m.id]; if (o) { atisFx(m.w, a, o.mesh); o.mesh.userData.kick = 1; o.mesh.userData.shT = 0; } }
   else if (m.t === 'pn') { const o = m.id !== net.myId && net.others[m.id]; if (o) yumrukAt(o.mesh); }
-  else if (m.t === 'hp') { HP[m.id] = m.hp; /* kuran düşerse canları devralan bilir */ if (m.id === net.myId) { const was = me.hp; me.hp = m.hp; updateHp(); if (m.hp < was) { if (m.hp > 0) rigTek(mesh, 'Hit_Chest', 0.9); $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); } if (m.hp > 0 && me.dead) respawn(); } }
+  else if (m.t === 'hp') { HP[m.id] = m.hp; /* kuran düşerse canları devralan bilir */ if (m.id === net.myId) { const was = me.hp; me.hp = m.hp; updateHp(); if (m.hp < was) { if (m.hp > 0 && !me.sv) rigTek(mesh, 'Hit_Chest', 0.9); $('dmg').style.opacity = 0.6; setTimeout(() => $('dmg').style.opacity = 0, 180); } if (m.hp > 0 && me.dead) respawn(); } }
   else if (m.t === 'kill') { killFeed(`<b>${m.k}</b> ${['', '🔫 AK', '🎯 AWP', '🔫 DEAGLE', '', '', '', '', '', '🚗 EZDİ', '💥', '🚑', '🌊', 'yumruk'][m.w] || ''}${m.hs ? ' 💀' : ''} <b>${m.v}</b>`); { const o = net.others[m.id]; if (o) o.mesh.userData.savrul = m.w >= 9 && m.w <= 11; } if (m.id === net.myId) { die(m.kid === m.id ? '' : m.k, m.w); } if (m.kid === net.myId && m.id !== m.kid) { toast('Vurdun: ' + m.v + ' (+1 leş)', 2000); me.kills = (me.kills || 0) + 1; } }
 }
 function hostHit(from, m) { // sadece host
@@ -7734,11 +7757,11 @@ function updateWeapons(dt) {
   if (gun.hitT > 0) { gun.hitT -= dt; if (gun.hitT <= 0) $('hitm').classList.add('hidden'); }
   if (gun.rel > 0) { gun.rel -= dt; if (gun.rel <= 0) { const W = WEPS[gun.relW], am = gun.ammo[gun.relW]; const need = W.mag - am[0], take = Math.min(need, am[1]); am[0] += take; am[1] -= take; gun.rel = 0; } updateAmmo(); }
   if (gun.rescope && gun.cd <= 0 && gun.rel <= 0) { gun.rescope = 0; if (gun.wantScope) setScope(true); }
-  const armed = gun.w && !STEAL && !me.car && !me.ride && !me.dead && !uiBlock();
+  const armed = gun.w && !STEAL && !me.car && !me.ride && !me.dead && !me.sv && !uiBlock();
   const want = gun.fire || gun.press; gun.press = false;
   /* üçüncü şahısta ateş nişanı da açar, birinci şahısta açmaz (AWP hariç: onun dürbünü ayrı tuşta); ateş kesilince kısa süre sonra kapanır. Elle açılan nişana karışmaz */
   if (armed && want && !fps && gun.w !== 2 && !gun.ads && gun.rel <= 0) { setScope(true); gun.oto = 1; } else if (gun.oto && !want && !gun.dok && !(gun.aimHold > 0.6)) { gun.oto = 0; if (gun.ads) setScope(false); }
-  PUN.cd -= dt; if (!STEAL && !gun.w && want && !me.car && !me.ride && !me.dead && !me.swim && !uiBlock() && !BBC.on) { punch(); gun.fire = false; }
+  PUN.cd -= dt; if (!STEAL && !gun.w && want && !me.car && !me.ride && !me.dead && !me.sv && !me.swim && !uiBlock() && !BBC.on) { punch(); gun.fire = false; }
   if (armed && want) { if (gun.cd <= 0 && gun.rel <= 0) { shoot(); if (!WEPS[gun.w].auto) gun.fire = false; } else if (!WEPS[gun.w].auto && !gun.fire) gun.press = gun.cd < 0.12; } else if (!gun.fire) gun.shots = 0;
   // geri tepme toparlanması
   const kp = Math.min(gun.kickP, 0.4); gun.kickP = Math.max(0, gun.kickP - dt * (0.3 + gun.kickP * 9));
@@ -8580,7 +8603,7 @@ function loop(now) { if (window.__top) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!started) return;
   const frozen = (paused || (PHOTO.on && PHOTO.frz)) && net.mode === 'solo';
   if ($('bigmap').classList.contains('hidden') && !me.dead && !paused && !uiBlock()) { if (me.car) stepCar(dt); else if (STEAL) stepSteal(dt); else if (!me.ride) stepWalk(dt); }
-  if (STEAL && me.dead) endSteal(false);
+  if (STEAL && me.dead) endSteal(false); if (net.mode !== 'solo') banaCarpar(dt); if (me.sv) stepSavBen(dt);
   if (started && !paused && !PHOTO.on && NEED.eatT > 0) NEED.eatT -= dt; // açlık/enerji kaldırıldı; yalnız yeme pozu sayacı
   mesh.position.set(me.x, me.y, me.z); mesh.userData.vy = me.vy; if (me.otur && !me.dead && !me.rag) sitPose(mesh, now / 1000, false); else animChar(mesh, me.phase, me.car || me.ride ? 0 : walkAmt(me.moving ? me.spS || me.moving : 0), dt, me.y > floorY() + 0.08); if (skSur(me.car || me.ride) && mesh.userData.rig && !me.dead) { mesh.userData.rig.sur = { c: me.car || me.ride, st: me.car ? 0 : 1 }; } else if (mesh.rotation.x || mesh.rotation.z) mesh.rotation.set(0, mesh.rotation.y, 0); if (me.dead) fallPose(mesh, true); if (STEAL?.pose && !me.dead) { if (skSur(STEAL.c) && mesh.userData.rig) mesh.userData.rig.sur = { c: STEAL.c, st: 0, q: Math.min(1, STEAL.q || 0) }; else if(STEAL.moto) workPose(mesh,STEAL.t,1.6); else boardPose(mesh,STEAL); } else if (NEED.eatT > 0 && !me.car) eatPose(mesh, performance.now() / 1000);
   updateOthers(dt); stepKurye(dt); stepPark(dt); stepKafe(dt); if (me.ride) stepRide(dt); if (!frozen) { stepTraffic(dt); stepPolice(dt); stepPushed(dt); stepCarFx(dt); stepDebris(dt); stepPeds(dt); stepBiz(dt); } frameSeconds = dt; updateCamera(dt); if (DAL) dalisKam(now); stepRoadSigns(dt); if (INT) intCam(); if (PHOTO.on) photoCam(dt); if (BLOOM) BLOOM.enabled = !INT && !!GFX.bloom; /* iç mekânda beyaz duvarlar sis gibi parlamasın */ stepChat(dt); stepBasket(dt); stepJob(dt); stepTLights(); stepProg(dt); stepKeeper(dt); stepSound(dt); if (DOORS.length) stepDoors(dt); if (shakeA > 0) { camera.position.x += (Math.random() - 0.5) * shakeA * 0.25; camera.position.y += (Math.random() - 0.5) * shakeA * 0.25; shakeA = Math.max(0, shakeA - dt * 1.8); } if (!frozen) updateWeapons(dt);
