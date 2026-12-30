@@ -4,7 +4,7 @@ import { EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GTAOPass, RGBE
 import { impact as crashDamage, pursuitStep } from './lib/simulation.js';
 import { saat, ornek, tahmin } from './lib/ag.js?v=1';
 import { sur } from './lib/surus.js?v=9';
-import { ArabaSes } from './lib/motorses.js?v=8';
+import { ArabaSes } from './lib/motorses.js?v=9';
 import { SURUS } from './lib/araclar.js?v=7';
 import { SK, skuterDoku, skuterMat, skuterKur, onTeker, gidonda } from './lib/skuter.js?v=3';
 import { kokpitAl, kokpitCiz } from './lib/kokpit.js?v=5';
