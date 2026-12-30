@@ -969,3 +969,19 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav tuzağı:** bulutta çizim açıkken 6-13 kare çıkar, oyun ağır çekime düşer ve arkadaşın arabası ekranda 4-6 m önde görünür. Zamanlama ölçerken çizimi kapat (`g.renderer.render = () => {}`).
 - **Denenmedi:** gerçek telefon, iki ayrı cihaz, scooterla oyuncuya çarpma, scooter süren oyuncuya çarpılması (o hâlâ araç çarpışmasıdır).
 - **Kapatma:** `?kapat=savrul` eski savurmaya döner.
+
+## Dev 93: Anlık FPS düşüşleri, 200 km/sa ile harita turu (2026-12-30, dal `claude/project-thread-rf1xsm`)
+
+İstek: "Orta ayarda bu PC'de sabit 60 oynuyordum, şimdi 40'lar". Kullanıcının bilgisayarında (GeForce 840M, 4 iş parçacığı, 1366x768, Orta) Chrome penceresi açılıp 200 km/sa ile gezildi.
+
+- **Bulunan:** ortalama 58-59 FPS, sabit 40 hiç görülmedi. Bazı saniyeler 33-47'ye düşüyor; sebep kart değil, tek uzun kareler. 27, 29 ve 30 Aralık sürümlerinde de var: ilk iki madde yeni değil, üçüncüsü 29 Aralık'ta (Dev 78) geldi.
+- **Scooter (`lib/skuter.js`):** iki 2048'lik resim scooter ilk göründüğü karede birden karta gidiyordu, 0,28 sn. Şimdi arabalar gibi parça parça (`resimAc` → `dokuAc`, renkli resim için sRGB eklendi). Bilgisayarda yükleme ekranında başlar; telefonda ilk scooter yaklaşık 10 kare düz renk görünebilir.
+- **Marmara Park'ın mor camı:** 2048x512 tuval tek karede 0,1 sn. Artık hazır resim `assets/tex/mp_cam.webp` (çizimi ve üretimi `tools/marmara_cam.js`).
+- **Şehir kareleri (`lib/goz.js`):** paketten gelen karenin kutusu, gözleri ve zemin sırası sayfada hesaplanıyordu (kare başına 25-55 ms). Şimdi şehir işçisinde; sayfada araziyi ekleyen kısa yarı kaldı. 1518 ağda sonuç eskisiyle birebir aynı.
+- **Motor sesi (`lib/motorses.js`):** dalgalar işçide hesaplanır. Bulutta sayfadaki iş 92 ms'den 3 ms'ye. İşçi açılamazsa eski yol.
+- **Ölçüm (aynı üç yol, 45'er sn, ikişer tur, eski 20261230f → yeni):** en uzun kare 300 ve 417 → 133 ve 133 ms; en kötü saniye 43 ve 36 → 48 ve 41 FPS. Ortalama değişmedi (58-60): kart zaten kare başına 10-13 ms dolu.
+- **Bellek:** 10 yere 4 tur gidilip dönülünce artmıyor (bulut: bilgisayar 443 MB, telefon profili 366 MB). `tools/arac/olc/bellek.js`; kim tutuyor `bellek_kim.js`, çöpü kim üretiyor `cop.js`.
+- **Kalan:** tarayıcının bellek temizliği yaklaşık dakikada bir 0,05-0,1 sn; oyuna girer girmez arabaya binince gölgelendirici beklemesi 0,13 sn (bir kez).
+- **Dersler:** (1) Tek tur yanıltır: bilgisayarda o an başka iş varsa aynı sürüm 57 de 60 da çıkar, sürüm başına en az iki tur. (2) Resim `TextureLoader` ile yüklenirse çözülmesi de karta gitmesi de ilk çizildiği kareye biner: büyük resmi `resimAc` ile aç. (3) Büyük tuvalin çizimi `getContext` çağrılarında değil karta giderken sürüyor.
+- **Ölçüm betiği:** `tools/arac/olc/pc/surumler.js` (sürümleri yan yana), `gez.js` (200 km/sa turu), `doku_iz.js` (uzun yüklemeler).
+- **Denenmedi:** gerçek telefon, bilgisayarda Yüksek ve Düşük, iki gerçek cihazla online. **Geri dönüş:** 20261230f (02a5419).
