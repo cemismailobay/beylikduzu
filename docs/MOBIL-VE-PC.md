@@ -955,7 +955,7 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Yer:** çarpılanın kendi hesabı esastır (durum paketinde `rg: 3`). Ötekilerde gövde oraya yumuşakça çekilir (`stepSavUzak`), o kalkınca kalkar.
 - **Değişmeyen:** oyuncunun aldığı zarar (`(hız - 5) * 4,5`, tam can ~98 km/sa'te biter; yaya 50'de ölür) ve 11 km/sa altında yalnız itilme.
 - **Birinci şahıs:** savrulurken kamera dışarı çıkar, kalkınca geri döner. Yerdeyken ateş, yumruk ve arabaya binme kapalı.
-- **Ölçüm (bulut, çizim kapalı, 60 kare):** 30, 60 ve 110 km/sa, iki yönde: iki ekranda da savruluyor, kalkınca yer farkı 0,0 m. Üç oyuncuda da herkes görüyor, başlama farkı en çok 84 ms, zarar bir kez. Sınavlar: `node tools/carpma/oyuncu.js`, `node tools/carpma/uclu.js` (önce `tools/online/oda.js`). Yayaya çarpma sınavı `online.js` dört durumda temiz.
+- **Ölçüm (bulut, çizim kapalı, 60 kare):** 30, 60 ve 110 km/sa, iki yönde: iki ekranda da savruluyor, kalkınca yer farkı 0,0 m. Üç oyuncuda da herkes görüyor, başlama farkı en çok 128 ms, zarar bir kez. Sınavlar: `node tools/carpma/oyuncu.js`, `node tools/carpma/uclu.js` (önce `tools/online/oda.js`). Yayaya çarpma sınavı `online.js` dört durumda temiz.
 - **Sınav tuzağı:** bulutta çizim açıkken 6-13 kare çıkar, oyun ağır çekime düşer ve arkadaşın arabası ekranda 4-6 m önde görünür. Zamanlama ölçerken çizimi kapat (`g.renderer.render = () => {}`).
 - **Denenmedi:** gerçek telefon, iki ayrı cihaz, scooterla oyuncuya çarpma, scooter süren oyuncuya çarpılması (o hâlâ araç çarpışmasıdır).
 - **Kapatma:** `?kapat=savrul` eski savurmaya döner.
