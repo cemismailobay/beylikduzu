@@ -907,3 +907,14 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sayılar (oyunun içinde, `tools/atolye/cekis_sina.js`; kalkışta boşa dönme m/s, kıç açısı fabrika / Stage 3):** M3 7,5, 22°/25° · Aventador 10,0, 20°/23° · RX-7 9,5, 19°/25° · CLA 7,0, 19°/24° · 911 10,6, 18°/25° · Golf 10,6, 17°/25° · SUV 7,0, 16°/24° · XC90 7,7, 16°/25° · Navigator 6,3, 16°/23° · Corolla 6,9, 15°/23° · hatchback 5,9, 14°/22° · pikap 4,3, 14°/21° · sedan ve taksi 6,5, 13°/21° · Proace 6,0, 11°/18° · Punto 5,7, 10°/22° · minibüs 3,5, 10°/14°. 0-100 en çok 0,1 sn uzadı, son hızlar aynı.
 - **Yakalanan hata:** `stepCar` `P.arka && acik('cekis')` geçiriyordu, yani sayı yerine `true`; `dene.mjs` temizken oyunda paylar işlemiyordu. Ders: hesap sınavı yetmez, değerin oyuna ulaştığını oyunun içinde ölç (`cekis_sina.js` bunun için).
 - **Geri dönüş:** `?kapat=cekis` (hepsi) ya da arabanın satırından `arka`'yı sil. **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS. Arkadaşın ekranında duman görünür ama tekerin fazla dönüşü görünmez (Dev 70'teki gibi).
+
+## Dev 90: Kıyafet rengi karakterde akmıyordu (2026-12-30, dal `claude/project-thread-10f8sv`)
+
+İstek: gardıropta ve mağazada bazı kıyafetlerin (örneğin tişört) rengi seçilince renk geçişi çalışmıyordu.
+
+- **Bulgu:** 9 renkli kıyafet ve ayakkabı, erkek ve kadında denendi. Tişört, kot ve ayakkabıda karttaki resim boyanıyor ama karakterdeki kumaş hiç değişmiyordu; yeni renk ancak karakter yeniden kurulunca (kaydetme, başka bölüm) görünüyordu. Hırka, palto, takım, kazak, gömlek, eşofman ve kumaş pantolon sağlamdı.
+- **Neden:** menü rengi `kiyM` listesinden akıtır. Dev 61'de gelen yeni gövdenin kendi tişörtü, kotu ve ayakkabısı (`ykKumas`, `ykAyak`) bu listeye yazılmıyordu.
+- **Çözüm (game.js):** `rigKiyafet` listeyi başta açar, `ykKumas` ve `ykAyak` kendi malzemesini ekler. Ayakkabının tabanı da renge göre koyu/açık olduğundan birlikte akar (`tabanR`). Karakter modeli daha inmediyse `stSet` karakteri yeni renkle baştan kurar.
+- **Kural:** rengi oyuncunun seçtiği yeni bir kumaş kendi malzemesiyle gelirse `sc.userData.kiyM`'e yazılmalı.
+- **Sınav:** `node tools/atolye/de.js -f tools/atolye/renk_sina.js` (~1 sn): 32 deneme, renk bir karede arada, sonunda baştan kurulan karakterle aynı olmalı. Düzeltmeden önce tişört, kot ve ayakkabıda hata, sonra bilgisayar ve telefon profilinde temiz.
+- **Denenmedi:** gerçek telefon. **Geri dönüş:** 20261229h (a8f3ef5).
