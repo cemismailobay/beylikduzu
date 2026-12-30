@@ -908,6 +908,32 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav:** `node tools/karakter/kararma.js [pc|tel]`. Siyah kare bulutun yazılım çiziminde hiç çıkmadı: bulutta yalnız yeniden derleme sayısı yakalanır, siyahı gerçek ekran kartında ara (`composer.renderTarget1` yarım kesirli okunur, üssü 31 olan değer bozuktur).
 - **Denenmedi:** gerçek telefon (telefonda parlama ve bu son geçiş yok, siyah kare beklenmez; donma düzeltmesi orada da çalışır), Yüksek ayar gerçek kartta. **Geri dönüş:** `mlzSil`, `styleDone`'daki `hikaye` koşulu ve `hkGoster`'deki `compileAsync` parçası birbirinden bağımsız kaldırılabilir.
 
+## Dev 88: M3'ün çekişi bütün arabalarda (2026-12-30, dal `claude/project-thread-6gxnet`)
+
+- **Ne değişti:** 16 arabanın hepsinde tam gazda arka tekerler boşa döner; direksiyon kırıksa kıç açar, sonra kendiliğinden toplar (Dev 70 yalnız M3'teydi). Gerçekte önden çekişli olanlar da (Golf, Punto, Corolla...) arkadan çeker: kullanıcı bütün arabaları M3 gibi istedi. Scooter ayrı hesapta, değişmedi.
+- **`arka` artık sayı (`lib/araclar.js`):** arka lastiğin tutuş payı. 1 = M3, küçüldükçe daha kolay boşa döner. Yalnız `arka: 1` yazınca zayıf arabada kıç 4-11° açıyordu, gözle görülmüyordu; 0,6-0,85 ile 10-19° oldu. Yarım gazda pay etkisiz kalır (gazın karesiyle), motor güçlendikçe azalır (Stage 3 zaten döndürüyor).
+- **Gazla açılan kıçın açısı (`gk`, `lib/surus.js`)** `kay` değerine bakmaz ve kısa 1. vitesli arabada daha erken açılır. El freniyle drift ve M3 aynı.
+- **Uçurum:** pay 0,05-0,1 daha küçülürse araba tam gazda hiç toplamaz, daire çizer (ör. Corolla 0,75 toplar, 0,70 yokuşta toplamaz). Değer değişirse `dene.mjs` çalıştır: düz yol, yokuş, Stage 3, 30 ve 60 FPS'e bakar.
+- **Sayılar (oyunun içinde, `tools/atolye/cekis_sina.js`; kalkışta boşa dönme m/s, kıç açısı fabrika / Stage 3):** M3 7,5, 22°/25° · Aventador 10,0, 20°/23° · RX-7 9,5, 19°/25° · CLA 7,0, 19°/24° · 911 10,6, 18°/25° · Golf 10,6, 17°/25° · SUV 7,0, 16°/24° · XC90 7,7, 16°/25° · Navigator 6,3, 16°/23° · Corolla 6,9, 15°/23° · hatchback 5,9, 14°/22° · pikap 4,3, 14°/21° · sedan ve taksi 6,5, 13°/21° · Proace 6,0, 11°/18° · Punto 5,7, 10°/22° · minibüs 3,5, 10°/14°. 0-100 en çok 0,1 sn uzadı, son hızlar aynı.
+- **Yakalanan hata:** `stepCar` `P.arka && acik('cekis')` geçiriyordu, yani sayı yerine `true`; `dene.mjs` temizken oyunda paylar işlemiyordu. Ders: hesap sınavı yetmez, değerin oyuna ulaştığını oyunun içinde ölç (`cekis_sina.js` bunun için).
+- **Geri dönüş:** `?kapat=cekis` (hepsi) ya da arabanın satırından `arka`'yı sil. **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS. Arkadaşın ekranında duman görünür ama tekerin fazla dönüşü görünmez (Dev 70'teki gibi).
+
+## Dev 89: Çarpışınca arabalar savruluyor (2026-12-30, dal `claude/project-thread-cvtxor`)
+
+İstek: yayalar nasıl savruluyorsa çarpılan arabalar da öyle güzel savrulsun.
+
+- **Eskisi:** çarpılan araba düz itiliyor, 7 m/s² ile duruyordu; dönmesi elle seçilmiş bir çarpandı, burnu kalkmıyor, havalanmıyordu. Takla yalnız kendi ekseninde bir sarkaçtı. Yoldaki trafik çarpılınca kendi hızını da kaybediyordu.
+- **Şimdi (`lib/carpis.js`):** iki arabanın gerçek kutusu nerede değdi (`kutuDeg`), hızlar momentum ve dönme eylemsizliğiyle nasıl değişti (`coz`), çarpılan araba üç boyutlu gövde olarak nasıl uçtu (`Govde`: dört yaylı teker, on iki sac köşesi, 120 Hz). Köşeden vurunca döner, yandan sert vurunca devrilir, tekerinin, yanının ya da tavanının üstünde durur. Jolt değil, kendi hesabımız; sürüş hesabı (`lib/surus.js`) değişmedi.
+- **Bağı (game.js):** `carBump`, `pushCar`, `stepPushed`, `gvd*`. `c.gvd` varken arabanın yeri ve eğimi gövdeden gelir (`gvdYaz`), çizim `gvdPoz` ile arazi eğimine yatar. Dik durunca `c.gvd` silinir, devrik kalan onunla yatar. Çarpılan araba başkasına çarpınca o da savrulur.
+- **Kendi arabam:** hafif çarpışmada direksiyon hep bende. Sert darbede (yana 6,5 m/s ya da toplam 11 m/s üstü hız farkı) araba gövdeye geçer, dört tekerin üstüne oturunca kaldığı hızla sürüş geri gelir (`benSavrul`; sınavda 0,5-0,6 sn). Araç içi göz gövdeyle döner.
+- **Ölçüm (`node tools/carpma/araba.js`, M3 duran Egea'ya, 60 FPS, eski → yeni):** arkadan 50 km/sa yol 6,4 → 10,5 m; arkadan 100, yarım kapaktan dönüş 69° → 147°; kafa kafaya 100, 40 cm kaçık dönüş 41° → 102°; yandan 80 yol 16 → 18,4 m, takla iki halde de var, ama eskisi düz kayarken yerinde dönüyordu.
+- **Online:** çarpan taraf gövdenin tam halini gönderir (`cp` içinde `b`), herkes aynı yerden hesaplar; durunca kuranın son duruşu geçerlidir (`ce` `gv`). Sınav `araba_online.js` (oda açıkken): dört durumda iki ekran arası 0 m.
+- **Maliyet (bulut işlemcisi):** 10 araba birden savrulurken kare başına 0,14-0,22 ms.
+- **Yan düzeltme:** patlayan arabanın fırlaması bir `//` yorumunun arkasında kalmış, hiç çalışmıyordu; şimdi çalışıyor.
+- **Dersler:** (1) Değme noktası derine girince kol kısalıyor: 20 FPS'de aynı çarpışma takla attırmıyordu. Nokta çarpılan yüzeye taşındı. (2) `node --check game.js` çift tanımı yakalamadı; `.mjs` kopyasında yakalar. (3) `olcu` araba ölçülerini saklar, model inince silinir (`_lp` ile aynı yerde).
+- **Sınavlar:** `node tools/carpma/araba.mjs` (~1 sn, 768 çarpışma), `araba.js [git ref]`, `araba_hal.js` (trafik, zincir, devrilip çevirme, patlama; `TEL=1`), film şeridi `araba_bak.js` (atölyede).
+- **Denenmedi:** gerçek telefon, kullanıcının bilgisayarında FPS, iki ayrı cihaz. Motosikletler eski usulde itilir. Savrulan araba yayalara çarpmaz, iter. **Geri dönüş:** `?kapat=takla` (yeni itme kalır, üç boyutlu savrulma ve takla kapanır).
+
 ## Dev 90: Kıyafet rengi karakterde akmıyordu (2026-12-30, dal `claude/project-thread-10f8sv`)
 
 İstek: gardıropta ve mağazada bazı kıyafetlerin (örneğin tişört) rengi seçilince renk geçişi çalışmıyordu.
@@ -928,3 +954,18 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav:** `node tools/boya_sina.js [--tel] [--resim=klasör]`; bilgisayar ve yatay telefon görünüşünde.
 - **Sınav tuzağı:** bulutta görünmeyen Chrome'un bilgisayar resminde yapım çubuğu açıkken üstte siyah bant çıkıyor. Önceki sürümde de var; oyunun tuvali okununca orası dolu, yani resim almanın kusuru görünüyor. Gerçek bilgisayarda bakılmadı.
 - **Denenmedi:** gerçek telefon, gerçek ekran kartı, iki gerçek cihazla online. **Geri dönüş:** `#bbOn` tuşunu `index.html`'den ve `renderBuildBar`'daki satırını kaldır.
+
+## Dev 92: Online'da çarpılan oyuncu yayalar gibi savrulur (2026-12-30, dal `claude/project-thread-fy0zxq`)
+
+İstek: yayaya çarpma mekaniği online'da oyuncuların karakterlerinde de olsun. Araba oyuncuya çarpınca diye okundu.
+
+- **Eski hâl (ölçüldü, gecikmeli ağ, 40-70 ms):** eski bir savurma vardı ama 30 km/sa'te iki denemenin birinde hiç çalışmadı. Neden Dev 80'deki ile aynı: çarpılanın kendi ekranında `pushFromCars` onu her karede arabanın önüne itiyordu. Çalıştığında gövde tek klipte 1-3 m gidiyordu.
+- **Şimdi:** gövde `lib/savrul.js` ile hesaplanır, kendi oyuncum `me.sv`, arkadaş `o.sv`; ikisi de yayanın `stepSavrulan` / `savKalk` işlevlerini kullanır. Hız kaybı, ses, göçük yayanınkiyle ortak (`carpEtki`).
+- **Gecikme:** haber gelene kadar araba gövdenin içinden 3 m geçiyordu. Artık çarpan (`hitPlayers`) da çarpılan (`banaCarpar`) da kendi ekranında değdiği anda başlatır, `fl` yollar. Kuran ilk gelen haberi işler, 1,2 sn içindeki ikinciyi atar (`FLH`): zarar bir kez.
+- **Yer:** çarpılanın kendi hesabı esastır (durum paketinde `rg: 3`). Ötekilerde gövde oraya yumuşakça çekilir (`stepSavUzak`), o kalkınca kalkar.
+- **Değişmeyen:** oyuncunun aldığı zarar (`(hız - 5) * 4,5`, tam can ~98 km/sa'te biter; yaya 50'de ölür) ve 11 km/sa altında yalnız itilme.
+- **Birinci şahıs:** savrulurken kamera dışarı çıkar, kalkınca geri döner. Yerdeyken ateş, yumruk ve arabaya binme kapalı.
+- **Ölçüm (bulut, çizim kapalı, 60 kare):** 30, 60 ve 110 km/sa, iki yönde: iki ekranda da savruluyor, kalkınca yer farkı 0,0 m. Üç oyuncuda da herkes görüyor, başlama farkı en çok 128 ms, zarar bir kez. Sınavlar: `node tools/carpma/oyuncu.js`, `node tools/carpma/uclu.js` (önce `tools/online/oda.js`). Yayaya çarpma sınavı `online.js` dört durumda temiz.
+- **Sınav tuzağı:** bulutta çizim açıkken 6-13 kare çıkar, oyun ağır çekime düşer ve arkadaşın arabası ekranda 4-6 m önde görünür. Zamanlama ölçerken çizimi kapat (`g.renderer.render = () => {}`).
+- **Denenmedi:** gerçek telefon, iki ayrı cihaz, scooterla oyuncuya çarpma, scooter süren oyuncuya çarpılması (o hâlâ araç çarpışmasıdır).
+- **Kapatma:** `?kapat=savrul` eski savurmaya döner.
