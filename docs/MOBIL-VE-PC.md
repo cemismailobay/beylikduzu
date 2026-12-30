@@ -898,6 +898,17 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Dersler:** (1) Atölyede gölgelendirici metni değişince eski derlenmiş hâli kalır (anahtar aynı), pencereyi yeniden aç. (2) Kapüşon gibi başka kıyafetten kesilen parçanın kesik kenarını gövdenin içine göm, yoksa dişli görünür. (3) Etek lastiğini ikinci kat olarak koyma, titreşir; aynı kumaşı kesip ayrı renge ver. (4) Açık fermuarda boyun ağı göğüs kumaşını deler: tenin alt sınırını yalnız ortada indir.
 - **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS, iki gerçek cihaz. **Fotoğraflar depoya konmaz.** **Geri dönüş:** `karakterler()` çağrılarını (C tuşu, `pKarB`) kaldırmak menüyü kapatır, gerisi hiç inmez.
 
+## Dev 90: Kıyafet rengi karakterde akmıyordu (2026-12-30, dal `claude/project-thread-10f8sv`)
+
+İstek: gardıropta ve mağazada bazı kıyafetlerin (örneğin tişört) rengi seçilince renk geçişi çalışmıyordu.
+
+- **Bulgu:** 9 renkli kıyafet ve ayakkabı, erkek ve kadında denendi. Tişört, kot ve ayakkabıda karttaki resim boyanıyor ama karakterdeki kumaş hiç değişmiyordu; yeni renk ancak karakter yeniden kurulunca (kaydetme, başka bölüm) görünüyordu. Hırka, palto, takım, kazak, gömlek, eşofman ve kumaş pantolon sağlamdı.
+- **Neden:** menü rengi `kiyM` listesinden akıtır. Dev 61'de gelen yeni gövdenin kendi tişörtü, kotu ve ayakkabısı (`ykKumas`, `ykAyak`) bu listeye yazılmıyordu.
+- **Çözüm (game.js):** `rigKiyafet` listeyi başta açar, `ykKumas` ve `ykAyak` kendi malzemesini ekler. Ayakkabının tabanı da renge göre koyu/açık olduğundan birlikte akar (`tabanR`). Karakter modeli daha inmediyse `stSet` karakteri yeni renkle baştan kurar.
+- **Kural:** rengi oyuncunun seçtiği yeni bir kumaş kendi malzemesiyle gelirse `sc.userData.kiyM`'e yazılmalı.
+- **Sınav:** `node tools/atolye/de.js -f tools/atolye/renk_sina.js` (~1 sn): 32 deneme, renk bir karede arada, sonunda baştan kurulan karakterle aynı olmalı. Düzeltmeden önce tişört, kot ve ayakkabıda hata, sonra bilgisayar ve telefon profilinde temiz.
+- **Denenmedi:** gerçek telefon. **Geri dönüş:** 20261229h (a8f3ef5).
+
 ## Dev 91: Duvar boyasına önizleme (2026-12-30, dal `claude/project-thread-l0b6b7`)
 
 İstek: restoranda duvar boyası seçilince önizleme tuşu gelsin.
