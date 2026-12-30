@@ -898,6 +898,16 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Dersler:** (1) Atölyede gölgelendirici metni değişince eski derlenmiş hâli kalır (anahtar aynı), pencereyi yeniden aç. (2) Kapüşon gibi başka kıyafetten kesilen parçanın kesik kenarını gövdenin içine göm, yoksa dişli görünür. (3) Etek lastiğini ikinci kat olarak koyma, titreşir; aynı kumaşı kesip ayrı renge ver. (4) Açık fermuarda boyun ağı göğüs kumaşını deler: tenin alt sınırını yalnız ortada indir.
 - **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS, iki gerçek cihaz. **Fotoğraflar depoya konmaz.** **Geri dönüş:** `karakterler()` çağrılarını (C tuşu, `pKarB`) kaldırmak menüyü kapatır, gerisi hiç inmez.
 
+## Dev 87: Karakter değişince siyah kare ve donma (2026-12-30, dal `claude/project-thread-mxdtlt`)
+
+- **Şikâyet:** "Maruf ol", "Erdem ol" deyince ekran bir an siyah oluyor, sonra düzeliyor. Sahibinin bilgisayarında (GeForce 840M, Orta) yakalandı, iki ayrı neden çıktı.
+- **Siyah kare:** şeritli saçın (`yk_sacK`: dört hikâye karakteri ve kadın saçları) gölgelendiricisi `pow(vColor.r, 1.4)` alıyordu. Kenar yumuşatmada renk sıfırın altına taşabiliyor, eksi sayının kuvveti bozuk piksel (NaN) veriyor. Parlama (`BLOOM`) o tek pikseli bütün ekrana yayıp bir kareyi tam siyah yapıyordu. Yalnız "ol" deyince değil, saç ekrandayken arada hep çıkıyordu. Parçalar tek tek gösterilerek bulundu: yalnız saç 154 karede 28 bozuk, öteki parçaların hepsi 0.
+- **Düzeltme:** kuvvetten önce `max(vColor.r, 0.0)`. Ayrıca parlamanın ilk adımı okuduğunu `clamp(…, 0.0, 6e4)` ile sınırlar: ileride başka bir malzeme bozuk piksel üretirse en çok o piksel bozuk görünür.
+- **Donma:** "ol" deyince sahnedeki karakter silinip aynısı baştan kuruluyordu. Silinince boyama programları da gidiyor, 7-10 program yeniden derleniyordu. Artık sahnedeki karakter kalır (`styleDone`), silinen karakterin son 48 malzemesi biraz daha durur (`mlzSil`), menüde yeni karakterin programları görünmeden önce arkada derlenir (`hkGoster`, `compileAsync`).
+- **Ölçüm (840M, Orta, 1240 genişlik):** "ol" deyince en uzun kare 1226 / 925 / 914 / 300 ms idi, 118 / 79 / 106 / 70'in altı ms oldu (Maruf, Mert, Emre, Erdem). Siyah kare: önce 5 sn'de 1-3, sonra dört karakterde 668 karede 0; bozuk piksel 493 karede 0. Menüde ilk kez açılan karakterde 0,1-0,5 sn'lik takılma sürüyor (model ve doku ilk kez yükleniyor).
+- **Sınav:** `node tools/karakter/kararma.js [pc|tel]`. Siyah kare bulutun yazılım çiziminde hiç çıkmadı: bulutta yalnız yeniden derleme sayısı yakalanır, siyahı gerçek ekran kartında ara (`composer.renderTarget1` yarım kesirli okunur, üssü 31 olan değer bozuktur).
+- **Denenmedi:** gerçek telefon (telefonda parlama ve bu son geçiş yok, siyah kare beklenmez; donma düzeltmesi orada da çalışır), Yüksek ayar gerçek kartta. **Geri dönüş:** `mlzSil`, `styleDone`'daki `hikaye` koşulu ve `hkGoster`'deki `compileAsync` parçası birbirinden bağımsız kaldırılabilir.
+
 ## Dev 90: Kıyafet rengi karakterde akmıyordu (2026-12-30, dal `claude/project-thread-10f8sv`)
 
 İstek: gardıropta ve mağazada bazı kıyafetlerin (örneğin tişört) rengi seçilince renk geçişi çalışmıyordu.
