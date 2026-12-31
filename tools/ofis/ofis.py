@@ -47,7 +47,7 @@ def yazi(t, x, y, z, boy, mat, ry=0, yat=False, kal=.03):
 YF = bpy.data.fonts.load('/usr/share/fonts/truetype/freefont/FreeSansBoldOblique.ttf')
 
 # ---------- kabuk ----------
-yer(CAM, Z0, X1, Z1, 0, EPO); yer(X0, Z0, CAM, Z1, -.002, KOYU)
+yer(CAM, Z0, X1, Z1, 0, EPO); yer(X0, Z0, CAM, Z1, -.002, m('derz', '#120d0a')) # derz yalnız pişerken var; oyunda altına düz renk serilir (lib/ofis.js), yoksa ince aralık siyah nokta nokta görünür
 z = Z0 # parke: 22 cm tahtalar, şaşırtmalı
 while z < Z1 - .01:
     e = min(.24, Z1 - z); x = X0 - random.random() * 1.6
@@ -246,7 +246,7 @@ A = np.exp(s / k) - .02; TAVAN = float(np.percentile(A.max(2), 99.3)); A = np.cl
 os.makedirs(OUT, exist_ok=True); I.resize((2048, 2048)).save(OUT + '/isik.webp', quality=82, method=6); I.resize((1024, 1024), Image.LANCZOS).save(OUT + '/isik_m.webp', quality=84, method=6)
 # ---------- yaz: konum i16, normal i8, renk+parlaklık u8 (255: ışık veren), uv u16 ----------
 n = len(me.loops); vi = np.empty(n, np.int32); me.loops.foreach_get('vertex_index', vi); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[vi]; no = np.empty(n * 3, np.float32); me.corner_normals.foreach_get('vector', no); no = no.reshape(-1, 3); u = np.empty(n * 2, np.float32); me.uv_layers['isik'].data.foreach_get('uv', u); u = u.reshape(-1, 2); mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', mi); mi = np.repeat(mi, 3)
-tut = mi != ADL.index('pencere'); co, no, u, mi = co[tut], no[tut], u[tut], mi[tut]; co = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1); no = np.stack([no[:, 0], no[:, 2], -no[:, 1]], 1); u[:, 1] = 1 - u[:, 1]
+tut = (mi != ADL.index('pencere')) & (mi != ADL.index('derz')); co, no, u, mi = co[tut], no[tut], u[tut], mi[tut]; co = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1); no = np.stack([no[:, 0], no[:, 2], -no[:, 1]], 1); u[:, 1] = 1 - u[:, 1]
 C = np.array([[*np.sqrt(M[a][0]), 1 if M[a][2] else M[a][1] * .8] for a in ADL])[mi]; OLC = 32767 / 18
 q = np.concatenate([np.round(co * OLC), np.round(no * 127), np.round(C * 255), np.round(np.clip(u, 0, 1) * 65535)], 1).astype(np.int64); t, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.ravel(); dol = lambda b: b + b'\0' * (-len(b) % 4)
 hb = json.dumps({'nv': len(t), 'ni': len(inv), 'olc': 1 / OLC, 'tavan': round(TAVAN, 4)}).encode(); hb += b' ' * (-len(hb) % 4)

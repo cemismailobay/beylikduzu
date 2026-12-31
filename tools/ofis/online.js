@@ -1,0 +1,10 @@
+// İki oyuncu: garaja konan ve garajdan çıkan araba karşı ekranda da doğru mu? Oda açıkken (tools/online/oda.js): node tools/ofis/online.js
+const { bag, bek } = require('../online/bag'); (async () => { const { H, K } = await bag(); let kotu = 0; const de = (ad, ok, ek = '') => { if (!ok) kotu++; console.log(ok ? 'ok   ' : 'BOZUK', ad, ek); };
+  const bekle = async (P, f, a) => { for (let i = 0; i < 60; i++) { if (await P.evaluate(f, a)) return true; await bek(400); } return false; };
+  const say = P => P.evaluate(() => { const g = window.__game, [x, z] = g.OFIS.garaj; return g.cars.filter(c => c && c.vis && !c.ph && c.pl === '34 ONL 77' && Math.hypot(c.x - x, c.z - z) < 25).length; });
+  for (const [ad, V, O] of [['kuran', H, K], ['katılan', K, H]]) { for (const [P, d] of [[V, 0], [O, 9]]) await P.evaluate(d => { const g = window.__game, [x, z, nx, nz] = g.OFIS.garaj; if (g.me.car) g.toggleCar(); g.GFX.traf = 0; g.teleport(x + nz * d, z - nx * d); }, d);
+    await V.evaluate(() => { const g = window.__game, G = g.garage(); G.length = 0; G.push({ u: 'onl', ty: 'm3', col: '#b01218', rim: 0, pl: '34 ONL 77', eng: 0, fu: 60 }); g.ECO.ofis = 1; g.ofisGir(1); });
+    de(ad + ' garajda, sokakta araba yok', await bekle(V, () => window.__game.INT()?.id === 'ofis') && await say(O) === 0); await V.evaluate(() => window.__game.garajdan(0));
+    de(ad + ' arabayla çıktı', await bekle(V, () => window.__game.me.car?.own === 'onl')); await bek(2500); de('karşı ekranda tek araba', await say(O) === 1, await say(O));
+    await V.evaluate(() => { window.__game.me.car.v = 0; window.__game.garajaKoy(); }); de(ad + ' garaja koydu', await bekle(V, () => window.__game.INT()?.id === 'ofis' && !window.__game.me.car)); await bek(2500); de('karşı ekrandan da kalktı', await say(O) === 0, await say(O)); await V.evaluate(() => window.__game.exitInt()); await bek(600); }
+  console.log(kotu ? 'SORUN ' + kotu : 'TEMİZ'); process.exit(kotu ? 1 : 0); })().catch(e => { console.log('HATA', e.stack.slice(0, 500)); process.exit(1); });

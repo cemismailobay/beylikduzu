@@ -1000,3 +1000,17 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Sınav:** `node tools/kamera/sina.mjs` (~1 sn, 30 ve 60 FPS). Atölye açıkken `de.js -f tools/kamera/olc.js` (yol ölçümü ve film şeridi) ve `gecis.js` (biniş, iniş, elle bakış, scooter, dolmuş).
 - **Dersler:** (1) Arkadaşın arabasında `c.v` tutulmaz, yolcu kamerası `rvx/rvz` kullanır. (2) `rayDist` `COLY`'ye bakar; kamera ışınından önce oyuncunun yüksekliği yazılmalı, yoksa tünelde üstteki duvara takılır. (3) Bulutta iki atölyeyi bilgisayar boyunda aynı anda açma, yazılım çizimi ikisini de kilitliyor.
 - **Denenmedi:** gerçek telefon, gerçek ekran kartında his, iki cihazla yolculuk. **Geri dönüş:** 20261230g (4cb288b).
+
+## Dev 95: Ofis ve 12 arabalık garaj (2026-12-31, dal `claude/project-thread-bkcujp`)
+
+İstek: "ofisi ekle, beraber araba garajı gelsin, orada sahip olduğumuz arabaları görebilelim, kapasitesi 12 olsun, sonrasında jetle helikoptere bakarız."
+
+- **Yer:** Keleş Plaza'nın (Perlavista dörtyolu, McDonald's binası) boş duran doğu cephesi: ofis kapısı ve araç asansörü (`ofisCephe`). Plazada gerçekte böyle bir ofis ve asansör yok, oyun için kondu. Çatısı düz: ileride helikopter pisti için uygun.
+- **Kurallar (`OFIS`):** 10. seviye, ₺2.000.000, satınca %80. Almadan gezilebilir. Kayıt `ECO.ofis`. Değiştirmek için `OFIS.sv` ve `OFIS.fiyat`.
+- **Garaj:** `garage()` listesinin ilk 12'si bölmelerde (`garajDiz`, yalnız değişen bölme kurulur). Arabanın yanında E ya da ekran tuşu: bin ve çık (`garajdan`). Arabayla asansöre gelince garaja koyar (`garajaKoy`), yakıtı kaydedilir. Sokakta kalan arabanın bölmesi boştur, oradan garaja çektirilir. 12'den fazlası G menüsünde kalır; garaj doluyken getirilen araba son bölmedekiyle yer değişir.
+- **İç mekân:** `lib/ofis.js`, şehrin 400 m üstünde bir `INT`. Tek ağ, ışığı Blender'da pişirilmiş (`tools/ofis/ofis.py` → `assets/ofis`), yani oyunda ek ışık ve gölge haritası yok. Zemindeki altıgen lamba yansıması gölgelendiricide hesaplanır. Pencere, plazanın çatı katından oyunun kendisiyle çekilmiş gündüz ve gece manzarası (`tools/ofis/manzara.js`). Kapıya 60 m kala iner. İçerideyken `camera.far` 60 m: altındaki şehir çizilmez.
+- **Yük:** oda üç ağ, 54 bin üçgen; arabalar uzaktaki bölmelerde orta kademeye iner (`garajKademe`, telefonda 7 m, bilgisayarda 12 m).
+- **Sınav:** `node tools/ofis/sina.js [--tel] [--resim=klasör]` (satın alma, gezme, 14 araba, bölmeden çıkma, garaja koyma, çektirme, satma, bellek). Görünüş: atölye `--yer=mcd,250` açıkken `de.js -f tools/ofis/bak.js`.
+- **Dersler:** (1) Blender'da ince ışık tüpleri çok kumlu pişer; aynı yere alan ışığı koyup tüpü yalnız oyunda parlat. (2) `__game.INT` bir işlevdir: `INT()`. (3) İçeride `scene.environment` şehrin göğü kalırsa arabalar mavi parlar; oda kendi küçük yansımasını verir (`ortam`).
+- **Telefonda düzelen iki şey:** gece içeride güneş ufuktaydı, insan yandan aydınlanıp önü kapkara kalıyordu (`stepTod`, yalnız ofiste ışık tavandan). Parke derzi ince olduğu için siyah nokta nokta görünüyordu (altına düz renk serildi).
+- **Denenmedi:** gerçek telefon, gerçek ekran kartında FPS, iki cihazla online. **Geri dönüş:** 20261230h (50d3c8a).
