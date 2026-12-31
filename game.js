@@ -5,7 +5,8 @@ import { impact as crashDamage, pursuitStep } from './lib/simulation.js';
 import { saat, ornek, tahmin } from './lib/ag.js?v=1';
 import { sur } from './lib/surus.js?v=9';
 import { ArabaSes } from './lib/motorses.js?v=9';
-import { SURUS } from './lib/araclar.js?v=7';
+import { SURUS } from './lib/araclar.js?v=8';
+import { takip, yeni as kamYeni } from './lib/kamera.js?v=1';
 import { SK, skuterDoku, skuterMat, skuterKur, onTeker, gidonda } from './lib/skuter.js?v=3';
 import { kokpitAl, kokpitCiz } from './lib/kokpit.js?v=5';
 import { teker, kaliper, tekerMat, TEKER, TERS, TEKER_PARLAK } from './lib/jant.js?v=4';
@@ -198,10 +199,11 @@ function collide(p, r) {
   }
   return hit;
 }
-// 2B ışın — duvara uzaklık (kamera için)
-function rayDist(x, z, dx, dz, maxD) {
+// 2B ışın — duvara uzaklık (kamera için); ust: bu yükseklikten alçak bariyerler sayılmaz
+function rayDist(x, z, dx, dz, maxD, ust) {
   nearSegs(x + dx * maxD / 2, z + dz * maxD / 2, maxD / 2 + 2, _segs); let best = maxD;
   for (const s of _segs) {
+    if (s.th < ust) continue; /* kameradan alçak bariyer: üstünden görür */
     const ex = s[2] - s[0], ez = s[3] - s[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-6) continue;
     const t = ((s[0] - x) * ez - (s[1] - z) * ex) / den, u = ((s[0] - x) * dz - (s[1] - z) * dx) / den;
     if (t > 0 && t < best && u >= 0 && u <= 1) best = t;
@@ -5580,7 +5582,7 @@ setupPhoto();
 setupPause();
 addEventListener('mousemove', e => { if (document.pointerLockElement === canvas) { if (paused) return; me.bakT = performance.now(); me.yaw -= e.movementX * 0.0025 * SET.sens * (gun.scoped ? 0.3 : gun.ads ? 0.7 : 1); me.pitch = Math.max(-1.3, Math.min(1.2, me.pitch - e.movementY * 0.0025 * SET.sens * (gun.scoped ? 0.3 : gun.ads ? 0.7 : 1))); } });
 /* araca binince normal, inince yakın kamera; arada V / göz düğmesiyle seçilen, bir sonraki biniş ya da inişe kadar kalır */
-let KAMV = false; function kamArac(v) { if (v === KAMV) return; KAMV = v; kam = v ? 0 : 1; fps = false; }
+let KAMV = false; function kamArac(v) { if (v === KAMV) return; KAMV = v; kamGec(); kam = v ? 0 : 1; fps = false; }
 function toggleCam() { kam = (kam + 1) % 3; fps = kam === 2; toast(['Normal kamera', 'Yakın kamera', 'FPS kamera'][kam], 900); }
 
 // dokunmatik
@@ -5593,7 +5595,7 @@ function setupTouch() {
   st.addEventListener('pointerdown', e => { if (stickId != null) return; stickId = e.pointerId; const r = st.getBoundingClientRect(); stickC = [r.left + r.width / 2, r.top + r.height / 2]; st.setPointerCapture(e.pointerId); st.classList.add('on'); moveStick(e); });
   const moveStick = e => { if (e.pointerId !== stickId) return; let dx = e.clientX - stickC[0], dy = e.clientY - stickC[1]; const d = Math.hypot(dx, dy), mx = 55; if (d > mx) { dx *= mx / d; dy *= mx / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; input.mx = dx / mx; input.mz = dy / mx; };
   const end = e => { if (e.pointerId === stickId) cubukBirak(); };
-  const lz = $('lookzone'), bak = (e, P) => { const ks = SET.sens * (gun.scoped ? 0.35 : gun.ads ? 0.7 : 1); me.yaw -= (e.clientX - P[0]) * 0.006 * ks; me.pitch = Math.max(-1.3, Math.min(1.2, me.pitch - (e.clientY - P[1]) * 0.005 * ks)); P[0] = e.clientX; P[1] = e.clientY; };
+  const lz = $('lookzone'), bak = (e, P) => { me.bakT = performance.now(); const ks = SET.sens * (gun.scoped ? 0.35 : gun.ads ? 0.7 : 1); me.yaw -= (e.clientX - P[0]) * 0.006 * ks; me.pitch = Math.max(-1.3, Math.min(1.2, me.pitch - (e.clientY - P[1]) * 0.005 * ks)); P[0] = e.clientX; P[1] = e.clientY; };
   for (const el of [st, lz]) { el.addEventListener('pointermove', moveStick); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end); }
   /* yürürken: ekranın sol alt bölümüne değen ilk parmak çubuğu olduğu yerde açar, kalan her yer kamerayı döndürür */
   lz.addEventListener('pointerdown', e => { lz.setPointerCapture(e.pointerId); if (!me.car && stickId == null && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.35) { stickId = e.pointerId; stickC = [e.clientX, e.clientY]; st.style.left = e.clientX - 70 + 'px'; st.style.top = e.clientY - 70 + 'px'; st.classList.add('on'); moveStick(e); return; } lookId = e.pointerId; lookP = [e.clientX, e.clientY]; });
@@ -5655,8 +5657,7 @@ function leaveRide() { const c = me.ride; if (!c) return; const s = CARG[c.ty]?.
   const side = s[0] >= 0 ? 1 : -1, off = CAR_SPECS[c.ty].W / 2 + 0.8, lz = s[2], cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
   const p = { x: c.x + cy * off * side + sy * lz, z: c.z - sy * off * side + cy * lz }; collide(p, 0.4); if (!blocked(p.x, p.z)) { me.x = p.x; me.z = p.z; } else { me.x = c.x; me.z = c.z; }
   me.y = groundH(me.x, me.z, c.gy ?? 0.6); me.vy = 0; mesh.visible = !fps; }
-function stepRide(dt) { const c = me.ride; if (!c) return; if (c.ph || cars[c.id] !== c) { leaveRide(); return; } me.x = c.x; me.z = c.z; me.y = (c.gy ?? groundH(c.x, c.z)) + (c.ah || 0); me.vy = 0; me.moving = 0;
-  if (!lookId && document.pointerLockElement !== canvas) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); } }
+function stepRide(dt) { const c = me.ride; if (!c) return; if (c.ph || cars[c.id] !== c) { leaveRide(); return; } me.x = c.x; me.z = c.z; me.y = (c.gy ?? groundH(c.x, c.z)) + (c.ah || 0); me.vy = 0; me.moving = 0; }
 function enterCar(c) { gvdSil(c); if (STEAL) endSteal(false, STEAL.c === c); birak(); c.driver = me.id; me.car = c; c.tx = undefined; c.ag = c.uz = null; c.hl = c.hl || 1; /* binince ya da çalınca farlar açık */ lightBtn(c); c.kx = c.kz = c.kw = 0; if (c.pvx || c.pvz) { const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.v = c.pvx * fx + c.pvz * fz; c.kx = c.pvx - fx * c.v; c.kz = c.pvz - fz * c.v; c.pvx = c.pvz = c.pw = 0; c.coast = 0; } mesh.visible = false; $('speed').classList.remove('hidden'); if (IS_TOUCH) $('carBtns').classList.remove('hidden'); me.yaw = c.yaw + Math.PI; }
 // ---------- GTA usulü: trafikteki arabanın şoförünü dışarı at, arabayı al ----------
 // ---------- yayalar: kaldırımda yürüyenler, arabadan atılanlar; vurulunca ya da ezilince ölürler ----------
@@ -6108,9 +6109,6 @@ function stepCar(dt) {
   c.nos = nos; c.slip = slip; arabaIz(c, SP, slip, nos, dt);
   c.moved = true; spinWheels(c, c.v * dt); if (c.bos > 0) { const W = c.mesh.userData.wheels; if (W) W[2].rotation.x += c.bos * dt / 0.34, W[3].rotation.x += c.bos * dt / 0.34; } /* arkadan çekiş: arka tekerler boşa döner */ if (P && hb) { const W = c.mesh.userData.wheels, e = (thr > 0 && sp < 5 ? 22 * dt : -c.v * dt) / 0.34; if (W) W[2].rotation.x += e, W[3].rotation.x += e; } /* el freni arka tekeri kilitler; gazla birlikte yerinde döndürür */ c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.y = c.yaw;
   carAir(c, dt); me.x = c.x; me.z = c.z; me.y = (c.gy || 0) + (c.ah || 0);
-  // kamera yavaşça arkaya dönsün
-  if (P) { if (!lookId && performance.now() - (me.bakT || 0) > 900 && Math.abs(c.v) > 2) { const hz = P.kam.don * (1 + 0.33 * Math.min(1, Math.abs(c.v) / P.hiz)); let d = c.yaw - (c.kd ? 0.95 * c.kda : 0) + c.yr * (1 / hz + (c.kd ? 0 : 0.11)) + Math.PI - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * (1 - Math.exp(-dt * hz)); } } /* gidilen yöne ve virajın içine bakar; fareye dokununca 0,9 sn bekler */
-  else if (!lookId && document.pointerLockElement !== canvas && Math.abs(c.v) > 2) { let d = (c.yaw + Math.PI) - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * Math.min(1, dt * 2.5); }
   const chp = carHp(c); c.kmh = Math.round(Math.hypot(c.v, ks) * 3.6); hizGoster(c, P, nos, chp);
 }
 /* lastik dumanı ve nitro alevi: kendi arabam (stepCar) ve arkadaşınki (uzakIz) */
@@ -6521,11 +6519,25 @@ let shakeA = 0; function camShake(a) { shakeA = Math.max(shakeA, a); }
 const camT = new THREE.Vector3();
 let CAMA = 0, KAMY = 1;
 function setNear(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
-/* yarış kamerası: hızda ve gazda geriler, frende yaklaşır, görüş açısı açılır, virajda hafif yatar. Telefonda açı az açılır (geniş açı = daha çok çizim) */
-const KAM = { g: 0, f: 0, r: 0, t: 0 };
-function stepKam(c, P, dt) { const k = h => 1 - Math.exp(-dt * h); if (!P) { KAM.f += -KAM.f * k(6); KAM.g = KAM.r = 0; return; }
-  const h = Math.min(1.15, Math.hypot(c.v, c.kx || 0, c.kz || 0) / P.hiz), n = c.nos ? 1 : 0, Q = P.kam; KAM.t += dt;
-  KAM.g += (Q.hiz * h * h + (c.ax < 0 ? Q.fren : Q.gaz) * Math.max(-17, Math.min(14, c.ax || 0)) + Q.nos * n - KAM.g) * k(2.8); KAM.f += ((PHONE ? 0.54 : 1) * (Q.aci * h * h + Q.aciNos * n) - KAM.f) * k(3); KAM.r += ((c.ay || 0) * 0.0007 - KAM.r) * k(4); KAM.s = Q.titre * (Math.max(0, h - 0.6) * 0.012 + n * 0.01); }
+/* takip kamerası (hesap lib/kamera.js): arkadan yumuşak gelir, virajın içine bakar, yokuşu izler; hızda ve gazda geriler, frende yaklaşır, görüş açısı açılır. Telefonda açı az açılır (geniş açı = daha çok çizim) */
+const KAM = { f: 0, t: 0, s: 0, K: kamYeni() }, KAM_MOTO = { ...SURUS.m3.kam, yuk: 0.5, bak: 0.15 }, YUKARI = new THREE.Vector3(0, 1, 0);
+function stepKam(c, dt) { if (!c) { KAM.f -= KAM.f * (1 - Math.exp(-dt * 6)); KAM.K.c = null; return null; }
+  const SP = CAR_SPECS[c.ty], P = SP.mw, Q = P ? P.kam : KAM_MOTO, v = c === me.car ? c.v || 0 : Math.hypot(c.rvx || 0, c.rvz || 0) /* yolcuyken hız ağdan gelir */, h = Math.min(1.15, (c === me.car ? Math.hypot(v, c.kx || 0, c.kz || 0) : v) / (P ? P.hiz : SP.vmax)), n = c.nos ? 1 : 0, ic = fps && !me.sv; KAM.t += dt;
+  KAM.f += ((PHONE ? 0.54 : 1) * (Q.aci * h * h + Q.aciNos * n) - KAM.f) * (1 - Math.exp(-dt * 3)); KAM.s = Q.titre * (Math.max(0, h - 0.6) * 0.012 + n * 0.01);
+  const uzak = (P ? Q.uzak : SP.cam * 0.64) * (1 - 0.15 * KAMY), hgt = SP.h * 0.8, cp = Math.cos(me.pitch), dx = Math.sin(me.yaw) * cp, dz = Math.cos(me.yaw) * cp; let bos = uzak + 2;
+  if (!ic) { const o = COLY; COLY = me.y; bos = rayDist(me.x, me.z, dx, dz, bos, me.y + hgt) - 0.3; COLY = o; }
+  const K = takip(KAM.K, { c, yaw: c.yaw, v, kda: c === me.car ? c.kda : 0, bakYaw: me.yaw, bakEg: me.pitch, elle: lookId ? 0 : (performance.now() - (me.bakT || 0)) / 1000, ic, y: me.y, yok: -(c.egP || 0), ay: c.ay, geri: Q.hiz * h * h + (c.ax < 0 ? Q.fren : Q.gaz) * Math.max(-17, Math.min(14, c.ax || 0)) + Q.nos * n, uzak, bos, hava: c.air, tut: !!c.gvd }, dt);
+  me.yaw = K.yaw.x; me.pitch = K.eg.x; return { K, Q, hgt }; }
+/* arabanın arkası (üçüncü şahıs) */
+function takipKam({ K, Q, hgt }) { const cp = Math.cos(me.pitch), y = K.y.x + hgt, d = Math.max(1.2, K.d), x = me.x + Math.sin(me.yaw) * cp * d, z = me.z + Math.cos(me.yaw) * cp * d, yok = K.yok.x * Math.cos(me.yaw - K.y0 - Math.PI), t = KAM.t;
+  const yer = groundH(x, z, me.y + 0.5) + (TERR.H && !INT ? terrH(x, z) - terrFocus() : 0); /* kamera yolun içine girmesin */
+  camera.position.set(x, Math.max(yer + 0.6, y - Math.sin(me.pitch) * d - Math.sin(yok) * d + Q.yuk), z); camera.lookAt(me.x, y + Q.bak, me.z);
+  const en = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) * 0.3; camera.rotateOnWorldAxis(YUKARI, Math.max(-en, Math.min(en, K.bak.x))); camera.rotateZ(K.yat.x); /* dik telefonda ekran dar: araba kenara kaçmasın */
+  camera.position.y += Math.sin(t * 41) * Math.sin(t * 23) * KAM.s; camera.position.x += Math.sin(t * 37) * KAM.s * 0.6; }
+/* biniş ve inişte kamera sıçramaz: eski yerinden yenisine 0,6 sn'de kayar */
+const GEC = { t: 1, p: new THREE.Vector3(), q: new THREE.Quaternion() };
+function kamGec() { GEC.p.copy(camera.position).sub(_dv.set(me.x, me.y, me.z)); GEC.q.copy(camera.quaternion); GEC.t = GEC.p.length() < 15 && !INT ? 0 : 1; }
+function gecis(dt) { if (GEC.t >= 1) return; GEC.t = Math.min(1, GEC.t + dt / 0.6); const e = 1 - GEC.t * GEC.t * (3 - 2 * GEC.t); camera.position.lerp(_dv.set(me.x, me.y, me.z).add(GEC.p), e); camera.quaternion.slerp(GEC.q, e); }
 /* araç içi göz: yeri gövdeye bağlı (yay ve eğimle birlikte gider), bakış yolun eğimini yumuşak izler. Yayın küçük sallantısı bakışa geçmez */
 const GOZ = { c: null, p: 0, r: 0, q: new THREE.Quaternion(), e: new THREE.Euler() };
 function gozYeri(c, x, y, z, dt) {
@@ -6537,7 +6549,7 @@ function gozYeri(c, x, y, z, dt) {
 function updateCamera(dt) { mesh.matrixAutoUpdate = true;
   if (BUILD) { mesh.visible = true; buildCam(); return; }
   if (STYLE) { styleCam(dt); return; }
-  const veh = me.car || me.ride, inCar = !!veh, mw = me.car && CAR_SPECS[veh.ty].mw; kamArac(inCar); stepKam(veh, mw, dt); if (veh) { arabaPoz(veh); me.y = (veh.gy || 0) + (veh.ah || 0); }
+  const veh = me.car || me.ride, inCar = !!veh; kamArac(inCar); if (veh) { arabaPoz(veh); me.y = (veh.gy || 0) + (veh.ah || 0); } const TK = stepKam(veh, dt);
   if (DASH) DASH.m.visible = false; kokSec(inCar ? veh : null);
   if (fps && !me.sv /* savrulurken gövdemiz dışarıdan görünür */ || gun.scoped) {
     // araç içinde cam, kapı ve direk kafaya 0,3 m'den yakın: yakın kırpma mesafesi küçülmezse bunlar kesik kesik görünüyordu
@@ -6546,15 +6558,16 @@ function updateCamera(dt) { mesh.matrixAutoUpdate = true;
     if (inCar) { const Gc = CARG[veh.ty], st = me.ride ? me.seat : 0, s = Gc?.seats?.[st] || [0.36, 1.3, -0.4], E = st < 2 && Gc?.eye, lz = E ? E[2] : s[2] + 0.06, ex = E ? Math.sign(s[0] || 1) * E[0] : s[0];
       dashSpeed(veh, ex, E ? E[1] : s[1], lz, st === 0 && veh === me.car); gozYeri(veh, ex, (E ? E[1] : Math.max(s[1] + 0.03, Math.min(CAR_SPECS[veh.ty].belt + 0.27, (CAR_SPECS[veh.ty].hIn ?? 9) - 0.1))) /* göz torpidonun üstünde: yol görünsün */, lz, dt); }
     else camera.position.set(me.x, me.y + (me.otur ? 1.25 : 1.68), me.z);
-    if (!inCar) camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); { const R = mesh.userData.rig, sur = !!(KOK.c && KOK.c === me.car && R?.fist && RIG.ready && !me.dead); mesh.visible = sur; basGizle(R, sur); if (sur) R.dir = { c: KOK.c, k: KOK.k }; } me.nisP = me.pitch; return;
+    if (!inCar) camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); { const R = mesh.userData.rig, sur = !!(KOK.c && KOK.c === me.car && R?.fist && RIG.ready && !me.dead); mesh.visible = sur; basGizle(R, sur); if (sur) R.dir = { c: KOK.c, k: KOK.k }; } me.nisP = me.pitch; GEC.t = 1; return;
   }
   mesh.visible = !inCar || skSur(me.car || me.ride); setNear(0.5); /* üçüncü şahısta kamera 4+ m geride: yakın düzlem 0.5 uzak derinlik hassasiyetini ~1.7 kat artırır (uzak titreme) */
   if (pilotShot && !inCar && camera.aspect>1 && camera.fov!==51) {camera.fov=51;camera.updateProjectionMatrix();}
   /* silah elde olsa da kamera aynı kalır (GTA gibi); yalnızca sağ tıkla nişan alınca yumuşakça omuz üstüne yaklaşır */
   const ads = gun.w && !inCar && !me.dead && gun.ads ? 1 : 0; CAMA = CAMA + (ads - CAMA) * Math.min(1, dt * 9);
   KAMY += ((kam === 1) - KAMY) * Math.min(1, dt * 9); /* yakın kamera: yayada omuz üstü, arabada bagajın hemen arkası */
-  const yakin = inCar && (mw || veh.ty !== 'minibus'), /* dolmuş uzun ve yüksek: eski mesafesinde kalır */ dist = (mw ? Math.max(3.4, mw.kam.uzak + KAM.g) : inCar ? (CAR_SPECS[veh.ty]?.cam || 9) * (yakin ? 0.64 : 1) : pilotShot ? 5.65 : 4.2 - 1.9 * CAMA) * (1 - (inCar ? 0.15 : 0.46 - 0.18 * CAMA) * KAMY), hgt = yakin ? (CAR_SPECS[veh.ty]?.h || 1.4) * 0.8 : inCar ? 1.6 : pilotShot ? .98 : 1.55; /* arabanın boyuna göre: kuş bakışı değil, arkadan */
-  camT.set(me.x, me.y + hgt, me.z); { const om = inCar ? 0 : Math.max(0.55 * CAMA, 0.45 * KAMY); camT.x += Math.cos(me.yaw) * om; camT.z -= Math.sin(me.yaw) * om; }
+  if (TK) { takipKam(TK); gecis(dt); return; }
+  const dist = (pilotShot ? 5.65 : 4.2 - 1.9 * CAMA) * (1 - (0.46 - 0.18 * CAMA) * KAMY), hgt = pilotShot ? .98 : 1.55;
+  camT.set(me.x, me.y + hgt, me.z); { const om = Math.max(0.55 * CAMA, 0.45 * KAMY); camT.x += Math.cos(me.yaw) * om; camT.z -= Math.sin(me.yaw) * om; }
   if(pilotShot && dayTest && dayView!==1){
     const y=terrH(-737,-2341)-TERR.P[3];
     if(dayView===0){camera.position.set(-707,y+15,-2370);camera.lookAt(-761,y+3,-2330);}
@@ -6566,12 +6579,12 @@ function updateCamera(dt) { mesh.matrixAutoUpdate = true;
   const cp = Math.cos(me.pitch), dx = Math.sin(me.yaw) * cp, dz = Math.cos(me.yaw) * cp;
   const d = Math.min(dist, rayDist(camT.x, camT.z, dx, dz, dist) - 0.3);
   /* tünel / alt geçitte zemin y<0: taban sınırı oyuncuya göre (eskiden mutlak 0,4 idi, kamera tepeye fırlıyordu); dar yerde duvara değince kamera biraz yükselir */
-  const lift = inCar ? 0 : Math.min(1.6, Math.max(0, dist - d) * 0.45), fl = Math.min(0.4, (veh ? veh.gy || 0 : me.y) + 0.4);
-  camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + (mw ? mw.kam.yuk : yakin ? 0.5 : inCar ? 1.5 : 0.3) + lift), camT.z + dz * d);
-  camera.lookAt(camT.x, camT.y + (mw ? mw.kam.bak : yakin ? 0.15 : inCar ? 0.8 : 0.2), camT.z);
+  const lift = Math.min(1.6, Math.max(0, dist - d) * 0.45), fl = Math.min(0.4, me.y + 0.4);
+  camera.position.set(camT.x + dx * d, Math.max(fl, camT.y - Math.sin(me.pitch) * d + 0.3 + lift), camT.z + dz * d);
+  camera.lookAt(camT.x, camT.y + 0.2, camT.z);
   /* silahın bakacağı eğim: kamera omzun üstünden 6-10° aşağı bakar; namlu me.pitch'e baksa artının üstünü gösterir. Artının 25 m ilerisine nişan al */
-  if (!inCar) { const b = Math.hypot(camT.x - camera.position.x, camT.z - camera.position.z), e = (camT.y + 0.2 - camera.position.y) / Math.max(b, 0.05); me.nisP = Math.max(-1.3, Math.min(1.3, Math.atan((camera.position.y + e * (b + 25) - me.y - 1.45) / 25))); }
-  if (mw) { camera.rotateZ(KAM.r); const t = KAM.t; camera.position.y += Math.sin(t * 41) * Math.sin(t * 23) * KAM.s; camera.position.x += Math.sin(t * 37) * KAM.s * 0.6; }
+  { const b = Math.hypot(camT.x - camera.position.x, camT.z - camera.position.z), e = (camT.y + 0.2 - camera.position.y) / Math.max(b, 0.05); me.nisP = Math.max(-1.3, Math.min(1.3, Math.atan((camera.position.y + e * (b + 25) - me.y - 1.45) / 25))); }
+  gecis(dt);
 }
 
 // ---------- mini harita: büyük haritayla aynı çizer. Çevrenin kuzeye dönük karesi ara sıra çizilir, her karede yalnız döndürülür ----------
