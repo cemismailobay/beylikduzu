@@ -2,6 +2,7 @@
    node tools/atolye/atolye.js --gizli   sonra   node tools/atolye/de.js -f tools/kamera/olc.js
    film şeridi: window.KAM_FOTO = { a: [300, 420] } (kare numaraları), sonra at.levha('ad', 3)
    sicra: kamera uzaklığının tek karede değişimi (cm) · ivme: bakış açısının dönüş ivmesi (°/sn²), titreme bunun kare kare farkı · ekran: görünen gövdenin ortası, en çok sapma (yarım ekranın %'si); ekran_yan 0'a yakın olmalı, araba hep ortada (kullanıcının kuralı) · yol: kameranın yoldan yüksekliği */
+if (window.KAM_ESKI !== undefined) { SET.eskiKam = !!window.KAM_ESKI; if (KAM.K) KAM.K.c = null; } /* 1: klasik kamera, 0: akıcı */
 const ciz0 = renderer.render, t0 = performance.now(); renderer.render = () => {}; /* çizim kapalı: yazılım ekran kartında ölçüm dakikalar sürüyordu */
 const m = await import('/tools/fpsbench.js'), W = at.bek, V = THREE.Vector3, D = 180 / Math.PI, FPS = window.KAM_FPS || 60, dt = 1 / FPS, son = {};
 const YOLLAR = window.KAM_YOL || { a: [-620, -2370, 192, -1200], b: [-1500, -2000, -400, -3400], c: [300, -2300, -1700, -2700] };

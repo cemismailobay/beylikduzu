@@ -1,4 +1,5 @@
 /* biniş, iniş, elle bakış, birinci şahıs, scooter ve duvar dibi: kameranın tek karedeki en büyük sıçraması. Açık atölyede: node tools/atolye/de.js -f tools/kamera/gecis.js */
+SET.eskiKam = false; KAM.K.c = null; /* geçiş yalnız akıcı kamerada var */
 const dt = 1 / 60, D = 180 / Math.PI, ciz0 = renderer.render, q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), son = {}, m = await import('/tools/fpsbench.js'); renderer.render = () => {};
 const Y = m.rota(-620, -2370, 192, -1200).filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.5), X = Y[8], X2 = Y[9], yw = Math.atan2(X2[0] - X[0], X2[1] - X[1]);
 const sok = () => { const o = { yer: 0, aci: 0 }; return [o, () => { const p = camera.position.clone(); if (sok.bas) { const e = me.car || {}; o.yer = Math.max(o.yer, p.distanceTo(p0)); o.aci = Math.max(o.aci, camera.quaternion.angleTo(q0) * D); } sok.bas = 1; p0.copy(p); q0.copy(camera.quaternion); }] };
