@@ -985,3 +985,18 @@ Bütün klipler zaten `anim_ual1/2.glb` içindeydi (CC0), yeni dosya inmez.
 - **Dersler:** (1) Tek tur yanıltır: bilgisayarda o an başka iş varsa aynı sürüm 57 de 60 da çıkar, sürüm başına en az iki tur. (2) Resim `TextureLoader` ile yüklenirse çözülmesi de karta gitmesi de ilk çizildiği kareye biner: büyük resmi `resimAc` ile aç. (3) Büyük tuvalin çizimi `getContext` çağrılarında değil karta giderken sürüyor.
 - **Ölçüm betiği:** `tools/arac/olc/pc/surumler.js` (sürümleri yan yana), `gez.js` (200 km/sa turu), `doku_iz.js` (uzun yüklemeler).
 - **Denenmedi:** gerçek telefon, bilgisayarda Yüksek ve Düşük, iki gerçek cihazla online. **Geri dönüş:** 20261230f (02a5419).
+
+## Dev 94: Akıcı araba kamerası (2026-12-31, dal `claude/project-thread-ha1wmn`)
+
+İstek: "araba kullanırken daha akıcı bir kamera gelsin, bizimki çok kötü duruyor, döndüremediğimi farz et, heleki mobil için". Eller kamerada değilken kendi başına iyi duran bir takip kamerası diye okundu.
+
+- **Eski hâl (ölçüldü):** araba ekranın tam ortasına çakılıydı, dünya onun etrafında dönüyordu. Dönüş hızı kareden kareye sıçrıyordu. Alçak bariyerin yanında kamera tek karede 1,9 m öne atlıyordu. Binince tek karede 6 m ve 66°, inince 2,5 m sıçrıyordu. Bilgisayarda fare kilitliyken scooterda ve yolcuyken kamera arkaya hiç dönmüyordu. Yukarı ya da aşağı bakınca öyle kalıyordu.
+- **Şimdi (`lib/kamera.js`, saf hesap; game.js'te `stepKam`, `takipKam`, `gecis`):** her değer salınmayan yayla gider (`yay`: konum da hız da sürekli, kare süresinden bağımsız). Kamera virajda arabanın biraz gerisinde kalır, kasanın yanı görünür; bakış virajın içine kayar, araba ekranda dışa açılır. Kayarken burnun değil gidilen yönü izler. Yokuşun eğimini izler, kaldırımda zıplamaz. Duvara yaklaşınca çabuk girer, açılınca ağır çıkar. Kendinden alçak bariyeri saymaz (`rayDist` son değer, `th`).
+- **Elle bakış:** fare ya da parmak kamerayı çevirince karışmaz; bırakınca 0,7 sn bekler, sonra yan ve dikey açıyı yumuşakça toplar. Araba dururken hiç dönmez.
+- **Biniş ve iniş:** eski yerinden yenisine 0,6 sn'de kayar.
+- **Aynı kalan:** kullanıcının M3'te seçtiği uzaklık, yükseklik ve görüş açısı (`kam`), birinci şahıs, yakın kamera. Yolcu da şoförle aynı kamerayı görür. `kam.don` kalktı.
+- **Ölçüm (atölye, aynı yol, 60 kare, M3, üç yol; eski → yeni):** dönüşteki titreme 70 / 358 / 44 → 34 / 62 / 25 °/sn², eğim ivmesi 35 / 35 / 35 → 7 / 23 / 4 °/sn². Scooter yolunda bariyer sıçraması 190 cm → 0,2 cm; scooterın dönüş titremesi ise 33 → 82 arttı, çünkü eskisi arabanın 28° gerisinde kalıyordu (şimdi en çok 21°). Biniş 601 → 20 cm ve 66° → 2,7° (kare başına), iniş 256 → 16 cm.
+- **Ayar:** `AYAR` (`don` dönme çabukluğu, `geride` yan görünme, `ileri` viraja bakış, `bekle`, `egim`, `yokus`, `yat`).
+- **Sınav:** `node tools/kamera/sina.mjs` (~1 sn, 30 ve 60 FPS). Atölye açıkken `de.js -f tools/kamera/olc.js` (yol ölçümü ve film şeridi) ve `gecis.js` (biniş, iniş, elle bakış, scooter, dolmuş).
+- **Dersler:** (1) Arkadaşın arabasında `c.v` tutulmaz, yolcu kamerası `rvx/rvz` kullanır. (2) `rayDist` `COLY`'ye bakar; kamera ışınından önce oyuncunun yüksekliği yazılmalı, yoksa tünelde üstteki duvara takılır. (3) Bulutta iki atölyeyi bilgisayar boyunda aynı anda açma, yazılım çizimi ikisini de kilitliyor.
+- **Denenmedi:** gerçek telefon, gerçek ekran kartında his, iki cihazla yolculuk. **Geri dönüş:** 20261230g (4cb288b).
